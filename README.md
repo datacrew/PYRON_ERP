@@ -1,5 +1,8 @@
 # ERP-System Mittelstand – Phasen 1 bis 6 (Fundament, Warenfluss, Produktion, Fibu, Vertrieb/Versand, Reporting) + Dokumentenmanagement
 
+[![Lizenz: AGPL v3](https://img.shields.io/badge/Lizenz-AGPL%20v3-blue.svg)](LICENSE)
+[![Kommerzielle Lizenz verfügbar](https://img.shields.io/badge/Kommerzielle%20Lizenz-verf%C3%BCgbar-green.svg)](COMMERCIAL_LICENSE.md)
+
 Modulares ERP für einen mittelständischen Industriebetrieb – **Django 5.2 · Django REST Framework · PostgreSQL ·
 WeasyPrint**. Phase 1 liefert das Fundament: Mandant, Modul-Registry, Rechte, Nummernkreise, Audit-Log,
 Events, Stammdaten, Belegwesen mit GoBD-Festschreibung und PDF-Erzeugung, deutsche Weboberfläche, REST-API.
@@ -1004,3 +1007,24 @@ python3 tests_ui/ui_klickpfade.py                 # zentrale Formular-Abläufe (
 - `ui_crawl.py` meldet sich mit jeder Demo-Rolle an und prüft je Seite: HTTP-Status, JS-Fehler, fehlgeschlagene Requests, Template-Rückstände, englische Standardtexte, leere Tabellen, horizontales Überlaufen (1366 px und 390 px), kaputte Bilder sowie die Rechte (403 statt 500, keine Menüpunkte ohne Recht). Keine POST-Aktionen.
 - `ui_klickpfade.py` führt die Abläufe Artikel → Bestellung → Wareneingang/QS → FA/Laufkarte → Stempelterminal → Angebot bis ZUGFeRD-Rechnung → Bankimport → Mahnvorschlag → Bericht-Export → Suche aus. **Danach Demodaten neu laden** (DB neu anlegen, `migrate`, `erp_grunddaten`, `erp_demodaten`).
 - Ergebnis: `tests_ui/ui_bericht.md` (Teil A Crawl, Teil B Klickpfade, Teil C Korrekturen), Screenshots unter `tests_ui/screenshots/` (nicht versioniert). Exit-Code 1 bei Befunden hoch/mittel bzw. fehlgeschlagenen Schritten.
+
+
+## Lizenz
+
+PYRON ERP ist **dual lizenziert** – Sie wählen eine der beiden Lizenzen:
+
+| Lizenz | Für wen | Datei |
+|---|---|---|
+| **GNU AGPL v3** (oder später) | Open-Source-Nutzung. Wer die Software verändert und Dritten – auch nur über ein Netzwerk – bereitstellt, muss den Quellcode der veränderten Fassung unter der AGPL v3 offenlegen. | [`LICENSE`](LICENSE) (Originaltext, englisch) |
+| **Kommerzielle Lizenz** | Unternehmen und Partner, die die Software intern anpassen möchten, ohne die AGPL-Pflichten zu übernehmen. | [`COMMERCIAL_LICENSE.md`](COMMERCIAL_LICENSE.md) (Entwurf) |
+
+- Übersicht und Erläuterung: [`LICENSE.md`](LICENSE.md).
+- Änderungen und Anpassungen für Dritte nur durch den Lizenzgeber oder von ihm autorisierte Partner;
+  **kostenpflichtige Addons, Anpassungen und Erweiterungen exklusiv durch den Lizenzgeber**.
+- **Beiträge** werden nur nach Abstimmung und auf Grundlage des Contributor License Agreement (CLA) angenommen,
+  damit sie unter beiden Lizenzen verteilt werden können – siehe [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- Bibliotheken Dritter unterliegen ihren eigenen Lizenzen.
+
+**Lizenzgeber und Kontakt:** Markus Feicht · [markus.feicht78@gmail.com](mailto:markus.feicht78@gmail.com)
+
+*Die kommerzielle Lizenz und das CLA sind Entwürfe und sollten vor Verwendung rechtlich geprüft werden.*
