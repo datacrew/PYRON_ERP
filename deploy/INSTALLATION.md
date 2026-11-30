@@ -54,6 +54,10 @@ Datenbank- plus Archivgröße ein – oder einen eigenen Datenträger.
   (Caddy) veröffentlicht; PostgreSQL und Gunicorn sind nur im internen Docker-Netz erreichbar.
 
 - Ausgehend: Internetzugang für Paketquellen, Let's Encrypt und (optional) externes Sicherungsziel.
+- **Systempakete für LDAP/Active Directory:** `libldap2-dev` und `libsasl2-dev` (für das Python-Paket
+  `python-ldap`, das `django-auth-ldap` nutzt). Docker-Image und `install.sh` installieren sie automatisch –
+  auch wenn die LDAP-Anmeldung nicht genutzt wird. Manuell: `sudo apt-get install -y libldap2-dev libsasl2-dev`.
+  Einrichtung siehe Abschnitt 14.
   Die Weboberfläche lädt Bootstrap und Chart.js von einem CDN (jsdelivr) – Clients brauchen Internetzugang.
 
 ### Release entpacken
