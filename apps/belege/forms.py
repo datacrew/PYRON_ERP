@@ -7,6 +7,14 @@ from .models import Beleg, BelegPosition
 
 
 class BelegForm(ErpModelForm):
+    feldhilfen = {
+        'belegart': 'Bestimmt Nummernkreis und Richtung: Einkaufsbelege benötigen einen Lieferanten, Verkaufsbelege einen Kunden.',
+        'belegdatum': 'Datum, unter dem der Beleg gebucht und nummeriert wird.',
+        'leistungsdatum': 'Liefer- bzw. Leistungszeitpunkt – Pflichtangabe auf Rechnungen (§ 14 UStG).',
+        'zahlungsbedingung': 'Leer = Zahlungsbedingung des Geschäftspartners.',
+        'ihre_referenz': 'Bestell- oder Vorgangsnummer des Partners; erscheint auf dem PDF.',
+    }
+
     class Meta:
         model = Beleg
         fields = ["belegart", "partner", "belegdatum", "leistungsdatum", "zahlungsbedingung", "ihre_referenz",
@@ -31,6 +39,12 @@ class BelegForm(ErpModelForm):
 
 
 class PositionForm(ErpModelForm):
+    feldhilfen = {
+        'einzelpreis': 'Netto je Einheit; leer = Preis aus dem Artikelstamm.',
+        'rabatt_prozent': 'Positionsrabatt in Prozent, z. B. 5,00.',
+        'steuersatz': 'Leer = Steuersatz des Artikels.',
+    }
+
     class Meta:
         model = BelegPosition
         fields = ["artikel", "bezeichnung", "menge", "einheit", "einzelpreis", "rabatt_prozent", "steuersatz"]

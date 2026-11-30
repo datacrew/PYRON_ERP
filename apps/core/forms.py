@@ -6,10 +6,19 @@ from .models import GruppenProfil, LdapGruppenZuordnung, Rolle, dn_normalisieren
 
 
 class BootstrapMixin:
-    """Setzt Bootstrap-Klassen, deutsches Zahlenformat und HTML5-Datumsfelder."""
+    """Setzt Bootstrap-Klassen, deutsches Zahlenformat, HTML5-Datumsfelder und Feldhilfen.
+
+    ``feldhilfen`` ({Feldname: Text}) ergänzt kurze Hilfetexte ohne Modelländerung (keine Migration). Jeder
+    Hilfetext wird unter dem Feld angezeigt (``generic/_formfelder.html``) und zusätzlich als Tooltip (``title``)
+    gesetzt – so ist er auch in Positionstabellen sichtbar, die keine Hilfezeile darstellen.
+    """
+
+    feldhilfen = {}
 
     def _bootstrap(self):
-        for feld in self.fields.values():
+        for name, feld in self.fields.items():
+            if not feld.help_text and name in self.feldhilfen:
+                feld.help_text = self.feldhilfen[name]
             # Django-Standard-Leerauswahl „---------“ durch deutschen Text ersetzen
             if isinstance(feld, forms.ModelChoiceField) and feld.empty_label == "---------":
                 feld.empty_label = "– bitte wählen –"
@@ -34,6 +43,8 @@ class BootstrapMixin:
                 w.attrs["class"] = "form-select form-select-sm"
             else:
                 w.attrs["class"] = "form-control form-control-sm"
+            if feld.help_text and not w.is_hidden:
+                w.attrs.setdefault("title", str(feld.help_text))
 
 
 class ErpModelForm(BootstrapMixin, forms.ModelForm):
@@ -52,6 +63,13 @@ User = get_user_model()
 
 
 class BenutzerForm(ErpModelForm):
+    feldhilfen = {
+        'username': 'Anmeldename; bei LDAP-Anmeldung der Benutzername aus dem Verzeichnis.',
+        'email': 'Für Benachrichtigungen und den Versand von Belegen.',
+        'is_active': 'Gesperrte Benutzer können sich nicht mehr anmelden; ihre Daten bleiben erhalten.',
+        'is_superuser': 'Hat in allen aktiven Modulen alle Rechte – nur für Administratoren.',
+    }
+
     passwort = forms.CharField(
         label="Neues Passwort", required=False, widget=forms.PasswordInput(render_value=False),
         help_text="Leer lassen, um das Passwort nicht zu ändern.",

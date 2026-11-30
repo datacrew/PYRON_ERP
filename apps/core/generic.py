@@ -128,10 +128,11 @@ class ErpDeleteView(ErpBasis, DeleteView):
 
 def crud_urls(praefix, model, modul, felder, spalten, suchfelder=(), inlines=(), titel=None,
               titel_plural=None, form_class=None, widgets=None, nur_lesen=False, queryset=None,
-              zusatz_template=None):
+              zusatz_template=None, feldhilfen=None):
     titel = titel or model._meta.verbose_name
     titel_plural = titel_plural or model._meta.verbose_name_plural
-    form = form_class or modelform_factory(model, form=ErpModelForm, fields=felder, widgets=widgets)
+    form = form_class or modelform_factory(model, form=ErpModelForm, fields=felder, widgets=widgets,
+                                            help_texts=feldhilfen)
     gemeinsam = dict(model=model, modul_code=modul, praefix=praefix, titel=titel,
                      titel_plural=titel_plural, nur_lesen=nur_lesen)
     if queryset is not None:

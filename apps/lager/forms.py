@@ -21,6 +21,11 @@ def _platz_pruefen(form, ort_feld, platz_feld):
 class BuchungForm(ErpForm):
     """Manueller Zugang bzw. Abgang (z. B. Anfangsbestand, Materialentnahme, Verschrottung)."""
 
+    feldhilfen = {
+        'bestandsart': 'Frei verfügbar, gesperrt oder in Qualitätsprüfung.',
+        'menge': 'Immer positiv eingeben; Zugang oder Abgang ergibt sich aus der gewählten Buchung.',
+    }
+
     artikel = forms.ModelChoiceField(label="Artikel", queryset=Artikel.objects.none())
     lagerort = forms.ModelChoiceField(label="Lagerort", queryset=Lagerort.objects.filter(aktiv=True))
     lagerplatz = forms.ModelChoiceField(label="Lagerplatz", required=False,
@@ -50,6 +55,11 @@ class BuchungForm(ErpForm):
 
 
 class UmbuchungForm(ErpForm):
+    feldhilfen = {
+        'von_lagerort': 'Lagerort, aus dem die Ware entnommen wird.',
+        'nach_lagerort': 'Ziel-Lagerort; Quelle und Ziel müssen sich unterscheiden.',
+    }
+
     artikel = forms.ModelChoiceField(label="Artikel", queryset=Artikel.objects.none())
     chargennummer = forms.CharField(label="Charge", required=False, max_length=50)
     bestandsart = forms.ChoiceField(label="Bestandsart", choices=Bestandsart.choices, initial=Bestandsart.FREI,

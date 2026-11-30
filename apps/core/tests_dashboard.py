@@ -42,6 +42,11 @@ class DashboardBasis(TestCase):
 
     def setUp(self):
         cache.clear()
+        # Die automatisch vorangestellte Einführungskarte (Feature 16) wird in apps.core.tests_hilfe geprüft;
+        # hier geht es nur um die Layout-Widgets.
+        patcher = mock.patch("apps.core.views_dashboard.onboarding.anzeigen", return_value=False)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def frisch(self, user=None):
         return User.objects.get(pk=(user or self.u).pk)

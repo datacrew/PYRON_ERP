@@ -19,6 +19,13 @@ class KontoChoiceField(forms.ModelChoiceField):
 
 
 class BuchungKopfForm(ErpForm):
+    feldhilfen = {
+        'belegdatum': 'Bestimmt Periode und Geschäftsjahr; gesperrte Perioden sind nicht bebuchbar.',
+        'belegnr': 'Nummer des zugrunde liegenden Belegs (Belegprinzip, GoBD).',
+        'text': 'Kurze Beschreibung des Geschäftsvorfalls.',
+        'brutto': 'Angehakt: Beträge mit Steuerschlüssel sind Bruttobeträge, die Steuer wird herausgerechnet.',
+    }
+
     belegdatum = forms.DateField(label="Belegdatum", initial=timezone.localdate)
     belegnr = forms.CharField(label="Belegnummer", max_length=40)
     text = forms.CharField(label="Buchungstext", max_length=200)
@@ -26,6 +33,12 @@ class BuchungKopfForm(ErpForm):
 
 
 class BuchungZeileForm(ErpForm):
+    feldhilfen = {
+        'soll': 'Betrag im Soll – je Zeile nur Soll oder Haben.',
+        'haben': 'Betrag im Haben – je Zeile nur Soll oder Haben.',
+        'steuerschluessel': 'Erzeugt die Steuerbuchung automatisch.',
+    }
+
     konto = KontoChoiceField(queryset=Konto.objects.none(), label="Konto", required=False)
     soll = forms.DecimalField(label="Soll", max_digits=14, decimal_places=2, required=False)
     haben = forms.DecimalField(label="Haben", max_digits=14, decimal_places=2, required=False)
@@ -96,6 +109,12 @@ class MahnvorschlagForm(ErpForm):
 
 
 class ERKopfForm(ErpModelForm):
+    feldhilfen = {
+        'rechnungsnummer': 'Rechnungsnummer des Lieferanten; doppelte Erfassung wird erkannt.',
+        'faellig_am': 'Leer = Fälligkeit aus der Zahlungsbedingung.',
+        'skonto_bis': 'Letzter Tag für den Skontoabzug; wird im Zahlungsvorschlag berücksichtigt.',
+    }
+
     wareneingang = forms.ModelChoiceField(queryset=None, label="Positionen aus Wareneingang übernehmen",
                                           required=False)
 

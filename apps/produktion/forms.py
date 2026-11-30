@@ -18,6 +18,13 @@ def _dt_feld(label, required=True):
 
 
 class FAForm(ErpForm):
+    feldhilfen = {
+        'menge': 'Zu fertigende Gutmenge in der Lagereinheit des Artikels.',
+        'starttermin': 'Geplanter Beginn; leer = Planung ab Endtermin.',
+        'termin': 'Termin, zu dem die Ware fertig im Lager sein soll.',
+        'ziel_lagerort': 'Lagerort für die Fertigmeldung; leer = Standardlagerort.',
+    }
+
     artikel = forms.ModelChoiceField(label="Artikel (Fertigartikel/Halbzeug/Werkzeug)", queryset=Artikel.objects.none())
     menge = forms.DecimalField(label="Menge", max_digits=14, decimal_places=3, min_value=0.001)
     starttermin = forms.DateField(label="Starttermin", required=False)

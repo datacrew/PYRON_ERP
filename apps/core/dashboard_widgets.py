@@ -88,6 +88,15 @@ def schnellzugriff(k):
                          if hat_recht(k.user, m, a) and _url(u)]}
 
 
+@widget(code="einfuehrung", titel="Einführung", modul="", typ="liste", groesse="gross", icon="bi-signpost-2",
+        live=True, link="core:einfuehrung",
+        beschreibung="Ihre rollenbasierte Einführung mit Fortschritt. Erscheint automatisch, solange sie offen ist.")
+def einfuehrung(k):
+    from . import onboarding
+
+    return {"st": onboarding.status(k.user)}
+
+
 @widget(code="hinweise", titel="Hinweise", modul="", typ="liste", groesse="gross", icon="bi-exclamation-triangle",
         nachladen=True, live=True,
         beschreibung="Handlungsbedarf aus den Modulen (z. B. Lager, Fibu, Produktion) – wird nachgeladen.")

@@ -126,6 +126,39 @@ unverändert erhalten.
   registriert eine App in `<app>/dashboard_widgets.py` mit dem Dekorator `@widget(...)` aus `apps/core/widgets.py`.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 15.
 
+### Hilfe & Einführung
+
+- **Hilfe-Panel:** Das Fragezeichen oben rechts öffnet auf jeder Seite ein seitliches Panel mit dem passenden
+  Hilfeartikel. Zugeordnet wird über den URL-Namen der Seite. Ohne passenden Artikel erscheint der Startartikel.
+  Das Panel hat ein Suchfeld und einen Link zur Übersicht.
+- **Hilfe-Übersicht** (Menü **Hilfe**, `/hilfe/`): durchsuchbar über Titel, Stichworte und Text, gruppiert nach
+  Bereich, Paginierung 50.
+- **Rechtefilter:** Ein Artikel mit Modulangabe ist nur sichtbar, wenn der Benutzer auf eines der Module Leserecht
+  hat. Inaktive Module sind ausgeblendet. Der direkte Aufruf eines nicht erlaubten Artikels liefert 403.
+- **Inhalte pflegen:** Die Artikel liegen als Markdown im Repository unter `hilfe/<slug>.md` (25 Artikel im
+  Startumfang) mit einem Kopfbereich aus `titel`, `bereich`, `modul`, `seiten` (URL-Namen, `*` als Platzhalter),
+  `stichworte` und `reihenfolge`. Der Markdown-Umsetzer ist eingebaut (`apps/core/markdown_lite.py`), ohne neue
+  Abhängigkeit und ohne CDN. HTML im Text wird maskiert. Links auf andere Artikel schreibt man als
+  `[Text](hilfe:slug)`, Links auf ERP-Seiten als `[Text](url:namespace:name)`; ein Test prüft, dass alle Links
+  auflösbar sind. Die Artikel werden einmal je Prozess eingelesen. Nach Änderungen ist im Betrieb ein Neustart
+  nötig, bei `DEBUG` werden sie automatisch neu geladen.
+- **Feldhilfen:** Zentrale Formulare (Belege, Bestellungen, Banf, Wareneingang, Fertigungsauftrag, Aufträge,
+  Buchungen, Eingangsrechnungen, SEPA-Mandate, Lagerbuchungen, Artikel, Geschäftspartner, Benutzer) zeigen kurze
+  Hinweise unter dem Feld und als Tooltip. Formulare setzen dafür `feldhilfen = {...}` (`BootstrapMixin`), generische
+  Stammdaten-Formulare nutzen `crud_urls(..., feldhilfen=...)`.
+- **Einführung (Onboarding):** Neue Benutzer sehen auf der Startseite eine Checkliste als erste Karte. Die Schritte
+  richten sich nach ihren Profilen aus Punkt 5 (z. B. Buchhaltung: Journal, offene Posten, Bankimport, Mahnlauf,
+  SEPA, Abschluss). Für eigene Profile ohne Vorlage gelten allgemeine Schritte plus die Kern-Schritte der
+  berechtigten Module. Angeboten werden nur Schritte, für die der Benutzer Rechte hat. Ein Klick auf einen Schritt
+  öffnet die Seite und hakt ihn ab; abhaken und wieder öffnen geht auch manuell. „Überspringen“ blendet die Karte
+  aus. Unter **Hilfe → Einführung** (`/einfuehrung/`) lässt sie sich jederzeit neu starten. Der Fortschritt wird je
+  Benutzer gespeichert.
+- **Zurücksetzen durch Administratoren:** in **Verwaltung → Benutzer → Bearbeiten**, Karte „Einführung“ (Recht
+  Verwaltung/Ändern, mit Audit-Log-Eintrag), oder per Command
+  `python manage.py erp_einfuehrung_zuruecksetzen --benutzer NAME | --gruppe NAME | --alle [--nur-anzeigen]`.
+- Das Widget „Einführung“ kann zusätzlich fest ins Dashboard aufgenommen werden.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 16.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -183,7 +216,10 @@ Konten, ausgeschaltetes LDAP, Oberfläche/Rechte, Abfragebudget und die Commands
 Das Dashboard (P0 / Punkt 14) ergänzt Tests für die Rechteprüfung der Widgets, Rollen-Standard gegenüber persönlichem
 Layout, Zurücksetzen, Anordnen, Query-Budget, Cache/Signal, Nachladen, Fehlerisolation und lokales Chart.js
 (`apps/core/tests_dashboard.py`).
-**Aktueller Stand: 389 Tests, alle grün** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Hilfe & Einführung (P0 / Punkt 16) ergänzen Tests für Markdown-Sicherheit, gültige Artikel und Links,
+Seitenzuordnung, Suche, Rechtefilter, Feldhilfen, Einführung je Profil, Fortschritt, Überspringen/Neustart,
+Admin-Reset, Command und Query-Budget (`apps/core/tests_hilfe.py`).
+**Aktueller Stand: 415 Tests, alle grün** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---

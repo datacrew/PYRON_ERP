@@ -26,6 +26,10 @@
       main pre { white-space:pre-wrap; word-break:break-all; }
       canvas { max-width:100%; }
     }
+    .hilfepanel { --bs-offcanvas-width: 420px; max-width:100vw; }
+    .hilfe-text h2 { font-size:1.1rem; margin-top:1rem; } .hilfe-text h3 { font-size:1rem; margin-top:.8rem; }
+    .hilfe-text h4, .hilfe-text h5 { font-size:.95rem; margin-top:.6rem; }
+    .hilfe-text table { display:block; overflow-x:auto; } .hilfe-text pre { white-space:pre-wrap; }
     .status-FESTGESCHRIEBEN { background:#12b76a; } .status-STORNIERT { background:#f04438; }
   </style>
 </head>
@@ -39,6 +43,7 @@
       <input class="form-control border-0" type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Suche: Artikel, Partner, Belegnummer …" aria-label="Suche"></div>
   </form>
   <div class="ms-auto d-flex align-items-center gap-2 gap-md-3 text-white-50">
+    <button class="btn btn-sm btn-outline-light" type="button" data-bs-toggle="offcanvas" data-bs-target="#hilfepanel" aria-controls="hilfepanel" title="Hilfe zu dieser Seite" aria-label="Hilfe zu dieser Seite"><i class="bi bi-question-lg"></i></button>
     <span class="d-none d-sm-inline"><i class="bi bi-person-circle"></i> {{ user.get_full_name|default:user.username }}</span>
     <form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}
       <button class="btn btn-sm btn-outline-light">Abmelden</button></form>
@@ -59,6 +64,7 @@
            href="{% if m.url_name %}{% url m.url_name %}{% else %}{% url 'core:platzhalter' m.code %}{% endif %}">
           <i class="bi {{ m.icon }} me-2"></i>{{ m.name }}</a>
       {% endfor %}
+      <a class="nav-link {% if request.resolver_match.url_name == 'hilfe' or request.resolver_match.url_name == 'hilfe_artikel' %}active{% endif %}" href="{% url 'core:hilfe' %}"><i class="bi bi-question-circle me-2"></i>Hilfe</a>
       {% if user.is_staff %}<hr class="my-2"><a class="nav-link" href="{% url 'admin:index' %}"><i class="bi bi-wrench me-2"></i>Django-Admin</a>{% endif %}
     </nav>
   </aside>
@@ -71,6 +77,38 @@
     {% block content %}{% endblock %}
   </main>
 </div>
+{% if user.is_authenticated %}
+<!-- Kontextuelle Hilfe (Feature 16): Inhalt wird erst beim Öffnen nachgeladen, die Seite selbst hat keine Mehrkosten -->
+<div class="offcanvas offcanvas-end hilfepanel" tabindex="-1" id="hilfepanel" aria-labelledby="hilfepanel-titel"
+     data-url="{% url 'core:hilfe_panel' %}" data-seite="{{ request.resolver_match.view_name|default:'' }}">
+  <div class="offcanvas-header border-bottom py-2">
+    <h2 class="offcanvas-title h6 mb-0" id="hilfepanel-titel"><i class="bi bi-question-circle me-1"></i>Hilfe zu dieser Seite</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Schließen"></button>
+  </div>
+  <div class="offcanvas-body">
+    <form method="get" action="{% url 'core:hilfe' %}" role="search" class="mb-3">
+      <div class="input-group input-group-sm"><input class="form-control" type="search" name="q" placeholder="Hilfe durchsuchen …" aria-label="Hilfe durchsuchen">
+        <button class="btn btn-outline-secondary" aria-label="Suchen"><i class="bi bi-search"></i></button></div>
+    </form>
+    <div id="hilfepanel-inhalt" aria-live="polite"><div class="text-muted small">Hilfe wird geladen …</div></div>
+    <hr><a class="small" href="{% url 'core:hilfe' %}"><i class="bi bi-journal-text me-1"></i>Alle Hilfeartikel</a>
+  </div>
+</div>
+{% endif %}
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% if user.is_authenticated %}<script>
+(function () {
+  var panel = document.getElementById("hilfepanel"), geladen = false;
+  if (!panel) return;
+  panel.addEventListener("show.bs.offcanvas", function () {
+    if (geladen) return;
+    var ziel = document.getElementById("hilfepanel-inhalt");
+    fetch(panel.dataset.url + "?seite=" + encodeURIComponent(panel.dataset.seite), {credentials: "same-origin"})
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (html) { ziel.innerHTML = html; geladen = true; })
+      .catch(function () { ziel.innerHTML = '<div class="text-danger small">Die Hilfe konnte nicht geladen werden. Bitte öffnen Sie die Hilfe-Übersicht.</div>'; });
+  });
+})();
+</script>{% endif %}
 </body>
 </html>

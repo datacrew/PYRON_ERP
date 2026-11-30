@@ -13,6 +13,30 @@ app_name = "stammdaten"
 M = "stammdaten"
 TEXT2 = {"beschreibung": forms.Textarea(attrs={"rows": 3})}
 
+# Feldhilfen (Feature 16) – nur im Formular, daher ohne Migration
+HILFE_ARTIKEL = {
+    "artikelnummer": "Eindeutige Nummer; wird in allen Belegen und in der Suche verwendet.",
+    "art": "Steuert die Verwendung, z. B. können nur Fertigartikel, Halbzeuge und Werkzeuge gefertigt werden.",
+    "einheit": "Lager- und Belegeinheit, z. B. Stück oder kg.",
+    "steuersatz": "Wird in Belegpositionen vorgeschlagen.",
+    "einkaufspreis": "Netto je Einheit; Vorschlag in Bestellungen und Bewertungsbasis.",
+    "verkaufspreis": "Netto-Listenpreis je Einheit; Kundenpreise haben Vorrang.",
+    "chargenpflicht": "Jede Lagerbewegung erfordert dann eine Chargennummer (Rückverfolgbarkeit).",
+    "ean": "EAN/GTIN für Scanner und EDI.",
+    "zolltarifnummer": "Warennummer für Exporte und Zollpapiere.",
+    "aktiv": "Inaktive Artikel können nicht mehr in neuen Belegen gewählt werden.",
+}
+HILFE_PARTNER = {
+    "ist_kunde": "Kann in Angeboten, Aufträgen und Rechnungen verwendet werden.",
+    "ist_lieferant": "Kann in Bestellungen und Eingangsrechnungen verwendet werden.",
+    "ust_id": "USt-IdNr. – Pflicht für steuerfreie innergemeinschaftliche Lieferungen.",
+    "leitweg_id": "Nur für öffentliche Auftraggeber (XRechnung).",
+    "email_rechnung": "Empfänger für den Rechnungsversand; leer = allgemeine E-Mail-Adresse.",
+    "zahlungsbedingung": "Vorschlag für alle neuen Belege dieses Partners.",
+    "gln": "Globale Lokationsnummer – für EDI erforderlich.",
+    "aktiv": "Inaktive Partner können nicht mehr in neuen Belegen gewählt werden.",
+}
+
 urlpatterns = [
     path("", views.index, name="index"),
     path("stueckliste/<int:pk>/aufloesung/", views.stueckliste_aufloesung, name="stueckliste_aufloesung"),
@@ -24,7 +48,7 @@ urlpatterns += crud_urls(
             "chargenpflicht", "gewicht_kg", "ean", "zolltarifnummer", "aktiv", "beschreibung"],
     spalten=[("Artikelnr.", "artikelnummer"), ("Bezeichnung", "bezeichnung"), ("Art", "art"),
              ("Einheit", "einheit"), ("VK netto", "verkaufspreis"), ("Charge", "chargenpflicht"), ("Aktiv", "aktiv")],
-    suchfelder=["artikelnummer", "bezeichnung", "ean"], widgets=TEXT2,
+    suchfelder=["artikelnummer", "bezeichnung", "ean"], widgets=TEXT2, feldhilfen=HILFE_ARTIKEL,
     queryset=Artikel.objects.select_related("einheit"),
 )
 urlpatterns += crud_urls(
@@ -34,7 +58,7 @@ urlpatterns += crud_urls(
             "gln", "iban", "bic", "aktiv"],
     spalten=[("Nr.", "nummer"), ("Name", "name"), ("Rolle", "rollen_text"), ("USt-IdNr.", "ust_id"),
              ("Ort", "rechnungsadresse.ort"), ("Aktiv", "aktiv")],
-    suchfelder=["nummer", "name", "name2", "ust_id"],
+    suchfelder=["nummer", "name", "name2", "ust_id"], feldhilfen=HILFE_PARTNER,
     inlines=[("Adressen", Adresse, ["typ", "zusatz", "strasse", "plz", "ort", "land"]),
              ("Ansprechpartner", Ansprechpartner, ["anrede", "vorname", "nachname", "funktion", "email", "telefon"])],
     queryset=Geschaeftspartner.objects.prefetch_related("adressen"),

@@ -7,6 +7,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import NoReverseMatch, reverse
 
+from . import onboarding
 from .forms import BenutzerForm, ErpModelForm, LdapZuordnungForm, RolleForm
 from .models import AKTIONEN, AuditLog, GruppenProfil, LdapGruppenZuordnung, LdapKonto, Mandant, Modul, Rolle
 from .permissions import hat_recht, recht_erforderlich, rechte_cache_leeren, rechte_fuer
@@ -185,6 +186,7 @@ def benutzer_bearbeiten(request, pk=None):
         "direkt_zeilen": matrix_zeilen(module, direkt, geerbt), "hat_direktrechte": any(direkt.values()),
         "wirksam": wirksam, "ldap_konto": LdapKonto.objects.filter(benutzer=user).first() if user.pk else None,
         "ldap_gruppen_namen": _ldap_gruppen_namen(user),
+        "einfuehrung": onboarding.status(user) if user.pk else None,
     })
 
 

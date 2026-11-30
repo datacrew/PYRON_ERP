@@ -292,6 +292,27 @@ Regeln:
 - Widgets selbst sind keine Tabellen, sie sind im Code registriert (`apps/core/widgets.py`).
 - Migration `core 0006_dashboard_layout`.
 
+### Einführung/Onboarding (P0 / Punkt 16)
+
+| Tabelle | Feld | Typ | Bedeutung |
+|---|---|---|---|
+| `core_einfuehrung` | `benutzer_id` | OneToOne → `auth_user` | eine Zeile je Benutzer |
+| | `erledigt` | JSON | Codes der abgehakten Schritte, z. B. `["allgemein_hilfe", "fibu_journal"]` |
+| | `ausgeblendet` | Boolean | vom Benutzer übersprungen |
+| | `gestartet_am`, `abgeschlossen_am` | Zeitstempel | Start bzw. (Neu-)Start, Abschluss aller Schritte |
+| | `zurueckgesetzt_am`, `zurueckgesetzt_von_id` | Zeitstempel, FK → `auth_user`, NULL | letzter Admin-Reset |
+
+Regeln:
+- Die Zeile entsteht erst bei der ersten Aktion. Ohne Zeile gilt die Einführung als neu und erscheint auf der
+  Startseite.
+- Die Schritte selbst sind keine Tabelle. Sie sind im Code registriert (`apps/core/onboarding.py`, `SCHRITTE`,
+  `PROFIL_SCHRITTE`). Welche Schritte ein Benutzer sieht, ergibt sich zur Laufzeit aus seinen Gruppen/Profilen und
+  Rechten; nachträglich entzogene Rechte blenden Schritte aus, ohne gespeicherte Codes zu löschen.
+- Reine Bedienhilfe ohne GoBD-Bezug: Änderungen durch den Benutzer werden nicht protokolliert, das Zurücksetzen
+  durch Administratoren oder das Command schreibt einen Audit-Log-Eintrag.
+- Hilfeartikel sind keine Tabelle, sie liegen als Dateien unter `hilfe/*.md`.
+- Migration `core 0007_einfuehrung`.
+
 ## Beleg-Status
 
 ```mermaid

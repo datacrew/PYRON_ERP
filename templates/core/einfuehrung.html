@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Einführung{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0"><i class="bi bi-signpost-2 me-2"></i>Einführung</h1>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'core:hilfe' %}"><i class="bi bi-question-circle me-1"></i>Hilfe-Übersicht</a>
+</div>
+<p class="text-muted" style="max-width:720px">Diese Checkliste ist auf Ihre Rolle zugeschnitten. Ein Klick auf einen Schritt öffnet die passende Seite und hakt ihn ab.
+  Sie können Schritte auch manuell abhaken, die Einführung überspringen und später neu starten. Ihr Fortschritt wird gespeichert.</p>
+{% if not st.schritte %}
+<div class="alert alert-light border">Für Ihre Rolle ist keine Einführung hinterlegt.</div>
+{% else %}
+<div class="card mb-3" style="max-width:960px">
+  <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
+    <span class="fw-semibold">Fortschritt</span>
+    <div class="progress flex-grow-1" role="progressbar" aria-label="Fortschritt der Einführung" aria-valuenow="{{ st.prozent }}" aria-valuemin="0" aria-valuemax="100" style="height:.6rem;min-width:120px">
+      <div class="progress-bar bg-success" style="width:{{ st.prozent }}%"></div></div>
+    <span class="small text-nowrap">{{ st.anzahl_erledigt }} von {{ st.gesamt }} erledigt</span>
+    {% if st.ausgeblendet %}<span class="badge bg-secondary">übersprungen</span>{% endif %}
+  </div>
+  <ul class="list-group list-group-flush">
+    {% for s, fertig in st.eintraege %}
+    <li class="list-group-item d-flex flex-wrap align-items-start gap-2">
+      <i class="bi {% if fertig %}bi-check-circle-fill text-success{% else %}bi-circle text-secondary{% endif %} fs-5" aria-hidden="true"></i>
+      <div class="flex-grow-1" style="min-width:0;flex-basis:200px">
+        <a class="fw-semibold{% if fertig %} text-decoration-line-through text-muted{% endif %}" href="{% url 'core:einfuehrung_schritt' s.code %}">{{ s.titel }}</a>
+        <div class="small text-muted text-break">{{ s.text }}{% if s.hilfe %} · <a href="{% url 'core:hilfe_artikel' s.hilfe %}">Hilfe</a>{% endif %}</div>
+      </div>
+      <form method="post" action="{% url 'core:einfuehrung_aktion' %}" class="m-0">{% csrf_token %}
+        <input type="hidden" name="aktion" value="{% if fertig %}offen{% else %}erledigt{% endif %}:{{ s.code }}">
+        <button class="btn btn-sm {% if fertig %}btn-outline-secondary{% else %}btn-outline-success{% endif %}">{% if fertig %}Wieder öffnen{% else %}Abhaken{% endif %}</button></form>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+<div class="d-flex flex-wrap gap-2">
+  {% if not st.ausgeblendet and not st.vollstaendig %}
+  <form method="post" action="{% url 'core:einfuehrung_aktion' %}" class="m-0">{% csrf_token %}<input type="hidden" name="aktion" value="ausblenden">
+    <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye-slash me-1"></i>Überspringen</button></form>
+  {% endif %}
+  <form method="post" action="{% url 'core:einfuehrung_aktion' %}" class="m-0" onsubmit="return confirm('Fortschritt verwerfen und die Einführung neu starten?')">{% csrf_token %}
+    <input type="hidden" name="aktion" value="neu_starten">
+    <button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-counterclockwise me-1"></i>Neu starten</button></form>
+</div>
+{% endif %}
+{% endblock %}
