@@ -8,6 +8,14 @@ from .models import Bestellanforderung, Bestellung, BestellPosition
 
 
 class BestellungForm(ErpModelForm):
+    feldhilfen = {
+        'typ': 'Nach dem ersten Speichern nicht mehr änderbar.',
+        'liefertermin': 'Gewünschter Liefertermin; Positionen können abweichende Termine haben.',
+        'zahlungsbedingung': 'Leer = Zahlungsbedingung des Lieferanten.',
+        'lieferbedingung': 'Incoterm bzw. Frachtvereinbarung, z. B. „frei Haus“.',
+        'ihre_referenz': 'Angebotsnummer oder Ansprechpartner des Lieferanten.',
+    }
+
     class Meta:
         model = Bestellung
         fields = ["typ", "lieferant", "datum", "liefertermin", "lieferort", "zahlungsbedingung", "lieferbedingung",
@@ -29,6 +37,12 @@ class BestellungForm(ErpModelForm):
 
 
 class PositionForm(ErpModelForm):
+    feldhilfen = {
+        'lieferanten_artikelnummer': 'Artikelnummer beim Lieferanten; erscheint auf der Bestellung.',
+        'einzelpreis': 'Netto je Einheit; leer = Einkaufspreis aus dem Artikelstamm.',
+        'liefertermin': 'Leer = Liefertermin aus dem Bestellkopf.',
+    }
+
     class Meta:
         model = BestellPosition
         fields = ["artikel", "bezeichnung", "lieferanten_artikelnummer", "menge", "einheit", "einzelpreis",
@@ -77,6 +91,11 @@ class StornoForm(forms.Form):
 
 
 class BanfForm(ErpModelForm):
+    feldhilfen = {
+        'bedarfstermin': 'Bis wann wird die Ware benötigt?',
+        'begruendung': 'Kurz für den Einkauf: wofür und warum.',
+    }
+
     class Meta:
         model = Bestellanforderung
         fields = ["artikel", "menge", "bedarfstermin", "begruendung"]

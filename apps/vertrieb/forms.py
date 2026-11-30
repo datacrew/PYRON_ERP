@@ -10,6 +10,14 @@ from .models import Auftrag, Shop
 
 
 class AuftragKopfForm(ErpModelForm):
+    feldhilfen = {
+        'bestelldatum': 'Datum der Kundenbestellung.',
+        'liefertermin': 'Zugesagter Liefertermin; Grundlage der Verfügbarkeitsprüfung.',
+        'ihre_referenz': 'Bestellnummer des Kunden; erscheint auf Lieferschein und Rechnung.',
+        'zahlungsbedingung': 'Leer = Zahlungsbedingung des Kunden.',
+        'liefer_name': 'Abweichende Lieferanschrift; leer = Anschrift des Kunden.',
+    }
+
     class Meta:
         model = Auftrag
         fields = ["partner", "bestelldatum", "liefertermin", "ihre_referenz", "zahlungsbedingung", "liefer_name",
@@ -18,6 +26,11 @@ class AuftragKopfForm(ErpModelForm):
 
 
 class PositionForm(ErpForm):
+    feldhilfen = {
+        'einzelpreis': 'Leer = automatische Preisfindung (Kundenpreis vor Listenpreis).',
+        'liefertermin': 'Leer = Liefertermin aus dem Auftragskopf.',
+    }
+
     artikel = forms.ModelChoiceField(Artikel.objects.filter(aktiv=True), label="Artikel", required=False)
     menge = forms.DecimalField(label="Menge", max_digits=12, decimal_places=3, required=False, min_value=Decimal("0.001"))
     einzelpreis = forms.DecimalField(label="Einzelpreis (leer = Preisfindung)", max_digits=12, decimal_places=4,

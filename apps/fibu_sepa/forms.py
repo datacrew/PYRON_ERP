@@ -11,6 +11,14 @@ from .models import SepaMandat
 class MandatForm(ErpModelForm):
     """Mandatsreferenz wird beim Anlegen automatisch aus dem Nummernkreis SEPA_MANDAT vergeben."""
 
+    feldhilfen = {
+        'typ': 'CORE für Verbraucher, B2B nur für Firmenkunden (Bank des Kunden muss bestätigen).',
+        'art': 'Einmalig oder wiederkehrend; bestimmt die Sequenz (FRST/RCUR/OOFF).',
+        'unterschrieben_am': 'Datum der Unterschrift des Kunden – nicht in der Zukunft.',
+        'kontoinhaber': 'Name wie bei der Bank hinterlegt.',
+        'letzte_lastschrift': 'Mandate verfallen 36 Monate nach der letzten Lastschrift.',
+    }
+
     class Meta:
         model = SepaMandat
         fields = ["partner", "typ", "art", "unterschrieben_am", "kontoinhaber", "iban", "bic",

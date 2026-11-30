@@ -7,6 +7,11 @@ from apps.lager.models import Lagerort, Lagerplatz
 
 
 class KopfForm(ErpForm):
+    feldhilfen = {
+        'lieferschein_nr': 'Nummer vom Lieferschein des Lieferanten – wichtig für die Rechnungsprüfung.',
+        'lagerort': 'Lagerort, auf den alle Positionen gebucht werden.',
+    }
+
     lieferschein_nr = forms.CharField(label="Lieferschein-Nr. des Lieferanten", max_length=50)
     datum = forms.DateField(label="Eingangsdatum", initial=timezone.localdate)
     lagerort = forms.ModelChoiceField(label="Lagerort", queryset=Lagerort.objects.filter(aktiv=True))
@@ -15,6 +20,13 @@ class KopfForm(ErpForm):
 
 class PositionForm(ErpForm):
     """Eine Zeile je offener Bestellposition."""
+
+    feldhilfen = {
+        'menge': 'Tatsächlich gelieferte Menge; leer oder 0 = Position nicht buchen.',
+        'chargennummer': 'Pflicht bei chargenpflichtigen Artikeln.',
+        'qs_pruefen': 'Ware zunächst gesperrt einbuchen und nach der Qualitätsprüfung freigeben.',
+        'restmenge_abschliessen': 'Keine weitere Lieferung erwartet – Restmenge der Bestellposition schließen.',
+    }
 
     bestellposition = forms.IntegerField(widget=forms.HiddenInput)
     menge = forms.DecimalField(label="Liefermenge", max_digits=14, decimal_places=3, min_value=0, required=False)
