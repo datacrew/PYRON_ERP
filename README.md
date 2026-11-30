@@ -103,6 +103,29 @@ bisher (nur lokale Anmeldung). Lokale Konten werden immer zuerst geprüft und fu
 - Konfiguration, Beispiele für Active Directory und OpenLDAP sowie Test-Schritte:
   [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 14.
 
+### Dashboard & Widgets
+
+Die Startseite nach der Anmeldung ist ein persönliches Dashboard aus Widgets. Das Reporting-Cockpit bleibt
+unverändert erhalten.
+- **Widgets** (17 im Startumfang) gibt es als Kennzahl, Diagramm, Liste oder Schnellzugriff, z. B. offene Posten/überfällig,
+  OP-Altersstruktur, Umsatz Monat/Vorjahr mit Diagramm, offene Bestellungen, Wareneingänge heute, Produktion,
+  Lagerunterschreitungen, offene DMS-Eingänge, Postfach-Fehler, offene SEPA-Läufe, letzte Belege und Favoriten.
+  Jedes Widget verlangt ein Modulrecht. Angezeigt und angeboten werden nur Widgets, für die der Benutzer das
+  Recht hat.
+- **Anpassen** (Button „Dashboard anpassen“): Widgets hinzufügen oder entfernen, über Auf/Ab oder Ziehen mit der Maus
+  anordnen, Größe klein/mittel/groß wählen, auf den Rollen-Standard zurücksetzen. Die Seite enthält eine
+  ausklappbare Hilfe.
+- **Rollen-Standards** pflegen Administratoren je Gruppe/Profil unter **Verwaltung → Dashboard-Standards**. Benutzer
+  ohne eigenes Layout sehen die Standards ihrer Gruppen (zusammengeführt, alphabetisch nach Gruppe). Ohne passenden
+  Standard gilt ein eingebauter Standard. `python manage.py erp_dashboard_standards [--zuruecksetzen]` legt die
+  Vorschläge für die Standardprofile an. `erp_grunddaten` erledigt das für neue Profile automatisch.
+- Kennzahlen kommen bis zu 10 Minuten aus dem Cache und werden bei Änderungen per Signal verworfen. Live-Widgets
+  wie „Letzte Belege“ werden nie gecacht. Diagramme werden einzeln nachgeladen. Ein fehlerhaftes Widget zeigt eine
+  Fehlerkarte und lässt die übrige Seite intakt.
+- Chart.js 4.4.4 wird lokal ausgeliefert (`static/vendor/chartjs/`, MIT-Lizenz), es gibt kein CDN mehr. Eigene Widgets
+  registriert eine App in `<app>/dashboard_widgets.py` mit dem Dekorator `@widget(...)` aus `apps/core/widgets.py`.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 15.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -157,7 +180,10 @@ Query-Anzahl bei wachsender Datenmenge, ≤ 15 je Liste), Seitengröße 50, die 
 Die LDAP-Anbindung (P0 / Punkt 4) ergänzt Tests mit simuliertem Verzeichnis (kein echter LDAP-Server) für
 Gruppenmapping, Rollensync in beiden Modi, Attributübernahme, lokalen Fallback und LDAP-Ausfall, gesperrte
 Konten, ausgeschaltetes LDAP, Oberfläche/Rechte, Abfragebudget und die Commands (`apps/core/tests_ldap.py`).
-**Aktueller Stand: 366 Tests, alle grün** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Das Dashboard (P0 / Punkt 14) ergänzt Tests für die Rechteprüfung der Widgets, Rollen-Standard gegenüber persönlichem
+Layout, Zurücksetzen, Anordnen, Query-Budget, Cache/Signal, Nachladen, Fehlerisolation und lokales Chart.js
+(`apps/core/tests_dashboard.py`).
+**Aktueller Stand: 389 Tests, alle grün** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---

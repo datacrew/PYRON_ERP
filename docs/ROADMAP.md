@@ -184,7 +184,7 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
   (`apps/core/tests_rollen.py`); Gesamtstand 311 Tests grün
 - offen/Grenzen: Rückmigration (`migrate core 0002`) übernimmt nur Gruppenrechte, Direktrechte von Benutzern
   gehen dabei verloren; Caching der Rechteauflösung mit Punkt 17 umgesetzt; Gruppenmapping aus LDAP/AD mit Punkt 4 umgesetzt;
-  Dashboard-Vorgaben und Onboarding je Profil mit Punkt 14/16; keine Feld-/Datensatzrechte und keine Verbote
+  Dashboard-Vorgaben je Profil mit Punkt 14 umgesetzt; Onboarding je Profil mit Punkt 16; keine Feld-/Datensatzrechte und keine Verbote
   (Rechte sind rein additiv)
 
 ### P0 / Punkt 17 – Datenbank-Performance (**umgesetzt** auf Branch `feature/db-performance`)
@@ -219,6 +219,23 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
 - offen/Grenzen: nicht gegen einen echten AD-/OpenLDAP-Server getestet; kein Single Sign-on (Kerberos/SAML);
   `erp_ldap_sync` legt keine neuen Benutzer an (entstehen bei der ersten Anmeldung); Gruppentypen `ad`,
   `groupofnames`, `groupofuniquenames`, `posix` nur über die Konfiguration geprüft
+
+### P0 / Punkt 14 – Dashboard-Personalisierung & Widgets (**erledigt** auf Branch `feature/dashboard-widgets`)
+- ✅ Widget-Registry (`apps/core/widgets.py`, je App `dashboard_widgets.py`) mit den Typen Kennzahl, Diagramm, Liste
+  und Schnellzugriff. Jedes Widget verlangt ein Modulrecht (Rechtesystem aus Punkt 5). 17 Widgets im Startumfang
+- ✅ Persönliches Layout je Benutzer (`core_dashboardlayout`, JSON-Liste): hinzufügen, entfernen, Auf/Ab, HTML5-Drag&Drop
+  ohne neue Bibliothek, Größe klein/mittel/groß, Zurücksetzen mit Bestätigung
+- ✅ Rollen-Standards je Gruppe/Profil unter **Verwaltung → Dashboard-Standards**, Vorschläge für alle 10
+  Standardprofile (`erp_dashboard_standards`, automatisch in `erp_grunddaten`)
+- ✅ Startseite = persönliches Dashboard, Reporting-Cockpit unverändert
+- ✅ Chart.js 4.4.4 lokal (`static/vendor/chartjs/`, MIT, SHA-256 dokumentiert), kein CDN mehr für Chart.js
+- ✅ Kennzahlen über den Cache aus Punkt 17 (`erp:kz:widget:<code>`, 10 min, Signal-Invalidierung), GoBD-nahe
+  Listen live. Query-Anzahl konstant (`assertNumQueries`), Diagramme/Hinweise einzeln nachgeladen, Fehlerkarte statt
+  Seitenabbruch
+- ✅ 23 Tests (`apps/core/tests_dashboard.py`); Gesamtstand 389 Tests grün
+- offen/Grenzen: Bootstrap und Bootstrap-Icons weiter per CDN. Tablet-Breite 768 px über das Raster und Tests
+  geprüft, ohne Browsertest. Drag&Drop nur mit der Maus, auf Touch-Geräten Auf/Ab. Kein Mehrbenutzer-Lasttest.
+  Kennzahlen sind bis zu 10 min alt („Neu laden“ aktualisiert sofort)
 
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
