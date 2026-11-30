@@ -22,6 +22,8 @@ urlpatterns = [
     path("verwaltung/benutzer/", views.benutzer_liste, name="benutzer_liste"),
     path("verwaltung/benutzer/neu/", views.benutzer_bearbeiten, name="benutzer_neu"),
     path("verwaltung/benutzer/<int:pk>/", views.benutzer_bearbeiten, name="benutzer_bearbeiten"),
+    path("verwaltung/benutzer/<int:pk>/einfuehrung-zuruecksetzen/", views_hilfe.einfuehrung_zuruecksetzen,
+         name="einfuehrung_zuruecksetzen"),
     path("verwaltung/rollen/", views.rollen_liste, name="rollen_liste"),
     path("verwaltung/rollen/neu/", views.rolle_bearbeiten, name="rolle_neu"),
     path("verwaltung/rollen/<int:pk>/", views.rolle_bearbeiten, name="rolle_bearbeiten"),

@@ -4,15 +4,17 @@ Die Artikel liegen im Prozessspeicher (``apps.core.hilfe``); die Views benötige
 Rechteprüfung (ebenfalls zwischengespeichert) keine Datenbankabfragen.
 """
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from . import hilfe, onboarding
+from .permissions import recht_erforderlich
 
 SEITENGROESSE = 50
 
@@ -101,3 +103,12 @@ def einfuehrung_schritt(request, code):
     onboarding.abhaken(request.user, code)
     return redirect(schritt.url)
 
+
+@require_POST
+@recht_erforderlich("verwaltung", "aendern")
+def einfuehrung_zuruecksetzen(request, pk):
+    """Admin: Einführung eines Benutzers zurücksetzen (wird beim nächsten Aufruf der Startseite angezeigt)."""
+    benutzer = get_object_or_404(get_user_model(), pk=pk)
+    onboarding.zuruecksetzen(benutzer, request.user)
+    messages.success(request, f"Die Einführung für „{benutzer.get_username()}\u201c wurde zurückgesetzt.")
+    return redirect("core:benutzer_bearbeiten", pk=pk)

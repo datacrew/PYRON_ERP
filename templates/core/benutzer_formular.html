@@ -30,4 +30,17 @@
         <td>{% for a in akt %}<span class="badge bg-success-subtle text-success-emphasis border">{{ aktion_label|get_item:a }}</span> {% empty %}kein Zugriff{% endfor %}</td></tr>
     {% endfor %}</tbody></table></div></div>
 {% endif %}
+{% if einfuehrung %}
+<div class="card mb-3"><div class="card-header bg-white fw-semibold"><i class="bi bi-signpost-2 me-1"></i>Einführung</div>
+  <div class="card-body d-flex flex-wrap align-items-center gap-2">
+    <div class="me-auto small">
+      {% if einfuehrung.datensatz %}{{ einfuehrung.anzahl_erledigt }} von {{ einfuehrung.gesamt }} Schritten erledigt{% if einfuehrung.ausgeblendet %} · <span class="badge bg-secondary">übersprungen</span>{% endif %}{% if einfuehrung.datensatz.abgeschlossen_am %} · abgeschlossen am {{ einfuehrung.datensatz.abgeschlossen_am|date:"d.m.Y" }}{% endif %}
+        {% if einfuehrung.datensatz.zurueckgesetzt_am %}<div class="text-muted">Zuletzt zurückgesetzt am {{ einfuehrung.datensatz.zurueckgesetzt_am|date:"d.m.Y H:i" }}{% if einfuehrung.datensatz.zurueckgesetzt_von %} von {{ einfuehrung.datensatz.zurueckgesetzt_von.username }}{% endif %}</div>{% endif %}
+      {% else %}Noch nicht begonnen – wird beim nächsten Aufruf der Startseite angeboten ({{ einfuehrung.gesamt }} Schritte).{% endif %}
+      <div class="form-text">Zurücksetzen verwirft den Fortschritt; die Einführung erscheint dann wieder auf der Startseite des Benutzers.</div>
+    </div>
+    <form method="post" action="{% url 'core:einfuehrung_zuruecksetzen' benutzer_obj.pk %}" class="m-0" onsubmit="return confirm('Einführung für diesen Benutzer zurücksetzen?')">{% csrf_token %}
+      <button class="btn btn-sm btn-outline-danger"><i class="bi bi-arrow-counterclockwise me-1"></i>Einführung zurücksetzen</button></form>
+  </div></div>
+{% endif %}
 {% endblock %}
