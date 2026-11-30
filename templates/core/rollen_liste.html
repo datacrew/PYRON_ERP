@@ -1,15 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Rollen & Rechte{% endblock %}
+{% block title %}Gruppen & Rechte{% endblock %}
 {% block content %}
-<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0">Rollen & Rechte</h1>
-  <a class="btn btn-sm btn-primary ms-auto" href="{% url 'core:rolle_neu' %}"><i class="bi bi-plus-lg"></i> Neue Rolle</a></div>
-<div class="card"><table class="table table-sm table-hover mb-0">
-  <thead class="table-light"><tr><th>Rolle</th><th>Beschreibung</th><th>Module mit Rechten</th><th>Mitglieder</th><th></th></tr></thead>
+<div class="d-flex align-items-center mb-2"><h1 class="h4 m-0">Gruppen & Rechte</h1>
+  <a class="btn btn-sm btn-primary ms-auto" href="{% url 'core:rolle_neu' %}"><i class="bi bi-plus-lg"></i> Neue Gruppe</a></div>
+<p class="text-muted small mb-3">Gruppen sind Berechtigungsprofile. Ein Benutzer kann mehreren Gruppen angehören; seine Rechte sind die Summe aller Gruppenrechte plus eventueller Direktrechte. Standardprofile lassen sich mit <code>manage.py erp_profile</code> jederzeit wiederherstellen.</p>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead class="table-light"><tr><th>Gruppe</th><th>Beschreibung</th><th>Module mit Rechten</th><th>Mitglieder</th><th></th></tr></thead>
   <tbody>{% for r in rollen %}
-  <tr><td><a href="{% url 'core:rolle_bearbeiten' r.pk %}">{{ r.name }}</a></td><td class="small text-muted">{{ r.beschreibung }}</td>
-    <td class="small">{% for recht in r.rechte.all %}{{ recht.modul.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
-    <td>{{ r.benutzer.count }}</td>
-    <td class="text-end"><form method="post" action="{% url 'core:rolle_loeschen' r.pk %}" onsubmit="return confirm('Rolle wirklich löschen?')">{% csrf_token %}
-      <button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button></form></td></tr>
-  {% endfor %}</tbody></table></div>
+  <tr><td class="text-nowrap"><a href="{% url 'core:rolle_bearbeiten' r.pk %}">{{ r.name }}</a>
+      {% if r.erp_profil.standard %}<span class="badge bg-info-subtle text-info-emphasis border" title="Vom System mitgeliefertes Profil">Standard</span>{% endif %}</td>
+    <td class="small text-muted">{{ r.beschreibung }}</td>
+    <td class="small">{{ r.module_namen|join:", "|default:"–" }}</td>
+    <td>{{ r.anzahl_mitglieder }}</td>
+    <td class="text-end text-nowrap">
+      <a class="btn btn-sm btn-link p-0 me-2" href="{% url 'core:rolle_neu' %}?vorlage={{ r.pk }}" title="Als Vorlage für neue Gruppe verwenden"><i class="bi bi-files"></i></a>
+      <form method="post" action="{% url 'core:rolle_loeschen' r.pk %}" class="d-inline" onsubmit="return confirm('Gruppe „{{ r.name|escapejs }}“ wirklich löschen? Die Mitglieder verlieren die Rechte dieser Gruppe.')">{% csrf_token %}
+      <button class="btn btn-sm btn-link text-danger p-0" title="Löschen"><i class="bi bi-trash"></i></button></form></td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">Keine Gruppen vorhanden.</td></tr>
+  {% endfor %}</tbody></table></div></div>
 {% endblock %}

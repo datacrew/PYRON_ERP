@@ -1,0 +1,13 @@
+{# Rechte-Matrix Modul × Aktion. Parameter: zeilen, aktionen, praefix ("r" Gruppe, "d" Direktrechte Benutzer) #}
+<div class="table-responsive"><table class="table table-sm mb-0 text-center align-middle">
+  <thead class="table-light"><tr><th class="text-start">Modul</th>{% for code, label in aktionen %}<th>{{ label }}</th>{% endfor %}<th>Alle</th></tr></thead>
+  <tbody>{% for zeile in zeilen %}
+    <tr><td class="text-start text-nowrap"><i class="bi {{ zeile.modul.icon }} me-1"></i>{{ zeile.modul.name }}
+      {% if not zeile.modul.aktiv %}<span class="badge bg-warning text-dark">deaktiviert</span>{% endif %}</td>
+      {% for code, label, an, geerbt in zeile.zellen %}
+        <td><input class="form-check-input {{ praefix }}-{{ zeile.modul.code }}" type="checkbox" name="{{ praefix }}_{{ zeile.modul.code }}_{{ code }}" {% if an %}checked{% endif %} aria-label="{{ zeile.modul.name }} {{ label }}">
+          {% if geerbt %}<i class="bi bi-people-fill text-success small" title="Bereits über eine Gruppe vorhanden"></i>{% endif %}</td>
+      {% endfor %}
+      <td><input class="form-check-input" type="checkbox" aria-label="{{ zeile.modul.name }} alle Aktionen" onclick="document.querySelectorAll('.{{ praefix }}-{{ zeile.modul.code }}').forEach(c=>c.checked=this.checked)"></td></tr>
+  {% endfor %}</tbody>
+</table></div>

@@ -8,8 +8,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import NoReverseMatch, reverse
 
 from .forms import BenutzerForm, ErpModelForm, RolleForm
-from .models import AKTIONEN, AuditLog, Mandant, Modul, Recht, Rolle
-from .permissions import hat_recht, recht_erforderlich, rechte_cache_leeren
+from .models import AKTIONEN, AuditLog, GruppenProfil, Mandant, Modul, Rolle
+from .permissions import hat_recht, recht_erforderlich, rechte_cache_leeren, rechte_fuer
+from .rechte import (als_matrix, matrix_aus_post, matrix_zeilen, modulrechte_setzen, modulrechte_von,
+                     permissions_sicherstellen)
 
 User = get_user_model()
 
@@ -126,61 +128,88 @@ def verwaltung(request):
 
 @recht_erforderlich("verwaltung")
 def benutzer_liste(request):
-    benutzer = User.objects.prefetch_related("erp_rollen").order_by("username")
+    benutzer = User.objects.prefetch_related("groups").order_by("username")
     return render(request, "core/benutzer_liste.html", {"benutzer": benutzer})
+
+
+def _gruppenrechte(gruppen):
+    """Vereinigung der Modulrechte mehrerer Gruppen (für die Anzeige „über Gruppe“)."""
+    from django.contrib.auth.models import Permission
+
+    qs = Permission.objects.filter(group__in=gruppen, codename__startswith="modul_").values_list("codename", flat=True)
+    return als_matrix(qs)
 
 
 @recht_erforderlich("verwaltung", "aendern")
 def benutzer_bearbeiten(request, pk=None):
+    """Benutzer mit Gruppenzuordnung, optionalen Direktrechten und Anzeige der wirksamen Rechte."""
     user = get_object_or_404(User, pk=pk) if pk else User()
     form = BenutzerForm(request.POST or None, instance=user)
+    module = list(Modul.objects.all())
+    permissions_sicherstellen(module)
     if request.method == "POST" and form.is_valid():
         if user.pk == request.user.pk and not form.cleaned_data["is_active"]:
             form.add_error("is_active", "Sie können sich nicht selbst deaktivieren.")
         else:
-            form.save()
-            messages.success(request, f"Benutzer „{form.instance.username}“ gespeichert.")
+            with transaction.atomic():
+                gespeichert = form.save()
+                modulrechte_setzen(gespeichert, matrix_aus_post(request.POST, module, "d"))
+            rechte_cache_leeren(request.user)
+            messages.success(request, f"Benutzer „{gespeichert.username}“ gespeichert.")
             return redirect("core:benutzer_liste")
-    return render(request, "core/formular_einfach.html",
-                  {"form": form, "titel": "Benutzer", "zurueck": reverse("core:benutzer_liste")})
+    direkt = matrix_aus_post(request.POST, module, "d") if request.method == "POST" else modulrechte_von(user)
+    geerbt = _gruppenrechte(user.groups.all()) if user.pk else {}
+    wirksam = None
+    if user.pk:
+        user._erp_rechte = None
+        wirksam = [(m, sorted(rechte_fuer(user).get(m.code, ()), key=[a for a, _ in AKTIONEN].index))
+                   for m in module]
+    return render(request, "core/benutzer_formular.html", {
+        "form": form, "benutzer_obj": user, "aktionen": AKTIONEN, "aktion_label": dict(AKTIONEN),
+        "direkt_zeilen": matrix_zeilen(module, direkt, geerbt), "hat_direktrechte": any(direkt.values()),
+        "wirksam": wirksam,
+    })
 
 
 @recht_erforderlich("verwaltung")
 def rollen_liste(request):
-    return render(request, "core/rollen_liste.html",
-                  {"rollen": Rolle.objects.prefetch_related("benutzer", "rechte__modul")})
+    rollen = list(Rolle.objects.select_related("erp_profil").prefetch_related("permissions", "user_set"))
+    namen = dict(Modul.objects.values_list("code", "name"))
+    for r in rollen:
+        matrix = als_matrix(r.permissions.all())
+        r.module_namen = [namen[c] for c in namen if c in matrix]
+        r.anzahl_mitglieder = len(r.user_set.all())
+    return render(request, "core/rollen_liste.html", {"rollen": rollen})
 
 
 @recht_erforderlich("verwaltung", "aendern")
 def rolle_bearbeiten(request, pk=None):
-    """Rolle mit Rechte-Matrix (Modul × Aktion) und Mitgliedern bearbeiten."""
+    """Gruppe (Berechtigungsprofil) mit Rechte-Matrix (Modul × Aktion) und Mitgliedern bearbeiten."""
     rolle = get_object_or_404(Rolle, pk=pk) if pk else Rolle()
+    vorlage = None
+    if not pk and request.GET.get("vorlage"):
+        vorlage = Rolle.objects.filter(pk=request.GET["vorlage"]).first()
     form = RolleForm(request.POST or None, instance=rolle)
     module = list(Modul.objects.all())
+    permissions_sicherstellen(module)
     alle_benutzer = User.objects.order_by("username")
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             rolle = form.save()
-            for m in module:
-                werte = {a: f"r_{m.code}_{a}" in request.POST for a, _ in AKTIONEN}
-                if any(werte.values()):
-                    Recht.objects.update_or_create(rolle=rolle, modul=m, defaults=werte)
-                else:
-                    Recht.objects.filter(rolle=rolle, modul=m).delete()
-            rolle.benutzer.set(User.objects.filter(pk__in=request.POST.getlist("benutzer")))
+            modulrechte_setzen(rolle, matrix_aus_post(request.POST, module))
+            GruppenProfil.objects.filter(gruppe=rolle).update(bekannte_module=sorted(m.code for m in module))
+            rolle.user_set.set(User.objects.filter(pk__in=request.POST.getlist("benutzer")))
         rechte_cache_leeren(request.user)
-        messages.success(request, f"Rolle „{rolle}“ und Rechte gespeichert.")
+        messages.success(request, f"Gruppe „{rolle}“ mit Rechten und Mitgliedern gespeichert.")
         return redirect("core:rollen_liste")
-    vorhanden = {r.modul_id: r for r in rolle.rechte.all()} if rolle.pk else {}
-    matrix = [
-        {"modul": m, "zellen": [(a, label, bool(vorhanden.get(m.pk) and getattr(vorhanden[m.pk], a)))
-                                for a, label in AKTIONEN]}
-        for m in module
-    ]
-    mitglieder = set(rolle.benutzer.values_list("pk", flat=True)) if rolle.pk else set()
+    if request.method == "POST":
+        rechte = matrix_aus_post(request.POST, module)
+    else:
+        rechte = modulrechte_von(rolle if rolle.pk else vorlage)
+    mitglieder = set(rolle.user_set.values_list("pk", flat=True)) if rolle.pk else set()
     return render(request, "core/rolle_formular.html", {
-        "form": form, "rolle": rolle, "matrix": matrix, "aktionen": AKTIONEN,
-        "alle_benutzer": alle_benutzer, "mitglieder": mitglieder,
+        "form": form, "rolle": rolle, "vorlage": vorlage, "matrix": matrix_zeilen(module, rechte),
+        "aktionen": AKTIONEN, "alle_benutzer": alle_benutzer, "mitglieder": mitglieder,
     })
 
 
@@ -189,7 +218,7 @@ def rolle_loeschen(request, pk):
     rolle = get_object_or_404(Rolle, pk=pk)
     if request.method == "POST":
         rolle.delete()
-        messages.success(request, f"Rolle „{rolle}“ gelöscht.")
+        messages.success(request, f"Gruppe „{rolle}“ gelöscht. Die Mitglieder behalten ihre übrigen Gruppen.")
     return redirect("core:rollen_liste")
 
 
