@@ -1,12 +1,13 @@
 """Grunddaten anlegen (idempotent): Module, Mandant, Einheiten, Steuersätze, Zahlungsbedingungen,
-Kontenrahmen SKR03/SKR04 inkl. Fibu-Grunddaten, Nummernkreise, Standardrollen und Belegvorlage."""
+Kontenrahmen SKR03/SKR04 inkl. Fibu-Grunddaten, Nummernkreise, Standard-Berechtigungsprofile und Belegvorlage."""
 from decimal import Decimal
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from apps.core.models import AKTION_CODES, Mandant, Modul, Nummernkreis, Recht, Rolle
+from apps.core.models import Mandant, Modul, Nummernkreis, Rolle
+from apps.core.profile import profile_anlegen
 from apps.core.registry import module_synchronisieren
 
 EINHEITEN = [("Stk", "Stück"), ("kg", "Kilogramm"), ("t", "Tonne"), ("m", "Meter"), ("m²", "Quadratmeter"),
@@ -54,35 +55,6 @@ NUMMERNKREISE = [
     ("DMS_DOKUMENT", "DMS-Dokumente", "DOK-", True, 5), ("DMS_STAPEL", "DMS-Verarbeitungsstapel", "ST-", True, 4),
 ]
 
-L, A, AE, F, D = AKTION_CODES  # lesen, anlegen, aendern, freigeben, loeschen
-ALLE = AKTION_CODES
-ROLLEN = {
-    "Administrator": ("Vollzugriff auf alle Module inkl. Verwaltung", {"*": ALLE}),
-    "Einkauf": ("Einkauf, Lieferanten- und Artikelpflege, Bestellungen",
-                {"stammdaten": [L, A, AE], "einkauf": ALLE, "wareneingang": [L, A], "lager": [L],
-                 "belege": [L, A, AE, F], "reporting": [L], "dms": [L, A], "postfach": [L, A]}),
-    "Vertrieb": ("Kundenbetreuung, Angebote, Aufträge, Rechnungen",
-                 {"stammdaten": [L, A, AE], "vertrieb": ALLE, "belege": [L, A, AE, F, D], "versand": [L],
-                  "edi": ALLE, "shopapi": [L, A, AE], "lager": [L], "produktion": [L, A], "reporting": [L],
-                  "dms": [L], "postfach": [L, A]}),
-    "Produktion": ("Fertigungsaufträge, Rückmeldungen, Stücklisten, Arbeitspläne, Stempel-Terminal",
-                   {"stammdaten": [L, A, AE], "produktion": ALLE, "bde": [L, A], "wareneingang": [L],
-                    "lager": [L, A]}),
-    "Fertigungsleitung": ("Meister/Fertigungsleitung: Produktion, Stempelkorrektur und Akkordauswertung",
-                          {"stammdaten": [L, A, AE], "produktion": ALLE, "bde": ALLE, "akkord": ALLE,
-                           "lager": [L, A], "wareneingang": [L], "einkauf": [L], "reporting": [L]}),
-    "Terminal": ("Nur Stempel-Terminal (Kiosk-Benutzer an der Fertigungsstation)", {"bde": [L, A]}),
-    "Lager": ("Lagerbestand, Wareneingang inkl. Qualitätsprüfung und Versand",
-              {"stammdaten": [L], "lager": ALLE, "wareneingang": ALLE, "versand": ALLE, "einkauf": [L],
-               "belege": [L], "vertrieb": [L], "reporting": [L], "dms": [L, A]}),
-    "Buchhaltung": ("Finanzbuchhaltung, Belegprüfung und Festschreibung",
-                    {"stammdaten": [L, AE], "fibu": ALLE, "fibu_bank": ALLE, "fibu_mahnwesen": ALLE,
-                     "fibu_sepa": ALLE, "fibu_abschluss": ALLE, "belege": [L, F], "reporting": [L], "lager": [L],
-                     "einkauf": [L], "wareneingang": [L], "produktion": [L], "akkord": [L], "dms": ALLE,
-                     "postfach": [L, A, AE]}),
-    "Nur Lesen": ("Lesezugriff auf alle Fachmodule (ohne Lohndaten)", {"*-verwaltung": [L]}),
-}
-
 
 class Command(BaseCommand):
     help = "Legt die Grunddaten des ERP an bzw. ergänzt fehlende Einträge (idempotent)."
@@ -112,20 +84,8 @@ class Command(BaseCommand):
         for code, bez, praefix, jahr, stellen in NUMMERNKREISE:
             Nummernkreis.objects.get_or_create(code=code, defaults={
                 "bezeichnung": bez, "praefix": praefix, "jahresbezogen": jahr, "stellen": stellen})
-        module = {m.code: m for m in Modul.objects.all()}
-        for name, (beschreibung, rechte) in ROLLEN.items():
-            rolle, angelegt = Rolle.objects.get_or_create(name=name, defaults={"beschreibung": beschreibung})
-            if "*" in rechte:
-                rechte = {code: rechte["*"] for code in module}
-            elif "*-verwaltung" in rechte:
-                # Lohndaten (akkord) sind vertraulich und nicht Teil von „Nur Lesen“
-                rechte = {code: rechte["*-verwaltung"] for code in module if code not in ("verwaltung", "akkord")}
-            # Neue Rollen erhalten alle Rechte; bestehende nur Einträge für neu hinzugekommene Module –
-            # vom Administrator angepasste Rechte bleiben unangetastet.
-            vorhanden = set() if angelegt else set(rolle.rechte.values_list("modul__code", flat=True))
-            for code, aktionen in rechte.items():
-                if code in module and code not in vorhanden:
-                    Recht.objects.create(rolle=rolle, modul=module[code], **{a: a in aktionen for a in ALLE})
+        # Standard-Berechtigungsprofile (Django-Gruppen) – siehe apps/core/profile.py
+        profile_anlegen()
         if not BelegVorlage.objects.exists():
             html = (settings.BASE_DIR / "templates/belege/pdf/standard.html").read_text(encoding="utf-8")
             BelegVorlage.objects.create(name="Standard DIN 5008", belegart="", html=html)
@@ -134,4 +94,4 @@ class Command(BaseCommand):
             BelegVorlage.objects.create(name="Lieferschein ohne Preise", belegart="LIEFERSCHEIN", html=html)
         self.stdout.write(self.style.SUCCESS(
             f"Grunddaten bereit: {Modul.objects.count()} Module, {Konto.objects.count()} Konten, "
-            f"{Nummernkreis.objects.count()} Nummernkreise, {Rolle.objects.count()} Rollen."))
+            f"{Nummernkreis.objects.count()} Nummernkreise, {Rolle.objects.count()} Gruppen/Profile."))
