@@ -90,4 +90,53 @@ def profile_anlegen(zuruecksetzen=False):
         profil.standard = True
         profil.beschreibung = profil.beschreibung or beschreibung
         profil.save()
+        if angelegt:  # neue Gruppe → Dashboard-Vorschlag gleich mit anlegen (Feature 14)
+            dashboard_standards_anlegen(namen=[name])
     return neu, ergaenzt
+
+
+# ------------------------------------------------------------------ Dashboard-Standards (Feature 14)
+# Vorschlag je Profil: (Widget-Code, Größe). Jeder Benutzer sieht davon nur, wofür er Rechte hat.
+PROFIL_DASHBOARDS = {
+    "Administrator": [("kennzahlen", "gross"), ("op_ueberfaellig", "mittel"), ("umsatz_monat", "mittel"),
+                      ("postfach_fehler", "klein"), ("dms_eingang", "mittel"), ("sepa_offen", "klein"),
+                      ("hinweise", "gross"), ("favoriten", "gross"), ("module", "gross")],
+    "Leitung": [("umsatz_monat", "mittel"), ("op_ueberfaellig", "mittel"), ("umsatz_diagramm", "mittel"),
+                ("op_altersstruktur", "mittel"), ("offene_bestellungen", "klein"), ("produktion", "mittel"),
+                ("lager_unterschreitungen", "mittel"), ("favoriten", "gross"), ("hinweise", "gross")],
+    "Sachbearbeiter Einkauf": [("offene_bestellungen", "klein"), ("wareneingaenge_heute", "klein"),
+                               ("schnellzugriff", "klein"), ("lager_unterschreitungen", "mittel"),
+                               ("favoriten", "gross"), ("module", "gross")],
+    "Vertrieb": [("umsatz_monat", "mittel"), ("schnellzugriff", "mittel"), ("umsatz_diagramm", "mittel"),
+                 ("favoriten", "mittel"), ("letzte_belege", "gross"), ("module", "gross")],
+    "Produktion": [("produktion", "gross"), ("schnellzugriff", "mittel"), ("module", "gross")],
+    "Fertigungsleitung": [("produktion", "gross"), ("lager_unterschreitungen", "mittel"), ("hinweise", "mittel"),
+                          ("module", "gross")],
+    "Terminal": [("module", "gross")],
+    "Lagerist": [("wareneingaenge_heute", "klein"), ("offene_bestellungen", "klein"), ("schnellzugriff", "klein"),
+                 ("lager_unterschreitungen", "gross"), ("hinweise", "gross"), ("module", "gross")],
+    "Buchhaltung": [("op_ueberfaellig", "mittel"), ("op_altersstruktur", "mittel"), ("sepa_offen", "klein"),
+                    ("dms_eingang", "mittel"), ("postfach_fehler", "klein"), ("hinweise", "gross"),
+                    ("favoriten", "gross"), ("letzte_belege", "gross")],
+    "Nur Lesen": [("kennzahlen", "gross"), ("favoriten", "gross"), ("module", "gross")],
+}
+
+
+def dashboard_standards_anlegen(zuruecksetzen=False, namen=None):
+    """Legt Rollen-Standard-Dashboards für die Profile an. Bestehende Standards bleiben unverändert, außer bei
+    ``zuruecksetzen=True``. Liefert die Anzahl angelegter bzw. ersetzter Layouts."""
+    from django.contrib.auth.models import Group
+
+    from .models import DashboardLayout
+    from .widgets import normalisieren
+
+    anzahl = 0
+    for gruppe in Group.objects.filter(name__in=namen or list(PROFIL_DASHBOARDS)):
+        widgets = normalisieren(PROFIL_DASHBOARDS.get(gruppe.name, []))
+        if zuruecksetzen:
+            DashboardLayout.objects.update_or_create(gruppe=gruppe, defaults={"widgets": widgets})
+            anzahl += 1
+        elif not DashboardLayout.objects.filter(gruppe=gruppe).exists():
+            DashboardLayout.objects.create(gruppe=gruppe, widgets=widgets)
+            anzahl += 1
+    return anzahl
