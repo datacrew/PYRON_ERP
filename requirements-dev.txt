@@ -1,0 +1,4 @@
+# Nur für Entwicklung/Test – NICHT auf Produktivservern installieren.
+-r requirements.txt
+# SQL-Analyse im Browser; aktiv nur mit DJANGO_DEBUG=1 und ERP_DEBUG_TOOLBAR=1 (siehe docs/PERFORMANCE.md)
+django-debug-toolbar>=4.4,<7

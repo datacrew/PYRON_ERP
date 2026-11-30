@@ -42,9 +42,9 @@ def index(request):
 
 @recht_erforderlich("reporting")
 def cockpit(request):
-    d = kennzahlen.diagramme(request.user)
+    k, d, stand = kennzahlen.cockpit(request.user, neu=request.GET.get("neu") == "1")
     return render(request, "reporting/cockpit.html", {
-        "kacheln": kennzahlen.kacheln(request.user), "diagramme": d, "diagramme_json": json.dumps(d),
+        "kacheln": k, "diagramme": d, "diagramme_json": json.dumps(d), "stand": stand,
         "favoriten": favoriten(request.user)})
 
 

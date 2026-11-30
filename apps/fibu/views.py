@@ -12,7 +12,8 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Count, Q, Sum
+from django.db import connection
+from django.db.models import Count, OuterRef, Q, Subquery, Sum
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -29,8 +30,8 @@ from . import services as S
 from .ereignisse import nachbuchen
 from .forms import (AusgleichForm, BankUploadForm, BuchungKopfForm, BuchungZeilenFormSet, ERKopfForm,
                     ERPositionFormSet, MahnvorschlagForm, SachkontoForm, StornoForm, ZeitraumForm)
-from .models import (NULL, AutomatikProtokoll, Bankimport, Bankkonto, Bankumsatz, Buchung, Eingangsrechnung,
-                     FibuGesperrt, Geschaeftsjahr, Mahnlauf, Mahnung, OffenerPosten, Periode)
+from .models import (NULL, AutomatikProtokoll, Bankimport, Bankkonto, Bankumsatz, Buchung, Buchungszeile,
+                     Eingangsrechnung, FibuGesperrt, Geschaeftsjahr, Mahnlauf, Mahnung, OffenerPosten, Periode)
 
 M, BANK, MAHN, ABSCHLUSS = "fibu", "fibu_bank", "fibu_mahnwesen", "fibu_abschluss"
 FEHLER = (S.FibuFehler, FibuGesperrt)
@@ -44,11 +45,15 @@ def _fehler(request, exc):
 
 def kennzahlen():
     heute = timezone.localdate()
-    ops = OffenerPosten.objects.exclude(offen=0)
-    d = ops.filter(art="D").aggregate(s=Sum("offen"), n=Count("pk"))
-    k = ops.filter(art="K").aggregate(s=Sum("offen"), n=Count("pk"))
-    d_ue = ops.filter(art="D", faellig_am__lt=heute, offen__gt=0).aggregate(s=Sum("offen"), n=Count("pk"))
-    k_ue = ops.filter(art="K", faellig_am__lt=heute, offen__gt=0).aggregate(s=Sum("offen"), n=Count("pk"))
+    # eine Abfrage (bedingte Aggregation) statt vier; nutzt den partiellen Index op_offen_faellig_idx
+    ue = Q(faellig_am__lt=heute, offen__gt=0)
+    a = OffenerPosten.objects.exclude(offen=0).aggregate(
+        ds=Sum("offen", filter=Q(art="D")), dn=Count("pk", filter=Q(art="D")),
+        ks=Sum("offen", filter=Q(art="K")), kn=Count("pk", filter=Q(art="K")),
+        dus=Sum("offen", filter=Q(art="D") & ue), dun=Count("pk", filter=Q(art="D") & ue),
+        kus=Sum("offen", filter=Q(art="K") & ue), kun=Count("pk", filter=Q(art="K") & ue))
+    d, k = {"s": a["ds"], "n": a["dn"]}, {"s": a["ks"], "n": a["kn"]}
+    d_ue, k_ue = {"s": a["dus"], "n": a["dun"]}, {"s": a["kus"], "n": a["kun"]}
     banken = [(b, BK.bankstand(b)) for b in Bankkonto.objects.filter(aktiv=True).select_related("konto")]
     return {
         "debitoren": d["s"] or NULL, "debitoren_n": d["n"], "kreditoren": k["s"] or NULL, "kreditoren_n": k["n"],
@@ -63,9 +68,20 @@ def kennzahlen():
     }
 
 
+def kennzahlen_dashboard():
+    """Kennzahlen für Startseite/Cockpit aus dem Cache (Standard 10 Minuten).
+
+    Nur Übersichtswerte (OP-Summen, Bankstand, Zähler). Fibu-Startseite, OP-Liste, Kontoblatt, SuSa, Bilanz/GuV
+    und Abschluss rechnen immer live (GoBD) – sie verwenden ``kennzahlen()`` bzw. ``services.saldo`` direkt.
+    """
+    from apps.core.cache import kennzahl
+
+    return kennzahl("fibu", kennzahlen)[0]
+
+
 def dashboard_hinweise(request):
     """Hinweise für die Startseite (über erp_modul['dashboard'])."""
-    k = kennzahlen()
+    k = kennzahlen_dashboard()
     h = []
     if k["automatik_fehler"]:
         h.append({"stufe": "danger", "text": f"{k['automatik_fehler']} automatische Buchung(en) fehlgeschlagen – "
@@ -146,9 +162,28 @@ def kontoblatt(request, pk):
 
 # ------------------------------------------------------------------ Buchungen
 
+def _buchungsquellen():
+    """Vorhandene Quellen für den Filter. Auf PostgreSQL per „Loose Index Scan" (rekursive CTE über den Index
+    auf quelle) – ein DISTINCT über 200.000 Buchungen kostet sonst ~30 ms je Seitenaufruf."""
+    if connection.vendor != "postgresql":
+        return list(Buchung.objects.values_list("quelle", flat=True).distinct().order_by("quelle"))
+    with connection.cursor() as cur:
+        cur.execute("""
+            WITH RECURSIVE q(v) AS (
+                SELECT MIN(quelle) FROM fibu_buchung
+                UNION ALL
+                SELECT (SELECT MIN(quelle) FROM fibu_buchung WHERE quelle > q.v) FROM q WHERE q.v IS NOT NULL
+            ) SELECT v FROM q WHERE v IS NOT NULL""")
+        return [zeile[0] for zeile in cur.fetchall()]
+
+
 @recht_erforderlich(M)
 def buchungen(request):
-    qs = Buchung.objects.select_related("periode").annotate(betrag=Sum("zeilen__soll"))
+    # Betrag als korrelierte Unterabfrage statt JOIN + GROUP BY: Sortierung/LIMIT laufen über den Index auf
+    # fibu_buchung, summiert werden nur die 50 angezeigten Buchungen (Feature 17, vorher ~600 ms).
+    betrag = (Buchungszeile.objects.filter(buchung=OuterRef("pk")).order_by().values("buchung")
+              .annotate(s=Sum("soll")).values("s"))
+    qs = Buchung.objects.select_related("periode__geschaeftsjahr").annotate(betrag=Subquery(betrag))
     such = request.GET.get("q", "").strip()
     if such:
         qs = qs.filter(Q(nummer__icontains=such) | Q(belegnr__icontains=such) | Q(text__icontains=such))
@@ -160,8 +195,7 @@ def buchungen(request):
         qs = qs.filter(quelle=quelle)
     seite = Paginator(qs.order_by("-belegdatum", "-pk"), 50).get_page(request.GET.get("seite"))
     return render(request, "fibu/buchungen.html", {"seite": seite, "q": such, "status": status,
-                                                   "quellen": Buchung.objects.values_list("quelle", flat=True)
-                                                   .distinct().order_by("quelle")})
+                                                   "quellen": _buchungsquellen()})
 
 
 @recht_erforderlich(M, "anlegen")
@@ -250,7 +284,8 @@ def op_liste(request):
     if such:
         qs = qs.filter(Q(belegnr__icontains=such) | Q(fremdbelegnr__icontains=such) | Q(partner__name__icontains=such))
     summe = qs.aggregate(s=Sum("offen"))["s"] or NULL
-    return render(request, "fibu/op_liste.html", {"ops": qs.order_by("faellig_am")[:500], "art": art, "q": such,
+    seite = Paginator(qs.order_by("faellig_am", "pk"), 50).get_page(request.GET.get("seite"))
+    return render(request, "fibu/op_liste.html", {"ops": seite, "seite": seite, "art": art, "q": such,
                                                   "summe": summe, "heute": timezone.localdate()})
 
 
@@ -301,7 +336,8 @@ def er_liste(request):
     status = request.GET.get("status")
     if status:
         qs = qs.filter(status=status)
-    return render(request, "fibu/er_liste.html", {"rechnungen": qs[:300], "status": status})
+    seite = Paginator(qs.order_by("-pk") if not qs.ordered else qs, 50).get_page(request.GET.get("seite"))
+    return render(request, "fibu/er_liste.html", {"rechnungen": seite, "seite": seite, "status": status})
 
 
 @recht_erforderlich(M, "anlegen")

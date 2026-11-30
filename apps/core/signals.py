@@ -95,3 +95,40 @@ def _zuordnung(sender, instance, action, pk_set, **kwargs):
     if action not in ("post_add", "post_remove", "post_clear") or not _verfolgt(type(instance)):
         return
     _schreiben(instance, "zuordnung", {"aktion": action.replace("post_", ""), "ids": sorted(pk_set or [])})
+
+
+# ------------------------------------------------------------------ Cache-Invalidierung (Feature 17)
+# Rechte/Menü und Oberflächen-Stammdaten werden im Django-Cache gehalten (apps.core.cache). Jede Änderung,
+# die Rechte oder Menü beeinflussen kann, macht die Einträge sofort ungültig.
+
+def _rechte_relevant_m2m():
+    from django.contrib.auth import get_user_model
+    from django.contrib.auth.models import Group
+
+    User = get_user_model()
+    return {User.groups.through, User.user_permissions.through, Group.permissions.through}
+
+
+@receiver(m2m_changed, dispatch_uid="cache_rechte_m2m")
+def _cache_rechte_m2m(sender, action, **kwargs):
+    if action in ("post_add", "post_remove", "post_clear") and sender in _rechte_relevant_m2m():
+        from .cache import rechte_invalidieren
+
+        rechte_invalidieren()
+
+
+@receiver(post_save, dispatch_uid="cache_post_save")
+@receiver(post_delete, dispatch_uid="cache_post_delete")
+def _cache_modelle(sender, raw=False, **kwargs):
+    if raw:
+        return
+    label = sender._meta.label_lower
+    if label in ("core.modul", "core.rolle", "auth.group", "auth.permission"):
+        from .cache import rechte_invalidieren, stamm_invalidieren
+
+        stamm_invalidieren("module")
+        rechte_invalidieren()
+    elif label == "core.mandant":
+        from .cache import stamm_invalidieren
+
+        stamm_invalidieren("mandant")

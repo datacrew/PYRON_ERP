@@ -677,3 +677,69 @@ nur manuell über das Versandprotokoll.
   Produktivbetrieb Verbindungstest, Testmail und einen Abruf mit `--trocken` gegen das echte Postfach ausführen.
 - Mails werden als Text versendet (kein HTML), Unzustellbarkeitsmeldungen (Bounces) werden nicht ausgewertet.
 - Nur Anwendungs-Anmeldung (Client-Credentials) für Microsoft 365, kein delegierter Benutzer-Login.
+
+---
+
+## 13. Datenbank-Performance (Indizes, pg_stat_statements, Cache)
+
+Messbasis, Budgets und Ergebnisse stehen in `docs/PERFORMANCE.md`.
+
+### 13.1 Indizes und `pg_trgm` (automatisch per `migrate`)
+
+Die Migrationen `stammdaten 0005`, `belege 0003` und `fibu 0005` legen die Extension `pg_trgm` und die
+Performance-Indizes an. Indizes entstehen mit `CREATE INDEX CONCURRENTLY` (keine Schreibsperre, Betrieb läuft
+weiter); bei großen Datenbanken kann `migrate` dadurch einige Minuten dauern.
+
+- `pg_trgm` ist ab PostgreSQL 13 eine „vertrauenswürdige“ Extension: der Datenbankeigentümer (`erp`, so legt es
+  `install.sh` an) darf sie selbst anlegen. Ist `erp` nicht Eigentümer, vorher als Superuser:
+  `sudo -u postgres psql -d erp -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"`
+- Bricht `migrate` während eines `CREATE INDEX CONCURRENTLY` ab, bleibt ein ungültiger Index zurück. Prüfen und
+  bereinigen, dann `migrate` erneut:
+  ```bash
+  sudo -u postgres psql -d erp -c "SELECT indexrelid::regclass FROM pg_index WHERE NOT indisvalid;"
+  sudo -u postgres psql -d erp -c "DROP INDEX CONCURRENTLY IF EXISTS <indexname>;"
+  ```
+
+### 13.2 `pg_stat_statements` (empfohlen, für die Auswertung `erp_pg_statistik`)
+
+Die Extension muss beim Serverstart geladen werden (einmalig, Neustart nötig):
+
+```bash
+# nativ (Debian/Ubuntu, PostgreSQL 17)
+echo "shared_preload_libraries = 'pg_stat_statements'" | sudo tee /etc/postgresql/17/main/conf.d/pg_stat_statements.conf
+sudo systemctl restart postgresql
+sudo -u postgres psql -d erp -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements;"
+sudo -u postgres psql -c "GRANT pg_read_all_stats TO erp;"     # damit erp alle Statements sehen darf
+```
+
+Existiert bereits eine Zeile `shared_preload_libraries`, den Wert ergänzen (kommagetrennt) statt eine zweite
+anzulegen. Docker: `deploy/docker-compose.prod.yml` startet PostgreSQL bereits mit
+`-c shared_preload_libraries=pg_stat_statements`; nach dem Update einmalig
+`docker compose -f deploy/docker-compose.prod.yml up -d postgres` (Neustart des DB-Containers) und
+`docker compose -f deploy/docker-compose.prod.yml exec postgres psql -U erp -d erp -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements;"`.
+
+Auswertung: `python manage.py erp_pg_statistik` (Top-20 nach Gesamtzeit), Zurücksetzen mit `--zuruecksetzen`.
+Ohne Extension meldet der Befehl dies verständlich; das ERP läuft auch ohne `pg_stat_statements`.
+
+### 13.3 Cache (optional konfigurierbar)
+
+Ohne weitere Einstellung nutzt der Produktivbetrieb (`DJANGO_DEBUG=0`) einen **Dateicache** im temporären
+Verzeichnis, den alle Gunicorn-Worker teilen – keine zusätzliche Software nötig. Gecacht werden nur Rechte/Menü,
+Oberflächen-Stammdaten und Dashboard-Kennzahlen (10 min), **nie** Belege, Buchungen, Salden oder das DMS-Archiv.
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_CACHE_BACKEND` | `datei` (Betrieb) / `lokal` (Entwicklung) | `lokal`, `datei`, `redis`, `aus` |
+| `ERP_CACHE_PFAD` | `<tmp>/pyron_erp_cache` | Verzeichnis des Dateicaches (muss für den Dienstbenutzer beschreibbar sein) |
+| `ERP_REDIS_URL` | leer | z. B. `redis://localhost:6379/1` – schaltet auf Redis um |
+| `ERP_CACHE_RECHTE_SEKUNDEN` | 300 | Höchstalter von Rechte-/Menü-Einträgen |
+| `ERP_CACHE_KENNZAHLEN_SEKUNDEN` | 600 | Aktualisierungsintervall der Dashboard-/Cockpit-Kennzahlen |
+
+Redis (nur bei mehreren App-Servern sinnvoll): `sudo apt install redis-server`, im venv `pip install redis`,
+dann `ERP_REDIS_URL=redis://localhost:6379/1` in `.env` und Dienst neu starten. Nach Rechteänderungen direkt
+per SQL oder nach einem Restore: `python manage.py erp_cache_leeren`.
+
+### 13.4 Nur Entwicklung: django-debug-toolbar
+
+`pip install -r requirements-dev.txt`, dann `DJANGO_DEBUG=1 ERP_DEBUG_TOOLBAR=1`. Das Paket ist nicht in
+`requirements.txt` und wird im Produktivbetrieb weder installiert noch geladen.

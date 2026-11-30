@@ -11,7 +11,9 @@ Die Workflow-Logik liegt in services.py.
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
+from django.contrib.postgres.indexes import GinIndex, OpClass
 from django.db import models
+from django.db.models.functions import Upper
 from django.utils import timezone
 
 from apps.stammdaten.models import Artikel, Geschaeftspartner, Zahlungsbedingung
@@ -114,6 +116,13 @@ class Beleg(models.Model):
         verbose_name = "Beleg"
         verbose_name_plural = "Belege"
         ordering = ["-belegdatum", "-pk"]
+        # Feature 17 – nach EXPLAIN (ANALYZE, BUFFERS) auf Lastdaten, siehe docs/PERFORMANCE.md
+        indexes = [
+            models.Index(fields=["-belegdatum", "-id"], name="beleg_datum_desc_idx"),
+            models.Index(fields=["belegart", "status", "-belegdatum"], name="beleg_art_status_datum_idx"),
+            GinIndex(OpClass(Upper("nummer"), name="gin_trgm_ops"), name="beleg_nummer_trgm_idx"),
+            GinIndex(OpClass(Upper("betreff"), name="gin_trgm_ops"), name="beleg_betreff_trgm_idx"),
+        ]
 
     def __str__(self):
         return f"{self.get_belegart_display()} {self.nummer or f'Entwurf #{self.pk}'}"

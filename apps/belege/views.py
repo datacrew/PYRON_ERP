@@ -17,6 +17,22 @@ from .pdf import beleg_pdf
 M = "belege"
 
 
+def _suchfilter(q, max_partner=1000):
+    """Suche in Nummer, Betreff und Partnername.
+
+    Feature 17: Ein OR über den JOIN zum Partner verhindert die Nutzung der Trigramm-Indizes (Seq Scan über alle
+    Belege). Daher werden passende Partner zuerst über ihren Trigramm-Index ermittelt und als ID-Liste
+    übergeben; PostgreSQL kombiniert dann die Indizes per BitmapOr. Bei sehr unspezifischen Suchbegriffen
+    (mehr als max_partner Treffer) bleibt es beim JOIN.
+    """
+    from apps.stammdaten.models import Geschaeftspartner
+
+    partner = list(Geschaeftspartner.objects.filter(name__icontains=q).order_by().values_list("pk", flat=True)
+                   [:max_partner + 1])
+    partner_q = Q(partner_id__in=partner) if len(partner) <= max_partner else Q(partner__name__icontains=q)
+    return Q(nummer__icontains=q) | Q(betreff__icontains=q) | partner_q
+
+
 @recht_erforderlich(M)
 def liste(request):
     qs = Beleg.objects.select_related("partner")
@@ -25,8 +41,8 @@ def liste(request):
             qs = qs.filter(**{feld: request.GET[feld]})
     q = request.GET.get("q", "").strip()
     if q:
-        qs = qs.filter(Q(nummer__icontains=q) | Q(partner__name__icontains=q) | Q(betreff__icontains=q))
-    seite = Paginator(qs, 25).get_page(request.GET.get("page"))
+        qs = qs.filter(_suchfilter(q))
+    seite = Paginator(qs, 50).get_page(request.GET.get("page"))
     return render(request, "belege/liste.html", {
         "seite": seite, "page_obj": seite,
         "belegarten": Beleg.Belegart.choices, "stati": Beleg.Status.choices, "q": q,

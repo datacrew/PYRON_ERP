@@ -19,28 +19,57 @@ from .models import AKTION_CODES
 
 
 def rechte_fuer(user):
-    """Liefert {modul_code: {aktionen}} – pro Request am User-Objekt zwischengespeichert."""
+    """Liefert {modul_code: {aktionen}}.
+
+    Zweistufig zwischengespeichert: pro Request am User-Objekt und über Requests hinweg im Django-Cache
+    (``apps.core.cache``). Jede Änderung an Gruppen, Benutzerrechten, Profilrechten oder Modulen erhöht per
+    Signal den Versionszähler – die neuen Rechte gelten damit ab dem nächsten Request.
+    """
     if getattr(user, "_erp_rechte", None) is not None:
         return user._erp_rechte
-    from .models import Modul
+    if not (user.is_authenticated and user.is_active):
+        user._erp_rechte = {}
+        return user._erp_rechte
+    from .cache import rechte_laden, rechte_speichern
 
-    rechte = {}
-    if user.is_authenticated and user.is_active:
+    rechte = rechte_laden(user)
+    if rechte is None:
+        aktiv = set(aktive_module_codes())
         if user.is_superuser:
-            for code in Modul.objects.filter(aktiv=True).values_list("code", flat=True):
-                rechte[code] = set(AKTION_CODES)
+            rechte = {code: set(AKTION_CODES) for code in aktiv}
         else:
             from .rechte import effektive_modulrechte
 
-            aktiv = set(Modul.objects.filter(aktiv=True).values_list("code", flat=True))
             rechte = {code: akt for code, akt in effektive_modulrechte(user).items() if code in aktiv}
+        rechte_speichern(user, rechte)
     user._erp_rechte = rechte
     return rechte
 
 
-def rechte_cache_leeren(user):
-    if hasattr(user, "_erp_rechte"):
+def aktive_module():
+    """Aktive Module (sortiert wie im Menü) – Stammdaten-Lookup aus dem Cache."""
+    from .cache import stamm
+    from .models import Modul
+
+    return stamm("module", lambda: list(Modul.objects.filter(aktiv=True)))
+
+
+def aktive_module_codes():
+    return [m.code for m in aktive_module()]
+
+
+def rechte_cache_leeren(user=None):
+    """Rechte neu laden: Request-Zwischenspeicher am Benutzer und gemeinsamen Rechte-/Modul-Cache verwerfen.
+
+    Signale decken normale Änderungen ab; dieser Aufruf ist für Massen-Updates (``QuerySet.update``) gedacht,
+    die keine Signale auslösen.
+    """
+    from .cache import rechte_invalidieren, stamm_invalidieren
+
+    if user is not None and hasattr(user, "_erp_rechte"):
         del user._erp_rechte
+    stamm_invalidieren("module")
+    rechte_invalidieren()
 
 
 def hat_recht(user, modul, aktion="lesen"):

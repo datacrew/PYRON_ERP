@@ -183,9 +183,26 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
 - ✅ Tests für Vererbung/Addition, Modulausschluss, Standardprofile, Oberfläche und Migration
   (`apps/core/tests_rollen.py`); Gesamtstand 311 Tests grün
 - offen/Grenzen: Rückmigration (`migrate core 0002`) übernimmt nur Gruppenrechte, Direktrechte von Benutzern
-  gehen dabei verloren; Caching der Rechteauflösung folgt mit Punkt 17; Gruppenmapping aus LDAP/AD mit Punkt 4;
+  gehen dabei verloren; Caching der Rechteauflösung mit Punkt 17 umgesetzt; Gruppenmapping aus LDAP/AD mit Punkt 4;
   Dashboard-Vorgaben und Onboarding je Profil mit Punkt 14/16; keine Feld-/Datensatzrechte und keine Verbote
   (Rechte sind rein additiv)
+
+### P0 / Punkt 17 – Datenbank-Performance (**umgesetzt** auf Branch `feature/db-performance`)
+- ✅ Messbasis: `erzeuge_lastdaten` (100.000 Belege, 20.000 Artikel, 5.000 Partner, 500.000 Lagerbewegungen,
+  200.000 Buchungen; idempotent, `--aufraeumen`, nur bei `DEBUG`), `erp_performance_messen` (p50/p95 + Queries),
+  `erp_pg_statistik` (Top-20 aus `pg_stat_statements`), django-debug-toolbar nur in der Entwicklung
+  (`requirements-dev.txt`, bedingt geladen); Vorher-/Nachher-Werte in `docs/PERFORMANCE.md`
+- ✅ N+1 beseitigt (Buchungsjournal 58 → 8 Queries), Berichte/Cockpit per DB-Aggregation statt Python-Schleifen,
+  große Filter-Auswahllisten als Texteingabe; Paginierung 50 in allen Listen und der REST-API
+- ✅ Query-Budget-Tests (`assertNumQueries`-Prinzip: konstant bei 20 und 125 Datensätzen, ≤ 15 je Liste)
+- ✅ Indizes nach `EXPLAIN (ANALYZE, BUFFERS)`: `pg_trgm` + GIN-Trigramm-Indizes für Suchfelder, zusammengesetzte
+  und partielle Indizes für Belege, Buchungen, offene Posten; alle per `AddIndexConcurrently` (`atomic = False`)
+- ✅ Caching ohne neue Abhängigkeit (Dateicache im Betrieb, LocMem in der Entwicklung, Redis optional):
+  Rechte/Menü, Oberflächen-Stammdaten, Dashboard-/Cockpit-Kennzahlen (10 min, „Stand“-Anzeige); Invalidierung
+  per Signal; GoBD-relevante Daten nie gecacht (per Test abgesichert)
+- offen/Grenzen: Stempelzeiten und DMS ohne Lastdaten (nicht indiziert/gemessen), Messung prozessintern ohne
+  Netzwerk/Gunicorn, kein Mehrbenutzer-Lasttest, Redis-Pfad nicht gegen einen Redis-Server getestet,
+  DMS-Tests sind mit `--parallel` nicht lauffähig (gemeinsames Temp-Verzeichnis, vorbestehend)
 
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
