@@ -90,6 +90,7 @@ ERP_APPS = [
     "apps.fibu_abschluss",
     "apps.reporting",
     "apps.dms",
+    "apps.postfach",
 ]
 
 INSTALLED_APPS = [
@@ -230,6 +231,14 @@ ERP_DMS_IMAP_ABSENDER = [a.strip().lower() for a in os.environ.get("ERP_DMS_IMAP
 ERP_DMS_IMAP_ART = os.environ.get("ERP_DMS_IMAP_ART", "ER")
 ERP_DMS_IMAP_MAX_MAILS = int(os.environ.get("ERP_DMS_IMAP_MAX_MAILS", "50"))
 ERP_DMS_IMAP_TIMEOUT = int(os.environ.get("ERP_DMS_IMAP_TIMEOUT", "60"))
+
+# E-Mail-Anbindung (Modul „postfach"): Postfächer werden in der Oberfläche gepflegt. Gespeicherte Passwörter und
+# Client-Secrets werden mit ERP_MAIL_SCHLUESSEL (Fernet-Schlüssel, mehrere kommagetrennt = Rotation) verschlüsselt;
+# ohne eigenen Schlüssel wird einer aus DJANGO_SECRET_KEY abgeleitet.
+ERP_MAIL_SCHLUESSEL = _env_oder_datei("ERP_MAIL_SCHLUESSEL")
+# Microsoft Graph (für nationale Clouds anpassbar)
+ERP_MAIL_GRAPH_BASIS = os.environ.get("ERP_MAIL_GRAPH_BASIS", "https://graph.microsoft.com/v1.0")
+ERP_MAIL_GRAPH_LOGIN = os.environ.get("ERP_MAIL_GRAPH_LOGIN", "https://login.microsoftonline.com")
 
 # Dreifach-Abgleich Bestellung/Wareneingang/Rechnung: Toleranzen je Position. Eine Preisabweichung gilt erst als
 # Abweichung, wenn sie die Prozent- UND die Betragsgrenze überschreitet (Kleinstbeträge/Rundung).
