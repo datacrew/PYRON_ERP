@@ -1,0 +1,7 @@
+{% if artikel %}
+<h2 class="h5">{{ artikel.titel }}</h2>
+<div class="hilfe-text small">{{ artikel.html_panel|safe }}</div>
+<a class="btn btn-sm btn-outline-primary mt-2" href="{% url 'core:hilfe_artikel' artikel.slug %}"><i class="bi bi-box-arrow-up-right me-1"></i>Ganzer Artikel</a>
+{% else %}
+<p class="text-muted">Zu dieser Seite gibt es noch keinen Hilfeartikel.</p>
+{% endif %}

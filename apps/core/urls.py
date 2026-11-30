@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_dashboard
+from . import views, views_dashboard, views_hilfe
 from .generic import crud_urls
 from .models import Nummernkreis
 
@@ -11,6 +11,9 @@ urlpatterns = [
     path("dashboard/anpassen/", views_dashboard.dashboard_anpassen, name="dashboard_anpassen"),
     path("dashboard/widget/<slug:code>/", views_dashboard.dashboard_widget, name="dashboard_widget"),
     path("suche/", views.suche, name="suche"),
+    path("hilfe/", views_hilfe.hilfe_index, name="hilfe"),
+    path("hilfe/panel/", views_hilfe.hilfe_panel, name="hilfe_panel"),
+    path("hilfe/<slug:slug>/", views_hilfe.hilfe_artikel, name="hilfe_artikel"),
     path("modul/<slug:code>/", views.platzhalter, name="platzhalter"),
     path("verwaltung/", views.verwaltung, name="verwaltung"),
     path("verwaltung/benutzer/", views.benutzer_liste, name="benutzer_liste"),

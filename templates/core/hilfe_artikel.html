@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Hilfe: {{ artikel.titel }}{% endblock %}
+{% block content %}
+<nav aria-label="Brotkrumen" class="small mb-2"><a href="{% url 'core:hilfe' %}"><i class="bi bi-question-circle me-1"></i>Hilfe</a> › {{ artikel.bereich }}</nav>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card"><div class="card-body hilfe-text">
+      <h1 class="h4 mb-3">{{ artikel.titel }}</h1>
+      {{ artikel.html|safe }}
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    {% if artikel.abschnitte %}
+    <div class="card mb-3"><div class="card-header py-2">Inhalt</div>
+      <ul class="list-group list-group-flush small">{% for a in artikel.abschnitte %}<li class="list-group-item py-1">{{ a }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    {% if verwandt %}
+    <div class="card mb-3"><div class="card-header py-2">Weitere Artikel: {{ artikel.bereich }}</div>
+      <div class="list-group list-group-flush small">{% for v in verwandt %}
+        <a class="list-group-item list-group-item-action py-1" href="{% url 'core:hilfe_artikel' v.slug %}">{{ v.titel }}</a>{% endfor %}</div></div>
+    {% endif %}
+    <div class="small text-muted">Quelle: <code>hilfe/{{ artikel.datei }}</code></div>
+  </div>
+</div>
+{% endblock %}
