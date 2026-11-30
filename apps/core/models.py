@@ -244,3 +244,36 @@ class LdapKonto(models.Model):
 
     def __str__(self):
         return self.dn or str(self.benutzer)
+
+
+WIDGET_GROESSEN = [("klein", "Klein (1/3 Breite)"), ("mittel", "Mittel (1/2 Breite)"), ("gross", "Groß (volle Breite)")]
+
+
+class DashboardLayout(models.Model):
+    """Anordnung der Dashboard-Widgets – entweder persönlich (Benutzer) oder als Rollen-Standard (Gruppe).
+
+    ``widgets`` ist eine geordnete Liste ``[{"code": "op_ueberfaellig", "groesse": "mittel"}, ...]``. Die Codes
+    verweisen auf die Widget-Registry (``apps.core.widgets``); unbekannte oder nicht (mehr) berechtigte Widgets
+    werden bei der Anzeige übersprungen. Eine Zeile je Benutzer bzw. Gruppe hält die Startseite bei einer
+    einzigen Abfrage für das Layout.
+    """
+
+    benutzer = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE,
+                                    related_name="dashboard_layout", verbose_name="Benutzer")
+    gruppe = models.OneToOneField(Group, null=True, blank=True, on_delete=models.CASCADE,
+                                  related_name="dashboard_layout", verbose_name="Gruppe (Rollen-Standard)")
+    widgets = models.JSONField("Widgets (Reihenfolge und Größe)", default=list, blank=True)
+    geaendert_am = models.DateTimeField("Geändert am", auto_now=True)
+    geaendert_von = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                      related_name="+", verbose_name="Geändert von")
+
+    class Meta:
+        verbose_name = "Dashboard-Layout"
+        verbose_name_plural = "Dashboard-Layouts"
+        constraints = [models.CheckConstraint(
+            condition=(models.Q(benutzer__isnull=False, gruppe__isnull=True)
+                       | models.Q(benutzer__isnull=True, gruppe__isnull=False)),
+            name="dashboardlayout_benutzer_oder_gruppe")]
+
+    def __str__(self):
+        return f"Dashboard {self.benutzer or self.gruppe}"

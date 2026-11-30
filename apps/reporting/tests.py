@@ -109,7 +109,8 @@ class ReportingTests(TestCase):
         self.assertNotIn("op_alter", kennzahlen.diagramme(self.vertrieb))
         self.client.force_login(self.admin)
         r = self.client.get(reverse("reporting:cockpit"))
-        self.assertContains(r, "chart.js")
+        self.assertContains(r, "vendor/chartjs/chart.umd.min.js")  # lokal ausgeliefert (Feature 14)
+        self.assertNotContains(r, "npm/chart.js")
         self.assertContains(r, "Überfällige Forderungen")
 
     # ------------------------------------------------------------ Exporte

@@ -161,9 +161,24 @@ einem Restore).
 | Startseiten-Kennzahlen je Modul-Block (Zähler, Lagerwert, OP-Summen, Bankbestand) | `erp:kz:dashboard:<modul>` | 10 min | Zeitablauf; „jetzt aktualisieren“ (`?neu=1`) |
 | Cockpit-Kacheln und -Diagramme je Modul-Block | `erp:kz:cockpit:<art>:<modul>:<datum>` | 10 min | Zeitablauf; „jetzt aktualisieren“ (`?neu=1`) |
 | Fibu-Kennzahlen für Startseite/Cockpit/Hinweise | `erp:kz:fibu` | 10 min | Zeitablauf |
+| Dashboard-Widgets mit Kennzahlen/Diagrammdaten (Feature 14) | `erp:kz:widget:<code>` | 10 min | Signal: `post_save`/`post_delete` in den Quell-Apps des Widgets (z. B. `fibu`, `einkauf`, `lager`) löscht dessen Schlüssel; Zeitablauf; „Neu laden“ (`?neu=1`) |
 
 Kennzahlen werden je Modul-Block für alle Benutzer gemeinsam abgelegt; welche Blöcke ein Benutzer sieht,
 entscheidet weiterhin seine (aktuelle) Berechtigung. Startseite und Cockpit zeigen „Kennzahlen Stand hh:mm Uhr“.
+
+### Dashboard (Feature 14)
+
+- Das Layout des Benutzers (persönlich, sonst Rollen-Standards) wird mit **einer** Query geladen (JSON-Liste in
+  `core_dashboardlayout`).
+- Widgets mit Kennzahlen lesen über `erp:kz:widget:<code>` aus dem Cache. Die Fibu-Widgets nutzen zusätzlich den
+  vorhandenen `erp:kz:fibu`-Cache.
+- **Live-Widgets werden nie gecacht:** „Letzte Belege“ (GoBD-Bezug), „Favoriten“ und „Hinweise“. Sie arbeiten mit einer
+  festen Zahl von Queries und begrenzten Listen.
+- Diagramme (Umsatz, OP-Altersstruktur) und die Hinweise werden nach dem Seitenaufbau einzeln über
+  `/dashboard/widget/<code>/` nachgeladen und belasten den ersten Seitenaufbau nicht.
+- Budget: Die Query-Anzahl der Startseite ist konstant bei wachsender Datenmenge und bleibt bei ≤ 15
+  (`apps/core/tests_dashboard.py`, `assertNumQueries`). Fehler eines Widgets werden protokolliert (Logger
+  `erp.dashboard`) und als Fehlerkarte angezeigt. Die übrige Seite bleibt intakt.
 
 ### Was **nie** gecacht wird (GoBD)
 

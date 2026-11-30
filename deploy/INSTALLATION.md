@@ -862,3 +862,22 @@ Firewall zu Port 636/389.
 
 **Grenzen:** automatisiert nur gegen ein simuliertes Verzeichnis getestet (kein echter AD-/OpenLDAP-Server);
 kein Single Sign-on (Kerberos/SAML); die Gruppentypen `ad`, `groupofnames` usw. nur über die Konfiguration geprüft.
+
+## 15. Dashboard & Widgets (Feature 14)
+
+Nach dem Update auf eine Version mit persönlichem Dashboard:
+
+1. Datenbank migrieren (neue Tabelle `core_dashboardlayout`): `python manage.py migrate`
+2. Statische Dateien neu einsammeln, weil Chart.js 4.4.4 jetzt lokal unter `static/vendor/chartjs/` liegt (kein CDN mehr):
+   `python manage.py collectstatic --noinput`
+3. Rollen-Standard-Dashboards für die Standardprofile anlegen (idempotent, vorhandene Standards bleiben unverändert):
+   `python manage.py erp_dashboard_standards` (`--zuruecksetzen` überschreibt mit den Vorschlägen)
+4. Dienst neu starten (`sudo systemctl restart erp` bzw. `docker compose -f deploy/docker-compose.prod.yml up -d --build`).
+5. Unter **Verwaltung → Dashboard-Standards** die Standards je Gruppe/Profil anpassen (nur mit
+   Verwaltungs-Änderungsrecht). Benutzer passen ihre Startseite über „Dashboard anpassen“ selbst an.
+
+Neue Python-Pakete sind nicht nötig. Fehlersuche bei einzelnen Widgets: `journalctl -u erp | grep erp.dashboard`.
+
+**Grenzen:** Bootstrap und Bootstrap-Icons kommen weiter per CDN. Kennzahlen sind bis zu 10 Minuten alt
+(„Neu laden“ aktualisiert sofort). Beim Dateicache gilt die Invalidierung je Server/Container. Drag&Drop nur mit der
+Maus, auf Touch-Geräten über die Auf/Ab-Buttons.

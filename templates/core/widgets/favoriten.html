@@ -1,0 +1,5 @@
+{% if favoriten %}
+<div class="d-flex flex-wrap gap-2">{% for f in favoriten %}
+  <a class="btn btn-sm btn-outline-primary" href="{{ f.url }}" title="{{ f.bericht }}"><i class="bi bi-bar-chart me-1"></i>{{ f.name }}</a>{% endfor %}
+</div>
+{% else %}<div class="small text-muted">Noch keine Favoriten. Im Reporting können Sie Berichtsvarianten mit dem Stern als Favorit markieren.</div>{% endif %}

@@ -23,27 +23,6 @@ def _modul_url(modul):
         return reverse("core:platzhalter", args=[modul.code])
 
 
-@login_required
-def dashboard(request):
-    from apps.belege.models import Beleg
-
-    from .context_processors import erp_kontext
-
-    kacheln = [{"modul": m, "url": _modul_url(m)} for m in erp_kontext(request).get("erp_module", [])]
-    kennzahlen, stand = _dashboard_kennzahlen(request.user, neu=request.GET.get("neu") == "1")
-    letzte_belege = []
-    if hat_recht(request.user, "belege"):  # Belege nie aus dem Cache (GoBD) – immer live
-        letzte_belege = Beleg.objects.select_related("partner").order_by("-pk")[:8]
-    favoriten = []
-    if hat_recht(request.user, "reporting"):
-        from apps.reporting.views import favoriten as reporting_favoriten
-
-        favoriten = reporting_favoriten(request.user)
-    return render(request, "core/dashboard.html", {"kacheln": kacheln, "kennzahlen": kennzahlen, "stand": stand,
-                                                   "letzte_belege": letzte_belege, "favoriten": favoriten,
-                                                   "hinweise": _modul_hinweise(request, kacheln)})
-
-
 def _modul_hinweise(request, kacheln):
     """Sammelt Hinweise der Module (AppConfig.erp_modul["dashboard"] = Pfad zu einer Funktion(request))."""
     from django.apps import apps

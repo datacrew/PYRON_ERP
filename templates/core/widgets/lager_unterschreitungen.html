@@ -1,0 +1,10 @@
+{% if zeilen %}
+<ul class="list-group list-group-flush small">
+  {% for z in zeilen %}<li class="list-group-item px-0 d-flex align-items-center gap-2">
+    <span class="badge {% if z.kritisch %}bg-danger{% else %}bg-warning text-dark{% endif %}">{% if z.kritisch %}Mindest{% else %}Melde{% endif %}</span>
+    <a class="text-truncate" href="{{ z.url }}" title="{{ z.nummer }} {{ z.text }}">{{ z.nummer }} {{ z.text }}</a>
+    <span class="ms-auto text-nowrap">frei {{ z.frei }} {{ z.einheit }} / {{ z.grenze }}</span></li>{% endfor %}
+</ul>
+{% if anzahl > zeilen|length %}<a class="small" href="{{ alle_url }}">Alle {{ anzahl }} Unterschreitungen anzeigen →</a>{% endif %}
+{% else %}<div class="small text-muted"><i class="bi bi-check-circle text-success me-1"></i>Keine Unterschreitungen von Melde- oder Mindestbestand.</div>{% endif %}
+{% include "core/widgets/_stand.html" %}

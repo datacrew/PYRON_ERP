@@ -1,0 +1,4 @@
+<div class="d-flex flex-wrap gap-2">
+  {% for a in aktionen %}<a class="btn btn-sm btn-outline-primary" href="{{ a.url }}"><i class="bi {{ a.icon }} me-1"></i>{{ a.text }}</a>
+  {% empty %}<span class="small text-muted">Für Ihre Rechte sind keine Schnellaktionen verfügbar.</span>{% endfor %}
+</div>

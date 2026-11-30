@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Management-Cockpit{% endblock %}
 {% block content %}
 <div class="d-flex align-items-center mb-1">
@@ -32,7 +33,7 @@
   {% if favoriten %}<div class="col-xl-4"><div class="card h-100"><div class="card-header py-2"><i class="bi bi-star-fill text-warning me-1"></i>Favoriten</div>
     <div class="list-group list-group-flush">{% for f in favoriten %}<a class="list-group-item list-group-item-action py-2" href="{{ f.url }}">{{ f.name }}<div class="small text-muted">{{ f.bericht }}</div></a>{% endfor %}</div></div></div>{% endif %}
 </div>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
 <script>
   const D = {{ diagramme_json|safe }};
   const euro = v => new Intl.NumberFormat("de-DE", {style: "currency", currency: "EUR", maximumFractionDigits: 0}).format(v);

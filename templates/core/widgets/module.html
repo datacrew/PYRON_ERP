@@ -1,0 +1,16 @@
+<div class="row g-2">
+  {% for k in kacheln %}
+  <div class="{% if groesse == 'gross' %}col-12 col-md-6 col-xl-4 col-xxl-3{% elif groesse == 'mittel' %}col-12 col-md-6{% else %}col-12{% endif %}">
+    <a href="{{ k.url }}" class="text-decoration-none text-reset">
+      <div class="card kachel h-100"><div class="card-body py-2">
+        <div class="d-flex align-items-center"><i class="bi {{ k.modul.icon }} fs-4 text-primary me-2"></i>
+          <span class="fw-semibold">{{ k.modul.name }}</span>
+          {% if k.modul.geplant %}<span class="badge bg-light text-secondary border ms-auto">in Planung</span>{% endif %}</div>
+        {% if groesse != 'klein' %}<div class="small text-muted">{{ k.modul.beschreibung }}</div>{% endif %}
+      </div></div>
+    </a>
+  </div>
+  {% empty %}
+  <div class="col-12"><div class="alert alert-warning mb-0">Ihnen sind noch keine Module freigegeben. Bitte wenden Sie sich an die Administration.</div></div>
+  {% endfor %}
+</div>

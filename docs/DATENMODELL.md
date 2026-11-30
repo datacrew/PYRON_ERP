@@ -274,6 +274,24 @@ Alle Indizes werden per `AddIndexConcurrently` angelegt (Migrationen `stammdaten
 GoBD-Bezug – nur Rechte/Menü, aktive Module, Mandant für die Kopfzeile und Kennzahlen (Details
 `docs/PERFORMANCE.md`, Abschnitt 6).
 
+### Dashboard-Layouts (P0 / Punkt 14)
+
+| Tabelle | Feld | Typ | Bedeutung |
+|---|---|---|---|
+| `core_dashboardlayout` | `benutzer_id` | OneToOne → `auth_user`, NULL | persönliches Layout |
+| | `gruppe_id` | OneToOne → `auth_group`, NULL | Rollen-Standard der Gruppe/des Profils |
+| | `widgets` | JSON | geordnete Liste `[{"code": "op_ueberfaellig", "groesse": "klein"}, …]` |
+| | `geaendert_am`, `geaendert_von_id` | Zeitstempel, FK → `auth_user` | letzte Änderung |
+
+Regeln:
+- Eine Check-Constraint stellt sicher, dass genau eines von `benutzer` und `gruppe` gesetzt ist. Je Benutzer bzw. Gruppe gibt es höchstens ein Layout.
+- Reihenfolge der Auflösung: persönliches Layout, sonst die Standards aller Gruppen des Benutzers (alphabetisch,
+  ohne Doppelte), sonst der eingebaute Standard. Das Laden kostet eine Query.
+- Codes und Größen (`klein`, `mittel`, `gross`) werden beim Speichern normalisiert. Unbekannte Codes werden verworfen,
+  höchstens 24 Einträge. Widgets ohne Recht bleiben gespeichert, werden aber nicht angezeigt.
+- Widgets selbst sind keine Tabellen, sie sind im Code registriert (`apps/core/widgets.py`).
+- Migration `core 0006_dashboard_layout`.
+
 ## Beleg-Status
 
 ```mermaid

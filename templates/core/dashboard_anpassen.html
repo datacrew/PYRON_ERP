@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}{{ titel }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h1 class="h4 mb-0"><i class="bi bi-sliders me-2"></i>{{ titel }}</h1>
+  {% if persoenlich %}<a class="btn btn-outline-secondary btn-sm ms-auto" href="{% url 'core:dashboard' %}"><i class="bi bi-arrow-left me-1"></i>Zur Startseite</a>
+  {% else %}<a class="btn btn-outline-secondary btn-sm ms-auto" href="{% url 'core:dashboard_standards' %}"><i class="bi bi-arrow-left me-1"></i>Alle Rollen-Standards</a>{% endif %}
+</div>
+<p class="text-muted small mb-3">
+  {% if persoenlich %}
+    {% if quelle == "persoenlich" %}Sie verwenden ein <strong>persönliches Dashboard</strong>. Über „Auf Standard zurücksetzen“ erhalten Sie wieder den Standard Ihrer Rolle(n).
+    {% elif quelle == "rolle" %}Sie sehen aktuell den <strong>Rollen-Standard</strong> Ihrer Gruppe(n). Sobald Sie etwas ändern, wird daraus Ihr persönliches Dashboard.
+    {% else %}Sie sehen aktuell das <strong>Standard-Dashboard</strong>. Sobald Sie etwas ändern, wird daraus Ihr persönliches Dashboard.{% endif %}
+    Es werden nur Widgets angeboten, für deren Modul Sie Rechte haben.
+  {% else %}
+    Mitglieder der Gruppe <strong>{{ gruppe.name }}</strong> ohne persönliches Dashboard sehen diese Widgets. Gehört ein Benutzer mehreren Gruppen an,
+    werden die Rollen-Standards (alphabetisch nach Gruppe) zusammengeführt. Jeder Benutzer sieht nur die Widgets, für die er Rechte hat.
+    {% if not layout %}<br><span class="text-warning-emphasis">Für diese Gruppe ist noch kein Rollen-Standard hinterlegt – es gilt der eingebaute Standard.</span>{% endif %}
+  {% endif %}
+</p>
+
+<details class="mb-3 small"><summary class="text-primary">So funktioniert das Anpassen</summary>
+  <ul class="mt-2 mb-0">
+    <li><strong>Anordnen:</strong> Mit <i class="bi bi-arrow-up"></i>/<i class="bi bi-arrow-down"></i> verschieben oder die Zeile am Griff <i class="bi bi-grip-vertical"></i> per Maus ziehen.</li>
+    <li><strong>Größe:</strong> Klein = ein Drittel, Mittel = halbe, Groß = volle Breite (auf Tablets werden Widgets automatisch untereinander bzw. zweispaltig angeordnet).</li>
+    <li><strong>Hinzufügen/Entfernen:</strong> unten ein Widget auswählen bzw. <i class="bi bi-x-lg"></i> klicken. Höchstens {{ max_widgets }} Widgets.</li>
+    <li><strong>Aktualität:</strong> Zähler und Summen werden bis zu 10 Minuten zwischengespeichert und bei Änderungen automatisch erneuert; Belege werden immer live gelesen.</li>
+  </ul>
+</details>
+
+<form method="post" id="editor">{% csrf_token %}
+  <input type="hidden" name="reihenfolge" id="reihenfolge" value="{% for e in eintraege %}{{ e.code }}{% if not forloop.last %},{% endif %}{% endfor %}">
+  <div class="card mb-3">
+    <div class="card-header py-2 fw-semibold">Widgets auf dem Dashboard ({{ eintraege|length }})</div>
+    <ul class="list-group list-group-flush" id="widgetliste">
+      {% for e in eintraege %}
+      <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-code="{{ e.code }}"{% if darf_aendern %} draggable="true"{% endif %}>
+        <i class="bi bi-grip-vertical text-muted" style="cursor:grab" title="Zum Verschieben ziehen" aria-hidden="true"></i>
+        <i class="bi {{ e.widget.icon }} text-primary"></i>
+        <div class="me-auto" style="min-width:12rem">
+          <div class="fw-semibold">{{ e.widget.titel }}</div>
+          <div class="small text-muted">{{ e.widget.typ_text }}{% if e.widget.modul %} · {{ modulnamen|get_item:e.widget.modul|default:e.widget.modul }}{% endif %} – {{ e.widget.beschreibung }}</div>
+        </div>
+        <label class="visually-hidden" for="groesse_{{ e.code }}">Größe</label>
+        <select class="form-select form-select-sm w-auto" name="groesse_{{ e.code }}" id="groesse_{{ e.code }}" title="Breite des Widgets" {% if not darf_aendern %}disabled{% endif %}>
+          {% for g, text in groessen.items %}<option value="{{ g }}"{% if g == e.groesse %} selected{% endif %}>{{ text }}</option>{% endfor %}
+        </select>
+        {% if darf_aendern %}<div class="btn-group btn-group-sm">
+          <button class="btn btn-outline-secondary" name="aktion" value="hoch:{{ e.code }}" title="Nach oben" aria-label="{{ e.widget.titel }} nach oben"{% if forloop.first %} disabled{% endif %}><i class="bi bi-arrow-up"></i></button>
+          <button class="btn btn-outline-secondary" name="aktion" value="runter:{{ e.code }}" title="Nach unten" aria-label="{{ e.widget.titel }} nach unten"{% if forloop.last %} disabled{% endif %}><i class="bi bi-arrow-down"></i></button>
+          <button class="btn btn-outline-danger" name="aktion" value="entfernen:{{ e.code }}" title="Entfernen" aria-label="{{ e.widget.titel }} entfernen"><i class="bi bi-x-lg"></i></button>
+        </div>{% endif %}
+      </li>
+      {% empty %}
+      <li class="list-group-item text-muted small">Noch keine Widgets ausgewählt.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  {% if darf_aendern %}
+  <div class="card mb-3"><div class="card-body">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-md-6">
+        <label class="form-label small mb-1" for="neu_code">Widget hinzufügen</label>
+        <select class="form-select form-select-sm" name="neu_code" id="neu_code"{% if not verfuegbar %} disabled{% endif %}>
+          {% for w in verfuegbar %}<option value="{{ w.code }}">{{ w.titel }} ({{ w.typ_text }}{% if w.modul %}, {{ modulnamen|get_item:w.modul|default:w.modul }}{% endif %})</option>
+          {% empty %}<option>Alle verfügbaren Widgets sind bereits enthalten</option>{% endfor %}
+        </select>
+        <div class="form-text">Angeboten werden nur Widgets, für deren Modul {% if persoenlich %}Sie{% else %}Benutzer{% endif %} Leserechte {% if persoenlich %}haben{% else %}benötigen{% endif %}.</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small mb-1" for="neu_groesse">Größe</label>
+        <select class="form-select form-select-sm" name="neu_groesse" id="neu_groesse">
+          <option value="">Empfohlen</option>{% for g, text in groessen.items %}<option value="{{ g }}">{{ text }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-3"><button class="btn btn-sm btn-outline-primary w-100" name="aktion" value="hinzufuegen"{% if not verfuegbar %} disabled{% endif %}><i class="bi bi-plus-lg me-1"></i>Hinzufügen</button></div>
+    </div>
+  </div></div>
+
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-primary" name="aktion" value="speichern"><i class="bi bi-check-lg me-1"></i>Speichern</button>
+    {% if persoenlich %}
+    <button class="btn btn-outline-danger" name="aktion" value="zuruecksetzen"
+            onclick="return confirm('Persönliches Dashboard verwerfen und auf den Standard Ihrer Rolle(n) zurücksetzen?')"{% if quelle != "persoenlich" %} disabled title="Sie verwenden bereits den Standard."{% endif %}>
+      <i class="bi bi-arrow-counterclockwise me-1"></i>Auf Standard zurücksetzen</button>
+    {% elif layout %}
+    <button class="btn btn-outline-danger" name="aktion" value="zuruecksetzen"
+            onclick="return confirm('Rollen-Standard für „{{ gruppe.name|escapejs }}“ entfernen? Mitglieder ohne persönliches Dashboard sehen dann den eingebauten Standard bzw. die Standards ihrer anderen Gruppen.')">
+      <i class="bi bi-trash me-1"></i>Rollen-Standard entfernen</button>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="alert alert-secondary small">Sie haben nur Leserechte in der Verwaltung und können Rollen-Standards nicht ändern.</div>
+  {% endif %}
+</form>
+
+{% if darf_aendern %}
+<script>
+(function () {
+  const form = document.getElementById("editor"), liste = document.getElementById("widgetliste");
+  const feld = document.getElementById("reihenfolge");
+  const ordnen = () => { feld.value = Array.from(liste.querySelectorAll("[data-code]")).map(li => li.dataset.code).join(","); };
+  form.addEventListener("submit", ordnen);
+  let gezogen = null;
+  liste.addEventListener("dragstart", e => { gezogen = e.target.closest("[data-code]"); e.dataTransfer.effectAllowed = "move"; gezogen.classList.add("opacity-50"); });
+  liste.addEventListener("dragend", () => { if (gezogen) gezogen.classList.remove("opacity-50"); });
+  liste.addEventListener("dragover", e => {
+    e.preventDefault();
+    const ziel = e.target.closest("[data-code]");
+    if (!gezogen || !ziel || ziel === gezogen) return;
+    const r = ziel.getBoundingClientRect();
+    liste.insertBefore(gezogen, e.clientY > r.top + r.height / 2 ? ziel.nextSibling : ziel);
+  });
+  liste.addEventListener("drop", e => {
+    e.preventDefault();
+    if (!gezogen) return;
+    ordnen();
+    const a = document.createElement("input"); a.type = "hidden"; a.name = "aktion"; a.value = "speichern";
+    form.appendChild(a); form.submit();
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

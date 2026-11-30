@@ -1,0 +1,12 @@
+{% if kennzahlen %}
+<div class="row g-2">
+  {% for name, wert in kennzahlen.items %}
+  <div class="{% if groesse == 'gross' %}col-6 col-lg-3{% else %}col-6{% endif %}"><div class="border rounded p-2 h-100">
+    <div class="text-muted small text-truncate" title="{{ name }}">{{ name }}</div><div class="fs-5 fw-semibold">{{ wert }}</div>
+  </div></div>
+  {% endfor %}
+</div>
+{% if stand %}<div class="small text-muted mt-2" title="Kennzahlen werden zur Entlastung der Datenbank zwischengespeichert. Belege, Buchungen, Offene-Posten-Liste und Fibu-Auswertungen werden immer live aus der Datenbank gelesen.">
+  <i class="bi bi-clock-history me-1"></i>Kennzahlen Stand {{ stand|date:"H:i" }} Uhr (Aktualisierung alle {{ kennzahlen_minuten }} Minuten)
+  · <a href="?neu=1">jetzt aktualisieren</a></div>{% endif %}
+{% else %}<div class="small text-muted">Für Ihre Rechte sind keine Kennzahlen verfügbar.</div>{% endif %}
