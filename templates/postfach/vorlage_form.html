@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}E-Mail-Vorlage{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3">
+  <h1 class="h4 m-0">{% if vorlage.pk %}E-Mail-Vorlage: {{ vorlage }}{% else %}E-Mail-Vorlage anlegen{% endif %}</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'postfach:vorlagen' %}"><i class="bi bi-arrow-left"></i> Zur Liste</a>
+</div>
+<div class="row g-3"><div class="col-lg-8"><form method="post" class="card"><div class="card-body">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  {% for feld in form %}<div class="mb-2">{% if feld.widget_type == "checkbox" %}<div class="form-check">{{ feld }} <label class="form-check-label" for="{{ feld.id_for_label }}">{{ feld.label }}</label></div>
+  {% else %}<label class="form-label small mb-1" for="{{ feld.id_for_label }}">{{ feld.label }}{% if feld.field.required %} *{% endif %}</label>{{ feld }}{% if feld.help_text %}<div class="form-text">{{ feld.help_text }}</div>{% endif %}{% endif %}
+  {% for e in feld.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
+  <div class="d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-save"></i> Speichern</button></div>
+</div></form>
+{% if vorlage.pk %}<form method="post" action="{% url 'postfach:vorlage_loeschen' vorlage.pk %}" class="mt-2" onsubmit="return confirm('Vorlage löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Löschen</button></form>{% endif %}
+</div><div class="col-lg-4">{% include "postfach/_platzhalter.html" %}</div></div>
+{% endblock %}

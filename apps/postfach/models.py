@@ -6,6 +6,7 @@ Produktivsysteme empfohlen – aus einer Umgebungsvariablen gelesen (Feld „geh
 """
 import os
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
@@ -150,3 +151,115 @@ class Postfach(models.Model):
     def standard_versand(cls):
         return (cls.objects.filter(aktiv=True, fuer_versand=True, standard=True).first()
                 or cls.objects.filter(aktiv=True, fuer_versand=True).order_by("name").first())
+
+
+# ====================================================================== Belegversand
+
+BELEGARTEN = [
+    ("ANGEBOT", "Angebot"), ("AUFTRAG", "Auftragsbestätigung"), ("LIEFERSCHEIN", "Lieferschein"),
+    ("RECHNUNG", "Rechnung"), ("GUTSCHRIFT", "Gutschrift"), ("ANFRAGE", "Anfrage (Einkauf)"),
+    ("BESTELLUNG", "Bestellung (Einkauf)"), ("WARENEINGANG", "Wareneingangsbeleg"), ("MAHNUNG", "Mahnung"),
+]
+
+
+class EmailVorlage(models.Model):
+    """Betreff und Text je Belegart. Platzhalter in Django-Template-Syntax, z. B. {{ nummer }}."""
+
+    belegart = models.CharField("Belegart", max_length=20, choices=BELEGARTEN, unique=True, null=True, blank=True,
+                                help_text="Leer = Rückfallvorlage für alle Belegarten ohne eigene Vorlage")
+    betreff = models.CharField("Betreff", max_length=250)
+    text = models.TextField("Text")
+    postfach = models.ForeignKey(Postfach, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                 verbose_name="Absender-Postfach", help_text="Leer = Standard-Postfach")
+    cc = models.CharField("CC (immer)", max_length=500, blank=True, help_text="Mehrere Adressen mit Komma trennen")
+    bcc = models.CharField("BCC (immer)", max_length=500, blank=True)
+    aktiv = models.BooleanField("Aktiv", default=True)
+    geaendert_am = models.DateTimeField("Geändert am", auto_now=True)
+
+    class Meta:
+        verbose_name = "E-Mail-Vorlage"
+        verbose_name_plural = "E-Mail-Vorlagen"
+        ordering = ["belegart"]
+
+    def __str__(self):
+        return self.get_belegart_display() if self.belegart else "Rückfallvorlage (alle Belegarten)"
+
+    def clean(self):
+        from .versand import PLATZHALTER, VorlageFehler, rendern
+
+        beispiel = {k: f"[{k}]" for k in PLATZHALTER}
+        fehler = {}
+        for feld in ("betreff", "text"):
+            try:
+                rendern(getattr(self, feld), beispiel)
+            except VorlageFehler as exc:
+                fehler[feld] = str(exc)
+        if fehler:
+            raise ValidationError(fehler)
+
+    @classmethod
+    def fuer(cls, belegart):
+        return (cls.objects.filter(aktiv=True, belegart=belegart).first()
+                or cls.objects.filter(aktiv=True, belegart__isnull=True).first())
+
+
+class Versand(models.Model):
+    """Versandprotokoll – ein Datensatz je Zustellversuch.
+
+    Unveränderbar (DB-Trigger, Migration 0003): Löschen ist verboten; einzig der Übergang WARTET → GESENDET/FEHLER
+    (Status, Fehlertext, Zeitpunkt, Message-ID des Servers) ist erlaubt. Ein Wiederholversuch erzeugt einen neuen
+    Datensatz mit Verweis auf den fehlgeschlagenen Vorgänger, sodass die Historie vollständig erhalten bleibt.
+    """
+
+    class Status(models.TextChoices):
+        WARTET = "WARTET", "Wird gesendet"
+        GESENDET = "GESENDET", "Gesendet"
+        FEHLER = "FEHLER", "Fehler"
+
+    erstellt_am = models.DateTimeField("Zeitpunkt", default=timezone.now, db_index=True)
+    benutzer = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                 verbose_name="Benutzer")
+    benutzer_name = models.CharField("Benutzer (Name)", max_length=150, blank=True)
+    postfach = models.ForeignKey(Postfach, on_delete=models.PROTECT, related_name="versendungen",
+                                 verbose_name="Postfach")
+    absender = models.CharField("Absender", max_length=254)
+    objekt_typ = models.ForeignKey("contenttypes.ContentType", on_delete=models.PROTECT, verbose_name="Objekttyp")
+    objekt_id = models.PositiveBigIntegerField("Objekt-ID")
+    belegart = models.CharField("Belegart", max_length=20, choices=BELEGARTEN)
+    belegnummer = models.CharField("Belegnummer", max_length=60)
+    partner = models.ForeignKey("stammdaten.Geschaeftspartner", null=True, blank=True, on_delete=models.PROTECT,
+                                related_name="email_versendungen", verbose_name="Geschäftspartner")
+    an = models.TextField("An")
+    cc = models.TextField("CC", blank=True)
+    bcc = models.TextField("BCC", blank=True)
+    betreff = models.CharField("Betreff", max_length=250)
+    text = models.TextField("Text")
+    anhaenge = models.JSONField("Anhänge", default=list, blank=True,
+                                help_text="[{name, groesse, sha256}] – Prüfsummen der versendeten Dateien")
+    message_id = models.CharField("Message-ID", max_length=250, unique=True)
+    sammelversand = models.CharField("Sammelversand", max_length=60, blank=True, db_index=True,
+                                     help_text="z. B. Nummer des Mahnlaufs")
+    wiederholung_von = models.OneToOneField("self", null=True, blank=True, on_delete=models.PROTECT,
+                                            related_name="wiederholung", verbose_name="Wiederholung von")
+    versuch = models.PositiveSmallIntegerField("Versuch", default=1)
+    status = models.CharField("Status", max_length=10, choices=Status.choices, default=Status.WARTET, db_index=True)
+    fehler = models.TextField("Fehlermeldung", blank=True)
+    voruebergehend = models.BooleanField("Vorübergehender Fehler", default=False,
+                                         help_text="Automatischer Wiederholversuch sinnvoll")
+    gesendet_am = models.DateTimeField("Gesendet am", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "E-Mail-Versand"
+        verbose_name_plural = "Versandprotokoll"
+        ordering = ["-erstellt_am", "-pk"]
+        indexes = [models.Index(fields=["objekt_typ", "objekt_id"], name="postfach_versand_objekt")]
+
+    def __str__(self):
+        return f"{self.get_belegart_display()} {self.belegnummer} → {self.an} ({self.get_status_display()})"
+
+    @property
+    def wiederholbar(self):
+        return self.status == self.Status.FEHLER and not Versand.objects.filter(wiederholung_von=self).exists()
+
+    def empfaenger(self):
+        return [a for a in (self.an + "," + self.cc).split(",") if a.strip()]

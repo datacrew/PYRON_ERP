@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ q.belegart_text }} {{ q.nummer }} per E-Mail senden{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3">
+  <h1 class="h4 m-0"><i class="bi bi-send"></i> {{ q.belegart_text }} {{ q.nummer }} per E-Mail senden</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{{ q.detail_url }}"><i class="bi bi-arrow-left"></i> Zurück zum Beleg</a>
+</div>
+<div class="row g-3">
+<div class="col-lg-8"><form method="post" class="card"><div class="card-body">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  {% if not vorschlag.postfach %}<div class="alert alert-warning py-2">Es ist noch kein Postfach für den Versand eingerichtet.</div>{% endif %}
+  {% for feld in form %}<div class="mb-2"><label class="form-label small mb-1" for="{{ feld.id_for_label }}">{{ feld.label }}{% if feld.field.required %} *{% endif %}</label>
+    {{ feld }}
+    {% for e in feld.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
+  {% if vorschlag.adressen %}<div class="small mb-3"><span class="text-muted">Adressen aus den Stammdaten:</span>
+    {% for adresse, text in vorschlag.adressen %}<button type="button" class="btn btn-sm btn-outline-secondary py-0 me-1 mb-1" data-adresse="{{ adresse }}" title="{{ text }} – als CC hinzufügen">{{ adresse }}</button>{% endfor %}</div>{% endif %}
+  <p class="small text-muted mb-3"><i class="bi bi-paperclip"></i> Anhang: {{ q.belegart_text }} {{ q.nummer }} als {{ anhang }}{% if vorschlag.postfach.bcc_kopie %} · automatische Kopie an {{ vorschlag.postfach.bcc_kopie }}{% endif %}</p>
+  <button class="btn btn-primary"><i class="bi bi-send"></i> Senden</button>
+</div></form></div>
+<div class="col-lg-4">
+  <div class="card mb-3"><div class="card-body small"><dl class="row mb-0">
+    <dt class="col-5">Partner</dt><dd class="col-7">{{ q.partner }}</dd>
+    <dt class="col-5">Betrag</dt><dd class="col-7">{{ q.betrag|default:"–" }}</dd>
+    <dt class="col-5">Vorlage</dt><dd class="col-7">{{ vorschlag.vorlage|default:"–" }}</dd></dl></div></div>
+  {% if protokoll %}<div class="card"><div class="card-header bg-white fw-semibold small">Bisherige Sendungen</div><ul class="list-group list-group-flush small">
+  {% for v in protokoll %}<li class="list-group-item">{{ v.erstellt_am|date:"d.m.Y H:i" }} → {{ v.an }} {% include "postfach/_status_badge.html" %}</li>{% endfor %}</ul></div>{% endif %}
+</div></div>
+<script>
+document.querySelectorAll("[data-adresse]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var cc = document.getElementById("id_cc"), an = document.getElementById("id_an"), a = b.dataset.adresse;
+    var ziel = an.value.trim() ? cc : an;
+    if ((an.value + "," + cc.value).toLowerCase().indexOf(a.toLowerCase()) < 0) { ziel.value = ziel.value.trim() ? ziel.value.trim() + ", " + a : a; }
+  });
+});
+</script>
+{% endblock %}

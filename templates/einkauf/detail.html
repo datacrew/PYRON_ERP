@@ -54,4 +54,5 @@
     {% for satz, werte in steuer %}<tr><td colspan="9" class="text-end">zzgl. {{ satz|zahl:0 }} % USt auf {{ werte.0|euro }}</td><td class="text-end">{{ werte.1|euro }}</td><td></td></tr>{% endfor %}
     <tr class="fw-bold"><td colspan="9" class="text-end">Gesamtbetrag</td><td class="text-end">{{ b.summe_brutto|euro }}</td><td></td></tr></tfoot>
 </table></div></div>
+{% include "postfach/_versand_karte.html" with objekt=b %}
 {% endblock %}

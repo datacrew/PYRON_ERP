@@ -49,3 +49,47 @@ class PostfachForm(ErpModelForm):
 class TestForm(ErpForm):
     testmail_an = forms.EmailField(label="Testmail senden an", required=False,
                                    help_text="Optional – prüft den tatsächlichen Versand (bei M365: Mail.Send).")
+
+
+class VersandForm(ErpForm):
+    postfach = forms.ModelChoiceField(label="Absender-Postfach", queryset=Postfach.objects.none())
+    an = forms.CharField(label="An", max_length=1000, help_text="Mehrere Adressen mit Komma trennen")
+    cc = forms.CharField(label="CC", max_length=1000, required=False)
+    bcc = forms.CharField(label="BCC", max_length=1000, required=False)
+    betreff = forms.CharField(label="Betreff", max_length=250)
+    text = forms.CharField(label="Text", widget=forms.Textarea(attrs={"rows": 12}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["postfach"].queryset = Postfach.objects.filter(aktiv=True, fuer_versand=True)
+
+    def _adressen(self, feld, pflicht=False):
+        from django.core.exceptions import ValidationError
+
+        from .versand import adressen
+
+        try:
+            liste = adressen(self.cleaned_data.get(feld, ""))
+        except ValidationError as exc:
+            raise forms.ValidationError(exc.messages[0]) from exc
+        if pflicht and not liste:
+            raise forms.ValidationError("Mindestens eine Empfängeradresse angeben.")
+        return ", ".join(liste)
+
+    def clean_an(self):
+        return self._adressen("an", pflicht=True)
+
+    def clean_cc(self):
+        return self._adressen("cc")
+
+    def clean_bcc(self):
+        return self._adressen("bcc")
+
+
+class VorlageForm(ErpModelForm):
+    class Meta:
+        from .models import EmailVorlage
+
+        model = EmailVorlage
+        fields = ["belegart", "aktiv", "postfach", "betreff", "text", "cc", "bcc"]
+        widgets = {"text": forms.Textarea(attrs={"rows": 14})}

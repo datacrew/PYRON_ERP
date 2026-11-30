@@ -1,0 +1,18 @@
+{% load postfach %}{% versandstatus objekt as vs %}
+{% if vs %}
+<div class="card mb-3"><div class="card-header bg-white d-flex align-items-center gap-2">
+  <span class="fw-semibold"><i class="bi bi-envelope"></i> E-Mail-Versand</span>
+  {% if vs.gesendet %}<span class="badge text-bg-success">Versendet am {{ vs.gesendet.gesendet_am|date:"d.m.Y H:i" }}</span>
+  {% elif vs.letzter %}{% include "postfach/_status_badge.html" with v=vs.letzter %}
+  {% else %}<span class="badge text-bg-light border">Noch nicht per E-Mail versendet</span>{% endif %}
+  {% if vs.darf_senden %}<span class="ms-auto">{% if vs.quelle.sperrgrund %}<span class="small text-muted" title="{{ vs.quelle.sperrgrund }}"><i class="bi bi-info-circle"></i> {{ vs.quelle.sperrgrund|truncatechars:90 }}</span>
+    {% else %}<a class="btn btn-sm btn-primary" href="{{ vs.senden_url }}"><i class="bi bi-send"></i> Per E-Mail senden</a>{% endif %}</span>{% endif %}
+</div>
+{% if vs.protokoll %}<div class="table-responsive"><table class="table table-sm small mb-0">
+<thead class="table-light"><tr><th>Zeitpunkt</th><th>Benutzer</th><th>An</th><th>Status</th><th>Message-ID</th></tr></thead><tbody>
+{% for v in vs.protokoll %}<tr><td>{% if vs.darf_protokoll %}<a href="{% url 'postfach:versand' v.pk %}">{{ v.erstellt_am|date:"d.m.Y H:i" }}</a>{% else %}{{ v.erstellt_am|date:"d.m.Y H:i" }}{% endif %}</td>
+<td>{{ v.benutzer_name }}</td><td>{{ v.an }}{% if v.cc %}<br><span class="text-muted">CC {{ v.cc }}</span>{% endif %}</td>
+<td>{% include "postfach/_status_badge.html" %}{% if v.versuch > 1 %} <span class="text-muted">Versuch {{ v.versuch }}</span>{% endif %}{% if v.fehler %}<div class="text-danger">{{ v.fehler|truncatechars:160 }}</div>{% endif %}</td>
+<td><code class="small text-break">{{ v.message_id }}</code></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+</div>
+{% endif %}

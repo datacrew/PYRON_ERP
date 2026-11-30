@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}E-Mail-Vorlagen{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-envelope-at"></i> E-Mail &amp; Postfächer</h1>
+  {% if darf_aendern %}<a class="btn btn-sm btn-primary ms-auto" href="{% url 'postfach:vorlage_neu' %}"><i class="bi bi-plus-lg"></i> Vorlage anlegen</a>{% endif %}</div>
+{% include "postfach/_nav.html" %}
+<div class="row g-3"><div class="col-lg-8"><div class="card"><div class="table-responsive"><table class="table table-sm align-middle small mb-0">
+<thead class="table-light"><tr><th>Belegart</th><th>Betreff</th><th>Postfach</th><th>CC/BCC</th><th>Geändert</th></tr></thead>
+<tbody>{% for v in vorlagen %}<tr class="{% if not v.aktiv %}text-muted{% endif %}">
+<td>{% if darf_aendern %}<a href="{% url 'postfach:vorlage_bearbeiten' v.pk %}">{{ v }}</a>{% else %}{{ v }}{% endif %}{% if not v.aktiv %} <span class="badge text-bg-secondary">inaktiv</span>{% endif %}</td>
+<td><code class="small">{{ v.betreff }}</code></td><td>{{ v.postfach|default:"Standard" }}</td><td>{{ v.cc }} {{ v.bcc }}</td><td>{{ v.geaendert_am|date:"d.m.Y" }}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Vorlagen.</td></tr>{% endfor %}</tbody></table></div></div></div>
+<div class="col-lg-4">{% include "postfach/_platzhalter.html" %}</div></div>
+{% endblock %}
