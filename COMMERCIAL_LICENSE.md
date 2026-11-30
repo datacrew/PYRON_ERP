@@ -29,8 +29,8 @@ Stand: [Datum] · Version: [0.1-Entwurf]
 
    | Modell | Umfang | Preis |
    |---|---|---|
-   | [Basis] | [z. B. 1 Mandant, bis 5 Benutzer] | [50 € netto pro Jahr] |
-   | [Professional] | [z. B. bis 1 Mandant, bis 20 Benutzer, alle Standardmodule] | [200 € netto pro Jahr] |
+   | [Basis] | [z. B. […] Mandant, bis […] Benutzer] | [[…] € netto pro Jahr] |
+   | [Professional] | [z. B. bis […] Mandant, bis […] Benutzer, alle Standardmodule] | [[…] € netto pro Jahr] |
    | [Enterprise] | [unbegrenzte Benutzer, Priorisierter Support] | [auf Anfrage] |
    | [Partner/OEM] | [Integration in eigene Angebote / Weitervertrieb] | [individuell] |
 
