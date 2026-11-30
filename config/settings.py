@@ -203,6 +203,12 @@ CACHES = {"default": {**_cache, "KEY_PREFIX": "pyron"}}
 # Testläufer leert den Cache vor jedem Test (Rollbacks lösen keine Invalidierungs-Signale aus)
 TEST_RUNNER = "apps.core.testrunner.ErpTestRunner"
 
+# Anmeldung: lokal (ModelBackend) und optional LDAP/Active Directory (Feature 4, config/ldap_konfig.py).
+# Ohne ERP_LDAP_AKTIV=1 bleibt es bei der reinen lokalen Anmeldung.
+from config.ldap_konfig import ldap_einstellungen as _ldap_einstellungen  # noqa: E402
+
+globals().update(_ldap_einstellungen(os.environ))
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
@@ -339,6 +345,8 @@ LOGGING = {
         "apps": {"handlers": ["console"], "level": _LOG_LEVEL, "propagate": False},
         "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
         "django.security": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        # LDAP: eigene Anmelde-/Fehlerprotokollierung läuft über „apps.core.ldap" (nie mit Passwort)
+        "django_auth_ldap": {"handlers": ["console"], "level": "WARNING", "propagate": False},
     },
 }
 if _LOG_DATEI:
