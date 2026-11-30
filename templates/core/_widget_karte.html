@@ -1,0 +1,15 @@
+<div class="{{ c.spalten }}" data-widget="{{ c.code }}">
+  <div class="card h-100{% if c.fehler %} border-danger{% endif %}">
+    <div class="card-header py-2 d-flex align-items-center gap-1">
+      <i class="bi {{ c.widget.icon }} text-primary me-1"></i><span class="fw-semibold text-truncate" title="{{ c.widget.beschreibung }}">{{ c.widget.titel }}</span>
+      <span class="ms-auto d-flex align-items-center">
+        {% with u=c.widget.link_url %}{% if u %}<a class="btn btn-sm btn-link px-1 py-0" href="{{ u }}" title="Im Modul öffnen" aria-label="{{ c.widget.titel }} im Modul öffnen"><i class="bi bi-box-arrow-up-right"></i></a>{% endif %}{% endwith %}
+        <button type="button" class="btn btn-sm btn-link px-1 py-0" data-widget-neu title="Neu berechnen und laden" aria-label="{{ c.widget.titel }} neu laden"><i class="bi bi-arrow-clockwise"></i></button>
+      </span>
+    </div>
+    <div class="card-body" data-widget-inhalt data-url="{% url 'core:dashboard_widget' c.code %}?groesse={{ c.groesse }}"{% if not c.html %} data-nachladen="1"{% endif %}>
+      {% if c.html %}{{ c.html }}{% else %}<div class="small text-muted"><span class="spinner-border spinner-border-sm me-2" role="status"></span>Wird geladen …</div>
+      <noscript><a href="{% url 'core:dashboard_widget' c.code %}?groesse={{ c.groesse }}">Inhalt anzeigen</a></noscript>{% endif %}
+    </div>
+  </div>
+</div>

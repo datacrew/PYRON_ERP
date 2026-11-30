@@ -1,13 +1,15 @@
 from django.urls import path
 
-from . import views
+from . import views, views_dashboard
 from .generic import crud_urls
 from .models import Nummernkreis
 
 app_name = "core"
 
 urlpatterns = [
-    path("", views.dashboard, name="dashboard"),
+    path("", views_dashboard.dashboard, name="dashboard"),
+    path("dashboard/anpassen/", views_dashboard.dashboard_anpassen, name="dashboard_anpassen"),
+    path("dashboard/widget/<slug:code>/", views_dashboard.dashboard_widget, name="dashboard_widget"),
     path("suche/", views.suche, name="suche"),
     path("modul/<slug:code>/", views.platzhalter, name="platzhalter"),
     path("verwaltung/", views.verwaltung, name="verwaltung"),
@@ -20,6 +22,8 @@ urlpatterns = [
     path("verwaltung/rollen/<int:pk>/loeschen/", views.rolle_loeschen, name="rolle_loeschen"),
     path("verwaltung/module/", views.module_verwalten, name="module"),
     path("verwaltung/firma/", views.mandant_bearbeiten, name="mandant"),
+    path("verwaltung/dashboards/", views_dashboard.dashboard_standards, name="dashboard_standards"),
+    path("verwaltung/dashboards/<int:pk>/", views_dashboard.dashboard_standard, name="dashboard_standard"),
     path("verwaltung/audit/", views.audit_log, name="audit"),
     path("verwaltung/ldap/", views.ldap_verwaltung, name="ldap"),
     path("verwaltung/ldap/neu/", views.ldap_zuordnung_bearbeiten, name="ldap_zuordnung_neu"),

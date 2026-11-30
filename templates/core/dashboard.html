@@ -1,58 +1,53 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Übersicht{% endblock %}
 {% block content %}
-<h1 class="h4 mb-3">Willkommen, {{ user.get_full_name|default:user.username }}</h1>
-{% if kennzahlen %}
-<div class="row g-3 mb-2">
-  {% for name, wert in kennzahlen.items %}
-  <div class="col-6 col-lg-3"><div class="card"><div class="card-body py-3">
-    <div class="text-muted small">{{ name }}</div><div class="fs-4 fw-semibold">{{ wert }}</div>
-  </div></div></div>
-  {% endfor %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">Willkommen, {{ user.get_full_name|default:user.username }}</h1>
+  <span class="badge bg-light text-secondary border" title="Persönlich: von Ihnen angepasst. Rollen-Standard: von der Administration für Ihre Gruppe(n) festgelegt. Standard: eingebaute Grundeinstellung.">
+    {% if quelle == "persoenlich" %}Persönliches Dashboard{% elif quelle == "rolle" %}Rollen-Standard{% else %}Standard-Dashboard{% endif %}</span>
+  <a class="btn btn-outline-primary btn-sm ms-auto" href="{% url 'core:dashboard_anpassen' %}"><i class="bi bi-sliders me-1"></i>Dashboard anpassen</a>
 </div>
-{% if stand %}<div class="small text-muted mb-3" title="Kennzahlen werden zur Entlastung der Datenbank zwischengespeichert. Belege, Buchungen, Offene-Posten-Liste und Fibu-Auswertungen werden immer live aus der Datenbank gelesen.">
-  <i class="bi bi-clock-history me-1"></i>Kennzahlen Stand {{ stand|date:"H:i" }} Uhr (Aktualisierung alle {{ kennzahlen_minuten }} Minuten)
-  · <a href="?neu=1">jetzt aktualisieren</a></div>
-{% endif %}
-{% endif %}
-{% if favoriten %}
-<h2 class="h6 text-uppercase text-muted mb-2"><i class="bi bi-star-fill text-warning"></i> Favorisierte Berichte</h2>
-<div class="d-flex flex-wrap gap-2 mb-4">{% for f in favoriten %}
-  <a class="btn btn-sm btn-outline-primary" href="{{ f.url }}" title="{{ f.bericht }}"><i class="bi bi-bar-chart me-1"></i>{{ f.name }}</a>{% endfor %}
-  <a class="btn btn-sm btn-link" href="{% url 'reporting:cockpit' %}">Management-Cockpit →</a>
-</div>
-{% endif %}
-{% if hinweise %}
-<h2 class="h6 text-uppercase text-muted mb-2">Hinweise</h2>
-<div class="mb-4">{% for h in hinweise %}
-  <div class="alert alert-{{ h.stufe }} py-2 mb-2 small"><i class="bi bi-exclamation-triangle me-1"></i><strong>{{ h.modul }}:</strong>
-    {% if h.url %}<a href="{{ h.url }}" class="alert-link">{{ h.text }}</a>{% else %}{{ h.text }}{% endif %}</div>{% endfor %}
-</div>
-{% endif %}
-<h2 class="h6 text-uppercase text-muted mb-2">Module</h2>
-<div class="row g-3 mb-4">
-  {% for k in kacheln %}
-  <div class="col-sm-6 col-lg-4 col-xxl-3">
-    <a href="{{ k.url }}" class="text-decoration-none text-reset">
-      <div class="card kachel h-100"><div class="card-body">
-        <div class="d-flex align-items-center mb-2"><i class="bi {{ k.modul.icon }} fs-3 text-primary me-2"></i>
-          <span class="fw-semibold">{{ k.modul.name }}</span>
-          {% if k.modul.geplant %}<span class="badge bg-light text-secondary border ms-auto">in Planung</span>{% endif %}</div>
-        <div class="small text-muted">{{ k.modul.beschreibung }}</div>
-      </div></div>
-    </a>
-  </div>
+<div class="row g-3 mb-4" id="dashboard">
+  {% for c in karten %}{% include "core/_widget_karte.html" %}
   {% empty %}
-  <div class="col"><div class="alert alert-warning">Ihnen sind noch keine Module freigegeben. Bitte wenden Sie sich an die Administration.</div></div>
+  <div class="col-12"><div class="alert alert-info mb-0"><i class="bi bi-info-circle me-1"></i>Ihr Dashboard enthält keine Widgets.
+    <a class="alert-link" href="{% url 'core:dashboard_anpassen' %}">Widgets hinzufügen</a></div></div>
   {% endfor %}
 </div>
-{% if letzte_belege %}
-<h2 class="h6 text-uppercase text-muted mb-2">Zuletzt bearbeitete Belege</h2>
-<div class="card"><table class="table table-sm table-hover mb-0">
-  <thead><tr><th>Beleg</th><th>Partner</th><th>Datum</th><th>Status</th><th class="text-end">Brutto</th></tr></thead>
-  <tbody>{% for b in letzte_belege %}
-    <tr><td><a href="{% url 'belege:detail' b.pk %}">{{ b }}</a></td><td>{{ b.partner.name }}</td><td>{{ b.belegdatum|date:"d.m.Y" }}</td>
-      <td><span class="badge status-{{ b.status }}">{{ b.get_status_display }}</span></td><td class="text-end">{{ b.summe_brutto|euro }}</td></tr>
-  {% endfor %}</tbody></table></div>
-{% endif %}
+{% if hat_diagramm %}<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>{% endif %}
+<script>
+(function () {
+  const euro = v => new Intl.NumberFormat("de-DE", {style: "currency", currency: "EUR", maximumFractionDigits: 0}).format(v);
+  const farben = ["#98a2b3", "#12b76a", "#f79009", "#f97066", "#d92d20", "#6172f3"];
+  function diagramme(bereich) {
+    if (typeof Chart === "undefined") return;
+    bereich.querySelectorAll("canvas[data-diagramm]").forEach(function (cv) {
+      const quelle = document.getElementById(cv.dataset.diagramm);
+      if (!quelle) return;
+      const d = JSON.parse(quelle.textContent);
+      const rund = d.art === "doughnut";
+      new Chart(cv, {type: d.art, data: {labels: d.labels, datasets: [{data: d.werte, backgroundColor: rund ? farben : "#6172f3"}]},
+        options: {maintainAspectRatio: false, plugins: {legend: {display: rund, position: "bottom"},
+          tooltip: {callbacks: {label: c => (rund ? c.label + ": " : "") + euro(rund ? c.parsed : c.parsed.y)}}},
+          scales: rund ? {} : {y: {ticks: {callback: v => euro(v)}}}}});
+    });
+  }
+  function laden(inhalt, neu) {
+    const url = inhalt.dataset.url + (neu ? "&neu=1" : "");
+    inhalt.setAttribute("aria-busy", "true");
+    fetch(url, {headers: {"X-Requested-With": "fetch"}, credentials: "same-origin"})
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(html => { inhalt.innerHTML = html; diagramme(inhalt); })
+      .catch(() => { inhalt.innerHTML = '<div class="alert alert-danger small mb-0"><i class="bi bi-x-octagon me-1"></i>Das Widget konnte nicht geladen werden.</div>'; })
+      .finally(() => inhalt.removeAttribute("aria-busy"));
+  }
+  document.querySelectorAll("[data-widget-inhalt]").forEach(function (inhalt) {
+    if (inhalt.dataset.nachladen === "1") laden(inhalt, false); else diagramme(inhalt);
+  });
+  document.querySelectorAll("[data-widget-neu]").forEach(function (knopf) {
+    knopf.addEventListener("click", () => laden(knopf.closest(".card").querySelector("[data-widget-inhalt]"), true));
+  });
+})();
+</script>
 {% endblock %}

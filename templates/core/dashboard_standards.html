@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Dashboard-Standards{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h1 class="h4 mb-0"><i class="bi bi-layout-wtf me-2"></i>Dashboard-Standards je Gruppe</h1>
+  <a class="btn btn-outline-secondary btn-sm ms-auto" href="{% url 'core:verwaltung' %}"><i class="bi bi-arrow-left me-1"></i>Verwaltung</a>
+</div>
+<p class="text-muted small">Benutzer ohne persönliches Dashboard sehen den Rollen-Standard ihrer Gruppe(n); bei mehreren Gruppen werden die
+  Standards zusammengeführt. Ohne Rollen-Standard gilt der eingebaute Standard: {{ fallback|join:", " }}.
+  Jeder Benutzer sieht nur Widgets, für deren Modul er Rechte hat. Die Profile lassen sich mit
+  <code>python manage.py erp_dashboard_standards</code> mit Vorschlägen vorbelegen.</p>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0 align-middle">
+  <thead><tr><th>Gruppe</th><th>Widgets</th><th class="d-none d-md-table-cell">Geändert</th><th></th></tr></thead>
+  <tbody>{% for z in zeilen %}
+    <tr><td class="fw-semibold">{{ z.gruppe.name }}</td>
+      <td class="small">{% if z.layout %}{{ z.titel|join:", "|default:"– keine –" }}{% else %}<span class="text-muted">eingebauter Standard</span>{% endif %}</td>
+      <td class="small text-muted d-none d-md-table-cell">{% if z.layout %}{{ z.layout.geaendert_am|date:"d.m.Y H:i" }}{% endif %}</td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'core:dashboard_standard' z.gruppe.pk %}">
+        <i class="bi bi-{% if darf_aendern %}pencil{% else %}eye{% endif %} me-1"></i>{% if darf_aendern %}Bearbeiten{% else %}Ansehen{% endif %}</a></td></tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">Noch keine Gruppen angelegt.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}
