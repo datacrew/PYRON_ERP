@@ -1,22 +1,25 @@
-"""Rechnungseingang per E-Mail: IMAP-Postfach (SSL/TLS) abrufen und Anhänge als DMS-Stapel anlegen.
+"""Rechnungseingang per E-Mail: Postfach abrufen und Anhänge als DMS-Stapel anlegen.
 
-Ablauf je ungelesener Mail im Ordner ERP_DMS_IMAP_ORDNER:
+Quellen (alle über das gemeinsame Provider-Interface apps.postfach.provider):
+* Postfächer aus „E-Mail & Postfächer“ mit „Für Belegempfang“ – klassisch per IMAP (SSL/STARTTLS) oder
+  Microsoft 365 über die Graph-API (OAuth2); Zugangsdaten verschlüsselt bzw. aus einer Umgebungsvariablen,
+* weiterhin das per Umgebung konfigurierte IMAP-Postfach (ERP_DMS_IMAP_*), z. B. für bestehende Installationen.
+
+Ablauf je ungelesener Mail im Abrufordner:
 1. Message-ID ermitteln (fehlt sie, dient ein SHA-256 der Rohmail als Ersatz) – bereits erfolgreich verarbeitete
    Message-IDs werden nicht erneut angelegt (Dublettenschutz, auch wenn die Mail wieder als ungelesen markiert wird).
 2. Anhänge PDF, PNG/JPEG, TIFF und XML (XRechnung) übernehmen – ein Stapel je Mail (Quelle „E-Mail-Eingang“),
    Absender, Betreff und Message-ID stehen im Dokumentprotokoll und in den Metadaten. Kleine eingebettete Bilder
    (Signatur-Logos) werden ignoriert, Dateien mit gleichem SHA-256 wie ein vorhandenes Dokument ebenfalls.
-3. Mail im Postfach kennzeichnen: in ERP_DMS_IMAP_ZIELORDNER verschieben (MOVE bzw. COPY + \\Deleted) oder – ohne
-   Zielordner – als gelesen markieren. Mails ohne verwertbaren Anhang gehen in den Fehlerordner (falls gesetzt).
+3. Mail im Postfach kennzeichnen: in den Zielordner verschieben (IMAP: MOVE bzw. COPY + \\Deleted, Graph: /move)
+   oder – ohne Zielordner – als gelesen markieren. Mails ohne verwertbaren Anhang gehen in den Fehlerordner (falls gesetzt).
 4. Technische Fehler je Mail werden protokolliert; die Mail bleibt ungelesen und wird beim nächsten Lauf erneut
    versucht, nach MAX_VERSUCHE Versuchen aufgegeben (Fehlerordner bzw. gelesen).
 """
 import email
 import hashlib
-import imaplib
 import logging
 import re
-import ssl
 from dataclasses import dataclass, field
 from email import policy
 from email.utils import getaddresses, parsedate_to_datetime
@@ -25,6 +28,8 @@ from pathlib import Path
 from django.conf import settings
 from django.db import connection, transaction
 from django.utils import timezone
+
+from apps.postfach.provider import MailFehler, PostfachKonfig, provider_fuer
 
 from . import services as S
 from .models import Dokument, MailEingang, Stapel
@@ -35,7 +40,7 @@ MAX_VERSUCHE = 3
 MIN_BILDGROESSE = 15 * 1024  # kleinere Inline-Bilder sind meist Logos/Signaturen
 ENDUNG_FUER_TYP = {"application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg", "image/tiff": ".tif",
                    "application/xml": ".xml", "text/xml": ".xml"}
-SPERR_SCHLUESSEL = 0x444D534D41494C  # pg_advisory_lock: verhindert parallele Abrufläufe
+SPERR_SCHLUESSEL = 0x444D534D41494C  # pg_advisory_lock: verhindert parallele Abrufläufe je Postfach
 
 
 class MailabrufFehler(Exception):
@@ -56,7 +61,7 @@ class Ergebnis:
 
 
 def konfiguration(**abw):
-    """Einstellungen aus settings (Umgebung) – einzelne Werte für Tests/Kommandozeile übersteuerbar."""
+    """Postfach aus der Umgebung (ERP_DMS_IMAP_*) – einzelne Werte für Tests/Kommandozeile übersteuerbar."""
     k = {"host": settings.ERP_DMS_IMAP_HOST, "port": settings.ERP_DMS_IMAP_PORT, "user": settings.ERP_DMS_IMAP_USER,
          "passwort": settings.ERP_DMS_IMAP_PASSWORD, "ordner": settings.ERP_DMS_IMAP_ORDNER,
          "zielordner": settings.ERP_DMS_IMAP_ZIELORDNER, "fehlerordner": settings.ERP_DMS_IMAP_FEHLERORDNER,
@@ -67,36 +72,52 @@ def konfiguration(**abw):
                                  ("ERP_DMS_IMAP_PASSWORD", "passwort")) if not k[schl]]
     if fehlend:
         raise MailabrufFehler("E-Mail-Abruf nicht konfiguriert – fehlt: " + ", ".join(fehlend))
+    k["konfig"] = PostfachKonfig(
+        anbindung="SMTP_IMAP", bezeichnung="Umgebung (ERP_DMS_IMAP_*)", absender=k["user"],
+        imap_host=k["host"], imap_port=int(k["port"]), imap_sicherheit=settings.ERP_DMS_IMAP_SICHERHEIT,
+        imap_benutzer=k["user"], imap_passwort=k.pop("passwort"), ordner=k["ordner"], timeout=k["timeout"])
+    k["name"] = f"{k['user']}@{k['host']}/{k['ordner']}"
+    k["kennung"] = k["ordner"]  # Feld MailEingang.postfach (wie bisher: Ordner)
+    k["sperre"] = SPERR_SCHLUESSEL
+    k["postfach"] = None
     return k
 
 
-def _quote(ordner):
-    return '"' + ordner.replace("\\", "\\\\").replace('"', '\\"') + '"'
+def konfiguration_postfach(pf, **abw):
+    """Postfach aus der Datenbank (apps.postfach.Postfach, IMAP oder Microsoft 365) → Abrufkonfiguration."""
+    if not pf.aktiv or not pf.fuer_empfang:
+        raise MailabrufFehler(f"Postfach „{pf.name}“ ist nicht aktiv bzw. nicht für den Belegempfang freigegeben.")
+    k = {"ordner": pf.ordner or "INBOX", "zielordner": pf.zielordner, "fehlerordner": pf.fehlerordner,
+         "absender": [a.strip().lower() for a in pf.absender_filter.split(",") if a.strip()],
+         "art": pf.empfang_art or "ER", "max_mails": pf.max_mails or 50, "timeout": pf.timeout}
+    k.update({schl: wert for schl, wert in abw.items() if wert is not None})
+    k["konfig"] = pf.konfig()
+    k["name"] = f"{pf.name} ({pf.get_anbindung_display().split(' (')[0]})/{k['ordner']}"
+    k["kennung"] = f"{pf.name}: {k['ordner']}"[:200]
+    k["sperre"] = SPERR_SCHLUESSEL + 1 + pf.pk
+    k["postfach"] = pf
+    return k
 
 
-def verbinden(k):
-    try:
-        conn = imaplib.IMAP4_SSL(k["host"], int(k["port"]), ssl_context=ssl.create_default_context(),
-                                 timeout=k["timeout"])
-    except (OSError, imaplib.IMAP4.error) as exc:
-        raise MailabrufFehler(f"Verbindung zu {k['host']}:{k['port']} fehlgeschlagen: {exc}") from exc
-    try:
-        conn.login(k["user"], k["passwort"])
-    except imaplib.IMAP4.error as exc:
-        _abmelden(conn)
-        raise MailabrufFehler(f"Anmeldung am Postfach {k['user']} fehlgeschlagen: {exc}") from exc
-    typ, daten = conn.select(_quote(k["ordner"]))
-    if typ != "OK":
-        _abmelden(conn)
-        raise MailabrufFehler(f"Ordner „{k['ordner']}“ nicht vorhanden: {daten}")
-    return conn
+def konfigurationen(postfach=None, **abw):
+    """Alle Abrufquellen: Postfächer „Für Belegempfang“ und – falls gesetzt – ERP_DMS_IMAP_HOST.
 
+    postfach: Name eines Postfachs bzw. „umgebung“ für ERP_DMS_IMAP_* → nur diese Quelle.
+    """
+    from apps.postfach.models import Postfach
 
-def _abmelden(conn):
-    try:
-        conn.logout()
-    except Exception:  # noqa: BLE001 – Abmelden ist nur Aufräumen
-        pass
+    if postfach:
+        if postfach.lower() == "umgebung":
+            return [konfiguration(**abw)]
+        pf = Postfach.objects.filter(name=postfach).first()
+        if pf is None:
+            raise MailabrufFehler(f"Postfach „{postfach}“ nicht gefunden.")
+        return [konfiguration_postfach(pf, **abw)]
+    liste = [konfiguration_postfach(pf, **abw)
+             for pf in Postfach.objects.filter(aktiv=True, fuer_empfang=True).order_by("name")]
+    if settings.ERP_DMS_IMAP_HOST:
+        liste.append(konfiguration(**abw))
+    return liste
 
 
 def _text(wert, laenge):
@@ -219,108 +240,97 @@ def mail_uebernehmen(roh, k, postfach=""):
     return eintrag, True
 
 
-def _kennzeichnen(conn, uid, ziel):
-    """Verarbeitete Mail verschieben (MOVE, sonst COPY + \\Deleted) oder als gelesen markieren."""
-    if ziel:
-        if b"MOVE" in {c if isinstance(c, bytes) else c.encode() for c in getattr(conn, "capabilities", ())}:
-            typ, _ = conn.uid("MOVE", uid, _quote(ziel))
-            if typ == "OK":
-                return "verschoben"
-        typ, _ = conn.uid("COPY", uid, _quote(ziel))
-        if typ == "OK":
-            conn.uid("STORE", uid, "+FLAGS", r"(\Seen \Deleted)")
-            return "verschoben"
-        log.warning("Zielordner %s nicht erreichbar – Mail nur als gelesen markiert.", ziel)
-    conn.uid("STORE", uid, "+FLAGS", r"(\Seen)")
-    return "gelesen"
-
-
-def _sperren():
+def _sperren(schluessel=SPERR_SCHLUESSEL):
     with connection.cursor() as cur:
-        cur.execute("SELECT pg_try_advisory_lock(%s)", [SPERR_SCHLUESSEL])
+        cur.execute("SELECT pg_try_advisory_lock(%s)", [schluessel])
         return cur.fetchone()[0]
 
 
-def _entsperren():
+def _entsperren(schluessel=SPERR_SCHLUESSEL):
     with connection.cursor() as cur:
-        cur.execute("SELECT pg_advisory_unlock(%s)", [SPERR_SCHLUESSEL])
+        cur.execute("SELECT pg_advisory_unlock(%s)", [schluessel])
 
 
 def abrufen(k, trocken=False, alle=False, verarbeiten=True, ausgabe=None):
-    """Postfach abrufen → Ergebnis. trocken=True listet nur auf (keine Anlage, keine Kennzeichnung)."""
+    """Postfach abrufen → Ergebnis. trocken=True listet nur auf (keine Anlage, keine Kennzeichnung).
+
+    k: Abrufkonfiguration aus konfiguration()/konfiguration_postfach(); Verbindung über den Provider.
+    """
     schreiben = ausgabe or (lambda text: None)
     erg = Ergebnis()
-    if not trocken and not _sperren():
+    sperre = k.get("sperre", SPERR_SCHLUESSEL)
+    if not trocken and not _sperren(sperre):
         erg.meldungen.append("Ein anderer Mailabruf läuft bereits – übersprungen.")
         return erg
-    conn = verbinden(k)
+    provider = provider_fuer(k["konfig"])
     try:
-        typ, daten = conn.uid("SEARCH", None, "ALL" if alle else "UNSEEN")
-        if typ != "OK":
-            raise MailabrufFehler(f"Suche im Postfach fehlgeschlagen: {daten}")
-        uids = (daten[0] or b"").split()[: k["max_mails"]]
-        geloescht = False
-        for uid in uids:
-            erg.mails += 1
-            typ, teile = conn.uid("FETCH", uid, "(BODY.PEEK[])")
-            roh = next((t[1] for t in teile or [] if isinstance(t, tuple) and len(t) > 1), None)
-            if typ != "OK" or not roh:
-                erg.fehler += 1
-                erg.meldungen.append(f"UID {uid.decode()}: Mail konnte nicht geladen werden.")
-                continue
-            if trocken:
-                msg = email.message_from_bytes(roh, policy=policy.default)
-                dateien, _ = anhaenge(msg)
-                schreiben(f"  {absender(msg)} | {_text(msg.get('Subject'), 80)} | "
-                          f"{len(dateien)} Anhang/Anhänge | {message_id(msg, roh)}")
-                continue
-            try:
-                eintrag, neu = mail_uebernehmen(roh, k, k["ordner"])
-            except Exception as exc:  # noqa: BLE001 – jede Mail einzeln, der Lauf geht weiter
-                log.exception("Mailabruf: Fehler bei UID %s", uid)
-                eintrag = _fehler_merken(roh, k, exc)
-                erg.fehler += 1
-                if eintrag.status == MailEingang.Status.FEHLER:
-                    erg.meldungen.append(f"{eintrag.betreff or uid.decode()}: {exc} – wird erneut versucht.")
-                    continue  # ungelesen lassen
-                erg.meldungen.append(f"{eintrag.betreff or uid.decode()}: {exc} – aufgegeben.")
-                ziel = k["fehlerordner"]
-            else:
-                if not neu:
-                    erg.doppelt += 1
-                    ziel = k["zielordner"]
-                elif eintrag.status == MailEingang.Status.UEBERNOMMEN:
-                    erg.uebernommen += 1
-                    erg.dokumente += eintrag.anhaenge
-                    if eintrag.stapel_id:
-                        erg.stapel.append(eintrag.stapel)
-                    ziel = k["zielordner"]
-                elif eintrag.status == MailEingang.Status.IGNORIERT:
-                    erg.ignoriert += 1
-                    ziel = ""  # fremde Mails nur als gelesen markieren, nicht verschieben
-                else:
-                    erg.ohne_anhang += 1
-                    ziel = k["fehlerordner"]
-                schreiben(f"  {eintrag.get_status_display()}: {eintrag.absender} | {eintrag.betreff[:80]}"
-                          f"{f' → {eintrag.stapel.nummer} ({eintrag.anhaenge} Dok.)' if eintrag.stapel_id else ''}")
-            try:
-                if _kennzeichnen(conn, uid, ziel) == "verschoben":
-                    geloescht = True
-            except (imaplib.IMAP4.error, OSError) as exc:
-                erg.meldungen.append(f"UID {uid.decode()}: Kennzeichnen fehlgeschlagen ({exc}) – "
-                                     "Dublettenschutz per Message-ID greift beim nächsten Lauf.")
-        if geloescht:
-            conn.expunge()
+        try:
+            provider.oeffnen(k["ordner"])
+            for n in provider.nachrichten(alle=alle, limit=k["max_mails"]):
+                erg.mails += 1
+                if not n.roh:
+                    erg.fehler += 1
+                    erg.meldungen.append(f"UID {n.kennung}: Mail konnte nicht geladen werden.")
+                    continue
+                _nachricht_verarbeiten(provider, n, k, erg, trocken, schreiben)
+        except MailFehler as exc:
+            raise MailabrufFehler(str(exc)) from exc
+        finally:
+            provider.schliessen()
     finally:
-        _abmelden(conn)
         if not trocken:
-            _entsperren()
+            _entsperren(sperre)
+    if not trocken and k.get("postfach") is not None:
+        type(k["postfach"]).objects.filter(pk=k["postfach"].pk).update(letzter_abruf_am=timezone.now())
     if verarbeiten and not trocken:
         from . import verarbeitung as V
 
         for stapel in erg.stapel:
             V.warteschlange_abarbeiten(stapel=stapel)
     return erg
+
+
+def _nachricht_verarbeiten(provider, n, k, erg, trocken, schreiben):
+    roh = n.roh
+    if trocken:
+        msg = email.message_from_bytes(roh, policy=policy.default)
+        dateien, _ = anhaenge(msg)
+        schreiben(f"  {absender(msg)} | {_text(msg.get('Subject'), 80)} | "
+                  f"{len(dateien)} Anhang/Anhänge | {message_id(msg, roh)}")
+        return
+    try:
+        eintrag, neu = mail_uebernehmen(roh, k, k.get("kennung", k["ordner"]))
+    except Exception as exc:  # noqa: BLE001 – jede Mail einzeln, der Lauf geht weiter
+        log.exception("Mailabruf: Fehler bei Nachricht %s", n.kennung)
+        eintrag = _fehler_merken(roh, k, exc)
+        erg.fehler += 1
+        if eintrag.status == MailEingang.Status.FEHLER:
+            erg.meldungen.append(f"{eintrag.betreff or n.kennung}: {exc} – wird erneut versucht.")
+            return  # ungelesen lassen
+        erg.meldungen.append(f"{eintrag.betreff or n.kennung}: {exc} – aufgegeben.")
+        ziel = k["fehlerordner"]
+    else:
+        if not neu:
+            erg.doppelt += 1
+            ziel = k["zielordner"]
+        elif eintrag.status == MailEingang.Status.UEBERNOMMEN:
+            erg.uebernommen += 1
+            erg.dokumente += eintrag.anhaenge
+            if eintrag.stapel_id:
+                erg.stapel.append(eintrag.stapel)
+            ziel = k["zielordner"]
+        elif eintrag.status == MailEingang.Status.IGNORIERT:
+            erg.ignoriert += 1
+            ziel = ""  # fremde Mails nur als gelesen markieren, nicht verschieben
+        else:
+            erg.ohne_anhang += 1
+            ziel = k["fehlerordner"]
+        schreiben(f"  {eintrag.get_status_display()}: {eintrag.absender} | {eintrag.betreff[:80]}"
+                  f"{f' → {eintrag.stapel.nummer} ({eintrag.anhaenge} Dok.)' if eintrag.stapel_id else ''}")
+    try:
+        provider.kennzeichnen(n.kennung, ziel)
+    except MailFehler as exc:
+        erg.meldungen.append(f"UID {n.kennung}: {exc} – Dublettenschutz per Message-ID greift beim nächsten Lauf.")
 
 
 def _fehler_merken(roh, k, exc):
@@ -330,7 +340,7 @@ def _fehler_merken(roh, k, exc):
     except Exception:  # noqa: BLE001
         mid, von, betreff = f"<sha256-{hashlib.sha256(roh).hexdigest()}@pyron-erp.local>", "", ""
     eintrag, _ = MailEingang.objects.get_or_create(
-        message_id=mid, defaults={"absender": von[:320], "betreff": betreff, "postfach": k["ordner"],
+        message_id=mid, defaults={"absender": von[:320], "betreff": betreff, "postfach": k.get("kennung", k["ordner"]),
                                   "status": MailEingang.Status.FEHLER, "versuche": 0})
     eintrag.versuche += 1
     eintrag.fehler = f"{timezone.localtime():%d.%m.%Y %H:%M}: {exc}"[:5000]

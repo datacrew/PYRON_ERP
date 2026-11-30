@@ -699,3 +699,36 @@ Regeln:
   begründeter Freigabe im DMS erfolgt ist; das Ergebnis steht in `Dokument.erkennung["abgleich"]` und im Protokoll.
 - Dublettenprüfung: gleiche Datei (SHA-256 des Originals) beim Eingang; gleicher Lieferant + Rechnungsnummer
   gegen andere DMS-Dokumente und `fibu.Eingangsrechnung` vor der Verbuchung.
+
+## E-Mail: Belegversand und Belegempfang (`apps/postfach`)
+
+```mermaid
+erDiagram
+    Mandant |o--o{ Postfach : postfaecher
+    Postfach |o--o{ EmailVorlage : "Absender-Postfach (optional)"
+    Postfach ||--o{ Versand : versendungen
+    Versand }o--|| ContentType : "objekt_typ + objekt_id (Beleg, Bestellung, Mahnung)"
+    Versand }o--o| Geschaeftspartner : partner
+    Versand }o--o| User : benutzer
+    Versand |o--o| Versand : "wiederholung_von (Wiederholversuch)"
+    Postfach ||..o{ MailEingang : "Abruf (Feld postfach = Name: Ordner)"
+```
+
+| Modell | Zweck / wichtige Felder |
+|---|---|
+| Postfach | Anbindung SMTP_IMAP oder M365_GRAPH, `mandant`, `aktiv`, `fuer_versand`, `fuer_empfang`, `standard` (höchstens eines, Constraint `postfach_ein_standard`), Absenderadresse/-name, Reply-To, `bcc_kopie`; SMTP-/IMAP-Host, Port, Verschlüsselung SSL/STARTTLS/KEINE, Benutzer, `passwort`/`imap_passwort` (verschlüsselt); `tenant_id`, `client_id`, `client_secret` (verschlüsselt), `graph_postfach`; `geheimnis_env` (Name einer Umgebungsvariablen, Vorrang vor gespeichertem Geheimnis); Empfang: `ordner`, `zielordner`, `fehlerordner`, `empfang_art`, `absender_filter`, `max_mails`, `timeout`; `letzter_test_am/_ok/_meldung`, `letzter_abruf_am` |
+| EmailVorlage | Betreff/Text mit Platzhaltern je `belegart` (eindeutig; leer = Rückfallvorlage), optional Absender-Postfach, CC, BCC, `aktiv`. Standardvorlagen per Migration `postfach/0003` |
+| Versand | Versandprotokoll je Versuch: `erstellt_am`, `benutzer` + `benutzer_name`, `postfach`, `absender`, Beleg generisch (`objekt_typ`, `objekt_id`, `belegart`, `belegnummer`), `partner`, An/CC/BCC, Betreff, Text, `anhaenge` (JSON: Name, Größe, SHA-256), `message_id` (eindeutig), `sammelversand` (z. B. Mahnlaufnummer), `wiederholung_von` (1:1), `versuch`, Status WARTET/GESENDET/FEHLER, `fehler`, `voruebergehend`, `gesendet_am` |
+
+Regeln:
+- Geheimnisse werden mit Fernet (Schlüssel `ERP_MAIL_SCHLUESSEL`, mehrere = Rotation; ohne Schlüssel abgeleitet aus
+  `SECRET_KEY`) verschlüsselt gespeichert (Präfix `enc1:`), nie im Formular angezeigt und nie protokolliert.
+- **Unveränderbarkeit**: PG-Trigger `postfach_versand_unveraenderlich` (Funktion `postfach_versand_schutz`,
+  Migration `postfach/0003`) verbietet DELETE und jede Änderung der Inhaltsfelder; erlaubt sind nur der
+  Statusübergang WARTET → GESENDET/FEHLER (mit `fehler`, `voruebergehend`, `gesendet_am`) und `benutzer_id` → NULL
+  beim Löschen eines Benutzers. Ein Wiederholversuch legt einen neuen Eintrag an (`wiederholung_von`).
+  `erp_pruefen` prüft, dass der Trigger vorhanden ist.
+- Der Versandstatus wird nicht am (festgeschriebenen, GoBD-gesperrten) Beleg gespeichert, sondern aus dem
+  Protokoll abgeleitet (`{% versandstatus %}`).
+- Belegempfang: keine eigene Tabelle – `dms.MailEingang` (Dublettenschutz per Message-ID) und `dms.Stapel`;
+  `MailEingang.postfach` enthält „Postfachname: Ordner“ bzw. bei `ERP_DMS_IMAP_*` den Ordner.

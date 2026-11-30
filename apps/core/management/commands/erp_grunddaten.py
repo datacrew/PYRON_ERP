@@ -60,11 +60,11 @@ ROLLEN = {
     "Administrator": ("Vollzugriff auf alle Module inkl. Verwaltung", {"*": ALLE}),
     "Einkauf": ("Einkauf, Lieferanten- und Artikelpflege, Bestellungen",
                 {"stammdaten": [L, A, AE], "einkauf": ALLE, "wareneingang": [L, A], "lager": [L],
-                 "belege": [L, A, AE, F], "reporting": [L], "dms": [L, A]}),
+                 "belege": [L, A, AE, F], "reporting": [L], "dms": [L, A], "postfach": [L, A]}),
     "Vertrieb": ("Kundenbetreuung, Angebote, Aufträge, Rechnungen",
                  {"stammdaten": [L, A, AE], "vertrieb": ALLE, "belege": [L, A, AE, F, D], "versand": [L],
                   "edi": ALLE, "shopapi": [L, A, AE], "lager": [L], "produktion": [L, A], "reporting": [L],
-                  "dms": [L]}),
+                  "dms": [L], "postfach": [L, A]}),
     "Produktion": ("Fertigungsaufträge, Rückmeldungen, Stücklisten, Arbeitspläne, Stempel-Terminal",
                    {"stammdaten": [L, A, AE], "produktion": ALLE, "bde": [L, A], "wareneingang": [L],
                     "lager": [L, A]}),
@@ -78,7 +78,8 @@ ROLLEN = {
     "Buchhaltung": ("Finanzbuchhaltung, Belegprüfung und Festschreibung",
                     {"stammdaten": [L, AE], "fibu": ALLE, "fibu_bank": ALLE, "fibu_mahnwesen": ALLE,
                      "fibu_sepa": ALLE, "fibu_abschluss": ALLE, "belege": [L, F], "reporting": [L], "lager": [L],
-                     "einkauf": [L], "wareneingang": [L], "produktion": [L], "akkord": [L], "dms": ALLE}),
+                     "einkauf": [L], "wareneingang": [L], "produktion": [L], "akkord": [L], "dms": ALLE,
+                     "postfach": [L, A, AE]}),
     "Nur Lesen": ("Lesezugriff auf alle Fachmodule (ohne Lohndaten)", {"*-verwaltung": [L]}),
 }
 

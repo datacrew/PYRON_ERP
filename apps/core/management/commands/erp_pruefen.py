@@ -1,6 +1,6 @@
 """Integritätsprüfung nach Wiederherstellung oder Update.
 
-Prüft: GoBD-/Lagerjournal-/SEPA-Sperr-/DMS-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
+Prüft: GoBD-/Lagerjournal-/SEPA-Sperr-/DMS-/Versandprotokoll-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
 Archiv-PDFs) und der Fibu-Buchungen sowie die SHA-256-Siegel aller DMS-Dateiversionen. Exit-Code 1 bei Fehlern.
 
     python manage.py erp_pruefen [--ohne-pdf]
@@ -19,6 +19,7 @@ PFLICHT_TRIGGER = {
     "dms_dokument_gobd": "dms_dokument",
     "dms_version_gobd": "dms_dokumentversion",
     "dms_protokoll_gobd": "dms_dokumentprotokoll",
+    "postfach_versand_unveraenderlich": "postfach_versand",
 }
 
 

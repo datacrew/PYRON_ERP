@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Versandprotokoll{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-envelope-at"></i> E-Mail &amp; Postfächer</h1></div>
+{% include "postfach/_nav.html" %}
+<form class="row g-2 mb-3" method="get">
+  <div class="col-auto"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Beleg, Empfänger, Partner, Message-ID …"></div>
+  <div class="col-auto"><select class="form-select form-select-sm" name="status"><option value="">Alle Status</option>{% for wert, text in stati %}<option value="{{ wert }}" {% if wert == status %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Filtern</button></div>
+  {% if n_fehler %}<div class="col-auto ms-auto"><a class="btn btn-sm btn-outline-danger" href="?status=FEHLER">{{ n_fehler }} fehlgeschlagene Sendung{{ n_fehler|pluralize:"en" }} offen</a></div>{% endif %}
+</form>
+<p class="small text-muted">Jeder Zustellversuch wird unveränderbar protokolliert (Datenbank-Trigger). Wiederholungen erzeugen einen neuen Eintrag mit Verweis auf den fehlgeschlagenen Versuch.</p>
+<div class="card"><div class="table-responsive"><table class="table table-sm align-middle small mb-0">
+<thead class="table-light"><tr><th>Zeitpunkt</th><th>Beleg</th><th>Partner</th><th>An</th><th>Betreff</th><th>Benutzer</th><th>Postfach</th><th>Status</th></tr></thead>
+<tbody>{% for v in seite %}<tr>
+<td class="text-nowrap"><a href="{% url 'postfach:versand' v.pk %}">{{ v.erstellt_am|date:"d.m.Y H:i" }}</a></td>
+<td class="text-nowrap">{{ v.get_belegart_display }} {{ v.belegnummer }}{% if v.sammelversand %}<br><span class="text-muted">Sammelversand {{ v.sammelversand }}</span>{% endif %}</td>
+<td>{{ v.partner|default:"–" }}</td><td>{{ v.an }}</td><td>{{ v.betreff|truncatechars:60 }}</td><td>{{ v.benutzer_name }}</td><td>{{ v.postfach.name }}</td>
+<td>{% include "postfach/_status_badge.html" %}{% if v.versuch > 1 %} <span class="text-muted">#{{ v.versuch }}</span>{% endif %}{% if v.fehler %}<div class="text-danger">{{ v.fehler|truncatechars:100 }}</div>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8" class="text-center text-muted">Noch keine E-Mails versendet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% if seite.has_other_pages %}<nav class="mt-2 small">Seite {{ seite.number }} von {{ seite.paginator.num_pages }}
+  {% if seite.has_previous %}<a href="?seite={{ seite.previous_page_number }}&status={{ status }}&q={{ q|urlencode }}">« zurück</a>{% endif %}
+  {% if seite.has_next %}<a href="?seite={{ seite.next_page_number }}&status={{ status }}&q={{ q|urlencode }}">weiter »</a>{% endif %}</nav>{% endif %}
+{% endblock %}

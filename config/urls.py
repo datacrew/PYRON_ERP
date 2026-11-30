@@ -26,5 +26,6 @@ urlpatterns = [
     path("versand/", include("apps.versand.urls")),
     path("reporting/", include("apps.reporting.urls")),
     path("dms/", include("apps.dms.urls")),
+    path("postfach/", include("apps.postfach.urls")),
     path("", include("apps.core.urls")),
 ]

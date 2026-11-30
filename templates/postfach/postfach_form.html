@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Postfach{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3">
+  <h1 class="h4 m-0">{% if postfach.pk %}Postfach: {{ postfach.name }}{% else %}Postfach anlegen{% endif %}</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'postfach:postfaecher' %}"><i class="bi bi-arrow-left"></i> Zur Liste</a>
+</div>
+<form method="post" autocomplete="off">{% csrf_token %}
+{% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+{% for titel, hinweis, felder in gruppen %}
+<div class="card mb-3" {% if titel == "Microsoft 365 (Graph-API)" %}data-anbindung="M365_GRAPH"{% elif titel == "SMTP (Versand)" or titel == "IMAP (Empfang)" %}data-anbindung="SMTP_IMAP"{% endif %}>
+  <div class="card-header bg-white fw-semibold">{{ titel }}</div>
+  <div class="card-body">{% if hinweis %}<p class="small text-muted">{{ hinweis }}</p>{% endif %}
+  <div class="row g-3">{% for feld in felder %}
+    {% if feld.widget_type == "checkbox" %}
+    <div class="col-sm-6 col-lg-3 d-flex align-items-end"><div class="form-check">{{ feld }} <label class="form-check-label" for="{{ feld.id_for_label }}">{{ feld.label }}</label></div>{% for e in feld.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% else %}
+    <div class="col-sm-6 col-lg-4"><label class="form-label small mb-1" for="{{ feld.id_for_label }}">{{ feld.label }}{% if feld.field.required %} *{% endif %}</label>{{ feld }}
+      {% if feld.help_text %}<div class="form-text">{{ feld.help_text }}</div>{% endif %}{% for e in feld.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% endif %}{% endfor %}</div></div></div>
+{% endfor %}
+<button class="btn btn-primary"><i class="bi bi-save"></i> Speichern</button>
+</form>
+<script>
+(function () {
+  var sel = document.getElementById("id_anbindung");
+  function umschalten() { document.querySelectorAll("[data-anbindung]").forEach(function (k) { k.style.display = k.dataset.anbindung === sel.value ? "" : "none"; }); }
+  if (sel) { sel.addEventListener("change", umschalten); umschalten(); }
+})();
+</script>
+{% endblock %}

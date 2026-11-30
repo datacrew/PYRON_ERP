@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Versand {{ v.belegnummer }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-3">
+  <h1 class="h4 m-0">{{ v.get_belegart_display }} {{ v.belegnummer }} – E-Mail-Versand</h1>{% include "postfach/_status_badge.html" %}
+  <div class="ms-auto d-flex gap-2">
+    {% if q %}<a class="btn btn-sm btn-outline-secondary" href="{{ q.detail_url }}"><i class="bi bi-file-earmark-text"></i> Zum Beleg</a>{% endif %}
+    {% if darf_wiederholen %}<form method="post" action="{% url 'postfach:versand_wiederholen' v.pk %}">{% csrf_token %}<button class="btn btn-sm btn-warning"><i class="bi bi-arrow-repeat"></i> Erneut senden</button></form>{% endif %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'postfach:protokoll' %}"><i class="bi bi-arrow-left"></i> Protokoll</a>
+  </div>
+</div>
+{% include "postfach/_nav.html" %}
+{% if nachfolger %}<div class="alert alert-info py-2 small">Dieser Versuch wurde wiederholt: <a href="{% url 'postfach:versand' nachfolger.pk %}">Versuch {{ nachfolger.versuch }} vom {{ nachfolger.erstellt_am|date:"d.m.Y H:i" }} ({{ nachfolger.get_status_display }})</a></div>{% endif %}
+{% if v.fehler %}<div class="alert alert-danger py-2 small"><strong>Fehler{% if v.voruebergehend %} (vorübergehend – automatischer Wiederholversuch möglich){% endif %}:</strong> {{ v.fehler }}</div>{% endif %}
+<div class="row g-3">
+<div class="col-lg-5"><div class="card"><div class="card-body small"><dl class="row mb-0">
+  <dt class="col-4">Zeitpunkt</dt><dd class="col-8">{{ v.erstellt_am|date:"d.m.Y H:i:s" }}</dd>
+  <dt class="col-4">Gesendet</dt><dd class="col-8">{{ v.gesendet_am|date:"d.m.Y H:i:s"|default:"–" }}</dd>
+  <dt class="col-4">Benutzer</dt><dd class="col-8">{{ v.benutzer_name }}</dd>
+  <dt class="col-4">Postfach</dt><dd class="col-8">{{ v.postfach.name }} ({{ v.postfach.get_anbindung_display }})</dd>
+  <dt class="col-4">Absender</dt><dd class="col-8">{{ v.absender }}</dd>
+  <dt class="col-4">An</dt><dd class="col-8">{{ v.an }}</dd>
+  <dt class="col-4">CC</dt><dd class="col-8">{{ v.cc|default:"–" }}</dd>
+  <dt class="col-4">BCC</dt><dd class="col-8">{{ v.bcc|default:"–" }}</dd>
+  <dt class="col-4">Message-ID</dt><dd class="col-8"><code class="text-break">{{ v.message_id }}</code></dd>
+  <dt class="col-4">Versuch</dt><dd class="col-8">{{ v.versuch }}{% for k in kette %} · <a href="{% url 'postfach:versand' k.pk %}">Versuch {{ k.versuch }}</a>{% endfor %}</dd>
+  {% if v.sammelversand %}<dt class="col-4">Sammelversand</dt><dd class="col-8">{{ v.sammelversand }}</dd>{% endif %}
+  <dt class="col-4">Anhänge</dt><dd class="col-8">{% for a in v.anhaenge %}<div>{{ a.name }} ({{ a.groesse|filesizeformat }})<br><code class="small text-break">SHA-256 {{ a.sha256 }}</code></div>{% empty %}–{% endfor %}</dd>
+</dl></div></div></div>
+<div class="col-lg-7"><div class="card"><div class="card-header bg-white fw-semibold">{{ v.betreff }}</div><div class="card-body"><pre class="mb-0 small" style="white-space:pre-wrap">{{ v.text }}</pre></div></div></div>
+</div>
+{% endblock %}

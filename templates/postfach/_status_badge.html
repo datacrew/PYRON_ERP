@@ -1,0 +1,1 @@
+<span class="badge text-bg-{% if v.status == 'GESENDET' %}success{% elif v.status == 'FEHLER' %}danger{% else %}secondary{% endif %}">{{ v.get_status_display }}</span>

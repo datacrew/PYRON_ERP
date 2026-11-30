@@ -1,0 +1,17 @@
+# ERP Mittelstand – fehlgeschlagene Belegmails erneut senden (ausgelöst von erp-mail-wiederholen.timer)
+# Nur vorübergehende Fehler (Server nicht erreichbar, Drosselung …), höchstens 3 Versuche je Mail.
+[Unit]
+Description=ERP Mittelstand – Wiederholversuch E-Mail-Belegversand
+After=postgresql.service network-online.target
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+User=erp
+Group=erp
+WorkingDirectory=__BASIS__/app
+Environment=PYTHONUNBUFFERED=1
+ExecStart=__BASIS__/venv/bin/python manage.py mail_versand_wiederholen --max-versuche 3 --wartezeit 10
+Nice=10
+TimeoutStartSec=30min

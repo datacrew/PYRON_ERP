@@ -1,0 +1,11 @@
+# ERP Mittelstand – Zeitplan Wiederholversuch E-Mail-Belegversand (alle 15 Minuten)
+[Unit]
+Description=ERP Mittelstand – Wiederholversuch Belegmails alle 15 Minuten
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target
