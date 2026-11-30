@@ -37,3 +37,7 @@ def module_synchronisieren(**kwargs):
             if obj.pflicht:
                 obj.aktiv = True
             obj.save()
+    # Zu jedem Modul gehören fünf Aktions-Permissions (Lesen … Löschen) für Gruppen und Benutzer
+    from .rechte import permissions_sicherstellen
+
+    permissions_sicherstellen()

@@ -15,6 +15,7 @@ Steuerberatung. Realistisch sind ±30 %, je nach Tiefe der Anforderungen.
 | 6 | Reporting und Feinschliff (**abgeschlossen**) | – |
 | DMS | Dokumentenmanagement mit OCR, Stapelverarbeitung, Belegerkennung ER (**abgeschlossen**) | – |
 | E-Mail | Belegversand und Belegempfang über SMTP/IMAP und Microsoft 365 (Graph) (**umgesetzt**) | – |
+| P0/5 | Benutzergruppen & Berechtigungsprofile (**umgesetzt** auf Branch `feature/rollen-profile`) | – |
 | | DMS-Ausbau (Validierung an echten Belegen, Tabellenerkennung, Hintergrundverarbeitung) | 10–20 PT |
 | | Betrieb/Härtung für den Produktivbetrieb (siehe unten) | 15–25 PT |
 | | Produktion-Ausbau (Kapazitätsplanung, Reservierung, Lohnexport-Formate) | 10–20 PT |
@@ -161,6 +162,30 @@ Ursprünglicher Umfang:
 - offen: Test gegen ein echtes Microsoft-365-Postfach und einen echten Mailserver (bisher nur gemockt), HTML-Mails
   (derzeit Text), Auswertung von Unzustellbarkeitsmeldungen (Bounces), delegierter OAuth-Fluss, weitere Anbieter
   (z. B. Gmail-API), Versand über Hintergrundwarteschlange statt synchron
+
+## Feature-Agenda P0–P4
+
+Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen/Profile → 17 DB-Performance →
+4 LDAP → 14 Dashboard-Widgets → 16 Hilfe/Onboarding.
+
+### P0 / Punkt 5 – Benutzergruppen & Berechtigungsprofile (**umgesetzt** auf Branch `feature/rollen-profile`)
+- ✅ Rechtemodell vollständig auf Django **Group/Permission** umgestellt (Permission `core.modul_<modul>_<aktion>`),
+  kein zweites Rechtemodell; die bisherigen Tabellen `core_rolle`/`core_recht` entfallen, `Rolle` ist ein
+  Proxy auf `auth.Group`, Zusatzangaben im `GruppenProfil`
+- ✅ Standardprofile Administrator, Leitung, Sachbearbeiter Einkauf, Vertrieb, Produktion, Fertigungsleitung,
+  Terminal, Lagerist, Buchhaltung, Nur Lesen – idempotent per `erp_grunddaten` bzw. `erp_profile`
+  (ergänzt nur neue Module, `--zuruecksetzen` setzt auf Vorgabe zurück)
+- ✅ Mehrere Gruppen je Benutzer plus Direktrechte; wirksam ist die Vereinigung
+- ✅ Verlustfreie Datenmigration (`core 0003`/`0004`): bisherige Rollen → Gruppen, Rechte → Permissions;
+  per Test und per Vorher/Nachher-Abgleich auf der Entwicklungsdatenbank geprüft (identisch)
+- ✅ ERP-Oberfläche **Verwaltung → Gruppen & Rechte** und **Verwaltung → Benutzer** (Gruppenzuordnung,
+  Direktrechte, „Wirksame Rechte“), abgesichert über Modulrecht `verwaltung`; Menü zeigt nur berechtigte Module
+- ✅ Tests für Vererbung/Addition, Modulausschluss, Standardprofile, Oberfläche und Migration
+  (`apps/core/tests_rollen.py`); Gesamtstand 311 Tests grün
+- offen/Grenzen: Rückmigration (`migrate core 0002`) übernimmt nur Gruppenrechte, Direktrechte von Benutzern
+  gehen dabei verloren; Caching der Rechteauflösung folgt mit Punkt 17; Gruppenmapping aus LDAP/AD mit Punkt 4;
+  Dashboard-Vorgaben und Onboarding je Profil mit Punkt 14/16; keine Feld-/Datensatzrechte und keine Verbote
+  (Rechte sind rein additiv)
 
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger

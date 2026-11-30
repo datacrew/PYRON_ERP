@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib.auth.models import Group
 from django.db import models
 
 from .bankdaten import glaeubiger_id_validator
@@ -72,41 +73,69 @@ class Modul(models.Model):
         return self.name
 
 
-class Rolle(models.Model):
-    name = models.CharField("Name", max_length=100, unique=True)
-    beschreibung = models.TextField("Beschreibung", blank=True)
-    benutzer = models.ManyToManyField(
-        settings.AUTH_USER_MODEL, related_name="erp_rollen", blank=True, verbose_name="Benutzer"
-    )
+# ------------------------------------------------------------------ Rechte auf Basis von Django-Permissions
+#
+# Ein Modulrecht ist eine Django-``Permission`` am ContentType ``core.modul`` mit dem Codenamen
+# ``modul_<modulcode>_<aktion>`` (z. B. ``modul_fibu_sepa_freigeben``). Rechte werden Gruppen
+# (Berechtigungsprofilen) oder direkt Benutzern zugeordnet; wirksam ist die Vereinigung.
+# Damit gibt es genau ein Rechtemodell – das von Django.
+
+RECHT_PRAEFIX = "modul_"
+
+
+def recht_codename(modul_code, aktion):
+    return f"{RECHT_PRAEFIX}{modul_code}_{aktion}"
+
+
+def recht_zerlegen(codename):
+    """``modul_fibu_sepa_lesen`` → (``fibu_sepa``, ``lesen``); None bei fremden Permissions."""
+    if not codename.startswith(RECHT_PRAEFIX):
+        return None
+    modul_code, _, aktion = codename[len(RECHT_PRAEFIX):].rpartition("_")
+    return (modul_code, aktion) if modul_code and aktion in AKTION_CODES else None
+
+
+class Rolle(Group):
+    """Berechtigungsprofil = Django-Gruppe (Proxy, keine eigene Tabelle).
+
+    Mitglieder: ``user.groups`` bzw. ``rolle.benutzer``; Rechte: ``rolle.permissions``.
+    Zusatzangaben (Beschreibung, Standardprofil) liegen in ``GruppenProfil``.
+    """
 
     class Meta:
-        verbose_name = "Rolle"
-        verbose_name_plural = "Rollen"
+        proxy = True
+        verbose_name = "Berechtigungsprofil (Gruppe)"
+        verbose_name_plural = "Berechtigungsprofile (Gruppen)"
         ordering = ["name"]
 
-    def __str__(self):
-        return self.name
+    @property
+    def benutzer(self):
+        return self.user_set
+
+    @property
+    def beschreibung(self):
+        profil = getattr(self, "erp_profil", None)
+        return profil.beschreibung if profil else ""
 
 
-class Recht(models.Model):
-    """Ein Eintrag der Rechte-Matrix: Rolle × Modul mit fünf Aktionen."""
+class GruppenProfil(models.Model):
+    """ERP-Zusatzdaten einer Django-Gruppe."""
 
-    rolle = models.ForeignKey(Rolle, on_delete=models.CASCADE, related_name="rechte", verbose_name="Rolle")
-    modul = models.ForeignKey(Modul, on_delete=models.CASCADE, related_name="rechte", verbose_name="Modul")
-    lesen = models.BooleanField("Lesen", default=False)
-    anlegen = models.BooleanField("Anlegen", default=False)
-    aendern = models.BooleanField("Ändern", default=False)
-    freigeben = models.BooleanField("Freigeben", default=False)
-    loeschen = models.BooleanField("Löschen", default=False)
+    gruppe = models.OneToOneField(Group, on_delete=models.CASCADE, primary_key=True,
+                                  related_name="erp_profil", verbose_name="Gruppe")
+    beschreibung = models.TextField("Beschreibung", blank=True)
+    standard = models.BooleanField("Standardprofil", default=False,
+                                   help_text="Vom System mitgeliefertes Profil (erp_profile legt es bei Bedarf neu an).")
+    # Module, deren Rechte für diese Gruppe bereits festgelegt wurden. erp_profile ergänzt Standardrechte
+    # nur für Module, die hier noch fehlen – bewusst entzogene Rechte kommen so nicht zurück.
+    bekannte_module = models.JSONField("Bereits konfigurierte Module", default=list, blank=True)
 
     class Meta:
-        verbose_name = "Recht"
-        verbose_name_plural = "Rechte"
-        unique_together = [("rolle", "modul")]
+        verbose_name = "Gruppenprofil"
+        verbose_name_plural = "Gruppenprofile"
 
     def __str__(self):
-        aktiv = [label for code, label in AKTIONEN if getattr(self, code)]
-        return f"{self.rolle} / {self.modul}: {', '.join(aktiv) or '–'}"
+        return self.gruppe.name
 
 
 class Nummernkreis(models.Model):

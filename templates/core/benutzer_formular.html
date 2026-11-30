@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block title %}Benutzer{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0">Benutzer{% if benutzer_obj.pk %}: {{ benutzer_obj.username }}{% endif %}</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'core:benutzer_liste' %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+<form method="post">{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  <div class="card mb-3">
+    <div class="card-header bg-white"><a class="fw-semibold text-decoration-none" data-bs-toggle="collapse" href="#direktrechte" role="button" aria-expanded="{{ hat_direktrechte|yesno:'true,false' }}" aria-controls="direktrechte">
+      <i class="bi bi-chevron-down"></i> Direktrechte (Ausnahmen, zusätzlich zu den Gruppen)</a>
+      {% if hat_direktrechte %}<span class="badge bg-warning text-dark ms-2">vorhanden</span>{% endif %}
+      <div class="form-text">Nur für Einzelfälle verwenden – Rechte besser über Gruppen vergeben. <i class="bi bi-people-fill text-success"></i> = bereits über eine Gruppe vorhanden.</div></div>
+    <div id="direktrechte" class="collapse {% if hat_direktrechte %}show{% endif %}">
+      {% include "core/_rechte_matrix.html" with zeilen=direkt_zeilen praefix="d" %}</div>
+  </div>
+  <button class="btn btn-primary mb-3"><i class="bi bi-save"></i> Speichern</button>
+</form>
+{% if wirksam %}
+<div class="card mb-3"><div class="card-header bg-white fw-semibold">Wirksame Rechte (Gruppen + Direktrechte, nur aktive Module)
+  {% if benutzer_obj.is_superuser %}<span class="badge bg-warning text-dark ms-2">Systemadministrator: alle Rechte</span>{% endif %}</div>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead class="table-light"><tr><th>Modul</th><th>Aktionen</th></tr></thead>
+    <tbody>{% for modul, akt in wirksam %}
+      <tr class="{% if not akt %}text-muted{% endif %}"><td><i class="bi {{ modul.icon }} me-1"></i>{{ modul.name }}</td>
+        <td>{% for a in akt %}<span class="badge bg-success-subtle text-success-emphasis border">{{ aktion_label|get_item:a }}</span> {% empty %}kein Zugriff{% endfor %}</td></tr>
+    {% endfor %}</tbody></table></div></div>
+{% endif %}
+{% endblock %}

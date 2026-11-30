@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 
-from .models import Rolle
+from .models import GruppenProfil, Rolle
 
 
 class BootstrapMixin:
@@ -56,8 +56,10 @@ class BenutzerForm(ErpModelForm):
         label="Neues Passwort", required=False, widget=forms.PasswordInput(render_value=False),
         help_text="Leer lassen, um das Passwort nicht zu ändern.",
     )
-    rollen = forms.ModelMultipleChoiceField(
-        label="Rollen", queryset=Rolle.objects.all(), required=False, widget=forms.CheckboxSelectMultiple
+    gruppen = forms.ModelMultipleChoiceField(
+        label="Gruppen (Berechtigungsprofile)", queryset=Rolle.objects.all(), required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Mehrfachauswahl möglich – die Rechte aller gewählten Gruppen addieren sich.",
     )
 
     class Meta:
@@ -67,9 +69,9 @@ class BenutzerForm(ErpModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["rollen"].widget.attrs["class"] = "list-unstyled"
+        self.fields["gruppen"].widget.attrs["class"] = "list-unstyled"
         if self.instance.pk:
-            self.fields["rollen"].initial = self.instance.erp_rollen.all()
+            self.fields["gruppen"].initial = self.instance.groups.all()
         else:
             self.fields["passwort"].required = True
 
@@ -84,12 +86,29 @@ class BenutzerForm(ErpModelForm):
         if self.cleaned_data.get("passwort"):
             user.set_password(self.cleaned_data["passwort"])
         user.save()
-        user.erp_rollen.set(self.cleaned_data["rollen"])
+        user.groups.set(self.cleaned_data["gruppen"])
         return user
 
 
 class RolleForm(ErpModelForm):
+    """Gruppe (Berechtigungsprofil): Name aus ``auth.Group``, Beschreibung aus ``GruppenProfil``."""
+
+    beschreibung = forms.CharField(label="Beschreibung", required=False, widget=forms.Textarea(attrs={"rows": 2}),
+                                   help_text="Wofür ist das Profil gedacht? Erscheint in der Gruppenliste.")
+
     class Meta:
         model = Rolle
-        fields = ["name", "beschreibung"]
-        widgets = {"beschreibung": forms.Textarea(attrs={"rows": 2})}
+        fields = ["name"]
+        labels = {"name": "Name der Gruppe"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields["beschreibung"].initial = self.instance.beschreibung
+
+    def save(self, commit=True):
+        gruppe = super().save(commit=True)
+        profil, _ = GruppenProfil.objects.get_or_create(gruppe=gruppe)
+        profil.beschreibung = self.cleaned_data.get("beschreibung", "")
+        profil.save()
+        return gruppe

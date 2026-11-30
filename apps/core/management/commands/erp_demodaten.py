@@ -1,7 +1,7 @@
 """Demodaten für Test und Präsentation (idempotent). NICHT im Produktivsystem ausführen!
 
 Demo-Zugänge (Passwort für alle Fachbenutzer: Demo!2026, Administrator: Admin!2026):
-admin, einkauf, vertrieb, produktion, meister, terminal, lager, buchhaltung, gast
+admin, einkauf, vertrieb, produktion, meister, terminal, lager, buchhaltung, leitung, gast
 """
 from datetime import date, timedelta
 from decimal import Decimal
@@ -15,15 +15,16 @@ from django.utils import timezone
 from apps.core.models import Rolle
 
 BENUTZER = [
-    # Benutzername, Vorname, Nachname, Rolle, Superuser
+    # Benutzername, Vorname, Nachname, Berechtigungsprofil (Gruppe), Superuser
     ("admin", "Anna", "Admin", "Administrator", True),
-    ("einkauf", "Erik", "Einkäufer", "Einkauf", False),
+    ("einkauf", "Erik", "Einkäufer", "Sachbearbeiter Einkauf", False),
     ("vertrieb", "Vera", "Vertrieb", "Vertrieb", False),
     ("produktion", "Paul", "Produktion", "Produktion", False),
     ("meister", "Martin", "Meister", "Fertigungsleitung", False),
     ("terminal", "Stempel", "Terminal", "Terminal", False),
-    ("lager", "Lars", "Lager", "Lager", False),
+    ("lager", "Lars", "Lager", "Lagerist", False),
     ("buchhaltung", "Berta", "Buchhaltung", "Buchhaltung", False),
+    ("leitung", "Lena", "Leitung", "Leitung", False),
     ("gast", "Gerd", "Gast", "Nur Lesen", False),
 ]
 ADMIN_PASSWORT = "Admin!2026"
@@ -73,7 +74,7 @@ class Command(BaseCommand):
         self._vertrieb(artikel, partner)
         self.stdout.write(self.style.SUCCESS(
             f"Demodaten bereit. Logins: admin / {ADMIN_PASSWORT}; einkauf, vertrieb, produktion, meister, terminal, lager, "
-            f"buchhaltung, gast / {DEMO_PASSWORT}"))
+            f"buchhaltung, leitung, gast / {DEMO_PASSWORT}"))
 
     def _benutzer(self):
         User = get_user_model()

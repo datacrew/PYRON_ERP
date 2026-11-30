@@ -9,7 +9,7 @@ from django.dispatch import receiver
 from .middleware import aktueller_benutzer
 
 ERP_LABELS = {app.split(".")[-1] for app in settings.ERP_APPS}
-ZUSAETZLICH = {"auth.user"}
+ZUSAETZLICH = {"auth.user", "auth.group"}
 AUSGESCHLOSSEN = {"core.auditlog"}
 IGNORIERTE_FELDER = {"last_login"}
 MASKIERTE_FELDER = {"password"}

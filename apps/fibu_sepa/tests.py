@@ -348,7 +348,7 @@ class SepaOberflaecheTests(TestCase):
         cls.buha = User.objects.create_user("sepa_buha", password="x")
         Rolle.objects.get(name="Buchhaltung").benutzer.add(cls.buha)
         cls.einkauf = User.objects.create_user("sepa_einkauf", password="x")
-        Rolle.objects.get(name="Einkauf").benutzer.add(cls.einkauf)
+        Rolle.objects.get(name="Sachbearbeiter Einkauf").benutzer.add(cls.einkauf)
         cls.kunde = Geschaeftspartner.objects.create(name="Kunde Lastschrift", iban=IBAN, ist_kunde=True)
         cls.mandat_obj = SepaMandat.objects.create(partner=cls.kunde, unterschrieben_am=cls.heute - timedelta(days=30),
                                                    iban=IBAN)

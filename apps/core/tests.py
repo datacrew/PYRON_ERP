@@ -8,7 +8,8 @@ from django.urls import reverse
 
 from apps.core.management.commands.erp_pruefen import PFLICHT_TRIGGER
 from apps.core.events import abonnieren, veroeffentlichen
-from apps.core.models import AuditLog, Modul, Nummernkreis, Recht, Rolle
+from apps.core.models import AuditLog, Modul, Nummernkreis, Rolle
+from apps.core.rechte import modulrechte_von
 from apps.core.nummernkreise import naechste_nummer
 from apps.core.permissions import hat_recht, rechte_cache_leeren
 
@@ -20,7 +21,7 @@ class RechteTests(TestCase):
     def setUpTestData(cls):
         call_command("erp_grunddaten", verbosity=0)
         cls.einkauf = User.objects.create_user("e1", password="Geheim!12345")
-        Rolle.objects.get(name="Einkauf").benutzer.add(cls.einkauf)
+        Rolle.objects.get(name="Sachbearbeiter Einkauf").benutzer.add(cls.einkauf)
         cls.ohne = User.objects.create_user("o1", password="Geheim!12345")
         cls.admin = User.objects.create_superuser("a1", password="Geheim!12345")
 
@@ -69,8 +70,7 @@ class RechteTests(TestCase):
             "name": "Test", "beschreibung": "", "r_fibu_lesen": "on", "r_fibu_freigeben": "on",
             "benutzer": [self.ohne.pk]})
         self.assertEqual(antwort.status_code, 302)
-        recht = Recht.objects.get(rolle=rolle, modul__code="fibu")
-        self.assertTrue(recht.lesen and recht.freigeben and not recht.loeschen)
+        self.assertEqual(modulrechte_von(rolle).get("fibu"), {"lesen", "freigeben"})
         self.assertTrue(hat_recht(User.objects.get(pk=self.ohne.pk), "fibu", "freigeben"))
 
     def test_seiten_laden(self):

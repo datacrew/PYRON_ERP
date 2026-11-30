@@ -343,14 +343,14 @@ class ProduktionTests(TestCase):
         self.assertEqual(self.client.post(reverse("produktion:neu"), {}).status_code, 403)
         # Terminal-Rolle: nur Terminal
         t = User.objects.create_user("terminal1", password="x")
-        t.erp_rollen.add(Rolle.objects.get(name="Terminal"))
+        t.groups.add(Rolle.objects.get(name="Terminal"))
         self.client.force_login(t)
         self.assertEqual(self.client.get(reverse("produktion:terminal")).status_code, 200)
         self.assertEqual(self.client.get(reverse("produktion:index")).status_code, 403)
         self.assertEqual(self.client.get(reverse("produktion:akkord")).status_code, 403)
         # Fertigungsleitung: Akkord und Korrektur
         fl = User.objects.create_user("leitung1", password="x")
-        fl.erp_rollen.add(Rolle.objects.get(name="Fertigungsleitung"))
+        fl.groups.add(Rolle.objects.get(name="Fertigungsleitung"))
         self.client.force_login(fl)
         self.assertEqual(self.client.get(reverse("produktion:akkord")).status_code, 200)
 
