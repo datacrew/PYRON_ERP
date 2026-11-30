@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Zeitpläne{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-cpu"></i> Hintergrundaufträge</h1></div>
+{% include "jobs/_nav.html" with aktiv="zeitplaene" %}
+<p class="small text-muted">Zeitpläne reiht der Worker automatisch ein. Solange ein Lauf wartet oder läuft, wird kein zweiter gestartet. Die mitgelieferten Zeitpläne für Belegempfang, Mailversand und DMS-Eingang ersetzen die systemd-Timer – erst aktivieren, wenn der jeweilige Timer abgeschaltet ist (parallel ist unschädlich, der zweite Lauf wird übersprungen).</p>
+{% if not worker_status.ok %}<div class="alert alert-warning small py-2"><i class="bi bi-exclamation-triangle me-1"></i>Kein Worker aktiv – Zeitpläne werden derzeit nicht ausgeführt.</div>{% endif %}
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle small mb-0">
+<thead class="table-light"><tr><th>Bezeichnung</th><th class="d-none d-md-table-cell">Auftragsart</th><th>Intervall</th><th>Nächster Lauf</th><th class="d-none d-md-table-cell">Letzter Auftrag</th><th></th></tr></thead>
+<tbody>{% for z in plaene %}<tr class="{% if not z.aktiv %}text-muted{% endif %}">
+<td><a href="{% url 'jobs:zeitplan' z.pk %}">{{ z.name }}</a> {% if z.aktiv %}<span class="badge text-bg-success">aktiv</span>{% else %}<span class="badge text-bg-secondary">inaktiv</span>{% endif %}{% if z.beschreibung %}<div class="text-muted">{{ z.beschreibung }}</div>{% endif %}</td>
+<td class="d-none d-md-table-cell">{{ z.typ_name }}</td>
+<td class="text-nowrap">{% if z.intervall_minuten >= 1440 and z.intervall_minuten|divisibleby:1440 %}alle {% widthratio z.intervall_minuten 1440 1 %} Tag(e){% elif z.intervall_minuten >= 60 and z.intervall_minuten|divisibleby:60 %}alle {% widthratio z.intervall_minuten 60 1 %} Std.{% else %}alle {{ z.intervall_minuten }} Min.{% endif %}</td>
+<td class="text-nowrap">{% if z.aktiv %}{{ z.naechster_lauf|date:"d.m.Y H:i" }}{% else %}–{% endif %}</td>
+<td class="d-none d-md-table-cell">{% if z.letzter_job %}<a href="{% url 'jobs:detail' z.letzter_job.pk %}">#{{ z.letzter_job.pk }}</a> {% include "jobs/_status_badge.html" with j=z.letzter_job %}{% else %}–{% endif %}</td>
+<td class="text-end"><form method="post" action="{% url 'jobs:zeitplan_jetzt' z.pk %}" class="m-0" onsubmit="return confirm('„{{ z.name|escapejs }}“ jetzt einmalig ausführen?');">{% csrf_token %}<button class="btn btn-sm btn-outline-primary py-0" title="Jetzt einmalig ausführen"><i class="bi bi-play"></i><span class="d-none d-lg-inline ms-1">Jetzt</span></button></form></td></tr>
+{% empty %}<tr><td colspan="6" class="text-center text-muted py-3">Noch keine Zeitpläne. <code>manage.py erp_grunddaten</code> legt die Standard-Zeitpläne an.</td></tr>{% endfor %}</tbody></table></div></div>
+
+<details class="card card-body"{% if obj or form.errors %} open{% endif %}>
+<summary class="fw-semibold">{% if obj %}Zeitplan „{{ obj.name }}“ bearbeiten{% else %}Neuen Zeitplan anlegen{% endif %}</summary>
+<form method="post" class="row g-2 mt-1" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="col-12 text-danger small">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  {% for f in form %}
+  <div class="{% if f.name == 'parameter' or f.name == 'beschreibung' %}col-12 col-md-6{% elif f.name == 'aktiv' %}col-12 col-md-3 d-flex align-items-end{% else %}col-12 col-sm-6 col-md-3{% endif %}">
+    {% if f.name == 'aktiv' %}<div class="form-check">{{ f }} <label class="form-check-label small" for="{{ f.id_for_label }}">{{ f.label }}</label></div>
+    {% else %}<label class="form-label small mb-0" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}
+    {% if f.errors %}<div class="text-danger small">{{ f.errors|join:" " }}</div>{% elif f.help_text %}<div class="form-text small">{{ f.help_text }}</div>{% endif %}
+  </div>
+  {% endfor %}
+  <div class="col-12"><button class="btn btn-sm btn-primary">Speichern</button>{% if obj %} <a class="btn btn-sm btn-link" href="{% url 'jobs:zeitplaene' %}">Abbrechen</a>{% endif %}</div>
+</form></details>
+{% endblock %}

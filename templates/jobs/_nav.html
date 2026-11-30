@@ -1,0 +1,5 @@
+<ul class="nav nav-tabs small mb-3">
+  {% if darf_jobs %}<li class="nav-item"><a class="nav-link {% if aktiv == 'liste' %}active{% endif %}" href="{% url 'jobs:liste' %}">Alle Aufträge</a></li>{% endif %}
+  <li class="nav-item"><a class="nav-link {% if aktiv == 'meine' %}active{% endif %}" href="{% url 'jobs:meine' %}">Meine Aufträge</a></li>
+  {% if darf_zeitplaene %}<li class="nav-item"><a class="nav-link {% if aktiv == 'zeitplaene' %}active{% endif %}" href="{% url 'jobs:zeitplaene' %}">Zeitpläne</a></li>{% endif %}
+</ul>
