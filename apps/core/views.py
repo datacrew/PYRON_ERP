@@ -7,8 +7,8 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import NoReverseMatch, reverse
 
-from .forms import BenutzerForm, ErpModelForm, RolleForm
-from .models import AKTIONEN, AuditLog, GruppenProfil, Mandant, Modul, Rolle
+from .forms import BenutzerForm, ErpModelForm, LdapZuordnungForm, RolleForm
+from .models import AKTIONEN, AuditLog, GruppenProfil, LdapGruppenZuordnung, LdapKonto, Mandant, Modul, Rolle
 from .permissions import hat_recht, recht_erforderlich, rechte_cache_leeren, rechte_fuer
 from .rechte import (als_matrix, matrix_aus_post, matrix_zeilen, modulrechte_setzen, modulrechte_von,
                      permissions_sicherstellen)
@@ -165,7 +165,7 @@ def verwaltung(request):
 
 @recht_erforderlich("verwaltung")
 def benutzer_liste(request):
-    benutzer = User.objects.prefetch_related("groups").order_by("username")
+    benutzer = User.objects.select_related("ldap_konto").prefetch_related("groups").order_by("username")
     return render(request, "core/benutzer_liste.html", {"benutzer": benutzer})
 
 
@@ -204,8 +204,74 @@ def benutzer_bearbeiten(request, pk=None):
     return render(request, "core/benutzer_formular.html", {
         "form": form, "benutzer_obj": user, "aktionen": AKTIONEN, "aktion_label": dict(AKTIONEN),
         "direkt_zeilen": matrix_zeilen(module, direkt, geerbt), "hat_direktrechte": any(direkt.values()),
-        "wirksam": wirksam,
+        "wirksam": wirksam, "ldap_konto": LdapKonto.objects.filter(benutzer=user).first() if user.pk else None,
+        "ldap_gruppen_namen": _ldap_gruppen_namen(user),
     })
+
+
+def _ldap_gruppen_namen(user):
+    """Namen der ERP-Gruppen, die die LDAP-Synchronisation dem Benutzer vergeben hat."""
+    konto = LdapKonto.objects.filter(benutzer=user).first() if user.pk else None
+    if not konto or not konto.sync_gruppen:
+        return []
+    return list(Rolle.objects.filter(pk__in=konto.sync_gruppen).order_by("name").values_list("name", flat=True))
+
+
+# ---------------------------------------------------------------- LDAP / Active Directory (Feature 4)
+
+def _ldap_status():
+    """Konfigurationsübersicht für die Oberfläche – ohne Passwörter."""
+    from django.conf import settings
+
+    if not getattr(settings, "ERP_LDAP_AKTIV", False):
+        return {"aktiv": False}
+    suche = getattr(settings, "AUTH_LDAP_USER_SEARCH", None)
+    return {
+        "aktiv": True,
+        "server": settings.AUTH_LDAP_SERVER_URI,
+        "starttls": getattr(settings, "AUTH_LDAP_START_TLS", False),
+        "zertifikat": getattr(settings, "ERP_LDAP_ZERTIFIKAT_PRUEFEN", True),
+        "timeout": getattr(settings, "ERP_LDAP_TIMEOUT", 5),
+        "bind_dn": getattr(settings, "AUTH_LDAP_BIND_DN", "") or "anonym",
+        "suchbasis": getattr(suche, "base_dn", "") or getattr(settings, "AUTH_LDAP_USER_DN_TEMPLATE", ""),
+        "gruppen_typ": getattr(settings, "ERP_LDAP_GRUPPEN_TYP", "memberof"),
+        "gruppen_modus": getattr(settings, "ERP_LDAP_GRUPPEN_MODUS", "ergaenzen"),
+        "pflichtgruppe": getattr(settings, "ERP_LDAP_PFLICHTGRUPPE", ""),
+    }
+
+
+@recht_erforderlich("verwaltung")
+def ldap_verwaltung(request):
+    zuordnungen = LdapGruppenZuordnung.objects.select_related("gruppe").order_by("ldap_gruppe", "gruppe__name")
+    return render(request, "core/ldap.html", {
+        "status": _ldap_status(), "zuordnungen": zuordnungen,
+        "anzahl_ldap_benutzer": LdapKonto.objects.count(),
+        "darf_aendern": hat_recht(request.user, "verwaltung", "aendern"),
+        "darf_loeschen": hat_recht(request.user, "verwaltung", "loeschen"),
+    })
+
+
+@recht_erforderlich("verwaltung", "aendern")
+def ldap_zuordnung_bearbeiten(request, pk=None):
+    zuordnung = get_object_or_404(LdapGruppenZuordnung, pk=pk) if pk else LdapGruppenZuordnung()
+    form = LdapZuordnungForm(request.POST or None, instance=zuordnung)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "LDAP-Gruppenzuordnung gespeichert. Sie wirkt ab der nächsten Anmeldung "
+                                  "bzw. nach „manage.py erp_ldap_sync“.")
+        return redirect("core:ldap")
+    return render(request, "core/formular_einfach.html", {
+        "form": form, "titel": "LDAP-Gruppenzuordnung", "zurueck": reverse("core:ldap")})
+
+
+@recht_erforderlich("verwaltung", "loeschen")
+def ldap_zuordnung_loeschen(request, pk):
+    zuordnung = get_object_or_404(LdapGruppenZuordnung, pk=pk)
+    if request.method == "POST":
+        zuordnung.delete()
+        messages.success(request, "LDAP-Gruppenzuordnung gelöscht. Bereits vergebene Gruppen werden bei der "
+                                  "nächsten Anmeldung entfernt, sofern LDAP sie vergeben hatte.")
+    return redirect("core:ldap")
 
 
 @recht_erforderlich("verwaltung")

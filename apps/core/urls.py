@@ -21,6 +21,10 @@ urlpatterns = [
     path("verwaltung/module/", views.module_verwalten, name="module"),
     path("verwaltung/firma/", views.mandant_bearbeiten, name="mandant"),
     path("verwaltung/audit/", views.audit_log, name="audit"),
+    path("verwaltung/ldap/", views.ldap_verwaltung, name="ldap"),
+    path("verwaltung/ldap/neu/", views.ldap_zuordnung_bearbeiten, name="ldap_zuordnung_neu"),
+    path("verwaltung/ldap/<int:pk>/", views.ldap_zuordnung_bearbeiten, name="ldap_zuordnung_bearbeiten"),
+    path("verwaltung/ldap/<int:pk>/loeschen/", views.ldap_zuordnung_loeschen, name="ldap_zuordnung_loeschen"),
 ]
 
 # Nummernkreise: der Zählerstand ist bewusst nicht editierbar (Lückenlosigkeit)

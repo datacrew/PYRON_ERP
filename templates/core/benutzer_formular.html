@@ -4,6 +4,10 @@
 {% block content %}
 <div class="d-flex align-items-center mb-3"><h1 class="h4 m-0">Benutzer{% if benutzer_obj.pk %}: {{ benutzer_obj.username }}{% endif %}</h1>
   <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'core:benutzer_liste' %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+{% if ldap_konto %}<div class="alert alert-info small py-2"><i class="bi bi-diagram-3"></i> <strong>LDAP-Benutzer</strong> – Anmeldung über LDAP/Active Directory, kein lokales Passwort.
+  {% if ldap_konto.dn %}<div class="text-break">DN: {{ ldap_konto.dn }}</div>{% endif %}
+  <div>Letzte Synchronisation: {{ ldap_konto.letzte_synchronisation|date:"d.m.Y H:i"|default:"–" }}{% if ldap_konto.gesperrt_durch_ldap %} · <span class="text-danger">im Verzeichnis gesperrt</span>{% endif %}</div>
+  {% if ldap_gruppen_namen %}<div>Über LDAP vergebene Gruppen: {% for g in ldap_gruppen_namen %}<span class="badge bg-primary-subtle text-primary-emphasis border">{{ g }}</span> {% endfor %}</div>{% endif %}</div>{% endif %}
 <form method="post">{% csrf_token %}
   <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
   <div class="card mb-3">
