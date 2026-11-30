@@ -107,7 +107,7 @@ docker compose -f docker-compose.prod.yml logs -f app caddy
 ```
 
 Beim Start des `app`-Containers laufen automatisch: Warten auf PostgreSQL → `migrate` → `collectstatic` →
-`erp_grunddaten` (Module, Rollen, Kontenrahmen, Nummernkreise – idempotent). Caddy bezieht das Zertifikat
+`erp_grunddaten` (Module, Gruppen/Profile, Kontenrahmen, Nummernkreise – idempotent). Caddy bezieht das Zertifikat
 beim ersten Aufruf von `https://DOMAIN` (dauert einige Sekunden).
 
 ### 2.4 Ersten Administrator anlegen
@@ -207,7 +207,7 @@ sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen   # (im 
 1. Unter `https://DOMAIN/anmelden/` mit dem angelegten Administrator anmelden.
 2. **Verwaltung → Firma** (`/verwaltung/firma/`): Firmendaten, Anschrift, USt-IdNr., Steuernummer, Bankverbindung prüfen
    (erscheinen auf allen Belegen; `erp_grunddaten` legt „Musterwerk GmbH“ als Platzhalter an).
-3. **Verwaltung → Benutzer/Rollen:** persönliche Konten für alle Mitarbeiter anlegen und Rollen zuweisen.
+3. **Verwaltung → Benutzer, Gruppen & Rechte:** persönliche Konten für alle Mitarbeiter anlegen und Gruppen (Profile) zuweisen; nach einem Update von einer Version vor P0/Punkt 5 einmal `python3 manage.py erp_profile` ausführen (legt das Profil „Leitung“ an).
    Keine Sammelkonten – das Audit-Log ordnet Änderungen Personen zu.
 4. Nummernkreise, Kontenrahmen (SKR03/SKR04) und Belegvorlagen mit dem Steuerberater abstimmen,
    **bevor** der erste Beleg festgeschrieben wird (festgeschriebene Belege sind unveränderbar).

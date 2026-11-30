@@ -38,7 +38,7 @@ cp .env.example .env                     # Werte anpassen (DB, SECRET_KEY, DEBUG
 
 # 4. Datenbank + Daten
 python3 manage.py migrate
-python3 manage.py erp_grunddaten         # Module, Kontenrahmen, Steuersätze, Nummernkreise, Rollen, Vorlage
+python3 manage.py erp_grunddaten         # Module, Kontenrahmen, Steuersätze, Nummernkreise, Profile, Vorlage
 python3 manage.py erp_demodaten          # optional: Demo-Benutzer, Artikel, Partner, Stücklisten, Belege,
                                          #   Lagerorte, Anfangsbestände, Bestellungen, Teil-Wareneingang
 python3 manage.py dms_demodaten          # optional: Beispielrechnungen im DMS (braucht Tesseract, siehe unten)
@@ -81,16 +81,17 @@ Für den Betrieb auf einem eigenen Linux-Server (Ubuntu 22.04/24.04) gibt es ein
 
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
-| Benutzer      | Passwort     | Rolle                                     |
+| Benutzer      | Passwort     | Gruppe (Profil)                           |
 |---------------|--------------|-------------------------------------------|
 | `admin`       | `Admin!2026` | Superuser + Administrator                 |
-| `einkauf`     | `Demo!2026`  | Einkauf                                   |
+| `einkauf`     | `Demo!2026`  | Sachbearbeiter Einkauf                    |
 | `vertrieb`    | `Demo!2026`  | Vertrieb                                  |
 | `produktion`  | `Demo!2026`  | Produktion                                |
 | `meister`     | `Demo!2026`  | Fertigungsleitung (inkl. Akkord, Stempelkorrektur) |
 | `terminal`    | `Demo!2026`  | Nur Stempel-Terminal (Kiosk)              |
-| `lager`       | `Demo!2026`  | Lager                                     |
+| `lager`       | `Demo!2026`  | Lagerist                                  |
 | `buchhaltung` | `Demo!2026`  | Buchhaltung (darf freigeben/festschreiben)|
+| `leitung`     | `Demo!2026`  | Leitung (liest alles, Freigaben, Reporting)|
 | `gast`        | `Demo!2026`  | Nur Lesen                                 |
 
 **Passwörter vor jedem echten Einsatz ändern** (Verwaltung → Benutzer oder Django-Admin).
@@ -125,7 +126,8 @@ Die E-Mail-Funktion ergänzt Tests für Verschlüsselung der Zugangsdaten, SMTP/
 Token-Erneuerung, große Anhänge per Upload-Session), Verbindungstest, Vorlagen/Platzhalter, ZUGFeRD-Anhang,
 unveränderbares Versandprotokoll (DB-Trigger), Wiederholversuch, Mahnlauf-Sammelversand, Rechte sowie den
 Belegempfang aus IMAP- und Microsoft-365-Postfächern ins DMS – SMTP, IMAP und Graph sind dabei gemockt.
-**Aktueller Stand: 283 Tests, alle grün** (gezählt mit `python manage.py test apps`).
+Benutzergruppen & Berechtigungsprofile ergänzen Tests für Vererbung/Addition von Gruppen- und Direktrechten, Modulausschluss in Menü und Views, idempotente Standardprofile, die Verwaltungsoberfläche und die verlustfreie Datenmigration (`apps/core/tests_rollen.py`).
+**Aktueller Stand: 311 Tests, alle grün** (gezählt mit `python manage.py test apps`).
 
 ---
 
@@ -138,7 +140,7 @@ Belegempfang aus IMAP- und Microsoft-365-Postfächern ins DMS – SMTP, IMAP und
 erp_system/
 ├── config/            Einstellungen, URLs, API-Router, WSGI/ASGI
 ├── apps/
-│   ├── core/          Mandant, Modul-Registry, Rollen & Rechte, Nummernkreise, Audit-Log, Events, Verwaltung
+│   ├── core/          Mandant, Modul-Registry, Gruppen & Rechte, Nummernkreise, Audit-Log, Events, Verwaltung
 │   ├── stammdaten/    Artikel, Geschäftspartner, Stücklisten, Arbeitspläne, Konten, Steuersätze
 │   ├── belege/        Belegmodell, Workflow, GoBD-Kette, PDF-Erzeugung, Vorlagen
 │   ├── lager/         Lagerorte/-plätze, Chargen, Bestände, Bewegungsjournal, Inventur, Bewertung   (Phase 2)
@@ -161,18 +163,53 @@ Pflichtmodul ja/nein, geplante Funktionen). Nach jedem `migrate` werden die Modu
 abgeschaltete Module verschwinden aus Menü und Dashboard und sind für alle Benutzer gesperrt
 (auch für Superuser, auch in der API). Pflichtmodule (z. B. Verwaltung) können nicht abgeschaltet werden.
 
-### Rechte
-- **Rolle** × **Modul** × **Aktion** (`lesen`, `anlegen`, `aendern`, `freigeben`, `loeschen`).
-  Ein Benutzer kann mehrere Rollen haben, die Rechte werden addiert.
-- Pflege über **Verwaltung → Rollen** (Rechte-Matrix mit Checkboxen) oder im Django-Admin.
-- Prüfung zentral in `apps/core/permissions.py`:
+### Rechte, Benutzergruppen & Berechtigungsprofile
+Das Rechtesystem setzt vollständig auf Djangos **Group/Permission** auf – es gibt kein zweites Rechtemodell.
+- Ein Modulrecht ist eine Django-Permission `core.modul_<modul>_<aktion>` (z. B. `core.modul_belege_freigeben`)
+  mit den Aktionen `lesen`, `anlegen`, `aendern`, `freigeben`, `loeschen`. Die Permissions werden nach jedem
+  `migrate` für alle registrierten Module automatisch angelegt.
+- **Benutzergruppen** (= Berechtigungsprofile) sind Django-Gruppen. Ein Benutzer kann **mehreren Gruppen**
+  angehören und zusätzlich **Direktrechte** haben. Wirksam ist die **Vereinigung** aus Direkt- und
+  Gruppenrechten (Rechte addieren sich, es gibt keine Verbote).
+- Pflege in der ERP-Oberfläche unter **Verwaltung → Gruppen & Rechte** (Rechte-Matrix je Gruppe, neue Gruppe
+  als Kopie eines Profils, Mitgliederzahl, Löschen mit Bestätigung) und **Verwaltung → Benutzer** (Gruppen
+  zuordnen, optionale Direktrechte, Übersicht „Wirksame Rechte“ mit Kennzeichnung geerbter Rechte).
+  Zugriff nur mit Modulrecht `verwaltung` (lesen bzw. ändern). Alternativ im Django-Admin (Gruppen mit
+  ERP-Profilangaben).
+- Das Menü und das Dashboard zeigen nur Module, für die der Benutzer (direkt oder über eine Gruppe) das Recht
+  `lesen` hat und die aktiv sind.
+- Prüfung zentral in `apps/core/permissions.py` (Auflösung in `apps/core/rechte.py`):
   - Views: Decorator `@recht_erforderlich("belege", "freigeben")` bzw. `ModulRechtMixin`
   - API: DRF-Permission `ModulRecht` (Methoden werden auf Aktionen abgebildet: GET → lesen, POST → anlegen,
     PUT/PATCH → aendern, DELETE → loeschen; Workflow-Aktionen → freigeben)
   - Templates: `{% hat_recht "stammdaten" "anlegen" as darf %}`
 - Superuser haben alle Rechte in aktiven Modulen.
-- Standardrollen (aus `erp_grunddaten`): Administrator, Einkauf, Vertrieb, Produktion, Lager, Buchhaltung,
-  Nur Lesen.
+
+**Standardprofile** (`apps/core/profile.py`, idempotent angelegt durch `erp_grunddaten` oder
+`python3 manage.py erp_profile`):
+
+| Profil | Kurzbeschreibung |
+|---|---|
+| Administrator | alle Rechte in allen Modulen |
+| Leitung | liest alle Module inkl. Lohndaten, Freigaben in Belegen/Einkauf/Vertrieb/Produktion/SEPA/DMS, Reporting voll, Verwaltung lesen |
+| Sachbearbeiter Einkauf | Einkauf voll, Stammdaten pflegen, Wareneingang buchen, Belege bis Freigabe, Lager lesen |
+| Vertrieb | Vertrieb und EDI voll, Belege inkl. Freigabe, Shop-API, Versand/Lager lesen |
+| Produktion | Produktion voll, Stempel-Terminal, Materialentnahme, Stammdaten pflegen |
+| Fertigungsleitung | Produktion inkl. Akkord und Stempelkorrektur |
+| Terminal | nur Stempel-Terminal (Kiosk) |
+| Lagerist | Lager, Wareneingang (inkl. QS-Entscheid) und Versand voll |
+| Buchhaltung | Finanzbuchhaltung, SEPA, Mahnwesen, Abschluss inkl. Freigabe/Festschreiben |
+| Nur Lesen | lesen in allen Fachmodulen (ohne Verwaltung und Lohndaten/Akkord) |
+
+`erp_profile` legt fehlende Profile an und ergänzt bei bestehenden Profilen nur **neu hinzugekommene Module**
+(gemerkt im `GruppenProfil.bekannte_module`); bewusst entzogene Rechte bleiben entzogen. Mit
+`--zuruecksetzen` werden die Standardprofile auf die Vorgabe zurückgesetzt. Eigene Gruppen werden nie verändert.
+
+**Umstellung bestehender Installationen**: Die Migration `core 0003` übernimmt die bisherigen Rollen samt
+Rechte-Matrix verlustfrei in Gruppen/Permissions (Rolle „Einkauf“ → „Sachbearbeiter Einkauf“, „Lager“ →
+„Lagerist“; bei Namensgleichheit mit einer vorhandenen Django-Gruppe entsteht „<Name> (ERP)“). Kein Benutzer
+verliert oder gewinnt dabei Rechte (getestet). Danach einmal `python3 manage.py erp_profile` ausführen, um das
+neue Profil „Leitung“ anzulegen.
 
 ### Nummernkreise
 `apps/core/nummernkreise.py → naechste_nummer(code, datum)` vergibt Nummern **lückenlos**: Die Zeile des
@@ -301,21 +338,21 @@ Steuersätze, Einheiten, Zahlungsbedingungen.
 - **Qualitätsprüfung**: Artikel mit QS-Pflicht (oder Häkchen „QS prüfen“) gehen in den **Sperrbestand**, Status
   *offen*. **Freigeben** bucht Sperrbestand → frei verfügbar; **Sperren/Reklamieren** verlangt einen Grund und kann
   die Ware zurücksenden (Abgang aus Sperrbestand, gelieferte Menge der Bestellung wird wieder offen).
-  QS-Entscheidungen erfordern das Recht `wareneingang.freigeben` (Rolle Lager).
+  QS-Entscheidungen erfordern das Recht `wareneingang.freigeben` (Profil Lagerist).
 - Je Buchung: Lagerzugang (bewertet zum Lieferpreis, sonst Bestell-Nettopreis), Fortschreibung der
   Bestellposition und des Bestellstatus, Event `wareneingang.gebucht` (nur Event, keine Fibu-Buchung).
 - **Wareneingangsbeleg-PDF** (`templates/wareneingang/pdf/wareneingang.html`).
 
-### Rechte (Standardrollen)
-| Rolle | Lager | Einkauf | Wareneingang |
+### Rechte (Standardprofile)
+| Profil | Lager | Einkauf | Wareneingang |
 |---|---|---|---|
-| Einkauf | lesen | alle | lesen, anlegen (buchen) |
-| Lager | alle | lesen | alle (inkl. QS-Entscheid) |
+| Sachbearbeiter Einkauf | lesen | alle | lesen, anlegen (buchen) |
+| Lagerist | alle | lesen | alle (inkl. QS-Entscheid) |
 | Produktion | lesen, anlegen | – | lesen |
 | Buchhaltung | lesen | lesen | lesen |
 | Nur Lesen | lesen | lesen | lesen |
 
-`erp_grunddaten` ergänzt bei bestehenden Rollen fehlende Moduleinträge, ohne vorhandene Rechte zu ändern.
+`erp_grunddaten` bzw. `erp_profile` ergänzen bei bestehenden Profilen nur neu hinzugekommene Module, ohne vorhandene Rechte zu ändern.
 
 ### Demo-Ablauf (nach `erp_demodaten`)
 1. Als `einkauf` anmelden → **Einkauf → Neue Bestellung**, Lieferant und Positionen erfassen → **Freigeben**
@@ -413,7 +450,7 @@ Produktions-Dashboard zeigt Leistungsgrade deshalb nur je Arbeitsgang, nicht je 
   mit Phase 4.
 
 ### Rechte (Standardrollen Produktion)
-| Rolle | produktion | bde (Terminal) | akkord (Lohn) | lager |
+| Profil | produktion | bde (Terminal) | akkord (Lohn) | lager |
 |---|---|---|---|---|
 | Produktion | alle | lesen, anlegen (stempeln) | – | lesen, anlegen |
 | Fertigungsleitung | alle | alle (inkl. Korrektur) | alle | lesen, anlegen |
@@ -571,7 +608,7 @@ Rechnungen), **edi** (EDIFACT), **shopapi** (Onlineshop-Schnittstelle), **versan
   morgen, Auslastung); Kacheln auf der Startseite.
 
 ### Rechte (Standardrollen)
-| Rolle | vertrieb | edi | shopapi | versand |
+| Profil | vertrieb | edi | shopapi | versand |
 |---|---|---|---|---|
 | Vertrieb | alle | alle | lesen/anlegen/ändern | lesen |
 | Lager | lesen | – | – | alle |

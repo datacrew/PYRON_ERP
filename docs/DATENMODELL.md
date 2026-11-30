@@ -8,10 +8,11 @@ nie Gleitkomma.
 
 ```mermaid
 erDiagram
-    USER ||--o{ ROLLE_BENUTZER : "hat"
-    ROLLE ||--o{ ROLLE_BENUTZER : "umfasst"
-    ROLLE ||--o{ RECHT : "besitzt"
-    MODUL ||--o{ RECHT : "wird geregelt durch"
+    USER }o--o{ GROUP : "ist Mitglied (auth_user_groups)"
+    GROUP ||--o{ PERMISSION : "Gruppenrechte (auth_group_permissions)"
+    USER }o--o{ PERMISSION : "Direktrechte (auth_user_user_permissions)"
+    GROUP ||--o| GRUPPENPROFIL : "ERP-Zusatzangaben"
+    MODUL ||--o{ PERMISSION : "core.modul_<code>_<aktion>"
     USER ||--o{ AUDITLOG : "verursacht"
 
     EINHEIT ||--o{ ARTIKEL : "Mengeneinheit"
@@ -53,18 +54,19 @@ erDiagram
         string url_name
         json geplant
     }
-    ROLLE {
-        string name UK
-        text beschreibung
+    GROUP {
+        string name UK "Django auth.Group, im ERP als Proxy Rolle"
     }
-    RECHT {
-        fk rolle
-        fk modul
-        bool lesen
-        bool anlegen
-        bool aendern
-        bool freigeben
-        bool loeschen
+    PERMISSION {
+        string codename "modul_<code>_<aktion>"
+        fk content_type "core.modul"
+        string name
+    }
+    GRUPPENPROFIL {
+        fk gruppe PK
+        text beschreibung
+        bool standard "Standardprofil aus profile.py"
+        json bekannte_module "von erp_profile bereits berücksichtigte Module"
     }
     NUMMERNKREIS {
         slug code UK "z. B. BELEG_RECHNUNG"
@@ -211,7 +213,8 @@ ihren `code` angesprochen (`PARTNER`, `BELEG_<BELEGART>`).
 
 | Bereich | Regel | Umsetzung |
 |---|---|---|
-| Rechte | Rolle × Modul × Aktion, Rechte mehrerer Rollen werden addiert | `core.permissions.rechte_fuer()` |
+| Rechte | Django-Permission `core.modul_<modul>_<aktion>` je Modul × Aktion; wirksam = Direktrechte ∪ Rechte aller Gruppen des Benutzers (additiv) | `core.rechte.effektive_modulrechte()`, `core.permissions.rechte_fuer()` |
+| Navigation | Menü/Dashboard zeigen nur aktive Module mit Recht `lesen` | Kontextprozessor + `rechte_fuer()` |
 | Module | Inaktives Modul ist für alle gesperrt | Registry + Rechteprüfung |
 | Nummernkreise | lückenlos, transaktionssicher, Jahreswechsel | `SELECT … FOR UPDATE` in `naechste_nummer()` |
 | Belegnummer | wird erst bei Freigabe vergeben | `belege.services.freigeben()` |
@@ -220,6 +223,20 @@ ihren `code` angesprochen (`PARTNER`, `BELEG_<BELEGART>`).
 | GoBD | festgeschriebene/stornierte Belege unveränderbar | Code-Sperre + PL/pgSQL-Trigger + Hash-Kette |
 | Stücklisten | mehrstufig, zyklenfrei | `Stueckliste.aufloesen()` wirft `StuecklistenFehler` bei Zyklus |
 | Löschen | Stammdaten mit Verwendung sind geschützt | `on_delete=PROTECT` |
+
+### Benutzergruppen & Berechtigungsprofile (P0 / Punkt 5)
+- Es gibt **kein eigenes Rechtemodell** mehr: Modulrechte sind Django-Permissions am ContentType `core.modul`
+  mit dem Codename `modul_<modulcode>_<aktion>` (Aktionen `lesen`, `anlegen`, `aendern`, `freigeben`,
+  `loeschen`). `module_synchronisieren()` legt sie nach jedem `migrate` für alle Module an.
+- `core.Rolle` ist ein **Proxy-Modell auf `auth.Group`**; `GruppenProfil` (1:1 zur Gruppe) hält Beschreibung,
+  Standard-Kennzeichen und die Liste der von `erp_profile` bereits berücksichtigten Module.
+- Wirksame Rechte = Direktrechte des Benutzers ∪ Rechte aller seiner Gruppen, gefiltert auf aktive Module;
+  Superuser haben alle Rechte in aktiven Modulen. Fremde (nicht-ERP-)Permissions einer Gruppe bleiben beim
+  Speichern der Rechte-Matrix unverändert.
+- Migration `core 0003_gruppenprofil_rechte_uebernehmen`: jede alte Rolle → Gruppe (Einkauf → „Sachbearbeiter
+  Einkauf“, Lager → „Lagerist“, bei Namenskonflikt „<Name> (ERP)“), Mitglieder → `user.groups`, jedes gesetzte
+  Bool-Feld einer `core_recht`-Zeile → Permission. `core 0004_rolle_als_gruppe` entfernt `core_recht` und
+  `core_rolle`. Die Rückrichtung baut Rollen/Rechte aus den Gruppen wieder auf (Direktrechte gehen dabei verloren).
 
 ## Beleg-Status
 
