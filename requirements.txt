@@ -21,3 +21,6 @@ pyzbar>=0.1.9
 # E-Mail: verschlüsselte Zugangsdaten (Fernet), Microsoft Graph (HTTPS)
 cryptography>=42
 requests>=2.31
+# LDAP / Active Directory (optional, nur aktiv mit ERP_LDAP_AKTIV=1); python-ldap braucht libldap2-dev/libsasl2-dev
+django-auth-ldap>=5.1,<6
+python-ldap>=3.4

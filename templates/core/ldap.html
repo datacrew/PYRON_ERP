@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}LDAP / Active Directory{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-diagram-3"></i> LDAP / Active Directory</h1>
+  {% if darf_aendern %}<a class="btn btn-sm btn-primary ms-auto" href="{% url 'core:ldap_zuordnung_neu' %}"><i class="bi bi-plus-lg"></i> Neue Zuordnung</a>{% endif %}</div>
+<p class="text-muted small mb-3">Benutzer aus dem Verzeichnis melden sich mit ihrem Windows-/LDAP-Passwort an. Bei jeder Anmeldung werden Name und E-Mail übernommen und die ERP-Gruppen anhand der Zuordnungen unten gesetzt. Lokale Konten (z. B. Notfall-Administrator) funktionieren unabhängig davon – auch wenn der LDAP-Server nicht erreichbar ist.</p>
+
+<div class="card mb-3"><div class="card-header bg-white fw-semibold">Verbindung
+  {% if status.aktiv %}<span class="badge bg-success ms-2">aktiv</span>{% else %}<span class="badge bg-secondary ms-2">nicht konfiguriert</span>{% endif %}</div>
+  <div class="card-body small">
+  {% if status.aktiv %}
+    <dl class="row mb-0">
+      <dt class="col-sm-4 col-lg-3">Server</dt><dd class="col-sm-8 col-lg-9 text-break">{{ status.server }}{% if status.starttls %} (StartTLS){% endif %}</dd>
+      <dt class="col-sm-4 col-lg-3">Zertifikatsprüfung</dt><dd class="col-sm-8 col-lg-9">{% if status.zertifikat %}ja{% else %}<span class="text-danger">nein – nur für Tests!</span>{% endif %}</dd>
+      <dt class="col-sm-4 col-lg-3">Timeout</dt><dd class="col-sm-8 col-lg-9">{{ status.timeout }} s</dd>
+      <dt class="col-sm-4 col-lg-3">Dienstkonto</dt><dd class="col-sm-8 col-lg-9 text-break">{{ status.bind_dn }}</dd>
+      <dt class="col-sm-4 col-lg-3">Benutzersuche</dt><dd class="col-sm-8 col-lg-9 text-break">{{ status.suchbasis }}</dd>
+      <dt class="col-sm-4 col-lg-3">Gruppen</dt><dd class="col-sm-8 col-lg-9">{{ status.gruppen_typ }}, Modus „{{ status.gruppen_modus }}“{% if status.pflichtgruppe %}; Pflichtgruppe {{ status.pflichtgruppe }}{% endif %}</dd>
+      <dt class="col-sm-4 col-lg-3">LDAP-Benutzer im ERP</dt><dd class="col-sm-8 col-lg-9">{{ anzahl_ldap_benutzer }}</dd>
+    </dl>
+    <div class="form-text mt-2">Verbindungstest auf dem Server: <code>python manage.py erp_ldap_test --benutzer NAME</code></div>
+  {% else %}
+    Die LDAP-Anmeldung ist ausgeschaltet; es gilt ausschließlich die lokale Anmeldung. Einrichtung über die Umgebungsvariablen <code>ERP_LDAP_*</code> in der <code>.env</code> (siehe Installationsanleitung, Abschnitt „LDAP / Active Directory“). Zuordnungen können trotzdem schon vorbereitet werden.
+  {% endif %}
+  </div></div>
+
+<div class="card"><div class="card-header bg-white fw-semibold">Gruppenzuordnung LDAP → ERP-Gruppe
+  <div class="form-text fw-normal">Mitglieder der LDAP-Gruppe erhalten bei der Anmeldung das ERP-Berechtigungsprofil. Modus „ergaenzen“ (Standard): manuell im ERP vergebene Gruppen bleiben erhalten, entfernt werden nur Gruppen, die LDAP selbst vergeben hat. Modus „strikt“: gemappte Gruppen folgen ausschließlich LDAP.</div></div>
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead class="table-light"><tr><th>LDAP-Gruppe (DN)</th><th>ERP-Gruppe</th><th>Aktiv</th><th>Bemerkung</th><th></th></tr></thead>
+  <tbody>{% for z in zuordnungen %}
+  <tr><td class="text-break small">{% if darf_aendern %}<a href="{% url 'core:ldap_zuordnung_bearbeiten' z.pk %}">{{ z.ldap_gruppe }}</a>{% else %}{{ z.ldap_gruppe }}{% endif %}</td>
+    <td class="text-nowrap">{{ z.gruppe }}</td>
+    <td>{% if z.aktiv %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle text-muted"></i>{% endif %}</td>
+    <td class="small text-muted">{{ z.bemerkung }}</td>
+    <td class="text-end">{% if darf_loeschen %}<form method="post" action="{% url 'core:ldap_zuordnung_loeschen' z.pk %}" class="d-inline" onsubmit="return confirm('Zuordnung wirklich löschen? LDAP-Benutzer verlieren die Gruppe bei der nächsten Anmeldung.')">{% csrf_token %}
+      <button class="btn btn-sm btn-link text-danger p-0" title="Löschen"><i class="bi bi-trash"></i></button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">Noch keine Zuordnungen. Ohne Zuordnung erhalten LDAP-Benutzer keine Rechte (nur Anmeldung).</td></tr>
+  {% endfor %}</tbody></table></div></div>
+{% endblock %}

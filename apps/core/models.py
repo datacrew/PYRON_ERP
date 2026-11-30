@@ -185,3 +185,62 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"{self.zeitpunkt:%d.%m.%Y %H:%M} {self.benutzername} {self.get_aktion_display()} {self.objekt_text}"
+
+
+# ------------------------------------------------------------------ LDAP / Active Directory (Feature 4)
+
+def dn_normalisieren(dn):
+    """DN für Vergleiche vereinheitlichen: Kleinschreibung, keine Leerzeichen um Trennzeichen."""
+    teile = [t.strip() for t in (dn or "").strip().split(",")]
+    return ",".join("=".join(x.strip() for x in t.split("=", 1)) for t in teile if t).lower()
+
+
+class LdapGruppenZuordnung(models.Model):
+    """Bildet eine LDAP-/AD-Gruppe (DN) auf eine ERP-Gruppe (Berechtigungsprofil) ab."""
+
+    ldap_gruppe = models.CharField(
+        "LDAP-Gruppe (DN)", max_length=500,
+        help_text="Vollständiger Distinguished Name, z. B. CN=ERP-Buchhaltung,OU=Gruppen,DC=firma,DC=local. "
+                  "Groß-/Kleinschreibung und Leerzeichen nach Kommas spielen keine Rolle.")
+    gruppe = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="ldap_zuordnungen",
+                               verbose_name="ERP-Gruppe (Berechtigungsprofil)")
+    aktiv = models.BooleanField("Aktiv", default=True,
+                                help_text="Inaktive Zuordnungen werden bei der Anmeldung ignoriert.")
+    bemerkung = models.CharField("Bemerkung", max_length=200, blank=True)
+
+    class Meta:
+        verbose_name = "LDAP-Gruppenzuordnung"
+        verbose_name_plural = "LDAP-Gruppenzuordnungen"
+        ordering = ["ldap_gruppe", "gruppe__name"]
+        constraints = [models.UniqueConstraint(fields=["ldap_gruppe", "gruppe"], name="core_ldap_zuordnung_eindeutig")]
+
+    def __str__(self):
+        return f"{self.ldap_gruppe} → {self.gruppe}"
+
+    def save(self, *args, **kwargs):
+        self.ldap_gruppe = dn_normalisieren(self.ldap_gruppe)
+        super().save(*args, **kwargs)
+
+
+class LdapKonto(models.Model):
+    """Kennzeichnet einen Benutzer als aus LDAP/AD stammend und hält den Stand der letzten Synchronisation."""
+
+    benutzer = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True,
+                                    related_name="ldap_konto", verbose_name="Benutzer")
+    dn = models.CharField("Distinguished Name", max_length=500, blank=True)
+    letzte_synchronisation = models.DateTimeField("Letzte Synchronisation", null=True, blank=True)
+    ldap_gruppen = models.JSONField("LDAP-Gruppen (zuletzt gelesen)", default=list, blank=True)
+    # IDs der ERP-Gruppen, die die Synchronisation selbst vergeben hat. Nur diese entfernt sie im Modus
+    # „ergaenzen" wieder – manuell vergebene Gruppen bleiben erhalten.
+    sync_gruppen = models.JSONField("Per LDAP vergebene ERP-Gruppen (IDs)", default=list, blank=True)
+    gesperrt_durch_ldap = models.BooleanField(
+        "Durch LDAP deaktiviert", default=False,
+        help_text="Das Konto ist im Verzeichnis gesperrt/nicht mehr vorhanden; wird es dort wieder aktiviert, "
+                  "gibt die nächste Anmeldung bzw. Synchronisation es automatisch frei.")
+
+    class Meta:
+        verbose_name = "LDAP-Konto"
+        verbose_name_plural = "LDAP-Konten"
+
+    def __str__(self):
+        return self.dn or str(self.benutzer)

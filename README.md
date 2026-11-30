@@ -86,6 +86,23 @@ Budgets (≤ 15 Queries je Liste, p95 < 300 ms für Listen/Details, < 2 s für B
 **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)** beschrieben; Server-Schritte (`pg_stat_statements`, `pg_trgm`,
 optional Redis) in [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 13.
 
+### LDAP / Active Directory (optional)
+
+Anmeldung mit dem Windows-/Verzeichnis-Konto über `django-auth-ldap`; ohne `ERP_LDAP_AKTIV=1` bleibt alles wie
+bisher (nur lokale Anmeldung). Lokale Konten werden immer zuerst geprüft und funktionieren auch bei LDAP-Ausfall
+(Service- und Notfall-Admins), LDAP wartet höchstens `ERP_LDAP_TIMEOUT` Sekunden (Standard 5).
+- **Gruppenmapping** AD-/LDAP-Gruppe (DN) → Berechtigungsprofil unter **Verwaltung → LDAP / Active Directory**
+  (Pflege nur mit Verwaltungs-Änderungsrecht, also Administratoren). Abgleich bei jeder Anmeldung; im Standardmodus
+  `ergaenzen` entfernt LDAP nur Gruppen, die es selbst vergeben hat – lokal vergebene Gruppen bleiben erhalten
+  (`strikt`: gemappte Gruppen folgen ausschließlich LDAP).
+- Vorname, Nachname und E-Mail werden übernommen; LDAP-Benutzer haben kein lokales Passwort und sind in der
+  Benutzerverwaltung mit „LDAP“ gekennzeichnet. Im Verzeichnis deaktivierte/gesperrte Konten werden abgelehnt
+  und im ERP deaktiviert.
+- `python manage.py erp_ldap_test [--benutzer NAME]` (Verbindungs- und Mapping-Test),
+  `python manage.py erp_ldap_sync --trocken` (Abgleich vorhandener LDAP-Benutzer, zuerst als Trockenlauf).
+- Konfiguration, Beispiele für Active Directory und OpenLDAP sowie Test-Schritte:
+  [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 14.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -137,7 +154,10 @@ Benutzergruppen & Berechtigungsprofile ergänzen Tests für Vererbung/Addition v
 Die Datenbank-Performance (P0 / Punkt 17) ergänzt Tests für den Lastdaten-Generator, Query-Budgets (konstante
 Query-Anzahl bei wachsender Datenmenge, ≤ 15 je Liste), Seitengröße 50, die Indizes sowie das Caching
 (Rechteänderung sofort wirksam, Kennzahlen gecacht, GoBD-Ansichten ohne Cache) in `apps/core/tests_performance.py`.
-**Aktueller Stand: 329 Tests, alle grün** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Die LDAP-Anbindung (P0 / Punkt 4) ergänzt Tests mit simuliertem Verzeichnis (kein echter LDAP-Server) für
+Gruppenmapping, Rollensync in beiden Modi, Attributübernahme, lokalen Fallback und LDAP-Ausfall, gesperrte
+Konten, ausgeschaltetes LDAP, Oberfläche/Rechte, Abfragebudget und die Commands (`apps/core/tests_ldap.py`).
+**Aktueller Stand: 366 Tests, alle grün** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---

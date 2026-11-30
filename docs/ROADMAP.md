@@ -183,7 +183,7 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
 - ✅ Tests für Vererbung/Addition, Modulausschluss, Standardprofile, Oberfläche und Migration
   (`apps/core/tests_rollen.py`); Gesamtstand 311 Tests grün
 - offen/Grenzen: Rückmigration (`migrate core 0002`) übernimmt nur Gruppenrechte, Direktrechte von Benutzern
-  gehen dabei verloren; Caching der Rechteauflösung mit Punkt 17 umgesetzt; Gruppenmapping aus LDAP/AD mit Punkt 4;
+  gehen dabei verloren; Caching der Rechteauflösung mit Punkt 17 umgesetzt; Gruppenmapping aus LDAP/AD mit Punkt 4 umgesetzt;
   Dashboard-Vorgaben und Onboarding je Profil mit Punkt 14/16; keine Feld-/Datensatzrechte und keine Verbote
   (Rechte sind rein additiv)
 
@@ -203,6 +203,22 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
 - offen/Grenzen: Stempelzeiten und DMS ohne Lastdaten (nicht indiziert/gemessen), Messung prozessintern ohne
   Netzwerk/Gunicorn, kein Mehrbenutzer-Lasttest, Redis-Pfad nicht gegen einen Redis-Server getestet,
   DMS-Tests sind mit `--parallel` nicht lauffähig (gemeinsames Temp-Verzeichnis, vorbestehend)
+
+### P0 / Punkt 4 – LDAP / Active Directory (**erledigt** auf Branch `feature/ldap-anbindung`)
+- ✅ Anmeldung über `django-auth-ldap` (Systempakete `libldap2-dev`/`libsasl2-dev` in Dockerfile, `install.sh`,
+  INSTALLATION), komplett optional per `ERP_LDAP_*`; ohne `ERP_LDAP_AKTIV=1` unverändertes Verhalten
+- ✅ Lokale Anmeldung zuerst (Service-/Notfall-Admins, unabhängig von LDAP), LDAP mit Timeout 5 s, LDAPS/StartTLS,
+  Zertifikatsprüfung, eigene CA
+- ✅ Gruppenmapping DN → Berechtigungsprofil in **Verwaltung → LDAP / Active Directory** (nur Verwaltungs-
+  Änderungsrecht), Abgleich bei jeder Anmeldung (Modus `ergaenzen`: lokal vergebene Gruppen bleiben; `strikt`),
+  Übernahme Vorname/Nachname/E-Mail, gesperrte AD-/OpenLDAP-Konten abgelehnt, Rechte-Cache-Invalidierung
+- ✅ Kennzeichnung LDAP/lokal in der Benutzerverwaltung, unbrauchbares lokales Passwort für LDAP-Benutzer
+- ✅ `erp_ldap_test` und `erp_ldap_sync --trocken`, Anmeldeprotokoll ohne Passwörter
+- ✅ 37 Tests mit simuliertem Verzeichnis (`apps/core/tests_ldap.py`), Abfragebudget der Benutzerliste eingehalten;
+  Gesamtstand 366 Tests grün
+- offen/Grenzen: nicht gegen einen echten AD-/OpenLDAP-Server getestet; kein Single Sign-on (Kerberos/SAML);
+  `erp_ldap_sync` legt keine neuen Benutzer an (entstehen bei der ersten Anmeldung); Gruppentypen `ad`,
+  `groupofnames`, `groupofuniquenames`, `posix` nur über die Konfiguration geprüft
 
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger

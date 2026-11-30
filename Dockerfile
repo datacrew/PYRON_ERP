@@ -4,16 +4,21 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
     ERP_STATIC_ROOT=/app/staticfiles ERP_MEDIA_ROOT=/app/media
 # Systembibliotheken für WeasyPrint (Pango/HarfBuzz) und Schriften für die PDF-Belege;
-# DMS: Tesseract (deutsch), Ghostscript (PDF/A), Poppler, unpaper/pngquant (OCRmyPDF), zbar (Trennblatt-Barcodes)
+# DMS: Tesseract (deutsch), Ghostscript (PDF/A), Poppler, unpaper/pngquant (OCRmyPDF), zbar (Trennblatt-Barcodes);
+# LDAP/AD: libldap2-dev/libsasl2-dev (Laufzeitbibliotheken + Header für python-ldap)
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libharfbuzz-subset0 \
         fonts-dejavu fonts-liberation tzdata \
         tesseract-ocr tesseract-ocr-deu ghostscript poppler-utils unpaper pngquant libzbar0 \
+        libldap2-dev libsasl2-dev \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+# gcc nur zum Übersetzen von python-ldap, danach wieder entfernt (Image bleibt schlank)
+RUN apt-get update && apt-get install -y --no-install-recommends gcc \
+    && pip install -r requirements.txt \
+    && apt-get purge -y --auto-remove gcc && rm -rf /var/lib/apt/lists/*
 COPY . .
 # Ohne Root-Rechte betreiben; Media (Belegarchiv) und Static als Volumes
 RUN useradd --system --uid 1000 --home /app erp \

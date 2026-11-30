@@ -11,7 +11,7 @@ from .middleware import aktueller_benutzer
 ERP_LABELS = {app.split(".")[-1] for app in settings.ERP_APPS}
 ZUSAETZLICH = {"auth.user", "auth.group"}
 AUSGESCHLOSSEN = {"core.auditlog"}
-IGNORIERTE_FELDER = {"last_login"}
+IGNORIERTE_FELDER = {"last_login", "letzte_synchronisation"}  # reine Zeitstempel je Anmeldung
 MASKIERTE_FELDER = {"password"}
 
 
@@ -132,3 +132,39 @@ def _cache_modelle(sender, raw=False, **kwargs):
         from .cache import stamm_invalidieren
 
         stamm_invalidieren("mandant")
+
+
+# ------------------------------------------------------------------ Anmeldeprotokoll (Feature 4)
+# Jede Anmeldung, Abmeldung und jeder Fehlversuch wird protokolliert – mit Benutzername, Anmeldeweg und IP,
+# niemals mit Passwort (Django übergibt die Zugangsdaten bei Fehlversuchen bereits bereinigt; zusätzlich wird
+# hier ausschließlich der Benutzername ausgewertet).
+import logging  # noqa: E402
+
+from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed  # noqa: E402
+
+_anmeldelog = logging.getLogger("apps.core.anmeldung")
+
+
+def _anmeldeweg(user):
+    backend = getattr(user, "backend", "") or ""
+    return "LDAP" if "ldap" in backend.lower() else "lokal"
+
+
+def _ip(request):
+    return (request.META.get("REMOTE_ADDR") if request is not None else None) or "–"
+
+
+@receiver(user_logged_in, dispatch_uid="anmeldung_erfolgreich")
+def _angemeldet(sender, request, user, **kwargs):
+    _anmeldelog.info("Anmeldung: %s (%s, IP %s)", user.get_username(), _anmeldeweg(user), _ip(request))
+
+
+@receiver(user_logged_out, dispatch_uid="anmeldung_abgemeldet")
+def _abgemeldet(sender, request, user, **kwargs):
+    if user is not None:
+        _anmeldelog.info("Abmeldung: %s (IP %s)", user.get_username(), _ip(request))
+
+
+@receiver(user_login_failed, dispatch_uid="anmeldung_fehlgeschlagen")
+def _fehlgeschlagen(sender, credentials, request=None, **kwargs):
+    _anmeldelog.warning("Fehlgeschlagene Anmeldung: %s (IP %s)", (credentials or {}).get("username", "–"), _ip(request))
