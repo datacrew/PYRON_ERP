@@ -134,6 +134,34 @@ def _cache_modelle(sender, raw=False, **kwargs):
         stamm_invalidieren("mandant")
 
 
+# Dashboard-Widgets (Feature 14): Jedes Widget nennt die Module (App-Labels), aus denen seine gecachten Zähler
+# stammen. Ändert sich dort ein Datensatz, wird der Widget-Eintrag verworfen (zusätzlich zum Zeitablauf).
+_WIDGET_KARTE = None
+
+
+def _widget_karte():
+    global _WIDGET_KARTE
+    if _WIDGET_KARTE is None:
+        from .widgets import abhaengigkeiten
+
+        _WIDGET_KARTE = abhaengigkeiten()
+    return _WIDGET_KARTE
+
+
+@receiver(post_save, dispatch_uid="cache_widgets_save")
+@receiver(post_delete, dispatch_uid="cache_widgets_delete")
+def _cache_widgets(sender, raw=False, **kwargs):
+    if raw:
+        return
+    schluessel = _widget_karte().get(sender._meta.app_label)
+    if schluessel:
+        from django.core.cache import cache
+        from django.db import transaction
+
+        cache.delete_many(schluessel)
+        transaction.on_commit(lambda: cache.delete_many(schluessel))
+
+
 # ------------------------------------------------------------------ Anmeldeprotokoll (Feature 4)
 # Jede Anmeldung, Abmeldung und jeder Fehlversuch wird protokolliert – mit Benutzername, Anmeldeweg und IP,
 # niemals mit Passwort (Django übergibt die Zugangsdaten bei Fehlversuchen bereits bereinigt; zusätzlich wird

@@ -1,0 +1,4 @@
+{% for h in hinweise %}
+  <div class="alert alert-{{ h.stufe }} py-2 mb-2 small"><i class="bi bi-exclamation-triangle me-1"></i><strong>{{ h.modul }}:</strong>
+    {% if h.url %}<a href="{{ h.url }}" class="alert-link">{{ h.text }}</a>{% else %}{{ h.text }}{% endif %}</div>
+{% empty %}<div class="small text-muted"><i class="bi bi-check-circle text-success me-1"></i>Aktuell kein Handlungsbedarf.</div>{% endfor %}

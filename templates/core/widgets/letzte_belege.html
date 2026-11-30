@@ -1,0 +1,9 @@
+{% load erp %}
+{% if belege %}
+<div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>Beleg</th><th class="d-none d-md-table-cell">Partner</th><th>Datum</th><th>Status</th><th class="text-end">Brutto</th></tr></thead>
+  <tbody>{% for b in belege %}
+    <tr><td><a href="{% url 'belege:detail' b.pk %}">{{ b }}</a></td><td class="d-none d-md-table-cell">{{ b.partner.name }}</td><td>{{ b.belegdatum|date:"d.m.Y" }}</td>
+      <td><span class="badge status-{{ b.status }}">{{ b.get_status_display }}</span></td><td class="text-end">{{ b.summe_brutto|euro }}</td></tr>
+  {% endfor %}</tbody></table></div>
+{% else %}<div class="small text-muted">Noch keine Belege vorhanden.</div>{% endif %}

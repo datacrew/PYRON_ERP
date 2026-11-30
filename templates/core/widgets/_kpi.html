@@ -1,0 +1,16 @@
+<div class="row g-2">
+  {% for k in kacheln %}
+  <div class="{% if groesse == 'gross' %}col-6 col-lg-3{% elif groesse == 'mittel' %}col-6{% else %}col-12{% endif %}">
+    <div class="border rounded p-2 h-100 {% if k.stufe %}border-{{ k.stufe }}{% endif %}">
+      <div class="text-muted small text-truncate" title="{{ k.name }}"><i class="bi {{ k.icon }} me-1"></i>{{ k.name }}</div>
+      <div class="fs-5 fw-semibold {% if k.stufe %}text-{{ k.stufe }}{% endif %}">{% if k.url %}<a class="text-reset text-decoration-none" href="{{ k.url }}">{{ k.text }}</a>{% else %}{{ k.text }}{% endif %}</div>
+      <div class="small">{% if k.vergleich is not None %}<span class="{% if k.vergleich >= 0 %}text-success{% else %}text-danger{% endif %}">
+        <i class="bi {% if k.vergleich >= 0 %}bi-arrow-up-right{% else %}bi-arrow-down-right{% endif %}"></i> {{ k.vergleich_text }}</span>{% endif %}
+        <span class="text-muted">{{ k.hinweis }}</span></div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12 small text-muted">Keine Werte vorhanden.</div>
+  {% endfor %}
+</div>
+{% include "core/widgets/_stand.html" %}
