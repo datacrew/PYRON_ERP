@@ -3,10 +3,13 @@
 {% block content %}
 <h1 class="h4 mb-3"><i class="bi bi-envelope-paper"></i> E-Mail-Rechnungseingang</h1>
 {% include "dms/_nav.html" %}
-{% if konfiguriert %}
-<p class="small text-muted">Postfach <code>{{ postfach }}</code> – Abruf über <code>manage.py dms_mailabruf</code> (systemd-Timer bzw. Docker-Dienst alle 5 Minuten).</p>
+{% if konfiguriert or postfaecher %}
+<p class="small text-muted">Abgerufene Postfächer:
+{% for p in postfaecher %}<code>{{ p.name }}</code> ({{ p.get_anbindung_display }}, Ordner {{ p.ordner }}{% if p.letzter_abruf_am %}, zuletzt {{ p.letzter_abruf_am|date:"d.m.Y H:i" }}{% endif %}){% if not forloop.last or konfiguriert %}, {% endif %}{% endfor %}
+{% if konfiguriert %}<code>{{ postfach }}</code> (Umgebung){% endif %}
+– Abruf über <code>manage.py dms_mailabruf</code> (systemd-Timer bzw. Docker-Dienst alle 5 Minuten).</p>
 {% else %}
-<div class="alert alert-info small">Der E-Mail-Abruf ist nicht eingerichtet. Zugangsdaten über <code>ERP_DMS_IMAP_HOST</code>, <code>ERP_DMS_IMAP_USER</code> und <code>ERP_DMS_IMAP_PASSWORD</code> in der <code>.env</code> setzen (Installationsanleitung, Abschnitt 11.5).</div>
+<div class="alert alert-info small">Der E-Mail-Abruf ist nicht eingerichtet. Unter <a href="{% url 'postfach:postfaecher' %}">E-Mail &amp; Postfächer</a> ein Postfach (IMAP oder Microsoft 365) mit „Für Belegempfang“ anlegen – alternativ <code>ERP_DMS_IMAP_HOST</code>, <code>ERP_DMS_IMAP_USER</code> und <code>ERP_DMS_IMAP_PASSWORD</code> in der <code>.env</code> setzen (Installationsanleitung).</div>
 {% endif %}
 <form class="row g-2 mb-2" method="get"><div class="col-auto"><select name="status" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">Alle Status</option>{% for code, text in status %}<option value="{{ code }}" {% if request.GET.status == code %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></div></form>
 <div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">

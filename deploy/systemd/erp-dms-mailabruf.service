@@ -1,7 +1,9 @@
-# ERP Mittelstand – Rechnungseingang per E-Mail (IMAP) abrufen (ausgelöst von erp-dms-mailabruf.timer)
-# Zugangsdaten stehen in der .env (ERP_DMS_IMAP_*) bzw. in der Datei aus ERP_DMS_IMAP_PASSWORD_FILE.
+# ERP Mittelstand – Belegempfang per E-Mail abrufen (ausgelöst von erp-dms-mailabruf.timer)
+# Ruft alle Postfächer „Für Belegempfang“ (IMAP oder Microsoft 365/Graph, eingerichtet unter E-Mail & Postfächer)
+# sowie – falls gesetzt – das Postfach aus der .env (ERP_DMS_IMAP_*) ab. Geheimnisse: verschlüsselt in der DB
+# (Schlüssel ERP_MAIL_SCHLUESSEL) bzw. in der .env/Secret-Datei – nie in dieser Unit.
 [Unit]
-Description=ERP Mittelstand – DMS-Rechnungseingang per E-Mail
+Description=ERP Mittelstand – Belegempfang per E-Mail (DMS)
 After=postgresql.service network-online.target
 Wants=network-online.target
 Requires=postgresql.service

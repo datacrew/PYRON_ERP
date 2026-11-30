@@ -169,6 +169,8 @@ def mails(request):
     """Protokoll des E-Mail-Rechnungseingangs (dms_mailabruf)."""
     from django.conf import settings
 
+    from apps.postfach.models import Postfach
+
     qs = MailEingang.objects.select_related("stapel")
     if request.GET.get("status"):
         qs = qs.filter(status=request.GET["status"])
@@ -176,7 +178,8 @@ def mails(request):
     return render(request, "dms/mails.html", {
         "page_obj": seite, "aktiv": "mails", "status": MailEingang.Status.choices,
         "konfiguriert": bool(settings.ERP_DMS_IMAP_HOST),
-        "postfach": f"{settings.ERP_DMS_IMAP_USER}@{settings.ERP_DMS_IMAP_HOST}/{settings.ERP_DMS_IMAP_ORDNER}"})
+        "postfach": f"{settings.ERP_DMS_IMAP_USER}@{settings.ERP_DMS_IMAP_HOST}/{settings.ERP_DMS_IMAP_ORDNER}",
+        "postfaecher": Postfach.objects.filter(aktiv=True, fuer_empfang=True).order_by("name")})
 
 
 # ------------------------------------------------------------------ Dokument

@@ -20,4 +20,5 @@ urlpatterns = [
     path("postfaecher/<int:pk>/", views.postfach_bearbeiten, name="postfach_bearbeiten"),
     path("postfaecher/<int:pk>/loeschen/", views.postfach_loeschen, name="postfach_loeschen"),
     path("postfaecher/<int:pk>/test/", views.postfach_test, name="postfach_test"),
+    path("postfaecher/<int:pk>/abruf/", views.postfach_abruf, name="postfach_abruf"),
 ]

@@ -1038,7 +1038,7 @@ class MailabrufTests(DmsTestBasis):
 
         FakeImap.postfach = {"INBOX": {}, "ERP/Verarbeitet": {}, "ERP/Fehler": {}}
         FakeImap.instanzen = []
-        p = mock.patch("apps.dms.mailabruf.imaplib.IMAP4_SSL", FakeImap)
+        p = mock.patch("apps.postfach.provider.smtp_imap.imaplib.IMAP4_SSL", FakeImap)
         p.start()
         self.addCleanup(p.stop)
         self.einstellungen = self.settings(

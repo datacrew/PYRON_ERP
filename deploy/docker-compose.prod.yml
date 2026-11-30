@@ -89,8 +89,9 @@ services:
     <<: *protokoll
 
   dms-mailabruf:
-    # Rechnungseingang per E-Mail (IMAP über SSL) alle 5 Minuten; Zugangsdaten ERP_DMS_IMAP_* in .env.
-    # Ohne ERP_DMS_IMAP_HOST meldet der Befehl „deaktiviert" und der Dienst wartet nur.
+    # Belegempfang per E-Mail alle 5 Minuten: Postfächer „Für Belegempfang“ (IMAP oder Microsoft 365/Graph) aus
+    # E-Mail & Postfächer sowie optional ERP_DMS_IMAP_* aus der .env. Ohne Empfangspostfach meldet der Befehl
+    # „deaktiviert". Zusätzlich alle 15 Minuten Wiederholversuch fehlgeschlagener Belegmails.
     image: erp-mittelstand:latest
     restart: unless-stopped
     env_file: .env
@@ -100,7 +101,7 @@ services:
       ERP_MEDIA_ROOT: /app/media
       TZ: Europe/Berlin
     entrypoint: ["sh", "-c"]
-    command: ["while true; do python manage.py dms_mailabruf; sleep 300; done"]
+    command: ["i=0; while true; do python manage.py dms_mailabruf; if [ $$((i % 3)) -eq 0 ]; then python manage.py mail_versand_wiederholen; fi; i=$$((i + 1)); sleep 300; done"]
     depends_on:
       app:
         condition: service_healthy

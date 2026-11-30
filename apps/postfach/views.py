@@ -43,7 +43,8 @@ def index(request):
 def postfaecher(request):
     return render(request, "postfach/postfaecher.html", {
         "postfaecher": Postfach.objects.select_related("mandant"), "aktiv": "postfaecher",
-        "darf_einrichten": hat_recht(request.user, M, "freigeben"), "testform": TestForm()})
+        "darf_einrichten": hat_recht(request.user, M, "freigeben"), "testform": TestForm(),
+        "darf_abrufen": hat_recht(request.user, M, "freigeben") and hat_recht(request.user, "dms", "anlegen")})
 
 
 def _speichern(request, postfach):
@@ -94,6 +95,28 @@ def postfach_test(request, pk):
     ergebnisse = dienste.verbindung_testen(pf, testmail_an=testmail, benutzer=request.user)
     for e in ergebnisse:
         (messages.success if e.ok else messages.error)(request, f"{e.bereich}: {e.meldung}")
+    return redirect("postfach:postfaecher")
+
+
+@require_POST
+@recht_erforderlich(M, "freigeben")
+def postfach_abruf(request, pk):
+    """Belegempfang sofort ausführen (sonst per Timer: manage.py dms_mailabruf)."""
+    from apps.dms import mailabruf
+
+    if not hat_recht(request.user, "dms", "anlegen"):
+        raise PermissionDenied
+    pf = get_object_or_404(Postfach, pk=pk)
+    try:
+        erg = mailabruf.abrufen(mailabruf.konfiguration_postfach(pf), verarbeiten=False)
+    except mailabruf.MailabrufFehler as exc:
+        messages.error(request, f"Abruf {pf.name}: {exc}")
+        return redirect("postfach:postfaecher")
+    for m in erg.meldungen:
+        messages.warning(request, m)
+    messages.success(request, f"Abruf {pf.name}: {erg.mails} Mail(s), {erg.uebernommen} übernommen "
+                              f"({erg.dokumente} Dokumente), {erg.doppelt} bereits bekannt, {erg.ohne_anhang} ohne "
+                              f"Anhang, {erg.fehler} Fehler. Texterkennung folgt im nächsten Verarbeitungslauf.")
     return redirect("postfach:postfaecher")
 
 

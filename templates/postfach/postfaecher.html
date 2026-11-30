@@ -6,20 +6,23 @@
   {% if darf_einrichten %}<a class="btn btn-sm btn-primary ms-auto" href="{% url 'postfach:postfach_neu' %}"><i class="bi bi-plus-lg"></i> Postfach anlegen</a>{% endif %}
 </div>
 {% include "postfach/_nav.html" %}
-<p class="small text-muted">Klassische Postfächer über SMTP (Versand) und IMAP (Empfang) oder Microsoft 365 über die Graph-API (OAuth2, App-Registrierung). Zugangsdaten werden verschlüsselt gespeichert oder aus einer Umgebungsvariablen gelesen und nie angezeigt.</p>
+<p class="small text-muted">Klassische Postfächer über SMTP (Versand) und IMAP (Empfang) oder Microsoft 365 über die Graph-API (OAuth2, App-Registrierung). Zugangsdaten werden verschlüsselt gespeichert oder aus einer Umgebungsvariablen gelesen und nie angezeigt. Postfächer „Für Belegempfang“ werden per <code>manage.py dms_mailabruf</code> (systemd-Timer bzw. Docker-Dienst) abgerufen; Anhänge landen im DMS-Eingang.</p>
 <div class="card"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
-<thead class="table-light"><tr><th>Bezeichnung</th><th>Anbindung</th><th>Absender</th><th>Verwendung</th><th>Zugangsdaten</th><th>Letzter Test</th><th></th></tr></thead>
+<thead class="table-light"><tr><th>Bezeichnung</th><th>Anbindung</th><th>Absender</th><th>Verwendung</th><th>Zugangsdaten</th><th>Letzter Test / Abruf</th><th></th></tr></thead>
 <tbody>{% for p in postfaecher %}<tr class="{% if not p.aktiv %}text-muted{% endif %}">
 <td>{% if darf_einrichten %}<a href="{% url 'postfach:postfach_bearbeiten' p.pk %}">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}{% if p.standard %} <span class="badge text-bg-primary">Standard</span>{% endif %}{% if not p.aktiv %} <span class="badge text-bg-secondary">inaktiv</span>{% endif %}</td>
 <td class="small">{{ p.get_anbindung_display }}</td>
 <td class="small">{{ p.absender_name }} &lt;{{ p.absender_adresse }}&gt;</td>
 <td class="small">{% if p.fuer_versand %}<span class="badge text-bg-light border">Versand</span>{% endif %} {% if p.fuer_empfang %}<span class="badge text-bg-light border">Empfang → DMS</span>{% endif %}</td>
 <td class="small">{% if p.geheimnis_env %}Umgebung <code>{{ p.geheimnis_env }}</code>{% elif p.passwort or p.client_secret %}verschlüsselt gespeichert{% else %}<span class="text-danger">fehlt</span>{% endif %}</td>
-<td class="small">{% if p.letzter_test_am %}<span class="badge text-bg-{% if p.letzter_test_ok %}success{% else %}danger{% endif %}" title="{{ p.letzter_test_meldung }}">{% if p.letzter_test_ok %}OK{% else %}Fehler{% endif %}</span> {{ p.letzter_test_am|date:"d.m.Y H:i" }}{% else %}–{% endif %}</td>
+<td class="small">{% if p.letzter_test_am %}<span class="badge text-bg-{% if p.letzter_test_ok %}success{% else %}danger{% endif %}" title="{{ p.letzter_test_meldung }}">{% if p.letzter_test_ok %}OK{% else %}Fehler{% endif %}</span> {{ p.letzter_test_am|date:"d.m.Y H:i" }}{% else %}–{% endif %}{% if p.fuer_empfang %}<br><span class="text-muted">Abruf: {{ p.letzter_abruf_am|date:"d.m.Y H:i"|default:"noch nie" }}</span>{% endif %}</td>
 <td class="text-end text-nowrap">{% if darf_einrichten %}
   <form method="post" action="{% url 'postfach:postfach_test' p.pk %}" class="d-inline-flex gap-1">{% csrf_token %}
     <input type="email" name="testmail_an" class="form-control form-control-sm" style="width:13rem" placeholder="Testmail an (optional)">
     <button class="btn btn-sm btn-outline-primary"><i class="bi bi-plug"></i> Verbindung testen</button></form>
+{% endif %}{% if darf_abrufen and p.fuer_empfang and p.aktiv %}
+  <form method="post" action="{% url 'postfach:postfach_abruf' p.pk %}" class="d-inline">{% csrf_token %}
+    <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-inbox"></i> Jetzt abrufen</button></form>
 {% endif %}</td></tr>
 {% if p.letzter_test_meldung %}<tr class="table-borderless"><td colspan="7" class="small text-muted pt-0"><pre class="mb-1 small" style="white-space:pre-wrap">{{ p.letzter_test_meldung }}</pre></td></tr>{% endif %}
 {% empty %}<tr><td colspan="7" class="text-muted text-center">Noch kein Postfach eingerichtet.</td></tr>{% endfor %}</tbody></table></div></div>

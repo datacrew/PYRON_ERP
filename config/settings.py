@@ -231,6 +231,7 @@ ERP_DMS_IMAP_ABSENDER = [a.strip().lower() for a in os.environ.get("ERP_DMS_IMAP
 ERP_DMS_IMAP_ART = os.environ.get("ERP_DMS_IMAP_ART", "ER")
 ERP_DMS_IMAP_MAX_MAILS = int(os.environ.get("ERP_DMS_IMAP_MAX_MAILS", "50"))
 ERP_DMS_IMAP_TIMEOUT = int(os.environ.get("ERP_DMS_IMAP_TIMEOUT", "60"))
+ERP_DMS_IMAP_SICHERHEIT = os.environ.get("ERP_DMS_IMAP_SICHERHEIT", "SSL").upper()  # SSL oder STARTTLS
 
 # E-Mail-Anbindung (Modul „postfach"): Postfächer werden in der Oberfläche gepflegt. Gespeicherte Passwörter und
 # Client-Secrets werden mit ERP_MAIL_SCHLUESSEL (Fernet-Schlüssel, mehrere kommagetrennt = Rotation) verschlüsselt;
