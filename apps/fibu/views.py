@@ -12,6 +12,7 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db import connection
 from django.db.models import Count, OuterRef, Q, Subquery, Sum
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -146,6 +147,21 @@ def kontoblatt(request, pk):
 
 # ------------------------------------------------------------------ Buchungen
 
+def _buchungsquellen():
+    """Vorhandene Quellen für den Filter. Auf PostgreSQL per „Loose Index Scan" (rekursive CTE über den Index
+    auf quelle) – ein DISTINCT über 200.000 Buchungen kostet sonst ~30 ms je Seitenaufruf."""
+    if connection.vendor != "postgresql":
+        return list(Buchung.objects.values_list("quelle", flat=True).distinct().order_by("quelle"))
+    with connection.cursor() as cur:
+        cur.execute("""
+            WITH RECURSIVE q(v) AS (
+                SELECT MIN(quelle) FROM fibu_buchung
+                UNION ALL
+                SELECT (SELECT MIN(quelle) FROM fibu_buchung WHERE quelle > q.v) FROM q WHERE q.v IS NOT NULL
+            ) SELECT v FROM q WHERE v IS NOT NULL""")
+        return [zeile[0] for zeile in cur.fetchall()]
+
+
 @recht_erforderlich(M)
 def buchungen(request):
     # Betrag als korrelierte Unterabfrage statt JOIN + GROUP BY: Sortierung/LIMIT laufen über den Index auf
@@ -164,8 +180,7 @@ def buchungen(request):
         qs = qs.filter(quelle=quelle)
     seite = Paginator(qs.order_by("-belegdatum", "-pk"), 50).get_page(request.GET.get("seite"))
     return render(request, "fibu/buchungen.html", {"seite": seite, "q": such, "status": status,
-                                                   "quellen": Buchung.objects.values_list("quelle", flat=True)
-                                                   .distinct().order_by("quelle")})
+                                                   "quellen": _buchungsquellen()})
 
 
 @recht_erforderlich(M, "anlegen")

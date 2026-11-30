@@ -12,7 +12,7 @@ Es werden ausschließlich tatsächlich gemessene Werte eingetragen.
 | `erp_performance_messen` | p50/p95 und Query-Anzahl der wichtigsten Seiten/Endpunkte (Markdown) | `python manage.py erp_performance_messen --wiederholungen 15 [--json datei.json]` |
 | `erp_pg_statistik` | Top-20-SQL nach Gesamtzeit aus `pg_stat_statements` | `python manage.py erp_pg_statistik [--zuruecksetzen]` |
 | django-debug-toolbar | SQL je Seite im Browser (nur Entwicklung) | `pip install -r requirements-dev.txt`, dann `DJANGO_DEBUG=1 ERP_DEBUG_TOOLBAR=1` |
-| Query-Budget-Tests | `assertNumQueries`-Tests: Query-Anzahl konstant bei 10 und 120 Datensätzen | `python manage.py test apps.core.tests_performance` |
+| Query-Budget-Tests | `assertNumQueries`-Tests: Query-Anzahl konstant bei 20 und 125 Datensätzen, ≤ 15 | `python manage.py test apps.core.tests_performance` |
 
 **Lastdaten nie auf Produktivsystemen erzeugen.** Der Befehl verweigert die Ausführung bei `DJANGO_DEBUG=0`.
 Empfohlen ist eine eigene Datenbank, z. B.:
@@ -54,6 +54,7 @@ sind Netzwerk, TLS, Caddy und Gunicorn. Die Werte sind daher eine Untergrenze de
 
 ## 4. Baseline (Vorher) – Stand `main` nach Merge von PR #4, 30.11.2026
 
+| Seite / Endpunkt | Art | Status | Queries | p50 (ms) | p95 (ms) | Budget |
 |---|---|---:|---:|---:|---:|---|
 | Dashboard | detail | 200 | 44 | 108 | 121 | ✅ |
 | Artikel-Liste | liste | 200 | 7 | 13 | 16 | ✅ |
@@ -94,3 +95,38 @@ sind Netzwerk, TLS, Caddy und Gunicorn. Die Werte sind daher eine Untergrenze de
 | 8 | 34 | 720.1 | 21.18 | 34 | 94.0 | `SELECT COUNT(*) AS "__count" FROM "lager_lagerbewegung"` |
 | 9 | 17 | 654.5 | 38.50 | 850 | 71.0 | `SELECT "belege_beleg"."id", "belege_beleg"."belegart", "belege_beleg"."nummer", "belege_beleg"."status", "belege_beleg"."partner_id", "belege_beleg"."partner_daten", "belege_beleg"."belegdatum", "belege_beleg"."leistungs …` |
 | 10 | 17 | 531.3 | 31.25 | 0 | 82.0 | `SELECT "belege_beleg"."id", "belege_beleg"."belegart", "belege_beleg"."nummer", "belege_beleg"."status", "belege_beleg"."partner_id", "belege_beleg"."partner_daten", "belege_beleg"."belegdatum", "belege_beleg"."leistungs …` |
+
+## 5. Indizes (nach `EXPLAIN (ANALYZE, BUFFERS)` auf Lastdaten)
+
+Vorgehen: typische Abfragen der Messpunkte mit `EXPLAIN (ANALYZE, BUFFERS)` auf `erp_last` analysiert
+(einmalig vor und nach den Migrationen, Ausführungszeit laut Plan, warmer Cache). Nur wo der Plan einen
+Sequential Scan oder eine Sortierung über die ganze Tabelle zeigte, wurde ein Index angelegt.
+
+| Abfrage | Vorher | Plan vorher | Nachher | Index / Plan nachher |
+|---|---:|---|---:|---|
+| Belege-Liste Seite 1 (`ORDER BY belegdatum DESC, id DESC LIMIT 50`) | 49,5 ms | Parallel Seq Scan + Top-N-Sort | 0,6 ms | `beleg_datum_desc_idx` (Index Scan) |
+| Belege gefiltert Rechnung/festgeschrieben | 14,0 ms | Parallel Seq Scan + Sort | 0,3 ms | `beleg_art_status_datum_idx` (belegart, status, belegdatum DESC) |
+| Belege-Suche `ILIKE` (Seite) | 122,4 ms | Seq Scan Belege + Partner | 13,9 ms | Index Scan über `beleg_datum_desc_idx` mit Filter |
+| Belege-Suche `COUNT` (Query-Log der Seite) | 109 ms | OR über JOIN → Seq Scan | 6 ms | Partner-IDs über `partner_name_trgm_idx`, dann BitmapOr der Trigramm-Indizes `beleg_nummer_trgm_idx`/`beleg_betreff_trgm_idx` + Partner-FK (Abfrage umgestellt) |
+| Buchungsjournal Seite 1 (mit Betrag-Unterabfrage) | 102,8 ms | Seq Scan + Top-N-Sort | 0,9 ms | `buchung_datum_desc_idx` |
+| `COUNT` nicht festgeschriebener Buchungen (Dashboard/Fibu) | Ø 19,8 ms (pg_stat_statements) | Parallel Seq Scan | 6,6 ms | partieller Index `buchung_erfasst_idx` (`WHERE status = 'ERFASST'`), Index Only Scan |
+| Quellen-Filter Buchungsjournal (`DISTINCT quelle`) | 22–32 ms (Query-Log) | Seq Scan + Sort | 0,2 ms | `buchung_quelle_idx` + rekursive CTE („Loose Index Scan“) |
+| Offene Posten Debitoren Seite 1 | 6,9 ms | Seq Scan + Sort | 0,2 ms | partieller Index `op_offen_faellig_idx` (art, faellig_am) `WHERE offen <> 0` |
+| Überfällige OP (Summe) | 10,1 ms | Seq Scan | 7,7 ms | `op_offen_faellig_idx` |
+| Partner-Suche `ILIKE` | 2,9 ms | Seq Scan | 0,5 ms | `partner_name_trgm_idx` (GIN, `gin_trgm_ops` auf `UPPER(name)`) |
+| Artikel-Suche `ILIKE` (Nummer/Bezeichnung) | 15,9 ms | Seq Scan | 3,2 ms | `artikel_bez_trgm_idx` + `artikel_nummer_trgm_idx` (BitmapOr) |
+| Kontosaldo (Zeilen eines Kontos) | 11,3 ms | Bitmap Heap Scan (FK-Index) | 11,3 ms | `bzeile_konto_saldo_idx` (INCLUDE soll, haben) angelegt, Planer bleibt bei Bitmap-Scan → **kein messbarer Gewinn** |
+| Umsatz nach Kunde, laufendes Jahr | 87,6 ms | Seq Scan Positionen | 119 ms | unverändert Seq Scan (etwa die Hälfte aller Positionen betroffen – Index nicht sinnvoll); Streuung der Einzelmessung |
+| Lagerjournal Seite 1 / Bewegungen eines Artikels / Zeitraum | 0,1 ms | vorhandene Indizes (zeitpunkt, artikel) | 0,1–0,3 ms | **kein neuer Index nötig** |
+| Belege eines Partners | 0,1 ms | vorhandener FK-Index | 0,1 ms | **kein neuer Index nötig** |
+
+Hinweise:
+- Django übersetzt `icontains` in `UPPER(spalte) LIKE UPPER('%…%')`; die Trigramm-Indizes liegen deshalb auf
+  `UPPER(spalte)`. Sie dienen auch als Grundlage für die spätere Unified Search (Feature 20).
+- Alle Indizes werden mit `AddIndexConcurrently` (`atomic = False`) angelegt – keine Schreibsperre auf
+  Produktivtabellen. Bricht ein `CREATE INDEX CONCURRENTLY` ab, bleibt ein ungültiger Index zurück; dann
+  `DROP INDEX CONCURRENTLY <name>;` und `migrate` erneut ausführen.
+- Stempelzeiten und DMS-Dokumente wurden **nicht** indiziert: Der Lastdaten-Generator erzeugt für diese Tabellen
+  keine Massendaten, eine EXPLAIN-Grundlage fehlt (siehe Grenzen).
+- Der Index `bzeile_konto_saldo_idx` bringt bei den Lastdaten keinen messbaren Vorteil; er bleibt für
+  Saldenlisten großer Konten (Index Only Scan nach `VACUUM`) und wird bei der nächsten Messung erneut bewertet.

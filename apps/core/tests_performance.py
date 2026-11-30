@@ -172,3 +172,47 @@ class QueryBudgetTests(TestCase):
         self.assertEqual(len(self.client.get("/belege/").context["page_obj"].object_list), SEITENGROESSE)
         api = self.client.get("/api/v1/belege/").json()
         self.assertEqual(len(api["results"]), SEITENGROESSE)
+
+
+class IndexTests(TestCase):
+    """Die Indizes aus Feature 17 existieren nach migrate und werden für die typischen Abfragen genutzt."""
+
+    INDIZES = {
+        "belege_beleg": ["beleg_datum_desc_idx", "beleg_art_status_datum_idx", "beleg_nummer_trgm_idx",
+                         "beleg_betreff_trgm_idx"],
+        "fibu_buchung": ["buchung_datum_desc_idx", "buchung_erfasst_idx", "buchung_quelle_idx"],
+        "fibu_buchungszeile": ["bzeile_konto_saldo_idx"],
+        "fibu_offenerposten": ["op_offen_faellig_idx"],
+        "stammdaten_artikel": ["artikel_nummer_trgm_idx", "artikel_bez_trgm_idx"],
+        "stammdaten_geschaeftspartner": ["partner_name_trgm_idx", "partner_nummer_trgm_idx"],
+    }
+
+    def test_extension_und_indizes_vorhanden(self):
+        with connection.cursor() as cur:
+            cur.execute("SELECT 1 FROM pg_extension WHERE extname = 'pg_trgm'")
+            self.assertIsNotNone(cur.fetchone(), "pg_trgm fehlt")
+            cur.execute("SELECT tablename, indexname, indexdef FROM pg_indexes WHERE schemaname = current_schema()")
+            vorhanden = {(t, i): d for t, i, d in cur.fetchall()}
+        for tabelle, namen in self.INDIZES.items():
+            for name in namen:
+                with self.subTest(index=name):
+                    self.assertIn((tabelle, name), vorhanden)
+        self.assertIn("gin_trgm_ops", vorhanden[("stammdaten_geschaeftspartner", "partner_name_trgm_idx")])
+        self.assertIn("WHERE", vorhanden[("fibu_offenerposten", "op_offen_faellig_idx")])
+
+    def test_trigramm_index_wird_fuer_suche_genutzt(self):
+        call_command("erp_grunddaten", verbosity=0)
+        with connection.cursor() as cur:
+            cur.execute("SET LOCAL enable_seqscan = off")  # kleine Testtabelle: Planer zur Indexwahl zwingen
+        plan = Geschaeftspartner.objects.filter(name__icontains="müller").explain()
+        self.assertIn("partner_name_trgm_idx", plan)
+
+    def test_belegsuche_findet_ueber_partnername(self):
+        from apps.belege.views import _suchfilter
+
+        call_command("erp_grunddaten", verbosity=0)
+        p = Geschaeftspartner.objects.create(nummer="K-TRGM", name="Trigramm Testkunde GmbH", ist_kunde=True)
+        b = Beleg.objects.create(belegart=Beleg.Belegart.ANGEBOT, partner=p)
+        self.assertIn(b, Beleg.objects.filter(_suchfilter("testkunde")))
+        # unspezifischer Begriff (mehr Partner als Grenze) → JOIN-Variante liefert dasselbe Ergebnis
+        self.assertIn(b, Beleg.objects.filter(_suchfilter("testkunde", max_partner=0)))

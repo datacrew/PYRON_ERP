@@ -3,7 +3,9 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.contrib.postgres.indexes import GinIndex, OpClass
 from django.db import models
+from django.db.models.functions import Upper
 
 from apps.core.bankdaten import bic_validator, iban_validator
 
@@ -112,6 +114,9 @@ class Artikel(models.Model):
         verbose_name = "Artikel"
         verbose_name_plural = "Artikel"
         ordering = ["artikelnummer"]
+        # Trigramm-Indizes für die Suche (icontains → UPPER(...) LIKE), Vorbereitung Unified Search (Feature 17)
+        indexes = [GinIndex(OpClass(Upper("artikelnummer"), name="gin_trgm_ops"), name="artikel_nummer_trgm_idx"),
+                   GinIndex(OpClass(Upper("bezeichnung"), name="gin_trgm_ops"), name="artikel_bez_trgm_idx")]
 
     def __str__(self):
         return f"{self.artikelnummer} {self.bezeichnung}"
@@ -162,6 +167,8 @@ class Geschaeftspartner(models.Model):
         verbose_name = "Geschäftspartner"
         verbose_name_plural = "Geschäftspartner"
         ordering = ["name"]
+        indexes = [GinIndex(OpClass(Upper("name"), name="gin_trgm_ops"), name="partner_name_trgm_idx"),
+                   GinIndex(OpClass(Upper("nummer"), name="gin_trgm_ops"), name="partner_nummer_trgm_idx")]
 
     def __str__(self):
         return f"{self.nummer} {self.name}".strip()

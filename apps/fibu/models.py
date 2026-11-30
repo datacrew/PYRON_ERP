@@ -157,6 +157,12 @@ class Buchung(models.Model):
         verbose_name = "Buchung"
         verbose_name_plural = "Buchungsjournal"
         ordering = ["-belegdatum", "-pk"]
+        # Feature 17 – nach EXPLAIN auf Lastdaten (docs/PERFORMANCE.md)
+        indexes = [
+            models.Index(fields=["-belegdatum", "-id"], name="buchung_datum_desc_idx"),
+            models.Index(fields=["status"], name="buchung_erfasst_idx", condition=models.Q(status="ERFASST")),
+            models.Index(fields=["quelle"], name="buchung_quelle_idx"),
+        ]
         constraints = [models.UniqueConstraint(fields=["quelle", "quelle_id"], condition=~models.Q(quelle=""),
                                                name="fibu_buchung_quelle_eindeutig")]
 
@@ -203,6 +209,8 @@ class Buchungszeile(models.Model):
         verbose_name = "Buchungszeile"
         verbose_name_plural = "Buchungszeilen"
         ordering = ["buchung", "position", "pk"]
+        # Kontensalden als Index-Only-Scan (Feature 17)
+        indexes = [models.Index(fields=["konto"], include=["soll", "haben"], name="bzeile_konto_saldo_idx")]
 
     def __str__(self):
         return f"{self.konto.nummer} S {self.soll} H {self.haben}"
@@ -342,6 +350,9 @@ class OffenerPosten(models.Model):
         verbose_name = "Offener Posten"
         verbose_name_plural = "Offene Posten"
         ordering = ["faellig_am", "pk"]
+        # partieller Index nur über tatsächlich offene Posten (Feature 17)
+        indexes = [models.Index(fields=["art", "faellig_am"], name="op_offen_faellig_idx",
+                                condition=~models.Q(offen=0))]
 
     def __str__(self):
         return f"{self.belegnr} {self.partner.name} offen {self.offen}"
