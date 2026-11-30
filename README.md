@@ -1024,6 +1024,7 @@ PYRON ERP ist **dual lizenziert** – Sie wählen eine der beiden Lizenzen:
 - **Beiträge** werden nur nach Abstimmung und auf Grundlage des Contributor License Agreement (CLA) angenommen,
   damit sie unter beiden Lizenzen verteilt werden können – siehe [`CONTRIBUTING.md`](CONTRIBUTING.md).
 - Bibliotheken Dritter unterliegen ihren eigenen Lizenzen.
+- SPDX-Kennung des Projekts: `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 **Lizenzgeber und Kontakt:** Markus Feicht · [markus.feicht78@gmail.com](mailto:markus.feicht78@gmail.com)
 

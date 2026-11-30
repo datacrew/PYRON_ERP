@@ -1,5 +1,10 @@
 # Lizenzhinweis – Dual-Lizenz
 
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial -->
+
+**SPDX-License-Identifier:** `AGPL-3.0-or-later OR LicenseRef-Commercial`
+(`LicenseRef-Commercial` bezeichnet die kommerzielle Lizenz in [`COMMERCIAL_LICENSE.md`](COMMERCIAL_LICENSE.md).)
+
 Copyright © 2026 Markus Feicht. Alle Rechte vorbehalten, soweit nicht durch eine der unten genannten Lizenzen
 ausdrücklich eingeräumt.
 
