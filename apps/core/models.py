@@ -277,3 +277,31 @@ class DashboardLayout(models.Model):
 
     def __str__(self):
         return f"Dashboard {self.benutzer or self.gruppe}"
+
+
+class Einfuehrung(models.Model):
+    """Fortschritt der rollenbasierten Einführung (Onboarding, Feature 16) – eine Zeile je Benutzer.
+
+    Die Zeile entsteht erst bei der ersten Aktion (Abhaken, Ausblenden); ohne Zeile gilt die Einführung als
+    neu und wird auf der Startseite angeboten. ``erledigt`` enthält die Codes der abgehakten Schritte aus
+    ``apps.core.onboarding.SCHRITTE``; welche Schritte ein Benutzer sieht, ergibt sich zur Laufzeit aus seinen
+    Profilen und Rechten. Reine Bedienhilfe ohne Buchhaltungsbezug – Änderungen durch den Benutzer werden daher
+    nicht ins Audit-Log geschrieben, das Zurücksetzen durch Administratoren schon.
+    """
+
+    benutzer = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="einfuehrung",
+                                    verbose_name="Benutzer")
+    erledigt = models.JSONField("Erledigte Schritte", default=list, blank=True)
+    ausgeblendet = models.BooleanField("Übersprungen/ausgeblendet", default=False)
+    gestartet_am = models.DateTimeField("Gestartet am", auto_now_add=True)
+    abgeschlossen_am = models.DateTimeField("Abgeschlossen am", null=True, blank=True)
+    zurueckgesetzt_am = models.DateTimeField("Zuletzt zurückgesetzt am", null=True, blank=True)
+    zurueckgesetzt_von = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                           related_name="+", verbose_name="Zurückgesetzt von")
+
+    class Meta:
+        verbose_name = "Einführung"
+        verbose_name_plural = "Einführungen"
+
+    def __str__(self):
+        return f"Einführung {self.benutzer}"

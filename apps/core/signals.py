@@ -10,7 +10,7 @@ from .middleware import aktueller_benutzer
 
 ERP_LABELS = {app.split(".")[-1] for app in settings.ERP_APPS}
 ZUSAETZLICH = {"auth.user", "auth.group"}
-AUSGESCHLOSSEN = {"core.auditlog"}
+AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung"}  # Einführung: Zurücksetzen wird gezielt protokolliert
 IGNORIERTE_FELDER = {"last_login", "letzte_synchronisation"}  # reine Zeitstempel je Anmeldung
 MASKIERTE_FELDER = {"password"}
 

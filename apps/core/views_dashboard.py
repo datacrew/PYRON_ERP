@@ -8,6 +8,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET
 
+from . import onboarding
 from . import widgets as W
 from .models import DashboardLayout
 from .permissions import hat_recht, recht_erforderlich
@@ -20,6 +21,10 @@ def dashboard(request):
     eintraege, quelle, _ = W.layout_laden(request.user)
     kontext = W.WidgetKontext(request, request.user, neu=request.GET.get("neu") == "1")
     karten = [W.rendern(kontext, e, inhalt=not e["widget"].nachladen) for e in W.sichtbar(request.user, eintraege)]
+    # Einführung (Feature 16): solange offen, automatisch als erste Karte – auch ohne Eintrag im Layout
+    if not any(c["code"] == "einfuehrung" for c in karten) and onboarding.anzeigen(request.user):
+        karten.insert(0, W.rendern(kontext, {"code": "einfuehrung", "groesse": "gross",
+                                             "widget": W.holen("einfuehrung")}))
     daten = {c["code"]: c["daten"] for c in karten}
     return render(request, "core/dashboard.html", {
         "karten": karten, "quelle": quelle,

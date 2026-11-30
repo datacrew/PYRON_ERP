@@ -1,0 +1,27 @@
+{% if not st.schritte %}<div class="small text-muted">Für Ihre Rolle ist keine Einführung hinterlegt.</div>
+{% else %}
+<div class="d-flex align-items-center gap-2 mb-2 small">
+  <div class="progress flex-grow-1" role="progressbar" aria-label="Fortschritt der Einführung" aria-valuenow="{{ st.prozent }}" aria-valuemin="0" aria-valuemax="100" style="height:.6rem">
+    <div class="progress-bar bg-success" style="width:{{ st.prozent }}%"></div></div>
+  <span class="text-nowrap">{{ st.anzahl_erledigt }} von {{ st.gesamt }} erledigt</span>
+</div>
+{% if st.vollstaendig %}
+<div class="small text-success mb-2"><i class="bi bi-check-circle me-1"></i>Alle Schritte erledigt – viel Erfolg!</div>
+{% else %}
+<ol class="list-group list-group-numbered list-group-flush small mb-2">
+  {% for s in st.offen|slice:":4" %}
+  <li class="list-group-item d-flex gap-2 px-1 py-1"><div class="ms-1 me-auto" style="min-width:0">
+    <a class="fw-semibold" href="{% url 'core:einfuehrung_schritt' s.code %}">{{ s.titel }}</a>
+    <div class="text-muted text-break">{{ s.text }}</div></div></li>
+  {% endfor %}
+</ol>
+{% endif %}
+<div class="d-flex flex-wrap gap-2">
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'core:einfuehrung' %}"><i class="bi bi-list-check me-1"></i>Alle Schritte</a>
+  {% if not st.vollstaendig and not st.ausgeblendet %}
+  <form method="post" action="{% url 'core:einfuehrung_aktion' %}" class="m-0">{% csrf_token %}
+    <input type="hidden" name="aktion" value="ausblenden"><input type="hidden" name="weiter" value="{% url 'core:dashboard' %}">
+    <button class="btn btn-sm btn-outline-secondary" title="Einführung ausblenden – Neustart jederzeit über Hilfe → Einführung">Überspringen</button></form>
+  {% endif %}
+</div>
+{% endif %}

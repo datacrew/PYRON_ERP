@@ -1,15 +1,18 @@
-"""Hilfe-Übersicht, Hilfeartikel und das nachgeladene Hilfe-Panel (Feature 16).
+"""Hilfe-Übersicht, Hilfeartikel, nachgeladenes Hilfe-Panel und Einführung/Onboarding (Feature 16).
 
 Die Artikel liegen im Prozessspeicher (``apps.core.hilfe``); die Views benötigen daher außer der
 Rechteprüfung (ebenfalls zwischengespeichert) keine Datenbankabfragen.
 """
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.http import Http404
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
-from . import hilfe
+from . import hilfe, onboarding
 
 SEITENGROESSE = 50
 
@@ -49,3 +52,52 @@ def hilfe_panel(request):
     seite = (request.GET.get("seite") or "")[:120]
     artikel = hilfe.fuer_seite(request.user, seite)
     return render(request, "core/_hilfe_panel.html", {"artikel": artikel})
+
+
+# ------------------------------------------------------------------ Einführung (Onboarding)
+
+@login_required
+def einfuehrung(request):
+    """Checkliste der rollenbasierten Einführung mit Fortschritt."""
+    return render(request, "core/einfuehrung.html", {"st": onboarding.status(request.user)})
+
+
+def _zurueck(request, standard="core:einfuehrung"):
+    ziel = request.POST.get("weiter") or ""
+    if ziel and url_has_allowed_host_and_scheme(ziel, allowed_hosts={request.get_host()},
+                                                require_https=request.is_secure()):
+        return redirect(ziel)
+    return redirect(standard)
+
+
+@require_POST
+@login_required
+def einfuehrung_aktion(request):
+    """aktion = ``erledigt:<code>`` | ``offen:<code>`` | ``ausblenden`` | ``neu_starten``."""
+    aktion = request.POST.get("aktion", "")
+    art, _, code = aktion.partition(":")
+    if art in ("erledigt", "offen") and code in onboarding.SCHRITTE:
+        onboarding.abhaken(request.user, code, erledigt=art == "erledigt")
+    elif aktion == "ausblenden":
+        onboarding.ausblenden(request.user)
+        messages.info(request, "Die Einführung wurde ausgeblendet. Sie können sie jederzeit über "
+                               "Hilfe → Einführung neu starten.")
+    elif aktion == "neu_starten":
+        onboarding.neu_starten(request.user)
+        messages.success(request, "Die Einführung wurde neu gestartet.")
+    else:
+        messages.error(request, "Unbekannte Aktion.")
+    return _zurueck(request)
+
+
+@login_required
+def einfuehrung_schritt(request, code):
+    """Schritt öffnen: als erledigt markieren und zur Ziel-Seite weiterleiten (nur berechtigte Schritte)."""
+    schritt = onboarding.SCHRITTE.get(code)
+    if schritt is None:
+        raise Http404("Unbekannter Schritt.")
+    if not schritt.erlaubt(request.user) or not schritt.url:
+        raise PermissionDenied("Für diesen Schritt fehlt Ihnen das Recht.")
+    onboarding.abhaken(request.user, code)
+    return redirect(schritt.url)
+
