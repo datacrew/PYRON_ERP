@@ -256,6 +256,28 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
 
 **P0 ist damit vollständig umgesetzt.**
 
+### P1 / Punkt 18 – Asynchrone Verarbeitung / Job-Queue (**erledigt** auf Branch `feature/async-jobs`)
+- ✅ Architektur: schlanke Job-Queue auf PostgreSQL (`SELECT … FOR UPDATE SKIP LOCKED`) statt Celery/Redis, ohne
+  neue Abhängigkeit und ohne neuen Dienst außer dem Worker. Celery bleibt eine Option für sehr hohes Volumen.
+- ✅ App `apps/jobs`: Tabellen `jobs_job`, `jobs_zeitplan`, `jobs_worker`; Registry für Auftragsarten (`@jobtyp`),
+  Wiederholversuche mit Backoff, Eindeutigkeitsschlüssel gegen doppeltes Einreihen, Fortschritt, Abbruch, verwaiste
+  Aufträge werden nach `ERP_JOBS_VERWAIST_MINUTEN` erneut eingereiht
+- ✅ Worker `python manage.py erp_worker` (systemd `erp-worker.service`, Docker-Dienst `worker`), mehrere Worker
+  parallel möglich, sauberes Beenden bei SIGTERM, `--einmal` und `--job` für Cron und Fehlersuche
+- ✅ Zeitpläne (Intervall in Minuten) für Belegempfang, Versandwiederholung, DMS-Eingang und Aufräumen. Die
+  bisherigen Timer bleiben lauffähig; Timer und Worker schließen sich über PostgreSQL-Advisory-Locks gegenseitig aus
+  (`apps/core/sperre.py`)
+- ✅ Reporting: Export „Im Hintergrund“; Berichte mit gemessener Laufzeit über `ERP_REPORTING_ASYNC_SEKUNDEN`
+  (Standard 2 s) werden automatisch asynchron exportiert, Datei nur für den Ersteller
+- ✅ Oberfläche „Meine Aufträge“ (alle Benutzer), Übersicht und Zeitpläne (Modul `jobs`, nur mit Recht), Detail mit
+  Live-Fortschritt, REST-API `/api/v1/jobs/` (nur lesend), Dashboard-Widget „Hintergrundaufträge“,
+  Gesundheitsprüfung meldet den Worker, Hilfeartikel `hilfe/jobs.md`
+- ✅ 38 Tests (`apps/jobs/tests.py`, inkl. zwei parallel konkurrierender Worker)
+- offen/Grenzen: Zeitpläne nur als Intervall (kein Cron-Ausdruck, keine festen Uhrzeiten); verpasste Läufe werden
+  nicht nachgeholt, sondern einmal ausgeführt; die automatische Asynchronität greift erst, nachdem ein Bericht einmal
+  langsam gemessen wurde (Laufzeiten im Cache, nach Neustart ohne Redis vergessen); keine Benachrichtigung per
+  E-Mail bei Fertigstellung; die Timer werden nicht automatisch abgeschaltet
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.
