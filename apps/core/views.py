@@ -26,27 +26,20 @@ def _modul_url(modul):
 @login_required
 def dashboard(request):
     from apps.belege.models import Beleg
-    from apps.stammdaten.models import Artikel, Geschaeftspartner
 
     from .context_processors import erp_kontext
 
     kacheln = [{"modul": m, "url": _modul_url(m)} for m in erp_kontext(request).get("erp_module", [])]
-    kennzahlen = {}
-    if hat_recht(request.user, "stammdaten"):
-        kennzahlen["Artikel"] = Artikel.objects.filter(aktiv=True).count()
-        kennzahlen["Geschäftspartner"] = Geschaeftspartner.objects.filter(aktiv=True).count()
+    kennzahlen, stand = _dashboard_kennzahlen(request.user, neu=request.GET.get("neu") == "1")
     letzte_belege = []
-    if hat_recht(request.user, "belege"):
-        kennzahlen["Belege im Entwurf"] = Beleg.objects.filter(status=Beleg.Status.ENTWURF).count()
-        kennzahlen["Festgeschriebene Belege"] = Beleg.objects.filter(status=Beleg.Status.FESTGESCHRIEBEN).count()
+    if hat_recht(request.user, "belege"):  # Belege nie aus dem Cache (GoBD) – immer live
         letzte_belege = Beleg.objects.select_related("partner").order_by("-pk")[:8]
-    kennzahlen.update(_warenfluss_kennzahlen(request.user))
     favoriten = []
     if hat_recht(request.user, "reporting"):
         from apps.reporting.views import favoriten as reporting_favoriten
 
         favoriten = reporting_favoriten(request.user)
-    return render(request, "core/dashboard.html", {"kacheln": kacheln, "kennzahlen": kennzahlen,
+    return render(request, "core/dashboard.html", {"kacheln": kacheln, "kennzahlen": kennzahlen, "stand": stand,
                                                    "letzte_belege": letzte_belege, "favoriten": favoriten,
                                                    "hinweise": _modul_hinweise(request, kacheln)})
 
@@ -66,39 +59,83 @@ def _modul_hinweise(request, kacheln):
     return hinweise
 
 
-def _warenfluss_kennzahlen(user):
-    werte = {}
-    if hat_recht(user, "einkauf"):
-        from apps.einkauf.models import Bestellung
+def _kz_stammdaten():
+    from apps.stammdaten.models import Artikel, Geschaeftspartner
 
-        werte["Offene Bestellungen"] = Bestellung.objects.filter(
-            typ=Bestellung.Typ.BESTELLUNG, status__in=Bestellung.OFFENE_STATI).count()
-    if hat_recht(user, "wareneingang"):
-        from apps.wareneingang.models import WEPosition
+    return {"Artikel": Artikel.objects.filter(aktiv=True).count(),
+            "Geschäftspartner": Geschaeftspartner.objects.filter(aktiv=True).count()}
 
-        werte["Offene QS-Prüfungen"] = WEPosition.objects.filter(qs_status=WEPosition.QS.OFFEN).count()
-    if hat_recht(user, "lager"):
-        from django.db.models import F, Sum
 
-        from apps.lager.models import ArtikelLager
+def _kz_belege():
+    from django.db.models import Count, Q
 
-        wert = ArtikelLager.objects.aggregate(s=Sum(F("bestand_gesamt") * F("durchschnittspreis")))["s"] or 0
-        werte["Lagerwert"] = f"{wert:,.2f} €".replace(",", "§").replace(".", ",").replace("§", ".")
-    if hat_recht(user, "produktion"):
-        from apps.produktion.models import Fertigungsauftrag, Stempelung
+    from apps.belege.models import Beleg
 
-        werte["Offene Fertigungsaufträge"] = Fertigungsauftrag.objects.filter(
-            status__in=Fertigungsauftrag.OFFENE_STATI).count()
-        werte["Angestempelt"] = Stempelung.objects.filter(ende__isnull=True).count()
-    if hat_recht(user, "fibu"):
-        from apps.fibu.services import euro
-        from apps.fibu.views import kennzahlen
+    n = Beleg.objects.aggregate(e=Count("pk", filter=Q(status=Beleg.Status.ENTWURF)),
+                                f=Count("pk", filter=Q(status=Beleg.Status.FESTGESCHRIEBEN)))
+    return {"Belege im Entwurf": n["e"], "Festgeschriebene Belege": n["f"]}
 
-        k = kennzahlen()
-        werte["Offene Forderungen"] = euro(k["debitoren"])
-        werte["Offene Verbindlichkeiten"] = euro(k["kreditoren"])
-        werte["Bankbestand"] = euro(k["liquiditaet"])
-    return werte
+
+def _kz_einkauf():
+    from apps.einkauf.models import Bestellung
+
+    return {"Offene Bestellungen": Bestellung.objects.filter(
+        typ=Bestellung.Typ.BESTELLUNG, status__in=Bestellung.OFFENE_STATI).count()}
+
+
+def _kz_wareneingang():
+    from apps.wareneingang.models import WEPosition
+
+    return {"Offene QS-Prüfungen": WEPosition.objects.filter(qs_status=WEPosition.QS.OFFEN).count()}
+
+
+def _kz_lager():
+    from django.db.models import F, Sum
+
+    from apps.lager.models import ArtikelLager
+
+    wert = ArtikelLager.objects.aggregate(s=Sum(F("bestand_gesamt") * F("durchschnittspreis")))["s"] or 0
+    return {"Lagerwert": f"{wert:,.2f} €".replace(",", "§").replace(".", ",").replace("§", ".")}
+
+
+def _kz_produktion():
+    from apps.produktion.models import Fertigungsauftrag, Stempelung
+
+    return {"Offene Fertigungsaufträge": Fertigungsauftrag.objects.filter(
+        status__in=Fertigungsauftrag.OFFENE_STATI).count(),
+        "Angestempelt": Stempelung.objects.filter(ende__isnull=True).count()}
+
+
+def _kz_fibu():
+    from apps.fibu.services import euro
+    from apps.fibu.views import kennzahlen_dashboard
+
+    k = kennzahlen_dashboard()
+    return {"Offene Forderungen": euro(k["debitoren"]), "Offene Verbindlichkeiten": euro(k["kreditoren"]),
+            "Bankbestand": euro(k["liquiditaet"])}
+
+
+# Reihenfolge = Anzeige auf der Startseite; jeder Block nur bei Leserecht auf das Modul
+DASHBOARD_KENNZAHLEN = [("stammdaten", _kz_stammdaten), ("belege", _kz_belege), ("einkauf", _kz_einkauf),
+                        ("wareneingang", _kz_wareneingang), ("lager", _kz_lager),
+                        ("produktion", _kz_produktion), ("fibu", _kz_fibu)]
+
+
+def _dashboard_kennzahlen(user, neu=False):
+    """Kennzahlen der Startseite – je Modul-Block für alle Benutzer gemeinsam gecacht (Standard 10 Minuten).
+
+    Es werden nur Zähler/Summen für die Übersicht abgelegt, keine Belege oder Buchungen. Liefert die Werte und
+    den ältesten Berechnungszeitpunkt („Stand“).
+    """
+    from .cache import kennzahl
+
+    werte, stand = {}, None
+    for modul, berechnen in DASHBOARD_KENNZAHLEN:
+        if hat_recht(user, modul):
+            w, s = kennzahl(f"dashboard:{modul}", berechnen, neu=neu)
+            werte.update(w)
+            stand = s if stand is None or s < stand else stand
+    return werte, stand
 
 
 @login_required

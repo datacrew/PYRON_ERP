@@ -3,6 +3,7 @@
 Alle umgebungsabhängigen Werte kommen aus Umgebungsvariablen (siehe .env.example).
 """
 import os
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -168,6 +169,39 @@ DATABASES = {
         "CONN_MAX_AGE": int(os.environ.get("POSTGRES_CONN_MAX_AGE") or 60),
     }
 }
+
+# Cache (Feature 17): keine zusätzliche Pflicht-Abhängigkeit. ERP_CACHE_BACKEND:
+#   "lokal" – Arbeitsspeicher je Prozess (Standard bei DEBUG/Tests),
+#   "datei" – Dateicache, von allen Gunicorn-Workern geteilt (Standard im Betrieb),
+#   "redis" – nur wenn ERP_REDIS_URL gesetzt ist (Paket „redis“ separat installieren),
+#   "aus"   – Cache deaktiviert.
+# Gecacht werden nur Rechte/Menü, Oberflächen-Stammdaten und Dashboard-Kennzahlen – nie GoBD-relevante Daten
+# (siehe apps/core/cache.py und docs/PERFORMANCE.md).
+ERP_REDIS_URL = os.environ.get("ERP_REDIS_URL", "").strip()
+ERP_CACHE_BACKEND = (os.environ.get("ERP_CACHE_BACKEND", "").strip().lower()
+                     or ("redis" if ERP_REDIS_URL else "lokal" if DEBUG else "datei"))
+if sys.argv[1:2] == ["test"]:  # Tests immer mit prozesslokalem Cache (kein geteilter Datei-/Redis-Cache)
+    ERP_CACHE_BACKEND = "lokal"
+ERP_CACHE_RECHTE_SEKUNDEN = int(os.environ.get("ERP_CACHE_RECHTE_SEKUNDEN") or 300)
+ERP_CACHE_KENNZAHLEN_SEKUNDEN = int(os.environ.get("ERP_CACHE_KENNZAHLEN_SEKUNDEN") or 600)
+if ERP_CACHE_BACKEND == "redis" and ERP_REDIS_URL:
+    _cache = {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": ERP_REDIS_URL}
+elif ERP_CACHE_BACKEND == "datei":
+    import tempfile as _tempfile
+
+    _cache = {"BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+              "LOCATION": os.environ.get("ERP_CACHE_PFAD") or str(Path(_tempfile.gettempdir()) / "pyron_erp_cache"),
+              "OPTIONS": {"MAX_ENTRIES": 5000}}
+elif ERP_CACHE_BACKEND == "aus":
+    _cache = {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}
+else:
+    ERP_CACHE_BACKEND = "lokal"
+    _cache = {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "pyron-erp",
+              "OPTIONS": {"MAX_ENTRIES": 5000}}
+CACHES = {"default": {**_cache, "KEY_PREFIX": "pyron"}}
+
+# Testläufer leert den Cache vor jedem Test (Rollbacks lösen keine Invalidierungs-Signale aus)
+TEST_RUNNER = "apps.core.testrunner.ErpTestRunner"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

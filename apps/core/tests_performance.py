@@ -216,3 +216,141 @@ class IndexTests(TestCase):
         self.assertIn(b, Beleg.objects.filter(_suchfilter("testkunde")))
         # unspezifischer Begriff (mehr Partner als Grenze) → JOIN-Variante liefert dasselbe Ergebnis
         self.assertIn(b, Beleg.objects.filter(_suchfilter("testkunde", max_partner=0)))
+
+
+class CacheTests(TestCase):
+    """Caching: Rechte/Menü/Stammdaten/Kennzahlen gecacht und per Signal invalidiert – GoBD-Daten nie."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from datetime import date
+
+        from django.contrib.auth import get_user_model
+
+        from apps.fibu import services as S
+
+        call_command("erp_grunddaten", verbosity=0)
+        S.geschaeftsjahr_anlegen(date.today().year)
+        User = get_user_model()
+        cls.admin = User.objects.create_superuser("cache_admin", "c@example.invalid", "geheim12345")
+        cls.user = User.objects.create_user("cache_user", password="geheim12345")
+
+    def _cache_schluessel(self):
+        from django.core.cache import cache
+
+        return [k.split(":", 2)[-1] for k in cache._cache.keys()]  # LocMem: "pyron:1:<schlüssel>"
+
+    def _frisch(self, user):
+        from django.contrib.auth import get_user_model
+
+        return get_user_model().objects.get(pk=user.pk)  # neues Objekt = neuer Request (ohne _erp_rechte)
+
+    def test_backend_ohne_pflichtabhaengigkeit(self):
+        from django.conf import settings
+
+        self.assertEqual(settings.CACHES["default"]["BACKEND"], "django.core.cache.backends.locmem.LocMemCache")
+        with open(settings.BASE_DIR / "requirements.txt", encoding="utf-8") as f:
+            self.assertNotIn("redis", f.read().lower())
+
+    def test_rechte_gecacht_und_gruppenaenderung_sofort_wirksam(self):
+        from django.test.utils import CaptureQueriesContext
+
+        from apps.core.models import Rolle
+        from apps.core.permissions import hat_recht
+
+        self.assertFalse(hat_recht(self._frisch(self.user), "stammdaten", "lesen"))
+        with CaptureQueriesContext(connection) as ctx:
+            self.assertFalse(hat_recht(self._frisch(self.user), "stammdaten", "lesen"))
+        self.assertEqual(len(ctx.captured_queries), 1, "nur das Laden des Benutzers, Rechte aus dem Cache")
+        Rolle.objects.get(name="Sachbearbeiter Einkauf").benutzer.add(self.user)   # m2m-Signal
+        self.assertTrue(hat_recht(self._frisch(self.user), "stammdaten", "lesen"))
+        self.user.groups.clear()
+        self.assertFalse(hat_recht(self._frisch(self.user), "stammdaten", "lesen"))
+
+    def test_profilrechte_und_modul_deaktivierung_invalidieren(self):
+        from apps.core.models import Modul, Rolle
+        from apps.core.permissions import hat_recht
+        from apps.core.rechte import modulrechte_setzen, modulrechte_von
+
+        rolle = Rolle.objects.get(name="Sachbearbeiter Einkauf")
+        rolle.benutzer.add(self.user)
+        self.assertFalse(hat_recht(self._frisch(self.user), "stammdaten", "loeschen"))
+        matrix = modulrechte_von(rolle)
+        matrix.setdefault("stammdaten", set()).add("loeschen")
+        modulrechte_setzen(rolle, matrix)  # Group.permissions m2m-Signal
+        self.assertTrue(hat_recht(self._frisch(self.user), "stammdaten", "loeschen"))
+        self.assertTrue(hat_recht(self._frisch(self.admin), "fibu", "lesen"))
+        modul = Modul.objects.get(code="fibu")
+        modul.aktiv = False
+        modul.save()  # post_save-Signal: Module + Rechte neu
+        self.assertFalse(hat_recht(self._frisch(self.admin), "fibu", "lesen"))
+        self.client.force_login(self.admin)
+        codes = [m.code for m in self.client.get("/").context["erp_module"]]
+        self.assertNotIn("fibu", codes)
+
+    def test_superuser_status_sofort_wirksam(self):
+        from apps.core.permissions import hat_recht
+
+        self.assertFalse(hat_recht(self._frisch(self.user), "fibu", "lesen"))
+        self.user.is_superuser = True
+        self.user.save()
+        self.assertTrue(hat_recht(self._frisch(self.user), "fibu", "lesen"))
+
+    def test_dashboard_kennzahlen_gecacht_mit_stand_und_aktualisieren(self):
+        from django.test.utils import CaptureQueriesContext
+
+        from apps.stammdaten.models import Artikel, Einheit, Steuersatz
+
+        self.client.force_login(self.admin)
+        erste = self.client.get("/")
+        self.assertContains(erste, "Kennzahlen Stand")
+        with CaptureQueriesContext(connection) as kalt:
+            self.client.get("/?neu=1")
+        with CaptureQueriesContext(connection) as warm:
+            antwort = self.client.get("/")
+        self.assertLess(len(warm.captured_queries), len(kalt.captured_queries) - 5)
+        anzahl = antwort.context["kennzahlen"]["Artikel"]
+        Artikel.objects.create(artikelnummer="CACHE-1", bezeichnung="Cache-Test", einheit=Einheit.objects.first(),
+                               steuersatz=Steuersatz.objects.first())
+        self.assertEqual(self.client.get("/").context["kennzahlen"]["Artikel"], anzahl)  # bis Ablauf gecacht
+        self.assertEqual(self.client.get("/?neu=1").context["kennzahlen"]["Artikel"], anzahl + 1)
+        self.assertTrue(all(k.startswith(("erp:rechte:", "erp:stamm:", "erp:kz:")) for k in self._cache_schluessel()))
+
+    def test_cockpit_gecacht(self):
+        from django.test.utils import CaptureQueriesContext
+
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get("/reporting/cockpit/"), "Kennzahlen Stand")
+        with CaptureQueriesContext(connection) as warm:
+            self.client.get("/reporting/cockpit/")
+        with CaptureQueriesContext(connection) as kalt:
+            self.client.get("/reporting/cockpit/?neu=1")
+        self.assertLess(len(warm.captured_queries), len(kalt.captured_queries))
+
+    def test_gobd_daten_nie_im_cache_und_sofort_sichtbar(self):
+        """Belege, Buchungen, Kontoblatt, Bilanz/SuSa, OP-Liste und DMS-Archiv lesen immer live."""
+        from datetime import date
+
+        from django.core.cache import cache
+
+        from apps.core.cache import ERLAUBTE_PRAEFIXE
+        from apps.fibu import services as S
+        self.client.force_login(self.admin)
+        heute = date.today()
+        b1 = S.buchen(heute, "GOBD-1", "Erste Buchung", [{"konto": "1200", "soll": "100"},
+                                                       {"konto": "8400", "haben": "100"}])
+        bank = S.konto("1200")
+        urls = ["/belege/", "/fibu/buchungen/", f"/fibu/buchungen/{b1.pk}/", f"/fibu/konten/{bank.pk}/",
+                "/fibu/auswertungen/susa/", "/fibu/auswertungen/bilanz/", "/fibu/op/", "/dms/dokumente/"]
+        cache.clear()
+        for url in urls:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+        fremd = [k for k in self._cache_schluessel() if not k.startswith(ERLAUBTE_PRAEFIXE)]
+        self.assertEqual(fremd, [], "GoBD-relevante Ansichten dürfen nichts außer Rechten/Menü cachen")
+        self.assertFalse([k for k in self._cache_schluessel() if k.startswith("erp:kz:")],
+                         "Fibu-Ansichten dürfen keine (gecachten) Kennzahlen verwenden")
+        # neue Buchung ist ohne Wartezeit in Journal und Kontoblatt sichtbar
+        S.buchen(heute, "GOBD-2", "Zweite Buchung", [{"konto": "1200", "soll": "55"}, {"konto": "8400", "haben": "55"}])
+        self.assertContains(self.client.get("/fibu/buchungen/"), "GOBD-2")
+        self.assertContains(self.client.get(f"/fibu/konten/{bank.pk}/"), "GOBD-2")

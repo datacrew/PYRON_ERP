@@ -1,10 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Management-Cockpit{% endblock %}
 {% block content %}
-<div class="d-flex align-items-center mb-3">
+<div class="d-flex align-items-center mb-1">
   <h1 class="h4 mb-0"><i class="bi bi-speedometer2 me-2"></i>Management-Cockpit</h1>
   <a class="btn btn-outline-primary btn-sm ms-auto" href="{% url 'reporting:index' %}"><i class="bi bi-list-ul me-1"></i>Alle Berichte</a>
 </div>
+{% if stand %}<div class="small text-muted mb-3" title="Kennzahlen werden zur Entlastung der Datenbank zwischengespeichert. Belege, Buchungen, Offene-Posten-Liste und Fibu-Auswertungen werden immer live aus der Datenbank gelesen.">
+  <i class="bi bi-clock-history me-1"></i>Kennzahlen Stand {{ stand|date:"H:i" }} Uhr (Aktualisierung alle {{ kennzahlen_minuten }} Minuten)
+  · <a href="?neu=1">jetzt aktualisieren</a></div>
+{% endif %}
 <div class="row g-3 mb-4">
   {% for k in kacheln %}
   <div class="col-6 col-lg-4 col-xxl-3"><div class="card h-100 {% if k.stufe %}border-{{ k.stufe }}{% endif %}"><div class="card-body py-3">

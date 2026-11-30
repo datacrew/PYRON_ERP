@@ -45,11 +45,15 @@ def _fehler(request, exc):
 
 def kennzahlen():
     heute = timezone.localdate()
-    ops = OffenerPosten.objects.exclude(offen=0)
-    d = ops.filter(art="D").aggregate(s=Sum("offen"), n=Count("pk"))
-    k = ops.filter(art="K").aggregate(s=Sum("offen"), n=Count("pk"))
-    d_ue = ops.filter(art="D", faellig_am__lt=heute, offen__gt=0).aggregate(s=Sum("offen"), n=Count("pk"))
-    k_ue = ops.filter(art="K", faellig_am__lt=heute, offen__gt=0).aggregate(s=Sum("offen"), n=Count("pk"))
+    # eine Abfrage (bedingte Aggregation) statt vier; nutzt den partiellen Index op_offen_faellig_idx
+    ue = Q(faellig_am__lt=heute, offen__gt=0)
+    a = OffenerPosten.objects.exclude(offen=0).aggregate(
+        ds=Sum("offen", filter=Q(art="D")), dn=Count("pk", filter=Q(art="D")),
+        ks=Sum("offen", filter=Q(art="K")), kn=Count("pk", filter=Q(art="K")),
+        dus=Sum("offen", filter=Q(art="D") & ue), dun=Count("pk", filter=Q(art="D") & ue),
+        kus=Sum("offen", filter=Q(art="K") & ue), kun=Count("pk", filter=Q(art="K") & ue))
+    d, k = {"s": a["ds"], "n": a["dn"]}, {"s": a["ks"], "n": a["kn"]}
+    d_ue, k_ue = {"s": a["dus"], "n": a["dun"]}, {"s": a["kus"], "n": a["kun"]}
     banken = [(b, BK.bankstand(b)) for b in Bankkonto.objects.filter(aktiv=True).select_related("konto")]
     return {
         "debitoren": d["s"] or NULL, "debitoren_n": d["n"], "kreditoren": k["s"] or NULL, "kreditoren_n": k["n"],
@@ -64,9 +68,20 @@ def kennzahlen():
     }
 
 
+def kennzahlen_dashboard():
+    """Kennzahlen für Startseite/Cockpit aus dem Cache (Standard 10 Minuten).
+
+    Nur Übersichtswerte (OP-Summen, Bankstand, Zähler). Fibu-Startseite, OP-Liste, Kontoblatt, SuSa, Bilanz/GuV
+    und Abschluss rechnen immer live (GoBD) – sie verwenden ``kennzahlen()`` bzw. ``services.saldo`` direkt.
+    """
+    from apps.core.cache import kennzahl
+
+    return kennzahl("fibu", kennzahlen)[0]
+
+
 def dashboard_hinweise(request):
     """Hinweise für die Startseite (über erp_modul['dashboard'])."""
-    k = kennzahlen()
+    k = kennzahlen_dashboard()
     h = []
     if k["automatik_fehler"]:
         h.append({"stufe": "danger", "text": f"{k['automatik_fehler']} automatische Buchung(en) fehlgeschlagen – "

@@ -130,3 +130,59 @@ Hinweise:
   keine Massendaten, eine EXPLAIN-Grundlage fehlt (siehe Grenzen).
 - Der Index `bzeile_konto_saldo_idx` bringt bei den Lastdaten keinen messbaren Vorteil; er bleibt für
   Saldenlisten großer Konten (Index Only Scan nach `VACUUM`) und wird bei der nächsten Messung erneut bewertet.
+
+## 6. Caching
+
+Ziel: wiederkehrende, unkritische Abfragen (Rechte, Menü, Kennzahlen) nicht bei jedem Seitenaufruf neu stellen –
+ohne neue Pflicht-Abhängigkeit und ohne die GoBD-Integrität zu berühren. Umsetzung: `apps/core/cache.py`.
+
+### Backend (`ERP_CACHE_BACKEND`)
+
+| Wert | Backend | Standard für | Bemerkung |
+|---|---|---|---|
+| `lokal` | `LocMemCache` (Arbeitsspeicher je Prozess) | `DJANGO_DEBUG=1`, Tests | nicht prozessübergreifend |
+| `datei` | `FileBasedCache` (`ERP_CACHE_PFAD`, Standard `<tmp>/pyron_erp_cache`) | Betrieb (`DJANGO_DEBUG=0`) | von allen Gunicorn-Workern eines Servers/Containers geteilt |
+| `redis` | `RedisCache` (Django-eigen) | nur wenn `ERP_REDIS_URL` gesetzt | Paket `redis` separat installieren (nicht in `requirements.txt`) |
+| `aus` | `DummyCache` | – | Cache vollständig abgeschaltet (Fehlersuche) |
+
+Weitere Variablen: `ERP_CACHE_RECHTE_SEKUNDEN` (Standard 300), `ERP_CACHE_KENNZAHLEN_SEKUNDEN` (Standard 600 = 10 min).
+Befehl `python manage.py erp_cache_leeren` leert den Cache (z. B. nach Rechteänderungen direkt per SQL oder nach
+einem Restore).
+
+### Was gecacht wird
+
+| Inhalt | Schlüssel | Gültigkeit | Invalidierung |
+|---|---|---|---|
+| Effektive Modulrechte je Benutzer (damit auch Menü/Kacheln) | `erp:rechte:v<Version>:<Benutzer>:<aktiv><superuser>` | 300 s | Signal: Gruppen-/Rechte-Zuordnungen (`m2m_changed` für `User.groups`, `User.user_permissions`, `Group.permissions`), Speichern/Löschen von Modul, Gruppe/Profil, Permission → Versionszähler +1 (sofort und nach Commit). Aktiv-/Superuser-Status ist Teil des Schlüssels. |
+| Aktive Module (Menü) | `erp:stamm:module` | 300 s | Signal: Speichern/Löschen von Modul |
+| Mandant für Kopfzeile | `erp:stamm:mandant` | 300 s | Signal: Speichern/Löschen von Mandant. **PDFs, E-Rechnung, SEPA, DATEV lesen `Mandant.aktuell()` immer live.** |
+| Startseiten-Kennzahlen je Modul-Block (Zähler, Lagerwert, OP-Summen, Bankbestand) | `erp:kz:dashboard:<modul>` | 10 min | Zeitablauf; „jetzt aktualisieren“ (`?neu=1`) |
+| Cockpit-Kacheln und -Diagramme je Modul-Block | `erp:kz:cockpit:<art>:<modul>:<datum>` | 10 min | Zeitablauf; „jetzt aktualisieren“ (`?neu=1`) |
+| Fibu-Kennzahlen für Startseite/Cockpit/Hinweise | `erp:kz:fibu` | 10 min | Zeitablauf |
+
+Kennzahlen werden je Modul-Block für alle Benutzer gemeinsam abgelegt; welche Blöcke ein Benutzer sieht,
+entscheidet weiterhin seine (aktuelle) Berechtigung. Startseite und Cockpit zeigen „Kennzahlen Stand hh:mm Uhr“.
+
+### Was **nie** gecacht wird (GoBD)
+
+Belege und Positionen, Buchungen und Buchungszeilen, Buchungsjournal, Kontoblätter, Salden für
+Abschluss/Bilanz/GuV/SuSa/UStVA, OP-Liste, Fibu-Startseite, DATEV-Export, DMS-Archiv (Dokumente, Versionen,
+Prüfsummen), Lagerbewegungen sowie alle erzeugten Dokumente (PDF, XRechnung/ZUGFeRD, SEPA-XML). Diese Ansichten
+lesen ausnahmslos direkt aus der Datenbank; Änderungen sind sofort sichtbar.
+
+Abgesichert durch `apps/core/tests_performance.py::CacheTests`:
+- `test_gobd_daten_nie_im_cache_und_sofort_sichtbar` ruft Belege-Liste, Buchungsjournal, Buchungsdetail,
+  Kontoblatt, SuSa, Bilanz, OP-Liste und DMS-Liste auf und prüft, dass danach nur Rechte-/Menü-Schlüssel im Cache
+  stehen (keine Kennzahlen, keine Daten) und eine neue Buchung sofort in Journal und Kontoblatt erscheint.
+- Rechteänderungen (Profil zuweisen/entziehen, Profilrechte ändern, Modul deaktivieren, Superuser-Status) wirken
+  ohne Wartezeit; Kennzahlen werden gecacht und sind per „jetzt aktualisieren“ sofort neu.
+
+### Grenzen
+
+- **`lokal` mit mehreren Gunicorn-Workern:** Jeder Worker hat seinen eigenen Cache. Die Invalidierung per Signal
+  wirkt dann nur im Worker, der die Änderung verarbeitet hat; andere Worker sehen geänderte Rechte erst nach
+  Ablauf (max. `ERP_CACHE_RECHTE_SEKUNDEN`). Deshalb ist im Betrieb `datei` Standard (gemeinsamer Versionszähler).
+- **Mehrere App-Server/Container:** Der Dateicache ist je Server/Container; für horizontale Skalierung Redis setzen.
+- Rechteänderungen direkt in der Datenbank (ohne Django) lösen keine Signale aus → `erp_cache_leeren`.
+- Der Redis-Pfad nutzt das Django-eigene Backend, wurde in dieser Umgebung aber **nicht** gegen einen
+  Redis-Server getestet.
