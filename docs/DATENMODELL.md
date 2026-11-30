@@ -12,6 +12,8 @@ erDiagram
     GROUP ||--o{ PERMISSION : "Gruppenrechte (auth_group_permissions)"
     USER }o--o{ PERMISSION : "Direktrechte (auth_user_user_permissions)"
     GROUP ||--o| GRUPPENPROFIL : "ERP-Zusatzangaben"
+    USER ||--o| LDAPKONTO : "stammt aus LDAP"
+    GROUP ||--o{ LDAPGRUPPENZUORDNUNG : "Ziel des Mappings"
     MODUL ||--o{ PERMISSION : "core.modul_<code>_<aktion>"
     USER ||--o{ AUDITLOG : "verursacht"
 
@@ -237,6 +239,20 @@ ihren `code` angesprochen (`PARTNER`, `BELEG_<BELEGART>`).
   Einkauf“, Lager → „Lagerist“, bei Namenskonflikt „<Name> (ERP)“), Mitglieder → `user.groups`, jedes gesetzte
   Bool-Feld einer `core_recht`-Zeile → Permission. `core 0004_rolle_als_gruppe` entfernt `core_recht` und
   `core_rolle`. Die Rückrichtung baut Rollen/Rechte aus den Gruppen wieder auf (Direktrechte gehen dabei verloren).
+
+### LDAP / Active Directory (P0 / Punkt 4)
+
+| Tabelle | Wichtige Felder | Bedeutung |
+|---|---|---|
+| `core_ldapgruppenzuordnung` | `ldap_gruppe` (DN, normalisiert: Kleinschreibung, ohne Leerzeichen um `,`/`=`; eindeutig je Zielgruppe), `gruppe` → `auth_group`, `aktiv`, `bemerkung` | Mapping AD-/LDAP-Gruppe → Berechtigungsprofil; eine LDAP-Gruppe darf auf mehrere Profile zeigen |
+| `core_ldapkonto` | `benutzer` (1:1 → `auth_user`), `dn`, `letzte_synchronisation`, `ldap_gruppen` (JSON, zuletzt gelesene Gruppen-DNs), `sync_gruppen` (JSON, von LDAP vergebene Gruppen-IDs), `gesperrt_durch_ldap` | Kennzeichen „Benutzer stammt aus LDAP“ samt Sync-Stand |
+
+- Ein Benutzer mit `LdapKonto` ist LDAP-Benutzer und hat ein unbrauchbares Passwort; ohne `LdapKonto` ist er lokal.
+- Gruppenzuordnung wie bisher über `auth_user_groups`; `sync_gruppen` merkt sich im Modus `ergaenzen`, welche
+  Gruppen LDAP selbst vergeben hat – nur diese entfernt der Abgleich wieder.
+- `gesperrt_durch_ldap` unterscheidet eine Sperre aus dem Verzeichnis (wird bei Freigabe automatisch aufgehoben)
+  von einer Deaktivierung im ERP (bleibt bestehen).
+- Migration `core 0005_ldap_anbindung`; Änderungen an `letzte_synchronisation` erzeugen keinen Audit-Eintrag.
 
 ### Performance-Indizes und Cache (P0 / Punkt 17)
 

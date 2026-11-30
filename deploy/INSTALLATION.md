@@ -747,3 +747,118 @@ per SQL oder nach einem Restore: `python manage.py erp_cache_leeren`.
 
 `pip install -r requirements-dev.txt`, dann `DJANGO_DEBUG=1 ERP_DEBUG_TOOLBAR=1`. Das Paket ist nicht in
 `requirements.txt` und wird im Produktivbetrieb weder installiert noch geladen.
+
+---
+
+## 14. LDAP / Active Directory (optional)
+
+Mitarbeitende melden sich mit ihrem Windows-/Verzeichnis-Konto am ERP an; ihre Berechtigungsprofile ergeben sich
+aus den AD-/LDAP-Gruppen. **Ohne `ERP_LDAP_AKTIV=1` ändert sich nichts** – dann gilt wie bisher ausschließlich die
+lokale Anmeldung, `python-ldap` wird nicht einmal geladen.
+
+### 14.1 Funktionsweise und festgelegtes Verhalten
+
+- **Reihenfolge:** Zuerst wird das lokale Konto geprüft (Service- und Notfall-Admins, kein Netzwerkzugriff),
+  danach LDAP. Ein LDAP-Ausfall blockiert die lokale Anmeldung daher nie; LDAP-Benutzer warten höchstens
+  `ERP_LDAP_TIMEOUT` Sekunden (Standard 5) und erhalten dann die übliche Fehlermeldung der Anmeldeseite.
+- **Erste Anmeldung** legt den Benutzer an (Benutzername in Kleinschreibung), übernimmt Vorname, Nachname und
+  E-Mail und setzt ein **unbrauchbares lokales Passwort** – LDAP-Benutzer können sich nur über LDAP anmelden.
+  Die Benutzerverwaltung kennzeichnet sie mit „LDAP“, lokale Konten mit „lokal“.
+- **Bei jeder Anmeldung** werden Name/E-Mail aktualisiert und die Gruppen anhand des Mappings
+  (Verwaltung → LDAP / Active Directory) gesetzt. Ohne passende Zuordnung erhält der Benutzer **keine** Rechte.
+- **Gruppenmodus `ergaenzen` (Standard):** LDAP fügt gemappte Gruppen hinzu und entfernt nur Gruppen, die es
+  selbst vergeben hat. Lokal in der Benutzerverwaltung vergebene Gruppen bleiben immer erhalten.
+  **Modus `strikt`:** alle Gruppen, die im Mapping vorkommen, folgen ausschließlich LDAP (auch lokal vergebene
+  werden entfernt, wenn die AD-Gruppe fehlt); nicht gemappte Gruppen bleiben unberührt.
+- **Gesperrte Konten:** AD-Konten mit gesetztem Deaktiviert-Bit (`userAccountControl`), OpenLDAP-Konten mit
+  `pwdAccountLockedTime` und 389-DS/FreeIPA-Konten mit `nsAccountLock=TRUE` werden abgelehnt und im ERP
+  deaktiviert; wird das Konto im Verzeichnis wieder freigegeben, aktiviert die nächste Anmeldung es wieder.
+  Ein **im ERP** deaktivierter Benutzer bleibt gesperrt, auch wenn LDAP das Passwort akzeptiert.
+- **Lokale Konten gleichen Namens** werden nicht von LDAP übernommen (Schutz vor Konto-Übernahme), außer mit
+  `ERP_LDAP_LOKALE_UEBERNEHMEN=1`.
+- Rechte- und Menü-Cache werden bei jeder Gruppenänderung automatisch invalidiert.
+- **Protokoll:** Logger `apps.core.ldap` und `apps.core.anmeldung` (Benutzername, IP, Dauer, Grund) – Passwörter
+  werden nie protokolliert.
+
+### 14.2 Variablen (`.env`)
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_LDAP_AKTIV` | `0` | `1` schaltet LDAP ein |
+| `ERP_LDAP_SERVER_URI` | – (Pflicht) | `ldaps://dc1.firma.local` oder `ldap://…` (mehrere durch Leerzeichen getrennt) |
+| `ERP_LDAP_STARTTLS` | `0` | StartTLS auf `ldap://` (Port 389) |
+| `ERP_LDAP_ZERTIFIKAT_PRUEFEN` | `1` | Serverzertifikat prüfen; `0` nur für Tests |
+| `ERP_LDAP_CA_DATEI` | leer | eigene Firmen-CA als PEM-Datei |
+| `ERP_LDAP_TIMEOUT` | `5` | Netzwerk-/Such-Timeout in Sekunden |
+| `ERP_LDAP_BIND_DN` / `ERP_LDAP_BIND_PASSWORT` | leer (anonym) | Dienstkonto mit Leserechten; Passwort auch als Datei über `ERP_LDAP_BIND_PASSWORT_FILE` |
+| `ERP_LDAP_BENUTZER_SUCHBASIS` | – | Suchbasis für Benutzer (Pflicht, wenn keine DN-Vorlage) |
+| `ERP_LDAP_BENUTZER_FILTER` | `(sAMAccountName=%(user)s)` | Suchfilter, `%(user)s` = eingegebener Name |
+| `ERP_LDAP_BENUTZER_DN_VORLAGE` | leer | Alternative ohne Suche: direkter Bind, z. B. `uid=%(user)s,ou=people,dc=firma,dc=de` |
+| `ERP_LDAP_GRUPPEN_TYP` | `memberof` | `memberof` (Attribut am Benutzer), `ad` (verschachtelte AD-Gruppen), `groupofnames`, `groupofuniquenames`, `posix` |
+| `ERP_LDAP_GRUPPEN_SUCHBASIS` / `ERP_LDAP_GRUPPEN_FILTER` | leer / je Typ | Pflicht für alle Typen außer `memberof` |
+| `ERP_LDAP_GRUPPEN_MODUS` | `ergaenzen` | `ergaenzen` oder `strikt` (siehe 14.1) |
+| `ERP_LDAP_PFLICHTGRUPPE` | leer | nur Mitglieder dieser Gruppe (DN) dürfen sich anmelden |
+| `ERP_LDAP_ATTR_VORNAME` / `_NACHNAME` / `_EMAIL` | `givenName` / `sn` / `mail` | Attributnamen |
+| `ERP_LDAP_LOKALE_UEBERNEHMEN` | `0` | vorhandenes lokales Konto gleichen Namens darf zum LDAP-Konto werden |
+| `ERP_LDAP_BENUTZERNAME_KLEIN` | `1` | Benutzernamen in Kleinschreibung speichern |
+
+### 14.3 Beispiel Active Directory
+
+```ini
+ERP_LDAP_AKTIV=1
+ERP_LDAP_SERVER_URI=ldaps://dc1.firma.local
+ERP_LDAP_CA_DATEI=/etc/ssl/certs/firma-ca.pem
+ERP_LDAP_BIND_DN=CN=svc-erp,OU=Dienstkonten,DC=firma,DC=local
+ERP_LDAP_BIND_PASSWORT=<geheim>
+ERP_LDAP_BENUTZER_SUCHBASIS=OU=Mitarbeiter,DC=firma,DC=local
+ERP_LDAP_BENUTZER_FILTER=(&(objectClass=user)(sAMAccountName=%(user)s))
+ERP_LDAP_GRUPPEN_TYP=memberof
+# verschachtelte Gruppen stattdessen: ERP_LDAP_GRUPPEN_TYP=ad und ERP_LDAP_GRUPPEN_SUCHBASIS=OU=Gruppen,DC=firma,DC=local
+ERP_LDAP_PFLICHTGRUPPE=CN=ERP-Benutzer,OU=Gruppen,DC=firma,DC=local
+```
+
+Das Dienstkonto braucht nur Leserechte (normaler Domänenbenutzer genügt). Ohne LDAPS: `ldap://dc1.firma.local`
+mit `ERP_LDAP_STARTTLS=1`. Unverschlüsseltes LDAP ohne StartTLS nicht verwenden – das Passwort ginge im Klartext über das Netz.
+
+### 14.4 Beispiel OpenLDAP
+
+```ini
+ERP_LDAP_AKTIV=1
+ERP_LDAP_SERVER_URI=ldap://ldap.firma.de
+ERP_LDAP_STARTTLS=1
+ERP_LDAP_BIND_DN=cn=erp-leser,ou=dienste,dc=firma,dc=de
+ERP_LDAP_BIND_PASSWORT=<geheim>
+ERP_LDAP_BENUTZER_SUCHBASIS=ou=people,dc=firma,dc=de
+ERP_LDAP_BENUTZER_FILTER=(uid=%(user)s)
+# alternativ ohne Suche: ERP_LDAP_BENUTZER_DN_VORLAGE=uid=%(user)s,ou=people,dc=firma,dc=de
+ERP_LDAP_GRUPPEN_TYP=groupofnames
+ERP_LDAP_GRUPPEN_SUCHBASIS=ou=groups,dc=firma,dc=de
+# mit memberof-Overlay genügt ERP_LDAP_GRUPPEN_TYP=memberof
+```
+
+### 14.5 Inbetriebnahme und Test
+
+1. Systempakete und Python-Pakete installieren (bei Docker: Image neu bauen):
+   `sudo apt install libldap2-dev libsasl2-dev` und im venv `pip install -r requirements.txt`, dann
+   `python manage.py migrate`.
+2. Variablen in `.env` setzen und Dienst neu starten (`sudo systemctl restart erp` bzw.
+   `docker compose -f deploy/docker-compose.prod.yml up -d --build`).
+3. Verbindung prüfen (zeigt Konfiguration ohne Passwörter, Dienstkonto-Bind, Dauer):
+   `python manage.py erp_ldap_test`
+4. Einen Benutzer prüfen (gefunden?, Sperrstatus, LDAP-Gruppen, daraus folgende ERP-Gruppen):
+   `python manage.py erp_ldap_test --benutzer mmustermann`
+5. Unter **Verwaltung → LDAP / Active Directory** die Zuordnungen „Gruppen-DN → Berechtigungsprofil“ anlegen
+   (nur mit Verwaltungs-Änderungsrecht; die Seite zeigt auch den Verbindungsstatus).
+6. Test-Anmeldung mit einem AD-Konto; in **Verwaltung → Benutzer** erscheint es mit „LDAP“ und den gemappten Gruppen.
+7. Optional regelmäßig abgleichen (Name/E-Mail, Sperren, Gruppen ohne Anmeldung), zuerst als Trockenlauf:
+   `python manage.py erp_ldap_sync --trocken`, danach ohne `--trocken` (z. B. nächtlich per Cron/systemd-Timer).
+   Neue Benutzer legt der Abgleich nicht an; bei einem LDAP-Fehler bricht er ab, bevor jemand deaktiviert wird.
+8. **Mindestens einen lokalen Administrator behalten** (Notfallzugang bei LDAP-Ausfall), z. B. über
+   `deploy/scripts/erstbenutzer.sh`.
+
+Fehlersuche: `journalctl -u erp | grep -E "apps.core.(ldap|anmeldung)|django_auth_ldap"`. Häufige Ursachen:
+Zertifikat unbekannt (→ `ERP_LDAP_CA_DATEI`), Filter ohne `%(user)s`, Dienstkonto-Passwort abgelaufen,
+Firewall zu Port 636/389.
+
+**Grenzen:** automatisiert nur gegen ein simuliertes Verzeichnis getestet (kein echter AD-/OpenLDAP-Server);
+kein Single Sign-on (Kerberos/SAML); die Gruppentypen `ad`, `groupofnames` usw. nur über die Konfiguration geprüft.
