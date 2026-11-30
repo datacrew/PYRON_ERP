@@ -4,6 +4,7 @@
 """
 from django.core.management.base import BaseCommand
 
+from apps.core.sperre import advisory_sperre
 from apps.postfach import versand
 
 
@@ -17,6 +18,14 @@ class Command(BaseCommand):
         parser.add_argument("--trocken", action="store_true", help="Nur anzeigen, nichts senden")
 
     def handle(self, *args, **opt):
+        # Nie parallel zum gleichen Ablauf im Job-Worker bzw. einem zweiten Timer-Lauf (Advisory-Lock)
+        with advisory_sperre("mail_versand_wiederholen") as erhalten:
+            if not erhalten:
+                self.stdout.write("Wiederholung läuft bereits (Timer oder Hintergrundauftrag) – übersprungen.")
+                return
+            self._wiederholen(opt)
+
+    def _wiederholen(self, opt):
         offen = versand.offene_wiederholungen(opt["max_versuche"], opt["wartezeit"])
         if opt["trocken"]:
             for v in offen:
