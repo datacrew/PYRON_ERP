@@ -184,7 +184,7 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
   (`apps/core/tests_rollen.py`); Gesamtstand 311 Tests grün
 - offen/Grenzen: Rückmigration (`migrate core 0002`) übernimmt nur Gruppenrechte, Direktrechte von Benutzern
   gehen dabei verloren; Caching der Rechteauflösung mit Punkt 17 umgesetzt; Gruppenmapping aus LDAP/AD mit Punkt 4 umgesetzt;
-  Dashboard-Vorgaben je Profil mit Punkt 14 umgesetzt; Onboarding je Profil mit Punkt 16; keine Feld-/Datensatzrechte und keine Verbote
+  Dashboard-Vorgaben je Profil mit Punkt 14 umgesetzt; Onboarding je Profil mit Punkt 16 umgesetzt; keine Feld-/Datensatzrechte und keine Verbote
   (Rechte sind rein additiv)
 
 ### P0 / Punkt 17 – Datenbank-Performance (**umgesetzt** auf Branch `feature/db-performance`)
@@ -236,6 +236,25 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
 - offen/Grenzen: Bootstrap und Bootstrap-Icons weiter per CDN. Tablet-Breite 768 px über das Raster und Tests
   geprüft, ohne Browsertest. Drag&Drop nur mit der Maus, auf Touch-Geräten Auf/Ab. Kein Mehrbenutzer-Lasttest.
   Kennzahlen sind bis zu 10 min alt („Neu laden“ aktualisiert sofort)
+
+### P0 / Punkt 16 – Kontextuelle Hilfe & Onboarding (**erledigt** auf Branch `feature/hilfe-onboarding`)
+- ✅ Hilfeartikel als Markdown im Repository (`hilfe/*.md`, 25 Artikel), eigener sicherer Markdown-Umsetzer ohne
+  neue Abhängigkeit und ohne CDN, Prozess-Cache ohne Datenbankabfragen
+- ✅ Hilfe-Panel (Fragezeichen in der Kopfzeile, Offcanvas in `base.html`) mit dem Artikel zur aktuellen Seite
+  (Zuordnung über URL-Namen mit Platzhaltern), durchsuchbare Übersicht `/hilfe/` mit Paginierung 50
+- ✅ Rechtefilter: nur Artikel zu Modulen mit Leserecht, inaktive Module ausgeblendet, direkter Aufruf → 403
+- ✅ Feldhilfen (Hinweistext + Tooltip) für zentrale Formulare über `feldhilfen` bzw. `crud_urls(feldhilfen=…)`
+- ✅ Rollenbasierte Einführung: Checkliste je Standardprofil aus Punkt 5, nur berechtigte Schritte, Fortschritt je
+  Benutzer (`core_einfuehrung`), automatisch erste Karte der Startseite, überspringen und neu starten,
+  Widget „Einführung“ (Punkt 14)
+- ✅ Zurücksetzen durch Administratoren (Benutzermaske, Audit-Log) und `erp_einfuehrung_zuruecksetzen`
+- ✅ 26 Tests (`apps/core/tests_hilfe.py`); Gesamtstand 415 Tests grün
+- offen/Grenzen: keine geführte Tour mit Hervorhebung einzelner Bedienelemente (bewusst Checkliste); Hilfetexte nur
+  auf Deutsch; Panel-Öffnen braucht Bootstrap-JS, das weiter per CDN kommt (Übersicht und Artikel funktionieren auch
+  ohne JS); Änderungen an `hilfe/*.md` werden im Betrieb erst nach einem Neustart sichtbar; 768 px über das
+  Bootstrap-Raster gebaut, ohne Browsertest
+
+**P0 ist damit vollständig umgesetzt.**
 
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger

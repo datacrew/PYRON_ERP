@@ -881,3 +881,26 @@ Neue Python-Pakete sind nicht nötig. Fehlersuche bei einzelnen Widgets: `journa
 **Grenzen:** Bootstrap und Bootstrap-Icons kommen weiter per CDN. Kennzahlen sind bis zu 10 Minuten alt
 („Neu laden“ aktualisiert sofort). Beim Dateicache gilt die Invalidierung je Server/Container. Drag&Drop nur mit der
 Maus, auf Touch-Geräten über die Auf/Ab-Buttons.
+
+## 16. Hilfe & Einführung (Feature 16)
+
+Nach dem Update auf eine Version mit Hilfe-Panel und Einführung:
+
+1. Datenbank migrieren (neue Tabelle `core_einfuehrung`, Migration `core 0007_einfuehrung`): `python manage.py migrate`
+2. Dienst neu starten (`sudo systemctl restart erp` bzw. `docker compose -f deploy/docker-compose.prod.yml up -d --build`).
+   `collectstatic` ist nicht nötig, es kommen keine statischen Dateien hinzu. Neue Python-Pakete sind nicht nötig.
+3. Optional: Einführung für bestehende Benutzer zurücksetzen bzw. gezielt anbieten. Ohne diesen Schritt sehen alle
+   Benutzer, die noch keinen Einführungs-Datensatz haben (also auch bestehende), die Einführung einmal auf der
+   Startseite und können sie überspringen.
+   - `python manage.py erp_einfuehrung_zuruecksetzen --alle --nur-anzeigen` (nur auflisten)
+   - `python manage.py erp_einfuehrung_zuruecksetzen --gruppe Buchhaltung` bzw. `--benutzer NAME` (mehrfach möglich)
+   - Einzelne Benutzer auch unter **Verwaltung → Benutzer → Bearbeiten**, Karte „Einführung“.
+   Jeder Reset steht im Audit-Log.
+
+**Hilfetexte pflegen:** Die Artikel liegen unter `hilfe/<slug>.md` im Repository und werden mit dem Code
+ausgeliefert (`git pull`). Sie werden einmal je Prozess eingelesen. Nach Änderungen den Dienst neu starten.
+Ein anderer Ordner lässt sich über die Einstellung `ERP_HILFE_PFAD` setzen. Fehlerhafte Dateien werden übersprungen
+und protokolliert: `journalctl -u erp | grep erp.hilfe`.
+
+**Grenzen:** Das Panel nutzt das Offcanvas von Bootstrap, das weiter per CDN geladen wird. Die Hilfe-Übersicht und
+die Artikel funktionieren auch ohne JavaScript. Hilfetexte gibt es nur auf Deutsch.
