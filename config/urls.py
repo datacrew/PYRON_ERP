@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
@@ -29,3 +30,6 @@ urlpatterns = [
     path("postfach/", include("apps.postfach.urls")),
     path("", include("apps.core.urls")),
 ]
+
+if getattr(settings, "ERP_DEBUG_TOOLBAR", False):  # nur Entwicklung (siehe settings.py)
+    urlpatterns.insert(0, path("__debug__/", include("debug_toolbar.urls")))

@@ -121,6 +121,19 @@ MIDDLEWARE = [
     "apps.core.middleware.AktuellerBenutzerMiddleware",
 ]
 
+# Entwicklung: django-debug-toolbar nur bei DEBUG=1 UND ERP_DEBUG_TOOLBAR=1 und nur, wenn das Paket aus
+# requirements-dev.txt installiert ist. Produktiv (requirements.txt) wird es weder benötigt noch geladen.
+ERP_DEBUG_TOOLBAR = DEBUG and _env_bool("ERP_DEBUG_TOOLBAR", False)
+if ERP_DEBUG_TOOLBAR:
+    try:
+        import debug_toolbar  # noqa: F401
+    except ImportError:
+        ERP_DEBUG_TOOLBAR = False
+    else:
+        INSTALLED_APPS.append("debug_toolbar")
+        MIDDLEWARE.insert(0, "debug_toolbar.middleware.DebugToolbarMiddleware")
+        INTERNAL_IPS = _env_liste("ERP_DEBUG_TOOLBAR_IPS", "127.0.0.1,::1")
+
 ROOT_URLCONF = "config.urls"
 
 TEMPLATES = [
