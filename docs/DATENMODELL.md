@@ -238,6 +238,26 @@ ihren `code` angesprochen (`PARTNER`, `BELEG_<BELEGART>`).
   Bool-Feld einer `core_recht`-Zeile → Permission. `core 0004_rolle_als_gruppe` entfernt `core_recht` und
   `core_rolle`. Die Rückrichtung baut Rollen/Rechte aus den Gruppen wieder auf (Direktrechte gehen dabei verloren).
 
+### Performance-Indizes und Cache (P0 / Punkt 17)
+
+| Tabelle | Index | Definition | Zweck |
+|---|---|---|---|
+| `belege_beleg` | `beleg_datum_desc_idx` | (belegdatum DESC, id DESC) | Belegliste, Sortierung |
+| `belege_beleg` | `beleg_art_status_datum_idx` | (belegart, status, belegdatum DESC) | gefilterte Listen |
+| `belege_beleg` | `beleg_nummer_trgm_idx`, `beleg_betreff_trgm_idx` | GIN `gin_trgm_ops` auf `UPPER(nummer)` / `UPPER(betreff)` | Teiltextsuche |
+| `stammdaten_artikel` | `artikel_nummer_trgm_idx`, `artikel_bez_trgm_idx` | GIN Trigramm auf `UPPER(...)` | Artikelsuche |
+| `stammdaten_geschaeftspartner` | `partner_nummer_trgm_idx`, `partner_name_trgm_idx` | GIN Trigramm auf `UPPER(...)` | Partnersuche, Belegsuche nach Partner |
+| `fibu_buchung` | `buchung_datum_desc_idx` | (belegdatum DESC, id DESC) | Buchungsjournal |
+| `fibu_buchung` | `buchung_erfasst_idx` | partiell `WHERE status = 'ERFASST'` | Zähler „nicht festgeschrieben“ |
+| `fibu_buchung` | `buchung_quelle_idx` | (quelle) | Quellen-Filter (Loose Index Scan) |
+| `fibu_buchungszeile` | `bzeile_konto_saldo_idx` | (konto) INCLUDE (soll, haben) | Kontosalden |
+| `fibu_offenerposten` | `op_offen_faellig_idx` | (art, faellig_am) partiell `WHERE offen <> 0` | OP-Liste, Überfälligkeit |
+
+Alle Indizes werden per `AddIndexConcurrently` angelegt (Migrationen `stammdaten 0005`, `belege 0003`,
+`fibu 0005`; Extension `pg_trgm` per `TrigramExtension`). Der Django-Cache enthält keine Tabellendaten mit
+GoBD-Bezug – nur Rechte/Menü, aktive Module, Mandant für die Kopfzeile und Kennzahlen (Details
+`docs/PERFORMANCE.md`, Abschnitt 6).
+
 ## Beleg-Status
 
 ```mermaid

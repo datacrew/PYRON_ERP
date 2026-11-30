@@ -79,6 +79,13 @@ Für den Betrieb auf einem eigenen Linux-Server (Ubuntu 22.04/24.04) gibt es ein
 > statisch geprüft (YAML, `bash -n`, shellcheck, Trockenlauf), aber nicht auf einem frischen Server ausgeführt.
 > Gunicorn mit Produktionseinstellungen sowie `backup.sh`/`restore.sh` wurden gegen PostgreSQL 17 real getestet.
 
+### Performance
+
+Budgets (≤ 15 Queries je Liste, p95 < 300 ms für Listen/Details, < 2 s für Berichte), Messwerkzeuge
+(`erzeuge_lastdaten`, `erp_performance_messen`, `erp_pg_statistik`), Indizes und Caching sind in
+**[docs/PERFORMANCE.md](docs/PERFORMANCE.md)** beschrieben; Server-Schritte (`pg_stat_statements`, `pg_trgm`,
+optional Redis) in [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 13.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -127,7 +134,11 @@ Token-Erneuerung, große Anhänge per Upload-Session), Verbindungstest, Vorlagen
 unveränderbares Versandprotokoll (DB-Trigger), Wiederholversuch, Mahnlauf-Sammelversand, Rechte sowie den
 Belegempfang aus IMAP- und Microsoft-365-Postfächern ins DMS – SMTP, IMAP und Graph sind dabei gemockt.
 Benutzergruppen & Berechtigungsprofile ergänzen Tests für Vererbung/Addition von Gruppen- und Direktrechten, Modulausschluss in Menü und Views, idempotente Standardprofile, die Verwaltungsoberfläche und die verlustfreie Datenmigration (`apps/core/tests_rollen.py`).
-**Aktueller Stand: 311 Tests, alle grün** (gezählt mit `python manage.py test apps`).
+Die Datenbank-Performance (P0 / Punkt 17) ergänzt Tests für den Lastdaten-Generator, Query-Budgets (konstante
+Query-Anzahl bei wachsender Datenmenge, ≤ 15 je Liste), Seitengröße 50, die Indizes sowie das Caching
+(Rechteänderung sofort wirksam, Kennzahlen gecacht, GoBD-Ansichten ohne Cache) in `apps/core/tests_performance.py`.
+**Aktueller Stand: 329 Tests, alle grün** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---
 
