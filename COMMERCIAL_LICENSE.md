@@ -13,7 +13,7 @@ Stand: [Datum] · Version: [0.1-Entwurf]
 
 ## § 1 Vertragsparteien und Gegenstand
 
-1. **Lizenzgeber** ist Markus Feicht, [Anschrift], E-Mail: markus.feicht78@gmail.com (im Folgenden „Lizenzgeber“).
+1. **Lizenzgeber** ist Markus Feicht, E-Mail: markus.feicht78@gmail.com (im Folgenden „Lizenzgeber“).
 2. **Lizenznehmer** ist das Unternehmen bzw. der Partner, das/der mit dem Lizenzgeber einen Vertrag über diese
    kommerzielle Lizenz abschließt (im Folgenden „Lizenznehmer“ oder „Partner“).
 3. **Vertragsgegenstand** ist die Software „PYRON ERP“ in der jeweils lizenzierten Version einschließlich Quellcode,
@@ -29,8 +29,8 @@ Stand: [Datum] · Version: [0.1-Entwurf]
 
    | Modell | Umfang | Preis |
    |---|---|---|
-   | [Basis] | [z. B. 1 Mandant, bis X Benutzer] | [… € netto pro Jahr] |
-   | [Professional] | [z. B. bis X Mandanten, bis Y Benutzer, alle Standardmodule] | [… € netto pro Jahr] |
+   | [Basis] | [z. B. 1 Mandant, bis 5 Benutzer] | [50 € netto pro Jahr] |
+   | [Professional] | [z. B. bis 1 Mandant, bis 20 Benutzer, alle Standardmodule] | [200 € netto pro Jahr] |
    | [Enterprise] | [unbegrenzte Benutzer, Priorisierter Support] | [auf Anfrage] |
    | [Partner/OEM] | [Integration in eigene Angebote / Weitervertrieb] | [individuell] |
 
@@ -91,7 +91,6 @@ Stand: [Datum] · Version: [0.1-Entwurf]
    Zahlungsverzug von mehr als [30] Tagen oder Verstoß gegen §§ 3 bis 5.
 3. Mit Vertragsende erlöschen die Rechte aus dieser kommerziellen Lizenz. Eine weitere Nutzung ist dann nur
    noch unter den Bedingungen der AGPL v3 zulässig – einschließlich ihrer Pflichten für veränderte Fassungen.
-   [Übergangsfrist / Datenexport: …]
 
 ## § 8 Gewährleistung und Haftung
 
@@ -99,10 +98,11 @@ Stand: [Datum] · Version: [0.1-Entwurf]
    Verjährungsfrist …].
 2. Haftung: Der Lizenzgeber haftet unbeschränkt bei Vorsatz, grober Fahrlässigkeit, Verletzung von Leben, Körper
    oder Gesundheit sowie nach dem Produkthaftungsgesetz. Bei leicht fahrlässiger Verletzung wesentlicher
-   Vertragspflichten ist die Haftung auf den vertragstypisch vorhersehbaren Schaden begrenzt, höchstens
-   [Betrag / Jahreslizenzgebühr]. Im Übrigen ist die Haftung ausgeschlossen. [rechtlich prüfen]
+   Vertragspflichten ist die Haftung auf den vertragstypisch vorhersehbaren Schaden begrenzt. 
+   Im Übrigen ist die Haftung ausgeschlossen. 
+
 3. Für die steuer- und handelsrechtliche Ordnungsmäßigkeit (u. a. GoBD, Verfahrensdokumentation) bleibt der
-   Lizenznehmer als Anwender verantwortlich. [rechtlich prüfen]
+   Lizenznehmer als Anwender verantwortlich. 
 
 ## § 9 Vertraulichkeit und Datenschutz
 
@@ -125,4 +125,4 @@ Für Angebote, Preise, Partner-Autorisierung sowie kostenpflichtige Addons und A
 
 **Markus Feicht** · E-Mail: [markus.feicht78@gmail.com](mailto:markus.feicht78@gmail.com)
 
-*Entwurf – vor Verwendung rechtlich prüfen lassen.*
+
