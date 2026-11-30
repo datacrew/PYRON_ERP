@@ -158,7 +158,10 @@ PROFIL_SCHRITTE = {
 
 
 def _profilnamen(user):
-    return list(user.groups.values_list("name", flat=True))
+    """Gruppennamen des Benutzers (eine Abfrage, je Request am Benutzerobjekt zwischengespeichert)."""
+    if not hasattr(user, "_erp_profilnamen"):
+        user._erp_profilnamen = list(user.groups.values_list("name", flat=True))
+    return user._erp_profilnamen
 
 
 def schritte_fuer(user):
