@@ -9,9 +9,22 @@
     <a class="btn btn-outline-success" href="?{% if query %}{{ query }}&{% endif %}format=xlsx"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
     <a class="btn btn-outline-secondary" href="?{% if query %}{{ query }}&{% endif %}format=csv"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
     <a class="btn btn-outline-danger" href="?{% if query %}{{ query }}&{% endif %}format=pdf"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+    <div class="btn-group btn-group-sm">
+      <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"
+              title="Datei im Hintergrund erstellen – Sie können währenddessen weiterarbeiten."><i class="bi bi-cpu me-1"></i>Im Hintergrund</button>
+      <form method="post" action="{% url 'reporting:export_hintergrund' b.code %}" class="dropdown-menu dropdown-menu-end p-1">{% csrf_token %}
+        <input type="hidden" name="query" value="{{ query }}">
+        <button class="dropdown-item small" name="format" value="xlsx"><i class="bi bi-file-earmark-excel me-1"></i>Excel erstellen</button>
+        <button class="dropdown-item small" name="format" value="csv"><i class="bi bi-filetype-csv me-1"></i>CSV erstellen</button>
+        <button class="dropdown-item small" name="format" value="pdf"><i class="bi bi-file-earmark-pdf me-1"></i>PDF erstellen</button>
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item small text-muted" href="{% url 'jobs:meine' %}">Meine Aufträge</a>
+      </form>
+    </div>
   </div>
 </div>
 <p class="text-muted small mb-3">{{ b.beschreibung }}</p>
+{% if langsam %}<div class="alert alert-info small py-2"><i class="bi bi-hourglass-split me-1"></i>Dieser Bericht braucht länger als üblich. Exporte werden deshalb automatisch im Hintergrund erstellt; die Datei finden Sie anschließend unter <a href="{% url 'jobs:meine' %}">Meine Aufträge</a>.</div>{% endif %}
 {% if form.fields %}
 <form method="get" class="card card-body py-2 mb-3">
   <div class="row g-2 align-items-end">
