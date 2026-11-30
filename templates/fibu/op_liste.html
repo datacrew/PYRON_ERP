@@ -21,5 +21,6 @@
   <td class="text-end">{{ op.betrag|euro }}</td><td class="text-end fw-semibold">{{ op.offen|euro }}</td><td class="text-end">{{ op.mahnstufe }}</td>
   <td>{% if op.mahnsperre or op.partner.mahnsperre %}<i class="bi bi-slash-circle text-warning" title="Mahnsperre"></i>{% endif %}</td></tr>
 {% empty %}<tr><td colspan="10" class="text-muted text-center">Keine offenen Posten.</td></tr>{% endfor %}
-<tr class="fw-semibold"><td colspan="7">Summe offen</td><td class="text-end">{{ summe|euro }}</td><td colspan="2"></td></tr></tbody></table></div></div>
+<tr class="fw-semibold"><td colspan="7">Summe offen{% if seite.paginator.num_pages > 1 %} <small class="text-muted fw-normal">(alle {{ seite.paginator.count }} Posten)</small>{% endif %}</td><td class="text-end">{{ summe|euro }}</td><td colspan="2"></td></tr></tbody></table></div></div>
+{% include "vertrieb/_seiten.html" %}
 {% endblock %}

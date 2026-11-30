@@ -43,7 +43,7 @@ class ErpListView(ErpBasis, ListView):
     template_name = "generic/liste.html"
     spalten = []  # [(Überschrift, Attributpfad)]
     suchfelder = []
-    paginate_by = 25
+    paginate_by = 50  # Feature 17: Standard-Seitengröße aller Listen
 
     def get_queryset(self):
         qs = super().get_queryset()

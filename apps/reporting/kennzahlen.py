@@ -37,8 +37,8 @@ def kacheln(user, heute=None):
     if hat_recht(user, "vertrieb"):
         from apps.vertrieb import berichte as V
 
-        um, um_vj = V.umsatz_summe(monat_start, heute), V.umsatz_summe(_vorjahr(monat_start), _vorjahr(heute))
-        uj, uj_vj = V.umsatz_summe(jahr_start, heute), V.umsatz_summe(_vorjahr(jahr_start), _vorjahr(heute))
+        um, um_vj, uj, uj_vj = V.umsatz_summen([(monat_start, heute), (_vorjahr(monat_start), _vorjahr(heute)),
+                                                 (jahr_start, heute), (_vorjahr(jahr_start), _vorjahr(heute))])
         k += [_kachel("Umsatz Monat", um, vergleich=_veraenderung(um, um_vj), hinweis="ggü. Vorjahresmonat",
                       icon="bi-currency-euro"),
               _kachel("Umsatz Jahr (kumuliert)", uj, vergleich=_veraenderung(uj, uj_vj), hinweis="ggü. Vorjahr",
@@ -83,10 +83,8 @@ def diagramme(user, heute=None):
         for _ in range(12):
             monate.insert(0, m)
             m = date(m.year - (m.month == 1), (m.month - 2) % 12 + 1, 1)
-        werte = []
-        for i, anfang in enumerate(monate):
-            ende = monate[i + 1] - timedelta(days=1) if i + 1 < len(monate) else heute
-            werte.append(float(V.umsatz_summe(anfang, ende)))
+        je_monat = V.umsatz_je_monat(monate[0], heute)  # eine Abfrage statt zwölf
+        werte = [float(je_monat.get(m, NULL)) for m in monate]
         d["umsatz"] = {"labels": [m.strftime("%m/%Y") for m in monate], "werte": werte}
         top = V.top_kunden(heute - timedelta(days=365), heute)
         d["top_kunden"] = {"labels": [z["kunde"] for z in top], "werte": [float(z["umsatz"]) for z in top]}

@@ -90,3 +90,85 @@ class MesswerkzeugTests(TestCase):
         self.assertGreater(e["queries"], 0)
         self.assertLessEqual(e["p50"], e["p95"])
         self.assertTrue(budget_ok("liste", e))
+
+
+# Listenansichten und List-Endpunkte mit Lastdaten-Bezug: Query-Anzahl muss bei 20 und bei 125 Datensätzen
+# gleich bleiben (kein N+1) und das Budget von 15 Queries einhalten (Feature-Agenda 4.2/4.5).
+LISTEN_MIT_DATEN = [
+    "/stammdaten/artikel/", "/stammdaten/partner/", "/belege/", "/belege/?q=LAST", "/belege/?belegart=RECHNUNG",
+    "/lager/journal/", "/fibu/buchungen/", "/fibu/op/", "/vertrieb/rechnungen/",
+    "/vertrieb/angebote/", "/suche/?q=LAST", "/api/v1/artikel/", "/api/v1/partner/", "/api/v1/belege/",
+    "/api/v1/lagerbewegungen/", "/api/v1/buchungen/", "/api/v1/offene-posten/",
+]
+# Weitere Listen (hier ohne Massendaten) – nur Budgetprüfung
+WEITERE_LISTEN = [
+    "/einkauf/bestellungen/", "/wareneingang/liste/", "/produktion/auftraege/", "/produktion/stempelungen/",
+    "/fibu/eingangsrechnungen/", "/vertrieb/auftraege/", "/vertrieb/lieferscheine/", "/dms/dokumente/",
+    "/verwaltung/audit/", "/fibu/op/?art=K", "/verwaltung/benutzer/", "/api/v1/dms/dokumente/", "/api/v1/stempelungen/",
+]
+
+
+class QueryBudgetTests(TestCase):
+    """assertNumQueries-Prinzip: gleiche Query-Zahl bei zwei Datenmengen, höchstens BUDGET_QUERIES_LISTE."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from django.contrib.auth import get_user_model
+
+        call_command("erp_grunddaten", verbosity=0)
+        cls.user = get_user_model().objects.create_superuser("budget", "budget@example.invalid", "geheim12345")
+
+    def setUp(self):
+        self.client.force_login(self.user)
+
+    def _lastdaten(self, faktor):
+        with override_settings(DEBUG=True):
+            call_command("erzeuge_lastdaten", "--faktor", str(faktor), stdout=StringIO())
+
+    def _queries(self, url):
+        from django.test.utils import CaptureQueriesContext
+
+        self.client.get(url)  # aufwärmen (Sitzung, Rechte-Cache)
+        with CaptureQueriesContext(connection) as ctx:
+            antwort = self.client.get(url)
+        self.assertEqual(antwort.status_code, 200, url)
+        return len(ctx.captured_queries)
+
+    def test_query_anzahl_konstant_und_im_budget(self):
+        from apps.core.performance import BUDGET_QUERIES_LISTE
+
+        self._lastdaten(0.0002)   # 20 Belege, 100 Lagerbewegungen, 40 Buchungen (mind. ein OP je Art)
+        klein = {url: self._queries(url) for url in LISTEN_MIT_DATEN}
+        self.assertEqual(Beleg.objects.filter(nummer__startswith="LAST-").count(), 20)
+        from apps.fibu.models import OffenerPosten
+        # leere Listen würden die Seitenabfrage auslassen und den Vergleich verfälschen (Seed fest = reproduzierbar)
+        self.assertTrue(OffenerPosten.objects.filter(art="D").exclude(offen=0).exists())
+        self._lastdaten(0.00125)  # 125 Belege, 625 Lagerbewegungen, 250 Buchungen (> eine Seite)
+        self.assertEqual(Beleg.objects.filter(nummer__startswith="LAST-").count(), 125)
+        for url in LISTEN_MIT_DATEN:
+            with self.subTest(url=url):
+                gross = self._queries(url)
+                self.assertEqual(gross, klein[url], f"{url}: {klein[url]} Queries bei 20, {gross} bei 125 Datensätzen")
+                self.assertLessEqual(gross, BUDGET_QUERIES_LISTE, url)
+
+    def test_weitere_listen_im_budget(self):
+        from apps.core.performance import BUDGET_QUERIES_LISTE
+
+        for url in WEITERE_LISTEN:
+            with self.subTest(url=url):
+                self.assertLessEqual(self._queries(url), BUDGET_QUERIES_LISTE, url)
+
+    def test_seitengroesse_50(self):
+        from apps.core.performance import SEITENGROESSE
+
+        self._lastdaten(0.00125)
+        for url, schluessel in [("/belege/", "page_obj"), ("/stammdaten/artikel/", "page_obj"),
+                                ("/lager/journal/", "page_obj"), ("/fibu/buchungen/", "seite"),
+                                ("/fibu/op/", "seite"), ("/fibu/eingangsrechnungen/", "seite"),
+                                ("/vertrieb/rechnungen/", "seite")]:
+            with self.subTest(url=url):
+                seite = self.client.get(url).context[schluessel]
+                self.assertEqual(seite.paginator.per_page, SEITENGROESSE)
+        self.assertEqual(len(self.client.get("/belege/").context["page_obj"].object_list), SEITENGROESSE)
+        api = self.client.get("/api/v1/belege/").json()
+        self.assertEqual(len(api["results"]), SEITENGROESSE)

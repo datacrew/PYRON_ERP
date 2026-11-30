@@ -2,7 +2,13 @@
 from datetime import date
 
 from django import forms
+from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.utils import timezone
+
+# Feature 17: Ab dieser Anzahl Einträge wird statt einer Auswahlliste (die bei 20.000 Artikeln über eine
+# Sekunde Renderzeit kostet) ein Eingabefeld für Nummer oder Name angezeigt.
+AUSWAHL_MAX = getattr(settings, "ERP_AUSWAHL_MAX", 500)
 
 
 def _heute():
@@ -34,6 +40,49 @@ def _kostenstellen():
     return [("", "– alle –")] + [(k, k) for k in werte]
 
 
+class GrosseAuswahlField(forms.ModelChoiceField):
+    """Auswahl für große Stammdatenmengen: Liste bis AUSWAHL_MAX Einträge, darüber Eingabe von Nummer/Name.
+
+    Akzeptiert Nummer (exakt), Name/Bezeichnung (exakt, ohne Groß-/Kleinschreibung) und – für gespeicherte
+    Berichtsvarianten – die interne ID.
+    """
+
+    def __init__(self, queryset, nummer_feld, name_feld, **kw):
+        self.nummer_feld, self.name_feld = nummer_feld, name_feld
+        super().__init__(queryset, **kw)
+        if queryset[:AUSWAHL_MAX + 1].count() > AUSWAHL_MAX:
+            self.widget = forms.TextInput(attrs={"placeholder": "Nummer oder Name"})
+            self.help_text = "Nummer oder exakten Namen eingeben (leer = alle)."
+            self.grosse_menge = True
+        else:
+            self.grosse_menge = False
+
+    def prepare_value(self, value):
+        if self.grosse_menge:
+            if hasattr(value, "pk"):
+                return getattr(value, self.nummer_feld)
+            if value not in (None, ""):
+                obj = self.queryset.filter(pk=value).first() if str(value).isdigit() else None
+                return getattr(obj, self.nummer_feld) if obj else value
+        return super().prepare_value(value)
+
+    def to_python(self, value):
+        if not self.grosse_menge or value in self.empty_values:
+            return super().to_python(value)
+        text = str(value).strip()
+        for bedingung in ({self.nummer_feld: text}, {f"{self.name_feld}__iexact": text}):
+            treffer = list(self.queryset.filter(**bedingung)[:2])
+            if len(treffer) == 1:
+                return treffer[0]
+            if len(treffer) > 1:
+                raise ValidationError("Mehrere Einträge passen – bitte die Nummer eingeben.", code="mehrdeutig")
+        if text.isdigit():
+            obj = self.queryset.filter(pk=int(text)).first()
+            if obj:
+                return obj
+        raise ValidationError(f"„{text}“ wurde nicht gefunden.", code="invalid_choice")
+
+
 DATUM = {"widget": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
 
 # name: (Feld-Fabrik, Standardwert-Funktion oder None)
@@ -41,11 +90,12 @@ FILTER = {
     "von": (lambda: forms.DateField(label="Von", required=False, **DATUM), lambda: date(_heute().year, 1, 1)),
     "bis": (lambda: forms.DateField(label="Bis", required=False, **DATUM), _heute),
     "stichtag": (lambda: forms.DateField(label="Stichtag", required=False, **DATUM), _heute),
-    "kunde": (lambda: forms.ModelChoiceField(_partner(ist_kunde=True), label="Kunde", required=False,
+    "kunde": (lambda: GrosseAuswahlField(_partner(ist_kunde=True), "nummer", "name", label="Kunde", required=False,
                                              empty_label="– alle –"), None),
-    "lieferant": (lambda: forms.ModelChoiceField(_partner(ist_lieferant=True), label="Lieferant", required=False,
+    "lieferant": (lambda: GrosseAuswahlField(_partner(ist_lieferant=True), "nummer", "name",
+                                                 label="Lieferant", required=False,
                                                  empty_label="– alle –"), None),
-    "artikel": (lambda: forms.ModelChoiceField(_artikel(), label="Artikel", required=False,
+    "artikel": (lambda: GrosseAuswahlField(_artikel(), "artikelnummer", "bezeichnung", label="Artikel", required=False,
                                                empty_label="– alle –"), None),
     "artikelart": (lambda: forms.ChoiceField(choices=_artikelarten(), label="Artikelart", required=False), None),
     "kostenstelle": (lambda: forms.ChoiceField(choices=_kostenstellen(), label="Kostenstelle", required=False), None),

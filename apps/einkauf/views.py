@@ -44,7 +44,7 @@ def liste(request):
     q = request.GET.get("q", "").strip()
     if q:
         qs = qs.filter(Q(nummer__icontains=q) | Q(lieferant__name__icontains=q) | Q(ihre_referenz__icontains=q))
-    seite = Paginator(qs, 25).get_page(request.GET.get("page"))
+    seite = Paginator(qs, 50).get_page(request.GET.get("page"))
     return render(request, "einkauf/liste.html", {"page_obj": seite, "typen": Bestellung.Typ.choices,
                                                   "stati": Bestellung.Status.choices, "q": q})
 

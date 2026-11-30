@@ -35,7 +35,7 @@ def liste(request):
     if q:
         qs = qs.filter(Q(nummer__icontains=q) | Q(lieferschein_nr__icontains=q) | Q(lieferant__name__icontains=q)
                        | Q(bestellung__nummer__icontains=q))
-    seite = Paginator(qs, 25).get_page(request.GET.get("page"))
+    seite = Paginator(qs, 50).get_page(request.GET.get("page"))
     return render(request, "wareneingang/liste.html", {"page_obj": seite, "q": q})
 
 

@@ -85,7 +85,7 @@ def liste(request):
     if q:
         qs = qs.filter(Q(nummer__icontains=q) | Q(artikel__artikelnummer__icontains=q)
                        | Q(artikel__bezeichnung__icontains=q))
-    seite = Paginator(qs, 25).get_page(request.GET.get("page"))
+    seite = Paginator(qs, 50).get_page(request.GET.get("page"))
     return render(request, "produktion/liste.html", {"page_obj": seite, "stati": S.choices, "status": status,
                                                      "q": q, "heute": timezone.localdate()})
 

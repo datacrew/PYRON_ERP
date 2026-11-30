@@ -26,7 +26,7 @@ def liste(request):
     q = request.GET.get("q", "").strip()
     if q:
         qs = qs.filter(Q(nummer__icontains=q) | Q(partner__name__icontains=q) | Q(betreff__icontains=q))
-    seite = Paginator(qs, 25).get_page(request.GET.get("page"))
+    seite = Paginator(qs, 50).get_page(request.GET.get("page"))
     return render(request, "belege/liste.html", {
         "seite": seite, "page_obj": seite,
         "belegarten": Beleg.Belegart.choices, "stati": Beleg.Status.choices, "q": q,

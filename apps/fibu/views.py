@@ -12,7 +12,7 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, OuterRef, Q, Subquery, Sum
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -29,8 +29,8 @@ from . import services as S
 from .ereignisse import nachbuchen
 from .forms import (AusgleichForm, BankUploadForm, BuchungKopfForm, BuchungZeilenFormSet, ERKopfForm,
                     ERPositionFormSet, MahnvorschlagForm, SachkontoForm, StornoForm, ZeitraumForm)
-from .models import (NULL, AutomatikProtokoll, Bankimport, Bankkonto, Bankumsatz, Buchung, Eingangsrechnung,
-                     FibuGesperrt, Geschaeftsjahr, Mahnlauf, Mahnung, OffenerPosten, Periode)
+from .models import (NULL, AutomatikProtokoll, Bankimport, Bankkonto, Bankumsatz, Buchung, Buchungszeile,
+                     Eingangsrechnung, FibuGesperrt, Geschaeftsjahr, Mahnlauf, Mahnung, OffenerPosten, Periode)
 
 M, BANK, MAHN, ABSCHLUSS = "fibu", "fibu_bank", "fibu_mahnwesen", "fibu_abschluss"
 FEHLER = (S.FibuFehler, FibuGesperrt)
@@ -148,7 +148,11 @@ def kontoblatt(request, pk):
 
 @recht_erforderlich(M)
 def buchungen(request):
-    qs = Buchung.objects.select_related("periode").annotate(betrag=Sum("zeilen__soll"))
+    # Betrag als korrelierte Unterabfrage statt JOIN + GROUP BY: Sortierung/LIMIT laufen über den Index auf
+    # fibu_buchung, summiert werden nur die 50 angezeigten Buchungen (Feature 17, vorher ~600 ms).
+    betrag = (Buchungszeile.objects.filter(buchung=OuterRef("pk")).order_by().values("buchung")
+              .annotate(s=Sum("soll")).values("s"))
+    qs = Buchung.objects.select_related("periode__geschaeftsjahr").annotate(betrag=Subquery(betrag))
     such = request.GET.get("q", "").strip()
     if such:
         qs = qs.filter(Q(nummer__icontains=such) | Q(belegnr__icontains=such) | Q(text__icontains=such))
@@ -250,7 +254,8 @@ def op_liste(request):
     if such:
         qs = qs.filter(Q(belegnr__icontains=such) | Q(fremdbelegnr__icontains=such) | Q(partner__name__icontains=such))
     summe = qs.aggregate(s=Sum("offen"))["s"] or NULL
-    return render(request, "fibu/op_liste.html", {"ops": qs.order_by("faellig_am")[:500], "art": art, "q": such,
+    seite = Paginator(qs.order_by("faellig_am", "pk"), 50).get_page(request.GET.get("seite"))
+    return render(request, "fibu/op_liste.html", {"ops": seite, "seite": seite, "art": art, "q": such,
                                                   "summe": summe, "heute": timezone.localdate()})
 
 
@@ -301,7 +306,8 @@ def er_liste(request):
     status = request.GET.get("status")
     if status:
         qs = qs.filter(status=status)
-    return render(request, "fibu/er_liste.html", {"rechnungen": qs[:300], "status": status})
+    seite = Paginator(qs.order_by("-pk") if not qs.ordered else qs, 50).get_page(request.GET.get("seite"))
+    return render(request, "fibu/er_liste.html", {"rechnungen": seite, "seite": seite, "status": status})
 
 
 @recht_erforderlich(M, "anlegen")

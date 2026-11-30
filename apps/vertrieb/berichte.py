@@ -2,7 +2,8 @@
 from collections import defaultdict
 from decimal import Decimal
 
-from django.db.models import F
+from django.db.models import Case, Count, DecimalField, F, IntegerField, Sum, Value, When
+from django.db.models.functions import TruncMonth
 
 from apps.belege.models import Beleg, BelegPosition
 from apps.reporting.registry import Spalte, bericht
@@ -18,8 +19,8 @@ def prozent(teil, ganzes):
     return (Decimal(teil) / Decimal(ganzes) * HUNDERT).quantize(Decimal("0.1")) if ganzes else None
 
 
-def umsatz_positionen(von, bis, kunde=None, artikel=None):
-    """Positionen festgeschriebener Rechnungen/Gutschriften im Zeitraum (Gutschriften negativ)."""
+def _umsatz_qs(von, bis, kunde=None, artikel=None):
+    """Positionen festgeschriebener Rechnungen/Gutschriften im Zeitraum (Basis aller Umsatzberichte)."""
     qs = BelegPosition.objects.filter(
         beleg__belegart__in=[Beleg.Belegart.RECHNUNG, Beleg.Belegart.GUTSCHRIFT],
         beleg__status=Beleg.Status.FESTGESCHRIEBEN, beleg__belegdatum__gte=von, beleg__belegdatum__lte=bis)
@@ -27,13 +28,62 @@ def umsatz_positionen(von, bis, kunde=None, artikel=None):
         qs = qs.filter(beleg__partner=kunde)
     if artikel:
         qs = qs.filter(artikel=artikel)
-    for p in qs.select_related("beleg", "beleg__partner", "beleg__erstellt_von", "artikel"):
+    return qs.order_by()
+
+
+def _vorzeichen():
+    return Case(When(beleg__belegart=Beleg.Belegart.GUTSCHRIFT, then=Value(-1)), default=Value(1),
+                output_field=IntegerField())
+
+
+def _summen():
+    """Aggregation in der Datenbank statt Python-Schleife (Gutschriften negativ) – Feature 17."""
+    return {"umsatz": Sum(F("betrag_netto") * _vorzeichen(), output_field=DecimalField(max_digits=18, decimal_places=2)),
+            "menge": Sum(F("menge") * _vorzeichen(), output_field=DecimalField(max_digits=18, decimal_places=3)),
+            "anz_belege": Count("beleg", distinct=True)}
+
+
+def umsatz_positionen(von, bis, kunde=None, artikel=None):
+    """Einzelpositionen (Gutschriften negativ) – nur für Detailauswertungen, nicht für Summen verwenden."""
+    for p in _umsatz_qs(von, bis, kunde, artikel).select_related("beleg", "beleg__partner", "beleg__erstellt_von",
+                                                                  "artikel"):
         vorzeichen = -1 if p.beleg.belegart == Beleg.Belegart.GUTSCHRIFT else 1
         yield p, p.betrag_netto * vorzeichen, p.menge * vorzeichen
 
 
 def umsatz_summe(von, bis):
-    return sum((b for _, b, _ in umsatz_positionen(von, bis)), NULL)
+    return _umsatz_qs(von, bis).aggregate(s=_summen()["umsatz"])["s"] or NULL
+
+
+def umsatz_summen(bereiche):
+    """Mehrere Zeiträume [(von, bis), …] in einer Abfrage summieren (bedingte Aggregation)."""
+    from django.db.models import Q
+
+    if not bereiche:
+        return []
+    feld = _summen()["umsatz"]
+    aggr = {f"s{i}": Sum(F("betrag_netto") * _vorzeichen(), output_field=feld.output_field,
+                         filter=Q(beleg__belegdatum__gte=von, beleg__belegdatum__lte=bis))
+            for i, (von, bis) in enumerate(bereiche)}
+    erg = _umsatz_qs(min(v for v, _ in bereiche), max(b for _, b in bereiche)).aggregate(**aggr)
+    return [erg[f"s{i}"] or NULL for i in range(len(bereiche))]
+
+
+def umsatz_je_monat(von, bis):
+    """{erster Tag des Monats (date): Umsatz} – eine Abfrage für Diagramme."""
+    zeilen = (_umsatz_qs(von, bis).annotate(m=TruncMonth("beleg__belegdatum")).values("m")
+              .annotate(s=_summen()["umsatz"]))
+    return {(z["m"].date() if hasattr(z["m"], "date") else z["m"]): z["s"] or NULL for z in zeilen}
+
+
+def umsatz_je_kunde(von, bis):
+    """[(Kundenname, Umsatz)] absteigend – eine Abfrage."""
+    zeilen = (_umsatz_qs(von, bis).values("beleg__partner_id", "beleg__partner__name")
+              .annotate(s=_summen()["umsatz"]))
+    umsatz = defaultdict(lambda: NULL)
+    for z in zeilen:  # gleichnamige Partner wie bisher zusammenfassen
+        umsatz[z["beleg__partner__name"]] += z["s"] or NULL
+    return sorted(umsatz.items(), key=lambda e: -e[1])
 
 
 def _mitarbeiter_je_rechnung():
@@ -44,25 +94,42 @@ def _mitarbeiter_je_rechnung():
             .values("rechnung_id", "auftrag__zustaendig__username")}
 
 
+def _gruppen_zeilen(qs, gruppe):
+    """Liefert (Schlüssel, Umsatz, Menge, Beleg-IDs oder Anzahl) je Gruppe aus einer GROUP-BY-Abfrage."""
+    s = _summen()
+    if gruppe == "monat":
+        for z in qs.annotate(m=TruncMonth("beleg__belegdatum")).values("m").annotate(**s):
+            yield z["m"].strftime("%Y-%m"), z["umsatz"], z["menge"], z["anz_belege"]
+    elif gruppe == "kunde":
+        for z in qs.values("beleg__partner__nummer", "beleg__partner__name").annotate(**s):
+            yield f"{z['beleg__partner__nummer']} {z['beleg__partner__name']}", z["umsatz"], z["menge"], z["anz_belege"]
+    elif gruppe == "artikel":
+        felder = ("artikel_id", "artikel__artikelnummer", "artikel__bezeichnung", "ohne_bez")
+        qs = qs.annotate(ohne_bez=Case(When(artikel__isnull=True, then=F("bezeichnung")), default=Value("")))
+        for z in qs.values(*felder).annotate(**s):
+            key = (f"{z['artikel__artikelnummer']} {z['artikel__bezeichnung']}" if z["artikel_id"]
+                   else f"(ohne Artikel) {z['ohne_bez']}")
+            yield key, z["umsatz"], z["menge"], z["anz_belege"]
+    else:  # mitarbeiter: je Beleg gruppieren, Zuordnung über Auftrag/Ersteller in Python (wenige Zeilen je Beleg)
+        ma = _mitarbeiter_je_rechnung()
+        for z in qs.values("beleg_id", "beleg__erstellt_von__username").annotate(**s):
+            key = ma.get(z["beleg_id"]) or z["beleg__erstellt_von__username"] or "(unbekannt)"
+            yield key, z["umsatz"], z["menge"], {z["beleg_id"]}
+
+
 def _umsatz(f, gruppe):
-    daten = defaultdict(lambda: {"umsatz": NULL, "menge": NULL, "belege": set()})
-    ma = _mitarbeiter_je_rechnung() if gruppe == "mitarbeiter" else {}
-    for p, betrag, menge in umsatz_positionen(f["von"], f["bis"], f.get("kunde"), f.get("artikel")):
-        b = p.beleg
-        if gruppe == "monat":
-            key = b.belegdatum.strftime("%Y-%m")
-        elif gruppe == "kunde":
-            key = f"{b.partner.nummer} {b.partner.name}"
-        elif gruppe == "artikel":
-            key = f"{p.artikel.artikelnummer} {p.artikel.bezeichnung}" if p.artikel else f"(ohne Artikel) {p.bezeichnung}"
-        else:
-            key = ma.get(b.pk) or (b.erstellt_von.username if b.erstellt_von else "(unbekannt)")
+    daten = defaultdict(lambda: {"umsatz": NULL, "menge": NULL, "belege": 0, "ids": set()})
+    for key, umsatz, menge, belege in _gruppen_zeilen(_umsatz_qs(f["von"], f["bis"], f.get("kunde"),
+                                                                  f.get("artikel")), gruppe):
         d = daten[key]
-        d["umsatz"] += betrag
-        d["menge"] += menge
-        d["belege"].add(b.pk)
+        d["umsatz"] += umsatz or NULL
+        d["menge"] += menge or NULL
+        if isinstance(belege, set):
+            d["ids"] |= belege
+        else:
+            d["belege"] += belege
     gesamt = sum((d["umsatz"] for d in daten.values()), NULL)
-    zeilen = [{"gruppe": k, "belege": len(d["belege"]), "menge": d["menge"], "umsatz": d["umsatz"],
+    zeilen = [{"gruppe": k, "belege": d["belege"] + len(d["ids"]), "menge": d["menge"], "umsatz": d["umsatz"],
                "anteil": prozent(d["umsatz"], gesamt)} for k, d in daten.items()]
     zeilen.sort(key=lambda z: z["gruppe"] if gruppe == "monat" else -z["umsatz"])
     return {"zeilen": zeilen, "summen_extra": {"anteil": HUNDERT if zeilen else NULL},
@@ -184,12 +251,10 @@ def angebotsquote(f):
          beschreibung="A = bis 80 % des Umsatzes, B = bis 95 %, C = Rest",
          diagramm={"typ": "bar", "label": "kunde", "wert": "umsatz"})
 def abc_kunden(f):
-    umsatz = defaultdict(lambda: NULL)
-    for p, betrag, _ in umsatz_positionen(f["von"], f["bis"]):
-        umsatz[p.beleg.partner.name] += betrag
-    gesamt = sum(umsatz.values(), NULL)
+    sortiert = umsatz_je_kunde(f["von"], f["bis"])
+    gesamt = sum((w for _, w in sortiert), NULL)
     zeilen, kum = [], NULL
-    for rang, (kunde, wert) in enumerate(sorted(umsatz.items(), key=lambda e: -e[1]), start=1):
+    for rang, (kunde, wert) in enumerate(sortiert, start=1):
         vorher = prozent(kum, gesamt) or NULL
         kum += wert
         zeilen.append({"rang": rang, "kunde": kunde, "umsatz": wert, "anteil": prozent(wert, gesamt),

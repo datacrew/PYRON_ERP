@@ -17,4 +17,5 @@
   <td>{% if er.abweichung %}<span class="badge text-bg-{% if er.abweichung_akzeptiert %}secondary{% else %}danger{% endif %}">Abweichung{% if er.abweichung_akzeptiert %} freigegeben{% endif %}</span>{% elif er.pruefung %}<span class="badge text-bg-success">ok</span>{% endif %}</td>
   <td>{{ er.get_status_display }}</td></tr>
 {% empty %}<tr><td colspan="9" class="text-muted text-center">Keine Eingangsrechnungen.</td></tr>{% endfor %}</tbody></table></div></div>
+{% include "vertrieb/_seiten.html" %}
 {% endblock %}
