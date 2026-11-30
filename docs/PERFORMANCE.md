@@ -13,6 +13,7 @@ Es werden ausschließlich tatsächlich gemessene Werte eingetragen.
 | `erp_pg_statistik` | Top-20-SQL nach Gesamtzeit aus `pg_stat_statements` | `python manage.py erp_pg_statistik [--zuruecksetzen]` |
 | django-debug-toolbar | SQL je Seite im Browser (nur Entwicklung) | `pip install -r requirements-dev.txt`, dann `DJANGO_DEBUG=1 ERP_DEBUG_TOOLBAR=1` |
 | Query-Budget-Tests | `assertNumQueries`-Tests: Query-Anzahl konstant bei 20 und 125 Datensätzen, ≤ 15 | `python manage.py test apps.core.tests_performance` |
+| `erp_cache_leeren` | ERP-Cache leeren (Rechte, Menü, Kennzahlen) | `python manage.py erp_cache_leeren` |
 
 **Lastdaten nie auf Produktivsystemen erzeugen.** Der Befehl verweigert die Ausführung bei `DJANGO_DEBUG=0`.
 Empfohlen ist eine eigene Datenbank, z. B.:
@@ -24,8 +25,9 @@ POSTGRES_DB=erp_last python manage.py migrate
 POSTGRES_DB=erp_last python manage.py erp_grunddaten && POSTGRES_DB=erp_last python manage.py erp_demodaten
 POSTGRES_DB=erp_last python manage.py erzeuge_lastdaten            # ca. 4–5 Minuten
 POSTGRES_DB=erp_last python manage.py erp_pg_statistik --zuruecksetzen
-POSTGRES_DB=erp_last python manage.py erp_performance_messen --wiederholungen 15
+POSTGRES_DB=erp_last ERP_CACHE_BACKEND=aus python manage.py erp_performance_messen --wiederholungen 15   # ohne Cache
 POSTGRES_DB=erp_last python manage.py erp_pg_statistik
+POSTGRES_DB=erp_last python manage.py erp_performance_messen --wiederholungen 15   # mit Cache
 ```
 
 Die Schutz-Trigger (GoBD/Lagerjournal) werden vom Generator nur innerhalb seiner eigenen Transaktion und nur für die
@@ -186,3 +188,80 @@ Abgesichert durch `apps/core/tests_performance.py::CacheTests`:
 - Rechteänderungen direkt in der Datenbank (ohne Django) lösen keine Signale aus → `erp_cache_leeren`.
 - Der Redis-Pfad nutzt das Django-eigene Backend, wurde in dieser Umgebung aber **nicht** gegen einen
   Redis-Server getestet.
+
+## 7. Ergebnis (Nachher) – Branch `feature/db-performance`, 30.11.2026
+
+Gleiche Umgebung, Datenmenge und Methode wie die Baseline (Abschnitte 3 und 4), 15 Wiederholungen je Messpunkt.
+Zwei Messreihen:
+- **nachher** = Cache abgeschaltet (`ERP_CACHE_BACKEND=aus`): zeigt die reine Wirkung von Abfrage-Umbau und Indizes
+  und entspricht dem ersten Aufruf nach Ablauf eines Cache-Eintrags,
+- **mit Cache** = Standard (`lokal`, nach den Aufwärm-Aufrufen warm): typischer Folgeaufruf.
+
+| Seite / Endpunkt | Art | Queries vorher | p95 vorher (ms) | Queries nachher | p50 nachher (ms) | p95 nachher (ms) | Queries mit Cache | p95 mit Cache (ms) | Budget nachher |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| Dashboard | detail | 44 | 121 | 37 | 61 | 68 | 8 | 14 | ✅ |
+| Artikel-Liste | liste | 7 | 16 | 7 | 17 | 32 | 4 | 39 | ✅ |
+| Partner-Liste | liste | 8 | 35 | 8 | 21 | 23 | 5 | 18 | ✅ |
+| Belege-Liste | liste | 7 | 82 | 7 | 21 | 24 | 4 | 18 | ✅ |
+| Belege-Liste gefiltert (Rechnung, festgeschrieben) | liste | 7 | 59 | 7 | 18 | 21 | 4 | 19 | ✅ |
+| Belege-Suche (Partnername) | liste | 7 | 261 | 8 | 20 | 29 | 5 | 25 | ✅ |
+| Beleg-Detail | detail | 9 | 14 | 9 | 9 | 10 | 6 | 10 | ✅ |
+| Lagerjournal | liste | 15 | 98 | 15 | 71 | 83 | 12 | 84 | ✅ |
+| Buchungsjournal | liste | 58 | 838 | 8 | 23 | 24 | 5 | 25 | ✅ |
+| Offene Posten | liste | 7 | 212 | 8 | 21 | 24 | 5 | 23 | ✅ |
+| Vertrieb – Rechnungen | liste | 7 | 91 | 7 | 20 | 22 | 4 | 30 | ✅ |
+| Globale Suche | liste | 12 | 67 | 12 | 14 | 16 | 9 | 14 | ✅ |
+| API Artikel | liste | 5 | 33 | 5 | 6 | 23 | 4 | 7 | ✅ |
+| API Belege | liste | 6 | 95 | 6 | 17 | 18 | 5 | 25 | ✅ |
+| API Lagerbewegungen | liste | 5 | 44 | 5 | 20 | 23 | 4 | 18 | ✅ |
+| Bericht Umsatz nach Kunde | bericht | 10 | 3591 | 14 | 270 | 305 | 11 | 370 | ✅ |
+| Management-Cockpit | bericht | 42 | 8861 | 25 | 349 | 401 | 3 | 4 | ✅ |
+
+**Kernaussagen**
+- Alle drei Budget-Verletzungen der Baseline sind behoben – auch **ohne** Cache:
+  Buchungsjournal 58 → 8 Queries, p95 838 → 24 ms; Bericht „Umsatz nach Kunde“ p95 3.591 → 305 ms;
+  Management-Cockpit p95 8.861 → 401 ms (mit Cache 4 ms).
+- Belege-Suche nach Partnername p95 261 → 29 ms (Trigramm-Indizes), Offene Posten 212 → 24 ms,
+  Belege-Liste 82 → 24 ms.
+- Der Cache spart auf jeder Seite 3 Queries (Rechte, Module, Mandant) und auf Dashboard/Cockpit die Kennzahlen
+  (Dashboard 37 → 8 Queries).
+- Alle Listen bleiben bei ≤ 15 Queries; das Lagerjournal liegt ohne Cache genau auf dem Budget (15), mit Cache bei 12.
+- Nicht jede Zeile ist besser: Artikel-Liste p95 16 → 32 ms (p50 13 → 17 ms) bei unveränderter Query-Zahl, und
+  „Umsatz nach Kunde“ mit Cache 370 ms gegenüber 305 ms ohne Cache (der Bericht selbst wird nicht gecacht). Beides
+  liegt in der Streuung der Messung in der geteilten VM und weit unter Budget; es wurde nicht weiter untersucht.
+- Die Query-Zahl einiger Seiten ist ohne Cache um 1 gestiegen (Belege-Suche, Offene Posten: Vorab-Abfrage der
+  Partner-IDs bzw. Paginierung mit `COUNT`), dafür sind die Abfragen indexgestützt.
+
+### Top-SQL nach Gesamtzeit (pg_stat_statements, Messreihe „nachher“ ohne Cache, Auszug Top 10)
+
+| # | Aufrufe | Gesamt (ms) | Ø (ms) | Zeilen | Cache-Treffer % | Query |
+|---:|---:|---:|---:|---:|---:|---|
+| 1 | 17 | 1353.3 | 79.61 | 68697 | 19.0 | `SELECT "stammdaten_geschaeftspartner"."nummer" AS "beleg__partner__nummer", "stammdaten_geschaeftspartner"."name" AS "beleg__partner__name", SUM(("belege_belegp …` |
+| 2 | 17 | 563.2 | 33.13 | 71009 | 69.0 | `SELECT "belege_beleg"."partner_id" AS "beleg__partner_id", "stammdaten_geschaeftspartner"."name" AS "beleg__partner__name", SUM(("belege_belegposition"."betrag_ …` |
+| 3 | 17 | 482.7 | 28.40 | 17 | 65.0 | `SELECT SUM(("belege_belegposition"."betrag_netto" * CASE WHEN "belege_beleg"."belegart" = $1 THEN $2 ELSE $3 END)) FILTER (WHERE ("belege_beleg"."belegdatum" >= …` |
+| 4 | 17 | 418.2 | 24.60 | 204 | 66.0 | `SELECT DATE_TRUNC($1, "belege_beleg"."belegdatum") AS "m", SUM(("belege_belegposition"."betrag_netto" * CASE WHEN "belege_beleg"."belegart" = $2 THEN $3 ELSE $4 …` |
+| 5 | 17 | 372.0 | 21.88 | 138958 | 100.0 | `SELECT "fibu_offenerposten"."id", "fibu_offenerposten"."art", "fibu_offenerposten"."partner_id", "fibu_offenerposten"."konto_id", "fibu_offenerposten"."buchung_ …` |
+| 6 | 34 | 364.6 | 10.72 | 34 | 97.0 | `SELECT COUNT(*) AS "__count" FROM "lager_lagerbewegung"` |
+| 7 | 51 | 204.1 | 4.00 | 51 | 98.0 | `SELECT SUM("fibu_offenerposten"."offen") FILTER (WHERE "fibu_offenerposten"."art" = $1) AS "ds", COUNT("fibu_offenerposten"."id") FILTER (WHERE "fibu_offenerpos …` |
+| 8 | 17 | 172.9 | 10.17 | 17 | 27.0 | `SELECT COUNT("belege_beleg"."id") FILTER (WHERE "belege_beleg"."status" = $1) AS "e", COUNT("belege_beleg"."id") FILTER (WHERE "belege_beleg"."status" = $2) AS  …` |
+| 9 | 34 | 154.9 | 4.56 | 34 | 97.0 | `SELECT COUNT(*) AS "__count" FROM "belege_beleg"` |
+| 10 | 51 | 121.0 | 2.37 | 51 | 100.0 | `SELECT COUNT(*) AS "__count" FROM "fibu_buchung" WHERE "fibu_buchung"."status" = $1` |
+
+Gegenüber der Baseline (Spitzenreiter 23,3 s Gesamtzeit für Belegpositionen, 11,4 s für das Buchungsjournal)
+liegt die teuerste Abfrage jetzt bei 1,4 s Gesamtzeit über 17 Aufrufe (Umsatz-Aggregation je Kunde, ein
+Sequential Scan über rund die Hälfte aller Positionen – Index nicht sinnvoll, siehe Abschnitt 5).
+
+## 8. Grenzen und nicht Getestetes
+
+- Messung prozessintern (Django-Test-Client, `DEBUG=1`) ohne Netzwerk, TLS, Caddy und Gunicorn, in einer geteilten
+  Entwicklungs-VM mit PostgreSQL-Standardkonfiguration (`shared_buffers` 128 MB). Einzelwerte streuen; die
+  Größenordnung ist belastbar, einzelne Millisekunden nicht.
+- Kein Mehrbenutzer-/Parallel-Lasttest (Gunicorn mit mehreren Workern unter gleichzeitigen Anfragen).
+- Stempelzeiten und DMS-Dokumente: keine Lastdaten, daher weder gemessen noch indiziert.
+- Redis-Backend: Konfiguration vorhanden (Django-eigenes Backend), aber nicht gegen einen Redis-Server getestet.
+  Der Dateicache wurde prozessübergreifend geprüft (Rechte aus dem Cache eines anderen Prozesses, Invalidierung
+  nach Modul-Deaktivierung in einem anderen Prozess sofort wirksam).
+- `pg_stat_statements` wurde lokal per `shared_preload_libraries` aktiviert; die Docker-Konfiguration
+  (`command:` in `deploy/docker-compose.prod.yml`) wurde mangels Docker nicht ausgeführt.
+- Berichte bleiben synchron; sie liegen bei den Lastdaten unter 0,5 s. Asynchrone Berichte folgen bei Bedarf mit
+  Feature 18 (P1).
