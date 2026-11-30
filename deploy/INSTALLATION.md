@@ -492,17 +492,24 @@ systemctl list-timers erp-dms-eingang.timer
 Demo-/Schulungsinstanz: `python manage.py dms_demodaten` legt synthetische Beispielrechnungen an (bei
 `ERP_DEMODATEN=1` bzw. `install.sh --demo` automatisch) – **nie im Produktivsystem**.
 
-### 11.4 Rechnungseingang per E-Mail (IMAP)
+### 11.4 Rechnungseingang per E-Mail (IMAP oder Microsoft 365)
 
-`python manage.py dms_mailabruf` ruft ein Postfach über **IMAP mit SSL/TLS** (Port 993, Zertifikatsprüfung) ab und
-legt die Anhänge jeder ungelesenen Mail als Stapel im DMS an (anschließend OCR/Belegerkennung wie beim
-Eingangsordner). Zugangsdaten stehen **nur** in der `.env` (bzw. als Datei über `ERP_DMS_IMAP_PASSWORD_FILE`),
-nie im Code. Am besten ein eigenes Postfach (z. B. `rechnungen@ihre-firma.de`) nur für Eingangsrechnungen anlegen.
+`python manage.py dms_mailabruf` ruft **alle aktiven Postfächer mit „Für Belegempfang"** (Oberfläche
+*E-Mail & Postfächer → Postfächer*, siehe Abschnitt 12 – IMAP oder Microsoft 365/Graph) und zusätzlich das
+optionale **Umgebungs-Postfach** aus den Variablen `ERP_DMS_IMAP_*` ab und legt die Anhänge jeder ungelesenen Mail
+als Stapel im DMS an (anschließend OCR/Belegerkennung wie beim Eingangsordner). Ein Fehler in einem Postfach
+stoppt die anderen nicht; der Lauf endet dann mit Exit-Code ≠ 0. Einzelnes Postfach: `--postfach "Bezeichnung"`
+bzw. `--postfach umgebung`. Zugangsdaten des Umgebungs-Postfachs stehen **nur** in der `.env` (bzw. als Datei über
+`ERP_DMS_IMAP_PASSWORD_FILE`), nie im Code. Am besten ein eigenes Postfach (z. B. `rechnungen@ihre-firma.de`) nur
+für Eingangsrechnungen anlegen.
+
+Variablen des Umgebungs-Postfachs (Postfächer aus der Oberfläche haben dieselben Einstellungen als Felder):
 
 | Variable | Bedeutung | Standard |
 |---|---|---|
 | `ERP_DMS_IMAP_HOST` | IMAP-Server; leer = Abruf deaktiviert | – |
 | `ERP_DMS_IMAP_PORT` | Port (IMAPS) | `993` |
+| `ERP_DMS_IMAP_SICHERHEIT` | `SSL` (993) oder `STARTTLS` (143) | `SSL` |
 | `ERP_DMS_IMAP_USER` / `ERP_DMS_IMAP_PASSWORD` | Anmeldung (App-Passwort empfohlen) | – |
 | `ERP_DMS_IMAP_PASSWORD_FILE` | Alternativ: Datei mit dem Passwort (z. B. Docker-Secret, Rechte 600) | – |
 | `ERP_DMS_IMAP_ORDNER` | abzurufender Ordner | `INBOX` |
@@ -523,9 +530,9 @@ nie im Code. Am besten ein eigenes Postfach (z. B. `rechnungen@ihre-firma.de`) n
   Fehler bei einer einzelnen Mail stoppen den Lauf nicht; die Mail bleibt ungelesen und wird bis zu 3-mal erneut
   versucht. Parallele Läufe verhindert eine PostgreSQL-Sperre (Advisory Lock).
 - **Prüfen ohne Änderungen:** `python manage.py dms_mailabruf --trocken` listet die Mails nur auf.
-- Microsoft 365/Exchange Online erlaubt IMAP mit Passwort teils nicht mehr (nur OAuth2) – dann ein Postfach mit
-  App-Passwort verwenden oder Mails per Weiterleitungsregel an ein IMAP-fähiges Postfach senden.
-- **Nicht getestet:** Der Abruf ist nur mit einem simulierten IMAP-Server automatisiert getestet; vor dem
+- Microsoft 365/Exchange Online erlaubt IMAP mit Passwort (Basic Auth) nicht mehr – dafür ein Postfach mit der
+  Anbindung **Microsoft 365 (Graph, OAuth2)** anlegen (Abschnitt 12.3).
+- **Nicht getestet:** Der Abruf ist nur mit simuliertem IMAP-Server bzw. simulierter Graph-API automatisiert getestet; vor dem
   Produktivbetrieb mit dem echten Postfach `--trocken` und einen ersten Lauf prüfen.
 
 ```bash
@@ -557,3 +564,116 @@ Beim Archivieren legt das DMS jede Dateiversion zusätzlich inhaltsadressiert un
 - S3 Object Lock (optional, `pip install boto3`): `ERP_DMS_WORM_S3_BUCKET` (Bucket mit aktiviertem Object Lock),
   `ERP_DMS_WORM_S3_PRAEFIX`, `ERP_DMS_WORM_S3_ENDPOINT` (z. B. MinIO), `ERP_DMS_WORM_S3_REGION`; Zugangsdaten über
   die üblichen AWS-Umgebungsvariablen. Upload im Modus COMPLIANCE mit „Retain until“ = Aufbewahrungsfrist.
+
+---
+
+## 12. E-Mail-Postfächer (Belegversand und Belegempfang)
+
+Postfächer werden in der Oberfläche unter **E-Mail & Postfächer → Postfächer** angelegt (Recht
+`postfach.freigeben`, standardmäßig nur Administrator). Je Postfach wählbar: Anbindung **SMTP/IMAP** oder
+**Microsoft 365 (Graph, OAuth2)**, Verwendung „Für Belegversand" und/oder „Für Belegempfang", Standard-Postfach
+für den Versand, Absender, Reply-To und automatische BCC-Kopie.
+
+### 12.1 Schlüssel für die Zugangsdaten
+
+Passwörter und Client-Secrets werden verschlüsselt in der Datenbank gespeichert (Fernet). Für den Produktivbetrieb
+einen eigenen Schlüssel erzeugen und in die `.env` eintragen (ohne eigenen Schlüssel wird er aus `SECRET_KEY`
+abgeleitet – dann darf `SECRET_KEY` nie geändert werden):
+
+```bash
+python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+# Ausgabe als ERP_MAIL_SCHLUESSEL=... in die .env (oder als Datei über ERP_MAIL_SCHLUESSEL_FILE)
+```
+
+- **Rotation:** neuen Schlüssel vorne anfügen (`ERP_MAIL_SCHLUESSEL=neu,alt`), Dienste neu starten, die
+  Geheimnisse der Postfächer neu speichern, danach den alten Schlüssel entfernen.
+- **Ohne Datenbank-Geheimnis:** Im Feld „Geheimnis aus Umgebungsvariable" den Namen einer Variablen eintragen
+  (z. B. `ERP_MAIL_PW_RECHNUNG`) und den Wert nur in der `.env` bzw. als Docker-/systemd-Secret pflegen; die
+  Variable hat Vorrang vor dem gespeicherten Wert.
+- Schlüssel, Passwörter und Secrets **nie** in Tickets, Doku oder Chats kopieren. Das ERP zeigt gespeicherte
+  Geheimnisse nicht wieder an und schreibt sie nicht in Logs oder Fehlermeldungen.
+- **Datensicherung:** Ohne den Schlüssel sind die gespeicherten Geheimnisse nach einer Wiederherstellung nicht
+  lesbar – den Schlüssel getrennt von der Datenbanksicherung sicher aufbewahren.
+
+### 12.2 Klassisches Postfach (SMTP/IMAP)
+
+| Feld | Typische Werte |
+|---|---|
+| SMTP-Server / Port / Verschlüsselung | `smtp.ihre-firma.de`, `587` + STARTTLS oder `465` + SSL/TLS |
+| IMAP-Server / Port / Verschlüsselung | `imap.ihre-firma.de`, `993` + SSL/TLS oder `143` + STARTTLS |
+| Benutzer / Passwort | Postfachanmeldung (App-Passwort empfohlen); IMAP-Zugang optional abweichend |
+| Abrufordner / Zielordner / Fehlerordner | `INBOX`, `ERP/Verarbeitet`, `ERP/Fehler` (Ordner vorher anlegen) |
+
+Zertifikate werden immer geprüft; „Unverschlüsselt" ist nur für Test-/Intranetserver gedacht.
+
+### 12.3 Microsoft 365 / Exchange Online (Microsoft Graph, OAuth2)
+
+Das ERP meldet sich als **Anwendung** (Client-Credentials-Flow, ohne Benutzerinteraktion) an. Einmalig im
+Microsoft-Entra-Admin-Center (https://entra.microsoft.com) durch eine globale Administratorin bzw. einen
+Administrator:
+
+1. **Identität → Anwendungen → App-Registrierungen → Neue Registrierung**: Name z. B. „PYRON ERP Mail",
+   Kontotyp „Nur Konten in diesem Organisationsverzeichnis", keine Umleitungs-URI.
+2. In der Übersicht **Anwendungs-ID (Client-ID)** und **Verzeichnis-ID (Tenant-ID)** notieren.
+3. **Zertifikate & Geheimnisse → Neuer geheimer Clientschlüssel**: Laufzeit wählen (z. B. 12 oder 24 Monate),
+   den **Wert** sofort kopieren (er wird nur einmal angezeigt) und Ablaufdatum im Kalender vormerken.
+4. **API-Berechtigungen → Berechtigung hinzufügen → Microsoft Graph → Anwendungsberechtigungen**:
+   - `Mail.Send` – Versand im Namen des Postfachs
+   - `Mail.ReadWrite` – Abruf, Gelesen-Markieren und Verschieben für den Belegempfang
+   (nur für reine Versandpostfächer genügt `Mail.Send`).
+5. **Administratorzustimmung für <Mandant> erteilen** klicken; Status muss „Gewährt" zeigen.
+6. **Zugriff auf die benötigten Postfächer beschränken** (dringend empfohlen – Anwendungsberechtigungen gelten
+   sonst für *alle* Postfächer der Organisation). In der Exchange Online PowerShell:
+
+   ```powershell
+   Connect-ExchangeOnline
+   New-DistributionGroup -Name "ERP-Postfaecher" -Type Security -PrimarySmtpAddress erp-postfaecher@ihre-firma.de
+   Add-DistributionGroupMember -Identity "ERP-Postfaecher" -Member rechnungen@ihre-firma.de
+   New-ApplicationAccessPolicy -AppId <Client-ID> -PolicyScopeGroupId erp-postfaecher@ihre-firma.de `
+       -AccessRight RestrictAccess -Description "PYRON ERP nur Belegpostfächer"
+   Test-ApplicationAccessPolicy -AppId <Client-ID> -Identity rechnungen@ihre-firma.de
+   ```
+
+   Alternativ (Nachfolger der Access Policies) **RBAC for Applications** in Exchange Online mit einem auf die
+   Postfächer begrenzten Management Scope und den Rollen „Application Mail.Send" / „Application Mail.ReadWrite".
+   Änderungen können bis zu einer Stunde dauern.
+
+Im ERP dann ein Postfach mit Anbindung **Microsoft 365 (Graph, OAuth2)** anlegen: Tenant-ID, Client-ID,
+Client-Secret (oder „Geheimnis aus Umgebungsvariable"), Postfach (UPN/Adresse; leer = Absenderadresse) und
+Abrufordner (z. B. `Inbox` oder `Posteingang/Rechnungen`). Anhänge über 3 MB werden automatisch per
+Upload-Session gesendet.
+
+Benötigte ausgehende Verbindungen (HTTPS/443): `login.microsoftonline.com` und `graph.microsoft.com`.
+Für nationale Clouds lassen sich die Endpunkte über `ERP_MAIL_GRAPH_LOGIN` und `ERP_MAIL_GRAPH_BASIS`
+anpassen (Standard: `https://login.microsoftonline.com`, `https://graph.microsoft.com/v1.0`).
+
+### 12.4 Verbindungstest
+
+In der Postfachliste **„Verbindung testen"**: prüft Anmeldung/Token, Versandweg und Abrufordner; optional wird
+eine Testmail an die eigene Adresse gesendet. Das Ergebnis steht am Postfach (Zeitpunkt, Erfolg, Meldung).
+Typische Fehler: `AADSTS7000215` (Secret falsch/abgelaufen), `AADSTS700016` (Client-ID/Tenant falsch),
+HTTP 403 `ErrorAccessDenied` (Berechtigung/Zustimmung fehlt oder Access Policy schließt das Postfach aus).
+
+### 12.5 Hintergrunddienste
+
+| Aufgabe | nativ (`install.sh`) | Docker |
+|---|---|---|
+| Postfachabruf ins DMS | `erp-dms-mailabruf.timer` (5 Minuten) | Dienst `dms-mailabruf` |
+| Wiederholversuch fehlgeschlagener Sendungen | `erp-mail-wiederholen.timer` (15 Minuten) | Dienst `dms-mailabruf` (jeder 3. Zyklus) |
+
+```bash
+sudo systemctl list-timers 'erp-*'
+journalctl -u erp-mail-wiederholen -n 20
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py mail_versand_wiederholen --trocken
+```
+
+Der Versand selbst erfolgt beim Klick auf „Senden" synchron; vorübergehende Fehler (Netzwerk, Server
+4xx/5xx, Drosselung) werden automatisch wiederholt (bis zu 3 Versuche insgesamt), dauerhafte Fehler (z. B. abgelehnte Adresse)
+nur manuell über das Versandprotokoll.
+
+### 12.6 Grenzen
+
+- Automatisiert nur mit simulierten SMTP-/IMAP-Servern und simulierter Graph-API getestet – vor dem
+  Produktivbetrieb Verbindungstest, Testmail und einen Abruf mit `--trocken` gegen das echte Postfach ausführen.
+- Mails werden als Text versendet (kein HTML), Unzustellbarkeitsmeldungen (Bounces) werden nicht ausgewertet.
+- Nur Anwendungs-Anmeldung (Client-Credentials) für Microsoft 365, kein delegierter Benutzer-Login.

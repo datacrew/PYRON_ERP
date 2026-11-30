@@ -13,8 +13,9 @@ Steuerberatung. Realistisch sind ±30 %, je nach Tiefe der Anforderungen.
 | 4 | Finanzbuchhaltung (**abgeschlossen**) | – |
 | 5 | Vertrieb, CRM, E-Rechnung, EDIFACT, Versand (**abgeschlossen**) | – |
 | 6 | Reporting und Feinschliff (**abgeschlossen**) | – |
-| DMS | Dokumentenmanagement mit OCR, Stapelverarbeitung, Belegerkennung ER (**umgesetzt**, PR offen) | – |
-| | DMS-Ausbau (E-Mail-Eingang, Rechnungsprüfung gegen Bestellung, API, Validierung an echten Belegen) | 10–20 PT |
+| DMS | Dokumentenmanagement mit OCR, Stapelverarbeitung, Belegerkennung ER (**abgeschlossen**) | – |
+| E-Mail | Belegversand und Belegempfang über SMTP/IMAP und Microsoft 365 (Graph) (**umgesetzt**) | – |
+| | DMS-Ausbau (Validierung an echten Belegen, Tabellenerkennung, Hintergrundverarbeitung) | 10–20 PT |
 | | Betrieb/Härtung für den Produktivbetrieb (siehe unten) | 15–25 PT |
 | | Produktion-Ausbau (Kapazitätsplanung, Reservierung, Lohnexport-Formate) | 10–20 PT |
 
@@ -72,7 +73,7 @@ Offen / bewusst verschoben:
   datenschutzrelevant.
 
 ## Phase 4 – Finanzbuchhaltung (**erledigt**, siehe README „Phase 4: Finanzbuchhaltung“, 20 neue Tests, gesamt 86)
-Offen/Ausbau: Anlagenbuchhaltung, Kostenrechnung, ELSTER, E-Mail-Mahnversand, Steuerberater-Abnahme.
+Offen/Ausbau: Anlagenbuchhaltung, Kostenrechnung, ELSTER, Steuerberater-Abnahme (E-Mail-Mahnversand: erledigt, siehe Abschnitt „E-Mail“).
 
 Ursprünglicher Umfang:
 - Doppelte Buchführung: Buchungsjournal (unveränderbar, Festschreibung je Periode), Soll/Haben,
@@ -126,7 +127,7 @@ Ursprünglicher Umfang:
 - ✅ OCR: Textlayer, OCRmyPDF/Tesseract `deu` mit PDF/A, ZUGFeRD/XRechnung direkt aus XML
 - ✅ Belegerkennung ER mit Konfidenzen, Lieferantenzuordnung, Plausibilität, Dubletten, Lernregeln für die Kontierung
 - ✅ Prüfmaske (Split-Ansicht) und Verbuchung über `fibu.er_buchen` mit Rückverweis
-- ✅ E-Mail-Rechnungseingang `dms_mailabruf` (IMAP/SSL, Dubletten per Message-ID, Ziel-/Fehlerordner, systemd-Timer/Docker-Dienst) – nur mit gemocktem IMAP getestet
+- ✅ E-Mail-Rechnungseingang `dms_mailabruf` (IMAP/SSL, Dubletten per Message-ID, Ziel-/Fehlerordner, systemd-Timer/Docker-Dienst) – seit dem E-Mail-Ausbau über das gemeinsame Provider-Interface (IMAP oder Microsoft 365/Graph), nur gemockt getestet
 - ✅ REST-API `/api/v1/dms/` (Upload/Stapel, Suche, Detail, Status, Download, Tags, Verbuchen, Protokoll), Schema `docs/schema.yml`
 - ✅ Dreifach-Abgleich Bestellung ↔ Wareneingang ↔ Rechnung in Prüfmaske und vor der Verbuchung (Bestellnummer aus
   Text/BT-13 oder manuelle Auswahl, Toleranzen, Freigabe nur mit Begründung + Recht, Verknüpfung ER ↔ Bestellung)
@@ -139,10 +140,27 @@ Ursprünglicher Umfang:
   `dms_worm_pruefen`, optional S3 Object Lock (COMPLIANCE, Retain until = Aufbewahrungsfrist)
 - offen: Validierung an einer größeren Zahl echter Lieferantenrechnungen (bisher nur synthetische Testrechnungen),
   bessere Tabellenerkennung für Positionen (ggf. Layout-Analyse/ML), Test des Mailabrufs gegen ein echtes
-  Postfach (Exchange/M365 ggf. OAuth2 statt Passwort), Positionszuordnung im Dreifach-Abgleich an echten
+  Postfach (IMAP bzw. Microsoft 365 per OAuth2), Positionszuordnung im Dreifach-Abgleich an echten
   Lieferantenrechnungen (Artikelnummern/Mengeneinheiten der Lieferanten) prüfen, Skonto aus
   Zahlungsbedingungen automatisch übernehmen, WORM-/Objektspeicher mit Object-Lock, Hintergrundverarbeitung
   für große Stapel (derzeit Browser-Schleife bzw. Timer)
+
+## E-Mail: Belegversand und Belegempfang (**umgesetzt** auf Branch `feature/email-belege`, siehe README „E-Mail“)
+- ✅ Postfächer je Mandant mit zwei Anbindungsarten: SMTP (Versand) + IMAP (Empfang) mit SSL/STARTTLS sowie
+  Microsoft 365 (Exchange Online) über Microsoft Graph mit OAuth2-Client-Credentials (Tenant-ID, Client-ID, Secret)
+- ✅ Gemeinsames Provider-Interface (`apps/postfach/provider/`), weitere Anbieter per Registrierung ergänzbar
+- ✅ Zugangsdaten verschlüsselt in der Datenbank (Fernet, Schlüsselrotation über `ERP_MAIL_SCHLUESSEL`) oder aus
+  Umgebungsvariablen; keine Geheimnisse in Logs, Protokollen oder Formularen; Verbindungstest in der Oberfläche
+- ✅ Belegversand für alle Belegarten mit PDF-Anhang (Rechnungen als ZUGFeRD-PDF), Vorlagen je Belegart mit
+  Platzhaltern, Empfängervorschlag aus Stammdaten (An/CC/BCC)
+- ✅ Unveränderbares Versandprotokoll (wer, wann, an wen, Status, Fehlermeldung, Message-ID), Wiederholversuch
+  (manuell und per Timer `mail_versand_wiederholen`), Versandstatus am Beleg
+- ✅ Sammelversand (z. B. Mahnlauf) mit Ergebnisübersicht; Rechte über das bestehende Rechtesystem (Modul `postfach`)
+- ✅ Belegempfang: `dms_mailabruf` refaktoriert, ruft Empfangspostfächer (IMAP oder Graph) ab, Anhänge in den
+  DMS-Eingang mit Belegerkennung/Lieferantenzuordnung, Dubletten per Message-ID (ersatzweise SHA-256 der Mail), systemd-Timer/Docker-Dienst
+- offen: Test gegen ein echtes Microsoft-365-Postfach und einen echten Mailserver (bisher nur gemockt), HTML-Mails
+  (derzeit Text), Auswertung von Unzustellbarkeitsmeldungen (Bounces), delegierter OAuth-Fluss, weitere Anbieter
+  (z. B. Gmail-API), Versand über Hintergrundwarteschlange statt synchron
 
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger

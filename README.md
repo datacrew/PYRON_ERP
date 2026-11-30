@@ -118,7 +118,11 @@ Das Dokumentenmanagement ergänzt Tests für Ablage, SHA-256/GoBD-Trigger, Vollt
 Textlayer-/OCR-Erkennung (Tesseract, PDF/A), ZUGFeRD/XRechnung, Hotfolder, Trennblätter, Belegerkennung inkl.
 Konfidenzen/Plausibilität/Dubletten, Lernregeln, Prüfmaske und Verbuchung (synthetische Testrechnungen aus
 `apps/dms/testdaten.py`; OCR-Tests werden ohne Tesseract übersprungen).
-**Aktueller Stand: 185 Tests, alle grün** (gezählt mit `python manage.py test apps`).
+Die E-Mail-Funktion ergänzt Tests für Verschlüsselung der Zugangsdaten, SMTP/IMAP- und Graph-Provider (OAuth2,
+Token-Erneuerung, große Anhänge per Upload-Session), Verbindungstest, Vorlagen/Platzhalter, ZUGFeRD-Anhang,
+unveränderbares Versandprotokoll (DB-Trigger), Wiederholversuch, Mahnlauf-Sammelversand, Rechte sowie den
+Belegempfang aus IMAP- und Microsoft-365-Postfächern ins DMS – SMTP, IMAP und Graph sind dabei gemockt.
+**Aktueller Stand: 283 Tests, alle grün** (gezählt mit `python manage.py test apps`).
 
 ---
 
@@ -741,7 +745,8 @@ Systempakete und Betrieb: [deploy/INSTALLATION.md, Abschnitt 11](deploy/INSTALLA
   Docker-Dienst) bilden einen `Stapel`; Warteschlange mit Status *Neu → In OCR → Erkannt/Zu prüfen → Gebucht*
   bzw. *Abgelegt/Fehler*; Fortschrittsbalken im Browser (ein Dokument je Anfrage, kein Celery nötig);
   `dms_verarbeiten` arbeitet Rückstände ab.
-- **E-Mail-Rechnungseingang** (`dms_mailabruf`, IMAP über SSL/TLS, Zugangsdaten nur per Umgebung `ERP_DMS_IMAP_*`):
+- **E-Mail-Rechnungseingang** (`dms_mailabruf`): alle Postfächer „Für Belegempfang“ aus **E-Mail & Postfächer**
+  (IMAP mit SSL/STARTTLS oder Microsoft 365 über die Graph-API) sowie optional das Umgebungs-Postfach `ERP_DMS_IMAP_*`.
   Anhänge (PDF, PNG/JPEG, TIFF, XML) jeder ungelesenen Mail werden ein Stapel (Quelle „E-Mail-Eingang“),
   Absender/Betreff/Message-ID im Protokoll, Lieferant über die (Rechnungs-)E-Mail-Adresse; Dubletten per
   Message-ID und SHA-256; verarbeitete Mails werden in einen Zielordner verschoben bzw. als gelesen markiert,
@@ -806,7 +811,7 @@ Systempakete und Betrieb: [deploy/INSTALLATION.md, Abschnitt 11](deploy/INSTALLA
 ### Befehle
 ```bash
 python3 manage.py dms_eingang [--ordner PFAD] [--art VERTRAG] [--ohne-verarbeitung]   # Eingangsordner einlesen
-python3 manage.py dms_mailabruf [--trocken] [--alle] [--limit 50] [--ordner INBOX]          # E-Mail-Postfach abrufen
+python3 manage.py dms_mailabruf [--postfach NAME] [--trocken] [--alle] [--limit 50]  # Empfangspostfächer abrufen
 python3 manage.py dms_verarbeiten [--limit 20]                                       # Warteschlange abarbeiten
 python3 manage.py dms_demodaten [--ohne-ocr]                                         # Beispielrechnungen (Demo)
 python3 manage.py erp_pruefen                                                        # inkl. SHA-256 der DMS-Dateien
@@ -824,6 +829,61 @@ Schraubenpreis hinzu: Die Prüfmaske zeigt den **Dreifach-Abgleich** mit Preisab
 2. Rechnung öffnen → **Prüfmaske**: Felder kontrollieren, Konto anpassen → „Speichern, freigeben und verbuchen“.
 3. Weiterleitung zur Eingangsrechnung in der Fibu (Kreditor-OP, Buchung mit Vorsteuer) mit Link zum Originalbeleg.
 4. **Hochladen**: mehrere PDFs/Scans auf einmal auswählen, Fortschritt im Stapel verfolgen; **Suche** nach Begriffen im OCR-Text.
+
+---
+
+## E-Mail: Belegversand und Belegempfang (`apps/postfach`, Menü **E-Mail & Postfächer**)
+
+### Postfächer und Anbindungen
+- **SMTP/IMAP** (klassisches Postfach): Versand per SMTP mit STARTTLS (587) oder SSL/TLS (465), Abruf per IMAP
+  mit SSL/TLS (993) oder STARTTLS – stets mit Zertifikatsprüfung.
+- **Microsoft 365 / Exchange Online** über die **Microsoft Graph-API** mit OAuth2-Client-Credentials
+  (App-Registrierung: Tenant-ID, Client-ID, Client-Secret): Versand über `sendMail` (große Anhänge über
+  Upload-Session), Abruf der Rohmail (MIME) und Verschieben/Gelesen-Markieren. Einrichtung in
+  [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt „E-Mail-Postfächer“.
+- Gemeinsames **Provider-Interface** (`apps/postfach/provider/base.py`): weitere Anbieter als Unterklasse von
+  `MailProvider` ergänzen und in `provider/__init__.py` registrieren – Versand und DMS-Abruf nutzen nur dieses Interface.
+- **Zugangsdaten** werden mit Fernet (AES-128-CBC + HMAC) verschlüsselt gespeichert (`ERP_MAIL_SCHLUESSEL`, Rotation
+  mit mehreren Schlüsseln) oder – empfohlen – aus einer Umgebungsvariablen gelesen (Feld „Geheimnis aus
+  Umgebungsvariable“). Sie werden nie angezeigt, protokolliert oder in Fehlermeldungen ausgegeben.
+- **Verbindungstest** je Postfach in der Oberfläche (Anmeldung, Versand, Abrufordner; optional Testmail).
+
+### Belegversand
+- Versand von Rechnung und Gutschrift (**ZUGFeRD-PDF**, EN 16931), Angebot, Auftragsbestätigung, Lieferschein,
+  Anfrage, Bestellung und Mahnung – nur festgeschriebene bzw. freigegebene Belege; Schaltfläche „Per E-Mail senden“
+  und Versandstatus auf den Belegseiten.
+- **Vorlagen** je Belegart (Rückfallvorlage für alle übrigen) mit Platzhaltern wie `{{ nummer }}`, `{{ partner }}`,
+  `{{ betrag }}`, `{{ faellig_am }}`, `{{ benutzer }}`; Bedingungen per `{% if %}`. Eigene, abgeschottete
+  Template-Engine (kein `{% include %}`, kein HTML-Escaping), Prüfung beim Speichern.
+- **Empfängervorschlag** aus den Stammdaten (Rechnungs-E-Mail vor allgemeiner Adresse, Ansprechpartner zur Auswahl),
+  CC/BCC frei bzw. aus der Vorlage, automatische BCC-Kopie je Postfach (z. B. Ablage).
+- **Versandprotokoll** (Menü „Versandprotokoll“): wer, wann, an wen (An/CC/BCC), Betreff, Anhänge mit SHA-256,
+  Status, Fehlermeldung, Message-ID. Einträge sind per DB-Trigger unveränderbar (nur *Wartet → Gesendet/Fehler*,
+  kein Löschen); Prüfung über `erp_pruefen`.
+- **Wiederholversuch**: manuell im Protokoll (neuer, verknüpfter Eintrag) oder automatisch für vorübergehende
+  Fehler mit `mail_versand_wiederholen` (systemd-Timer `erp-mail-wiederholen.timer`, Docker-Dienst `dms-mailabruf`).
+- **Sammelversand Mahnlauf**: „Sammelversand per E-Mail“ beim ausgeführten Mahnlauf; bereits versendete Mahnungen
+  werden übersprungen, Mahnungen ohne Adresse gemeldet.
+
+### Belegempfang
+Postfächer mit „Für Belegempfang“ werden von `dms_mailabruf` (alle 5 Minuten) bzw. über „Jetzt abrufen“
+abgerufen; Anhänge landen als Stapel im DMS-Eingang (Lieferantenzuordnung über die E-Mail-Adresse, Dubletten per
+Message-ID und SHA-256) – siehe Abschnitt Dokumentenmanagement.
+
+### Rechte (Modul `postfach`)
+| Aktion | Bedeutung | Standardrollen |
+|---|---|---|
+| `lesen` | Versandprotokoll, Vorlagen, Postfächer ansehen; Versandstatus an Belegen | Einkauf, Vertrieb, Buchhaltung |
+| `anlegen` | Belege per E-Mail senden, Wiederholversuch, Mahnlauf-Sammelversand (zusätzlich Leserecht auf das Belegmodul) | Einkauf, Vertrieb, Buchhaltung |
+| `aendern` | E-Mail-Vorlagen pflegen | Buchhaltung |
+| `freigeben` | Postfächer einrichten, Verbindungstest, „Jetzt abrufen“ (zusätzlich `dms.anlegen`) | Administrator |
+| `loeschen` | Postfächer löschen (mit Versandprotokoll: nur deaktivieren), Vorlagen löschen | Administrator |
+
+### Befehle
+```bash
+python3 manage.py mail_versand_wiederholen [--max-versuche 3] [--wartezeit 10] [--trocken]
+python3 manage.py dms_mailabruf [--postfach NAME|umgebung] [--trocken] [--alle]
+```
 
 ---
 
@@ -903,7 +963,7 @@ curl -X POST -H "Authorization: Token $TOKEN" localhost:8000/api/v1/belege/<id>/
 - [docs/ROADMAP.md](docs/ROADMAP.md) – Phasen 2–6 und DMS (erledigt), nächste Schritte für den Produktivbetrieb
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11)
 
-## Bekannte Grenzen (Stand Phase 6 + DMS)
+## Bekannte Grenzen (Stand Phase 6 + DMS + E-Mail)
 - Reporting: keine geplanten Berichte per E-Mail, kein freier Berichtsdesigner; Diagramme laden Chart.js per CDN
   (ohne Internetzugang keine Diagramme, Tabellen und Exporte funktionieren weiter); Vorjahresvergleiche sind
   mit den Demodaten leer (keine Vorjahresumsätze).
@@ -912,7 +972,7 @@ curl -X POST -H "Authorization: Token $TOKEN" localhost:8000/api/v1/belege/<id>/
 - EDIFACT/LVS: nur Datei-Upload/-Download und REST, keine Übertragungsstrecke (AS2/X.400/SFTP), Adapter vorbereitet.
 - Tourenplanung ohne Routenoptimierung/Kartendienst (Sortierung nach PLZ bzw. Luftlinie), keine Versanddienstleister-Etiketten.
 - Fibu: keine Steuerberater-Abnahme, kein ELSTER-Versand, keine Anlagenbuchhaltung/AfA, keine Kostenrechnung,
-  Bilanz/GuV in vereinfachter Gliederung, nur Euro, Mahnwesen ohne Serienversand per E-Mail.
+  Bilanz/GuV in vereinfachter Gliederung, nur Euro.
 - Produktion: keine Kapazitätsplanung/Plantafel, keine Materialreservierung (Verfügbarkeit gegen freien Bestand
   zum Prüfzeitpunkt), nur Zeitakkord (kein Geldakkord/Gruppenakkord), Akkordauswertung ist keine
   Lohnabrechnung.
@@ -922,10 +982,12 @@ curl -X POST -H "Authorization: Token $TOKEN" localhost:8000/api/v1/belege/<id>/
 - Ein Mandant (Firma) pro Installation.
 - DMS: Belegerkennung und OCR-Genauigkeit nur mit **synthetischen** Testrechnungen geprüft, nicht mit einer größeren
   Zahl echter Lieferantenrechnungen; die Positionserkennung aus Text ist eine Zeilenheuristik und layoutabhängig
-  (ZUGFeRD/XRechnung sind zuverlässig). Keine KI-/ML-Extraktion, keine E-Mail-Postfachanbindung, keine REST-API
-  für das DMS, Barcode-Trennblätter nur mit installiertem zbar (sonst Texterkennung „TRENNBLATT“), Verbuchung nur
+  (ZUGFeRD/XRechnung sind zuverlässig). Keine KI-/ML-Extraktion, Barcode-Trennblätter nur mit installiertem zbar (sonst Texterkennung „TRENNBLATT“), Verbuchung nur
   für Eingangsrechnungen ohne Bestellbezug (keine automatische Rechnungsprüfung gegen Bestellung/Wareneingang),
   keine WORM-Speicheranbindung (Unveränderbarkeit über DB-Trigger + SHA-256).
+- E-Mail: SMTP/IMAP und Microsoft Graph nur gegen Attrappen getestet, nicht gegen einen echten Mailserver bzw.
+  einen echten Microsoft-365-Tenant; Mails nur als Text (kein HTML-Layout), keine Zustellungs-/Lesebestätigung,
+  keine Bounce-Auswertung, kein delegierter OAuth2-Flow (nur App-Berechtigungen), kein Gmail-API-Provider.
 - Kontenrahmen SKR03/SKR04 als erweiterter Grundbestand (kein vollständiger DATEV-Kontenrahmen).
 - Docker-Weg und `install.sh` nicht auf einem frischen Server ausgeführt (siehe „Produktivbetrieb“ oben).
 
