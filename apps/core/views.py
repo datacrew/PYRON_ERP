@@ -420,7 +420,9 @@ def suche(request):
 def gesundheit(request):
     """Healthcheck für Docker/Monitoring – ohne Anmeldung, ohne sensible Angaben.
 
-    HTTP 200 + {"status": "ok"} wenn die Datenbank erreichbar ist, sonst HTTP 503.
+    HTTP 200 + {"status": "ok"} wenn die Datenbank erreichbar ist, sonst HTTP 503. Der Zustand des Job-Workers
+    („worker“: ok / kein Worker aktiv / nicht eingerichtet) ist nur informativ und ändert den HTTP-Status nicht –
+    sonst würde Docker die Web-Anwendung neu starten, obwohl nur der Worker fehlt.
     """
     from django.db import connection
     from django.http import JsonResponse
@@ -433,9 +435,21 @@ def gesundheit(request):
         db_ok = True
     except Exception:  # noqa: BLE001 – Fehlerdetails bewusst nicht ausgeben
         db_ok = False
+    worker = "unbekannt"
+    if db_ok:
+        try:
+            from apps.jobs.models import Worker
+            from apps.jobs.queue import worker_status
+
+            if worker_status()["ok"]:
+                worker = "ok"
+            else:
+                worker = "kein Worker aktiv" if Worker.objects.exists() else "nicht eingerichtet"
+        except Exception:  # noqa: BLE001 – z. B. Migration noch nicht ausgeführt
+            worker = "unbekannt"
     antwort = JsonResponse(
         {"status": "ok" if db_ok else "fehler", "datenbank": "ok" if db_ok else "nicht erreichbar",
-         "zeit": timezone.now().isoformat(timespec="seconds")},
+         "worker": worker, "zeit": timezone.now().isoformat(timespec="seconds")},
         status=200 if db_ok else 503,
     )
     antwort["Cache-Control"] = "no-store"

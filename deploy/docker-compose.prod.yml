@@ -111,6 +111,31 @@ services:
       - media:/app/media
     <<: *protokoll
 
+  # Worker der Hintergrundaufträge (Job-Queue in PostgreSQL, ohne Celery/Redis): Berichtsexporte und Zeitpläne.
+  # Die Dienste dms-eingang/dms-mailabruf laufen unverändert weiter; Advisory-Locks verhindern Doppelläufe, wenn
+  # zusätzlich die gleichnamigen Zeitpläne aktiviert werden. SIGTERM: laufender Auftrag wird zu Ende geführt.
+  worker:
+    image: erp-mittelstand:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      ERP_MEDIA_ROOT: /app/media
+      ERP_DMS_EINGANG: /app/eingang
+      TZ: Europe/Berlin
+    entrypoint: ["python"]
+    command: ["manage.py", "erp_worker"]
+    stop_signal: SIGTERM
+    stop_grace_period: 10m
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - media:/app/media
+      - ${DMS_EINGANG_HOST_VERZEICHNIS:-./eingang}:/app/eingang
+    <<: *protokoll
+
   caddy:
     image: caddy:2
     restart: unless-stopped
