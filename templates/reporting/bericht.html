@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ b.name }}{% endblock %}
 {% block content %}
 <nav class="small mb-1"><a href="{% url 'reporting:index' %}">Reporting</a> / {{ b.kategorie }}</nav>
@@ -43,7 +44,7 @@
   </form>
 </div></div>
 {% if diagramm %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
 <script>
   const d = {{ diagramm|safe }};
   new Chart(document.getElementById("berichtDiagramm"), {type: d.typ,
