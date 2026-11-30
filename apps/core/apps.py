@@ -11,7 +11,7 @@ class CoreConfig(AppConfig):
     erp_modul = {
         "code": "verwaltung",
         "name": "Verwaltung",
-        "beschreibung": "Benutzer, Rollen & Rechte, Module, Nummernkreise, Vorlagen, Audit-Log",
+        "beschreibung": "Benutzer, Gruppen & Rechte, Module, Nummernkreise, Vorlagen, Audit-Log",
         "icon": "bi-gear",
         "reihenfolge": 90,
         "url_name": "core:verwaltung",

@@ -17,7 +17,8 @@ from django.utils import timezone
 from django.utils.html import escape
 
 from apps.belege.models import Beleg
-from apps.core.models import Modul, Recht, Rolle
+from apps.core.models import Rolle
+from apps.core.rechte import modulrechte_setzen
 from apps.stammdaten.models import Geschaeftspartner
 
 from . import versand as V
@@ -276,7 +277,7 @@ class OberflaecheTests(VersandBasis):
         # Versandrecht ohne Leserecht im Quellmodul (vertrieb/belege) genügt nicht
         nur_mail = User.objects.create_user("nur-mail", password="x")
         rolle = Rolle.objects.create(name="Nur E-Mail")
-        Recht.objects.create(rolle=rolle, modul=Modul.objects.get(code="postfach"), lesen=True, anlegen=True)
+        modulrechte_setzen(rolle, {"postfach": ["lesen", "anlegen"]})
         rolle.benutzer.add(nur_mail)
         self.client.force_login(nur_mail)
         self.assertEqual(self.client.get(reverse("postfach:senden", args=["beleg", self.rechnung.pk])).status_code,

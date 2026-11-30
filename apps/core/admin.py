@@ -1,18 +1,24 @@
 from django.contrib import admin
+from django.contrib.auth.admin import GroupAdmin
+from django.contrib.auth.models import Group
 
-from .models import AuditLog, Mandant, Modul, Nummernkreis, Recht, Rolle
-
-
-class RechtInline(admin.TabularInline):
-    model = Recht
-    extra = 0
+from .models import AuditLog, GruppenProfil, Mandant, Modul, Nummernkreis
 
 
-@admin.register(Rolle)
-class RolleAdmin(admin.ModelAdmin):
-    list_display = ["name", "beschreibung"]
-    filter_horizontal = ["benutzer"]
-    inlines = [RechtInline]
+class GruppenProfilInline(admin.StackedInline):
+    model = GruppenProfil
+    can_delete = False
+    readonly_fields = ["bekannte_module"]
+
+
+# Gruppen = Berechtigungsprofile; die Modulrechte sind Permissions „core | Modul | <Modul>: <Aktion>“.
+# Komfortabler ist die ERP-Oberfläche unter Verwaltung → Gruppen & Rechte.
+admin.site.unregister(Group)
+
+
+@admin.register(Group)
+class ErpGroupAdmin(GroupAdmin):
+    inlines = [GruppenProfilInline]
 
 
 @admin.register(Modul)

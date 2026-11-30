@@ -3,7 +3,10 @@
 Regeln:
 * Inaktive Module sind für niemanden erreichbar (auch nicht für Superuser).
 * Superuser haben in aktiven Modulen alle Rechte.
-* Alle anderen erhalten die Vereinigung der Rechte ihrer Rollen.
+* Alle anderen erhalten die Vereinigung aus ihren direkten Benutzerrechten und den Rechten
+  aller Gruppen (Berechtigungsprofile), denen sie angehören. Rechte sind Django-Permissions
+  (siehe ``apps.core.rechte``); es gibt kein „Verbieten“ – ein Modul ist ausgeschlossen,
+  wenn weder der Benutzer noch eine seiner Gruppen ein Recht darauf hat.
 """
 from functools import wraps
 
@@ -19,7 +22,7 @@ def rechte_fuer(user):
     """Liefert {modul_code: {aktionen}} – pro Request am User-Objekt zwischengespeichert."""
     if getattr(user, "_erp_rechte", None) is not None:
         return user._erp_rechte
-    from .models import Modul, Recht
+    from .models import Modul
 
     rechte = {}
     if user.is_authenticated and user.is_active:
@@ -27,9 +30,10 @@ def rechte_fuer(user):
             for code in Modul.objects.filter(aktiv=True).values_list("code", flat=True):
                 rechte[code] = set(AKTION_CODES)
         else:
-            for r in Recht.objects.filter(rolle__benutzer=user, modul__aktiv=True).select_related("modul"):
-                menge = rechte.setdefault(r.modul.code, set())
-                menge.update(a for a in AKTION_CODES if getattr(r, a))
+            from .rechte import effektive_modulrechte
+
+            aktiv = set(Modul.objects.filter(aktiv=True).values_list("code", flat=True))
+            rechte = {code: akt for code, akt in effektive_modulrechte(user).items() if code in aktiv}
     user._erp_rechte = rechte
     return rechte
 

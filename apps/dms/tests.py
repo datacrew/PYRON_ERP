@@ -670,7 +670,7 @@ class PruefmaskeTests(DmsTestBasis):
     def test_nur_lesen_darf_nicht_korrigieren(self):
         d = self.er()
         leser = get_user_model().objects.create_user("leser", password="x")
-        leser.erp_rollen.add(Rolle.objects.get(name="Vertrieb"))  # dms: nur lesen
+        leser.groups.add(Rolle.objects.get(name="Vertrieb"))  # dms: nur lesen
         self.client.force_login(leser)
         self.assertEqual(self.client.get(reverse("dms:pruefen", args=[d.pk])).status_code, 200)
         r = self.client.post(reverse("dms:pruefen", args=[d.pk]), self.post_daten(d))
@@ -797,7 +797,7 @@ class VerbuchungTests(DmsTestBasis):
     def test_ohne_freigaberecht(self):
         d = self.er()
         einkauf = get_user_model().objects.create_user("einkauf", password="x")
-        einkauf.erp_rollen.add(Rolle.objects.get(name="Einkauf"))  # dms: lesen + anlegen
+        einkauf.groups.add(Rolle.objects.get(name="Sachbearbeiter Einkauf"))  # dms: lesen + anlegen
         self.client.force_login(einkauf)
         self.assertNotContains(self.client.get(reverse("dms:pruefen", args=[d.pk])), 'value="verbuchen"')
         self.assertEqual(self.client.post(reverse("dms:verbuchen", args=[d.pk])).status_code, 403)
@@ -934,7 +934,7 @@ class RestApiTests(DmsTestBasis):
 
         d = S.dokument_anlegen(T.pdf(), "re.pdf", art=Dokumentart.EINGANGSRECHNUNG)
         vertrieb = get_user_model().objects.create_user("vertrieb_api", password="x")
-        vertrieb.erp_rollen.add(Rolle.objects.get(name="Vertrieb"))  # dms: nur lesen
+        vertrieb.groups.add(Rolle.objects.get(name="Vertrieb"))  # dms: nur lesen
         api = APIClient()
         api.credentials(HTTP_AUTHORIZATION=f"Token {Token.objects.create(user=vertrieb).key}")
         self.assertEqual(api.get("/api/v1/dms/dokumente/").status_code, 200)
