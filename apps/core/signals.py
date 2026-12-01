@@ -11,7 +11,8 @@ from .middleware import aktueller_benutzer
 ERP_LABELS = {app.split(".")[-1] for app in settings.ERP_APPS}
 ZUSAETZLICH = {"auth.user", "auth.group"}
 AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurücksetzen wird gezielt protokolliert
-                  "jobs.job", "jobs.worker"}  # technische Statuswechsel der Job-Queue (Zeitpläne werden protokolliert)
+                  "jobs.job", "jobs.worker",  # technische Statuswechsel der Job-Queue (Zeitpläne werden protokolliert)
+                  "shopapi.synclauf"}  # Sync-Protokolle der Marktplatz-Anbindung sind selbst ein Protokoll
 IGNORIERTE_FELDER = {"last_login", "letzte_synchronisation"}  # reine Zeitstempel je Anmeldung
 MASKIERTE_FELDER = {"password"}
 
@@ -39,7 +40,9 @@ def _werte(instanz):
         if feld.name in IGNORIERTE_FELDER:
             continue
         wert = feld.value_from_object(instanz)
-        daten[feld.name] = "***" if feld.name in MASKIERTE_FELDER else _json(wert)
+        # verschlüsselt gespeicherte Geheimnisse (VerschluesseltesFeld) nie im Klartext ins Audit-Log
+        geheim = feld.name in MASKIERTE_FELDER or type(feld).__name__ == "VerschluesseltesFeld"
+        daten[feld.name] = ("***" if wert else "") if geheim else _json(wert)
     return daten
 
 
