@@ -50,7 +50,7 @@
   <span class="small fw-normal text-muted ms-2"><span class="badge text-bg-warning">&gt; 85 %</span> <span class="badge text-bg-danger">&gt; 100 % Überlast</span></span></div>
   <div class="table-responsive"><table class="table table-sm table-bordered mb-0 kap-heat"><thead class="table-light"><tr><th>Arbeitsplatz</th>
     {% for s in d.spalten %}<th class="{% if s.wochenende %}we{% endif %}">{{ s.label }}</th>{% endfor %}<th>Summe</th></tr></thead>
-  <tbody>{% for z in d.zeilen %}<tr><td title="{{ z.arbeitsplatz.bezeichnung }}">{{ z.arbeitsplatz.code }}</td>
+  <tbody>{% for z in d.zeilen %}<tr><td title="{{ z.arbeitsplatz.bezeichnung }}"><a href="{% url 'produktion:plantafel' %}?arbeitsplatz={{ z.arbeitsplatz.pk }}&von={{ von|date:'Y-m-d' }}">{{ z.arbeitsplatz.code }}</a></td>
     {% for c in z.zellen %}<td class="{{ c.stufe }}{% if not c.kap_h and not c.last_h %} frei we{% endif %}" title="{{ c.last_h }} h belegt von {{ c.kap_h }} h">{% if c.prozent is not None %}{{ c.prozent|floatformat:0 }}{% elif c.last_h %}{{ c.last_h }} h{% else %}–{% endif %}</td>{% endfor %}
     <td class="{{ z.stufe }}">{% if z.prozent is not None %}{{ z.prozent|floatformat:0 }}{% else %}–{% endif %}</td></tr>
   {% empty %}<tr><td colspan="{{ d.spalten|length|add:2 }}" class="text-muted">Keine aktiven Arbeitsplätze.</td></tr>{% endfor %}</tbody></table></div></div>

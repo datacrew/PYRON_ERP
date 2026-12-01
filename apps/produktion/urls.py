@@ -30,6 +30,9 @@ urlpatterns = [
     # Kapazitäts- und Ressourcenplanung (Feature 8)
     path("kapazitaet/", vk.uebersicht, name="kapazitaet"),
     path("kapazitaet/neuplanung/", vk.neuplanung, name="neuplanung"),
+    path("kapazitaet/plantafel/", vk.plantafel, name="plantafel"),
+    path("kapazitaet/arbeitsgang/<int:pk>/umplanen/", vk.umplanen, name="umplanen"),
+    path("kapazitaet/auftrag/<int:pk>/terminieren/", vk.auftrag_terminieren, name="terminieren"),
     path("kapazitaet/kalender/", vk.betriebskalender, name="betriebskalender"),
     path("kapazitaet/feiertage/", vk.feiertage_uebernehmen, name="feiertage_uebernehmen"),
 ]

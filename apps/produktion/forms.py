@@ -120,3 +120,29 @@ class AkkordFilterForm(ErpForm):
 
 class StornoForm(ErpForm):
     grund = forms.CharField(label="Stornogrund", max_length=300)
+
+
+class UmplanenForm(ErpForm):
+    """Arbeitsgang verschieben bzw. auf einen anderen Arbeitsplatz umsetzen (Kapazitätsplanung)."""
+
+    feldhilfen = {
+        "neu_start": "Gewünschter Beginn; liegt er außerhalb der Schicht, beginnt der Arbeitsgang mit der nächsten Schicht.",
+        "arbeitsplatz": "Nur bei noch nicht begonnenen Arbeitsgängen änderbar.",
+        "fixieren": "Fixierte Arbeitsgänge werden bei Neuplanungen nicht verschoben.",
+        "grund": "Wird unveränderbar protokolliert (z. B. „Eilauftrag vorgezogen“, „Maschine in Wartung“).",
+    }
+
+    neu_start = _dt_feld("Neuer Start")
+    arbeitsplatz = forms.ModelChoiceField(label="Arbeitsplatz", queryset=None)
+    fixieren = forms.BooleanField(label="Termin fixieren", required=False, initial=True)
+    grund = forms.CharField(label="Grund der Umplanung", max_length=300)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from apps.stammdaten.models import Arbeitsplatz
+        self.fields["arbeitsplatz"].queryset = Arbeitsplatz.objects.filter(aktiv=True).order_by("code")
+
+
+class TerminierenForm(forms.Form):
+    richtung = forms.ChoiceField(choices=[("vorwaerts", "vorwärts"), ("rueckwaerts", "rückwärts")])
+    begrenzt = forms.TypedChoiceField(choices=[("1", "begrenzt"), ("0", "unbegrenzt")], coerce=lambda v: v == "1")

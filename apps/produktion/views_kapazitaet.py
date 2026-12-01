@@ -1,11 +1,12 @@
 """Web-Oberfläche Kapazitäts- und Ressourcenplanung (Feature 8). Rechte über das Modul „produktion“:
 lesen = Übersichten, ändern = Terminieren/Umplanen/Kalender pflegen."""
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
-from django.shortcuts import redirect, render
+from django.core.paginator import Paginator
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -16,7 +17,8 @@ from apps.jobs.queue import einreihen
 from apps.stammdaten.models import Arbeitsplatz
 
 from . import kalender, planung
-from .models import Ausfallzeit, Betriebskalender, Fertigungsauftrag, ProduktionFehler
+from .forms import TerminierenForm, UmplanenForm
+from .models import Ausfallzeit, Betriebskalender, FAArbeitsgang, Fertigungsauftrag, ProduktionFehler
 
 M = "produktion"
 
@@ -118,11 +120,108 @@ def neuplanung(request):
     return _zurueck(request, "produktion:kapazitaet")
 
 
-def _zurueck(request, standard):
-    weiter = request.POST.get("weiter", "")
+def _sicheres_ziel(request, weiter):
+    """Nur Rücksprungziele auf diesem Server zulassen (kein offener Redirect, keine javascript:-Links)."""
     if weiter and url_has_allowed_host_and_scheme(weiter, {request.get_host()}, request.is_secure()):
-        return redirect(weiter)
-    return redirect(standard)
+        return weiter
+    return ""
+
+
+def _zurueck(request, standard):
+    return redirect(_sicheres_ziel(request, request.POST.get("weiter", "")) or standard)
+
+
+# ---------------------------------------------------------------- Plantafel und Umplanung
+
+@recht_erforderlich(M)
+def plantafel(request):
+    """Geplante Arbeitsgänge je Arbeitsplatz als Liste mit einfachen Gantt-Balken (paginiert, konstante Abfragen)."""
+    heute = timezone.localdate()
+    anzahl = _int(request.GET.get("anzahl"), 14, 1, 62)
+    von = _datum(request.GET.get("von"), heute)
+    bis = von + timedelta(days=anzahl - 1)
+    tz = timezone.get_current_timezone()
+    beginn = timezone.make_aware(datetime.combine(von, time.min), tz)
+    ende = timezone.make_aware(datetime.combine(bis + timedelta(days=1), time.min), tz)
+    qs = (FAArbeitsgang.objects.filter(auftrag__status__in=Fertigungsauftrag.OFFENE_STATI, plan_start__lt=ende,
+                                       plan_ende__gte=beginn)
+          .exclude(status=FAArbeitsgang.Status.ERLEDIGT)
+          .select_related("auftrag", "auftrag__artikel", "arbeitsplatz")
+          .order_by("arbeitsplatz__code", "plan_start", "pk"))
+    ap = _int(request.GET.get("arbeitsplatz"), None)
+    if ap:
+        qs = qs.filter(arbeitsplatz_id=ap)
+    q = request.GET.get("q", "").strip()
+    if q:
+        qs = qs.filter(auftrag__nummer__icontains=q)
+    seite = Paginator(qs, 50).get_page(request.GET.get("page"))
+    spanne = (ende - beginn).total_seconds()
+    for ag in seite:
+        links = max((ag.plan_start - beginn).total_seconds(), 0)
+        rechts = min((ag.plan_ende - beginn).total_seconds(), spanne)
+        ag.balken_links = round(links / spanne * 100, 2)
+        ag.balken_breite = max(round((rechts - links) / spanne * 100, 2), 0.6)
+        ag.zu_spaet = bool(ag.auftrag.termin and timezone.localtime(ag.plan_ende).date() > ag.auftrag.termin)
+    ungeplant = (Fertigungsauftrag.objects.filter(status__in=Fertigungsauftrag.OFFENE_STATI, terminiert_am__isnull=True)
+                 .select_related("artikel").order_by("termin", "nummer"))
+    filter_basis = {"anzahl": anzahl, "arbeitsplatz": ap or "", "q": q}
+    return render(request, "produktion/kapazitaet/plantafel.html", {
+        "navi": "plantafel", "page_obj": seite, "von": von, "bis": bis, "anzahl": anzahl,
+        "zurueck": von - timedelta(days=anzahl), "vor": von + timedelta(days=anzahl), "heute": heute,
+        "skala": planung.spalten(von, bis, "kw" if anzahl > 21 else "tag"), "filter": filter_basis,
+        "qs": urlencode(filter_basis), "arbeitsplatz_auswahl": Arbeitsplatz.objects.filter(aktiv=True).order_by("code"),
+        "ungeplant": ungeplant[:20], "n_ungeplant": ungeplant.count(), "darf_aendern": hat_recht(request.user, M, "aendern"),
+    })
+
+
+@recht_erforderlich(M, "aendern")
+def umplanen(request, pk):
+    ag = get_object_or_404(FAArbeitsgang.objects.select_related("auftrag", "auftrag__artikel", "arbeitsplatz"), pk=pk)
+    initial = {"neu_start": timezone.localtime(ag.plan_start) if ag.plan_start else None,
+               "arbeitsplatz": ag.arbeitsplatz_id, "fixieren": True}
+    form = UmplanenForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        try:
+            planung.umplanen(ag, d["neu_start"], d["arbeitsplatz"], d["grund"], request.user, d["fixieren"])
+        except ProduktionFehler as exc:
+            form.add_error(None, str(exc))
+        else:
+            ag.refresh_from_db()
+            messages.success(request, f"Arbeitsgang {ag.code} umgeplant: Start "
+                                      f"{timezone.localtime(ag.plan_start):%d.%m.%Y %H:%M}. Folgearbeitsgänge wurden "
+                                      "nachgezogen.")
+            return _zurueck(request, reverse("produktion:detail", args=[ag.auftrag_id]))
+    return render(request, "produktion/kapazitaet/umplanen.html", {
+        "ag": ag, "form": form, "protokoll": ag.umplanungen.select_related(
+            "benutzer", "alt_arbeitsplatz", "neu_arbeitsplatz")[:50],
+        "weiter": _sicheres_ziel(request, request.GET.get("weiter") or request.POST.get("weiter", "")),
+    })
+
+
+@require_POST
+@recht_erforderlich(M, "aendern")
+def auftrag_terminieren(request, pk):
+    fa = get_object_or_404(Fertigungsauftrag, pk=pk)
+    form = TerminierenForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Ungültige Terminierungsart.")
+        return redirect("produktion:detail", pk)
+    try:
+        r = planung.terminieren(fa, form.cleaned_data["richtung"], form.cleaned_data["begrenzt"],
+                                benutzer=request.user)
+    except ProduktionFehler as exc:
+        messages.error(request, str(exc))
+    else:
+        if r["plan_ende"]:
+            messages.success(request, f"{fa.nummer} terminiert ({r['auftrag'].terminierung}): "
+                                      f"{timezone.localtime(r['plan_start']):%d.%m.%Y %H:%M} – "
+                                      f"{timezone.localtime(r['plan_ende']):%d.%m.%Y %H:%M}.")
+        else:
+            messages.success(request, f"{fa.nummer}: keine offene Arbeit mehr zu planen.")
+        if r["hinweis"]:
+            messages.warning(request, r["hinweis"])
+    return redirect("produktion:detail", pk)
 
 
 # ---------------------------------------------------------------- Betriebskalender
