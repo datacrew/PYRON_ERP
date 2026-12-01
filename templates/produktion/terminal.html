@@ -7,6 +7,9 @@
   .terminal .btn-xl { font-size: 1.35rem; padding: 1rem .5rem; }
   .terminal .uhr { font-size: 2.2rem; font-variant-numeric: tabular-nums; }
   .terminal .meldung { font-size: 1.4rem; }
+  @media (max-width: 575.98px) {  /* Smartphone: Eingaben etwas kleiner, damit Code und Kamera-Knopf in eine Zeile passen */
+    .terminal .form-control-lg { font-size: 1.35rem; } .terminal .btn-xl { font-size: 1.1rem; padding: .8rem .25rem; }
+    .terminal .uhr { font-size: 1.5rem; } .terminal h1 { font-size: 1.3rem; } }
 </style>
 <div class="terminal">
 <div class="d-flex align-items-center mb-3"><h1 class="h3 m-0"><i class="bi bi-upc-scan"></i> Stempel-Terminal</h1>
@@ -17,9 +20,11 @@
 <form method="post" id="tform" autocomplete="off">{% csrf_token %}<input type="hidden" name="aktion" id="aktion" value="auto">
 <div class="row g-3">
   <div class="col-lg-5"><label class="form-label fw-semibold fs-5">1 · Personal- / Ausweisnummer</label>
-    <input class="form-control form-control-lg" name="kennung" id="kennung" value="{{ kennung }}" placeholder="z. B. P1001" autofocus></div>
+    <div class="input-group"><input class="form-control form-control-lg" name="kennung" id="kennung" value="{{ kennung }}" placeholder="z. B. P1001" autofocus
+      enterkeyhint="next" autocapitalize="characters" spellcheck="false" data-scan-weiter="#code">{% include "core/_scanknopf.html" with ziel="#kennung" %}</div></div>
   <div class="col-lg-7"><label class="form-label fw-semibold fs-5">2 · Arbeitsgang-Code (Laufkarte)</label>
-    <input class="form-control form-control-lg" name="code" id="code" placeholder="z. B. FA-2026-00002-10"></div>
+    <div class="input-group"><input class="form-control form-control-lg" name="code" id="code" placeholder="z. B. FA-2026-00002-10"
+      enterkeyhint="send" autocapitalize="characters" spellcheck="false" data-scan-absenden>{% include "core/_scanknopf.html" with ziel="#code" %}</div></div>
 </div>
 <div class="row g-2 mt-1">
   <div class="col-4 col-lg-2"><label class="form-label small mb-0">Gutmenge</label><input class="form-control form-control-lg" name="gut" inputmode="decimal" placeholder="0"></div>
@@ -36,7 +41,7 @@
   <div class="col-6 col-md-4 col-xl-2"><button type="submit" class="btn btn-danger btn-xl w-100" data-aktion="ende"><i class="bi bi-stop-fill"></i> Ende</button></div>
 </div>
 </form>
-<p class="small text-muted mt-2">Bedienung: Ausweis scannen (Enter springt zum Code) → Arbeitsgang-Code scannen (Enter = automatisch: ohne Code „Kommen“, mit Code „Start“). Für Unterbrechung/Ende Mengen eintragen und Taste drücken. Code „KOMMEN“/„GEHEN“ wird ebenfalls erkannt.</p>
+<p class="small text-muted mt-2"><span data-scan-hinweis></span> Bedienung: Ausweis scannen (Enter springt zum Code) → Arbeitsgang-Code scannen (Enter = automatisch: ohne Code „Kommen“, mit Code „Start“). Für Unterbrechung/Ende Mengen eintragen und Taste drücken. Code „KOMMEN“/„GEHEN“ wird ebenfalls erkannt.</p>
 <div class="row g-3 mt-1">
   <div class="col-lg-7"><div class="card"><div class="card-header bg-white fw-semibold">Laufende Arbeitsgänge</div>{% include "produktion/_laufend.html" %}</div></div>
   <div class="col-lg-5"><div class="card"><div class="card-header bg-white fw-semibold">Anwesend</div><ul class="list-group list-group-flush">

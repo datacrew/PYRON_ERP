@@ -77,3 +77,12 @@ main code { word-break: break-all; }
 .scan-dialog .scan-rahmen::after { content: ""; position: absolute; left: 10%; right: 10%; top: 40%; bottom: 40%;
   border: 3px solid rgba(18, 183, 106, .9); border-radius: .5rem; pointer-events: none; }
 .scan-feld .btn-scan { min-width: 48px; }
+
+/* Breite Auswertungen (z. B. Akkord): erste Spalte bleibt beim seitlichen Wischen stehen */
+@media (max-width: 767.98px) {
+  main table.tabelle-spalte-fix > thead > tr > th:first-child,
+  main table.tabelle-spalte-fix > tbody > tr:not(.collapse) > td:first-child,
+  main table.tabelle-spalte-fix > tfoot > tr > td:first-child {
+    position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 #e3e6ea; max-width: 9rem; white-space: normal; }
+  main table.tabelle-spalte-fix > thead > tr > th:first-child { background: #f8f9fa; }
+}

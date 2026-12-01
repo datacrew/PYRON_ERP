@@ -6,8 +6,9 @@
   <a class="btn btn-sm btn-outline-secondary" href="{% url 'produktion:akkord_csv' %}?{{ query }}"><i class="bi bi-filetype-csv"></i> CSV für Lohnbuchhaltung</a></div>{% endif %}</div>
 <form method="get" class="card card-body mb-3">{% include "generic/_formfelder.html" %}<div><button class="btn btn-sm btn-primary mt-2">Auswerten</button></div></form>
 {% if a %}
+<p class="small text-muted d-md-none mb-1"><i class="bi bi-arrows-expand-vertical"></i> Tabelle seitlich wischen – die Spalte „Mitarbeiter“ bleibt stehen.</p>
 <p class="small text-muted">Vorgabe = Gutmenge × te + Rüstzeit (dem Rüstenden gutgeschrieben) · Leistungsgrad = Vorgabe ÷ Ist · Akkordverdienst = Vorgabeminuten × Richtsatz ÷ 60 · Garantie = Ist-Stunden × max(Grundlohn, Mindestlohn {{ a.mindestlohn|euro }}) · Zeitlohn-Arbeitsgänge separat. Vorlage für die Lohnbuchhaltung – keine Lohnabrechnung.</p>
-<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle tabelle-spalte-fix">
   <thead class="table-light"><tr><th>Mitarbeiter</th><th class="text-end">Ist Akkord</th><th class="text-end">Vorgabe</th><th class="text-end">LG</th><th class="text-end">Richtsatz</th><th class="text-end">Akkordverdienst</th><th class="text-end">Garantie</th><th class="text-end">Ausgleich</th><th class="text-end">Akkordlohn</th><th class="text-end">Zeitlohn</th><th class="text-end">Gesamt</th><th class="text-end">Ø €/h</th></tr></thead>
   <tbody>{% for z in a.zeilen %}<tr>
     <td><a data-bs-toggle="collapse" href="#d{{ forloop.counter }}">{{ z.mitarbeiter.personalnummer }} {{ z.mitarbeiter.name }}</a> <small class="text-muted">{{ z.mitarbeiter.lohngruppe }}</small>{% if z.mindestlohn_angehoben %} <span class="badge bg-warning text-dark" title="Grundlohn unter Mindestlohn – Garantie auf Mindestlohn angehoben">ML</span>{% endif %}</td>
