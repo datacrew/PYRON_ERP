@@ -18,7 +18,7 @@ Steuerberatung. Realistisch sind ±30 %, je nach Tiefe der Anforderungen.
 | P0/5 | Benutzergruppen & Berechtigungsprofile (**umgesetzt** auf Branch `feature/rollen-profile`) | – |
 | | DMS-Ausbau (Validierung an echten Belegen, Tabellenerkennung, Hintergrundverarbeitung) | 10–20 PT |
 | | Betrieb/Härtung für den Produktivbetrieb (siehe unten) | 15–25 PT |
-| | Produktion-Ausbau (Kapazitätsplanung, Reservierung, Lohnexport-Formate) | 10–20 PT |
+| | Produktion-Ausbau (Reservierung, Lohnexport-Formate; Kapazitätsplanung umgesetzt in P2/8) | 5–15 PT |
 
 Die Reihenfolge ist ein Vorschlag: Einkauf/Lager zuerst, weil Produktion und Versand Bestände brauchen;
 Die Produktion wurde auf Wunsch vor Fibu und Vertrieb gezogen und ist als **Phase 3** umgesetzt. Die bisherigen
@@ -66,7 +66,7 @@ Umgesetzt (Details im README, Abschnitt „Phase 3: Produktion“):
       18 neue Tests (gesamt 66)
 
 Offen / bewusst verschoben:
-- Kapazitätsplanung je Arbeitsplatz (Plantafel), Materialreservierung bei Freigabe
+- ~~Kapazitätsplanung je Arbeitsplatz (Plantafel)~~ → umgesetzt (P2 / Punkt 8); Materialreservierung bei Freigabe
 - Geld- und Gruppenakkord, Prämienlohn; Exportformate für konkrete Lohnprogramme (z. B. DATEV LODAS)
 - RFID-Terminals (heute: Tastatur/Barcodescanner bzw. REST-API für externe Terminals)
 - Fibu-Buchung von Materialverbrauch/Fertigmeldung → **Phase 4** (Events sind vorhanden)
@@ -392,6 +392,31 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
   je Charge ohne Seriennummern-Sonderlogik; Marktplatz-Bestellungen erscheinen in der Rückverfolgung nur über
   ihre Lieferscheine; kein Etikettendruck (Barcode-Etiketten für Chargen/Seriennummern); Sperre setzt den Bestand
   nicht automatisch in den Sperrbestand um
+
+### P2 / Punkt 8 – Kapazitäts- & Ressourcenplanung (**erledigt** auf Branch `feature/kapazitaet`)
+- ✅ Vorhandene Arbeitsplätze erweitert (keine zweite Ressourcentabelle): Art *Personalgruppe*, Schichtmodell,
+  Anzahl, Effizienz, „Kapazität begrenzt“; neues Stammdatum **Schichtmodell** (Stunden je Wochentag, Schichtbeginn,
+  genau ein Standardmodell); verlustfreie Migration (`stammdaten/0007` legt das Standardmodell aus
+  `ERP_KAPAZITAET_STUNDEN_TAG` an, bestehende Arbeitsplätze nutzen es; `produktion/0002` nur neue Felder/Tabellen)
+- ✅ Betriebskalender mit Feiertagsberechnung je Bundesland ohne Zusatzpaket (Standard Bayern,
+  `ERP_FEIERTAGE_LAND`), Betriebsruhe, Sonderschichten; Ausfallzeiten je Arbeitsplatz; Befehl `erp_feiertage`
+- ✅ Terminierung vorwärts/rückwärts gegen begrenzte bzw. unbegrenzte Kapazität im Tagesraster (Rüst- und Stückzeit
+  aus dem Arbeitsgang, Rest bei laufenden Arbeitsgängen), Ausweich auf vorwärts, „Termin gefährdet“, Planungshorizont
+- ✅ Neuplanung aller offenen Aufträge nach Endtermin, ab 30 Aufträgen als Job `produktion.neuplanung`
+- ✅ Kapazitätsübersicht je Arbeitsplatz und Tag/KW als Heatmap (> 85 % / > 100 %) mit lokalem Chart.js
+- ✅ Plantafel (Liste + Gantt-Balken, paginiert, Kartenansicht) und Umplanen per Formular mit Pflichtgrund,
+  Fixierung, Umsetzen auf anderen Arbeitsplatz; unveränderliches Umplanungsprotokoll (GoBD-konform)
+- ✅ Plan/Ist je Arbeitsgang aus den Stempelzeiten im Auftrag; Bericht `produktion.auslastung` mit Kapazität aus
+  Kalender/Schichtmodell und Spalten Geplant, Ist/Plan
+- ✅ Dashboard-Widget „Kapazitätsauslastung“ (Profil Fertigungsleitung), Events `produktion.terminiert`/`umgeplant`
+- ✅ REST-API nach Standardkonventionen (Schichtmodelle, Kalender, Ausfallzeiten, Auslastung, Arbeitsgänge mit
+  Umplanen, Terminieren/Plan-Ist/Neuplanung am Fertigungsauftrag), Rechte über das Modul Produktion
+- ✅ Hilfeseite `hilfe/kapazitaet.md`, 31 Tests `apps/produktion/tests_kapazitaet.py`, Mobil-Prüfung 360/768 px
+- offen/Grenzen: Tagesraster (Uhrzeiten auf geteilt belegten Tagen sind Richtwerte); Arbeitsgänge strikt
+  nacheinander (kein Splitting, keine Überlappung/Transportzeiten), keine Reihenfolge- oder Rüstoptimierung, keine
+  Personalqualifikationen oder Schichtpläne je Mitarbeiter; kein Drag & Drop; keine automatische Terminierung bei
+  Freigabe (Knopf im Auftrag bzw. Neuplanung); Umplanung plant den verschobenen Arbeitsgang ohne Kapazitätsprüfung
+  (Überlast wird sichtbar); regionale Feiertage (z. B. Mariä Himmelfahrt) im Kalender manuell anpassen
 
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
