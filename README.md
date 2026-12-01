@@ -159,6 +159,35 @@ unverändert erhalten.
 - Das Widget „Einführung“ kann zusätzlich fest ins Dashboard aufgenommen werden.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 16.
 
+### Mobile Nutzung (Feature 15)
+
+Die kritischen Pfade sind für Smartphone (ab 360 px) und Tablet (768 px) optimiert, ohne eigene App und ohne neue
+Abhängigkeit (`static/css/erp-mobil.css`, `static/js/erp-mobil.js`, `static/js/erp-scan.js`).
+
+- **Untere Navigationsleiste** unter 768 px: Übersicht, Scannen, Terminal (nur mit Leserecht BDE), Freigaben (nur mit
+  einem Freigaberecht) und Menü (öffnet das Seitenmenü). Angezeigt werden nur berechtigte Einträge.
+- **Scannen:** Barcode-Eingabefelder für Handscanner (Enter schließt ab) und – wo der Browser es kann – Kamera-Scan
+  über die eingebaute BarcodeDetector-API (Chrome/Edge unter Android, nur über HTTPS). Die Suche hat einen
+  Scan-Modus (`/suche/?scan=1`): Ein eindeutiger Treffer öffnet direkt die Detailseite (Artikel, Belege, Bestellungen,
+  Fertigungsaufträge, Lieferscheine, Touren, Wareneingänge, Chargen), sonst erscheint die Trefferliste. Scan-Knöpfe
+  gibt es im Stempel-Terminal (Ausweis, Auftrag) und im Wareneingang.
+- **Freigaben-Übersicht** (`/freigaben/`): alle offenen Freigaben der Bereiche, für die der Benutzer das Recht
+  „freigeben“ hat (Belege, Bestellungen, Fertigungsaufträge, Touren, Wareneingangsprüfung, Eingangsrechnungen,
+  Buchungen, Zahlungsläufe, DMS-Prüfung), je Bereich bis zu 10 Einträge mit Sprung auf die bestehende Detailseite.
+  Freigegeben wird wie bisher dort – die Buchungslogik ist unverändert.
+- **Darstellung:** Touch-Ziele mindestens 44 px (Touch-Geräte und unter 768 px), Eingaben in 16 px (kein Zoom unter
+  iOS), lange Texte brechen um. Tabellen scrollen innerhalb ihres Rahmens; kritische Listen (Wareneingang, Touren,
+  Versandlager, laufende Stempelungen, Rückmeldungen, Bankumsätze) erscheinen unter 768 px als Karten, die
+  Akkordauswertung mit fester erster Spalte. Behoben: Überlauf auf `/fibu/bank/`, enge Top-10-Chartlabels im
+  Cockpit (Namen gekürzt, kompakte Euro-Werte, voller Text im Tooltip).
+- **PWA-Basis:** Manifest (`/manifest.webmanifest`), Icons und ein schlanker Service Worker (`/sw.js`), der nur
+  statische Dateien zwischenspeichert und ohne Netz eine Offline-Hinweisseite zeigt. Seiten, Daten und Formulare
+  werden nie zwischengespeichert; Offline-Erfassung gibt es bewusst nicht (GoBD).
+- **Sichtprüfung:** `python tests_ui/mobil_check.py` (Playwright, laufender Server) prüft 17 Seiten bei 360 und
+  768 px auf horizontalen Überlauf, Touch-Ziele und die Leiste; Screenshots unter `tests_ui/screenshots/`.
+- Hilfeartikel „Mobile Nutzung“ (`hilfe/mobil.md`). Server-Schritte (HTTPS, Caddy, `collectstatic`):
+  [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 21.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |

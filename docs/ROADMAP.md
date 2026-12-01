@@ -343,6 +343,30 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
   als Legacy (spätere Umstellung auf GraphQL nötig); die schmale Darstellung (768 px) ist nicht per Browsertest
   abgesichert
 
+### P1 / Punkt 15 – Mobile-Optimierung kritischer Pfade (**erledigt** auf Branch `feature/mobile-ui`)
+- ✅ Mobile Grundlage ohne neue Abhängigkeit: Touch-Ziele ≥ 44 px (Touch-Geräte und < 768 px), Eingaben 16 px,
+  Textumbruch, Tabellen scrollen im eigenen Rahmen, Kartenlayout `.tabelle-karten` und feste erste Spalte
+  `.tabelle-spalte-fix` für breite Auswertungen
+- ✅ Untere Navigationsleiste unter 768 px (Übersicht, Scannen, Terminal, Freigaben, Menü) nach Rechten
+- ✅ Scan-Komponente: Handscanner/Tastatur und Kamera über die BarcodeDetector-API (nur HTTPS, unterstützende
+  Browser); Scan-Modus der Suche mit Direktsprung bei eindeutigem Treffer, Suche um Lieferscheine, Touren,
+  Wareneingänge und Chargen erweitert
+- ✅ Freigaben-Übersicht `/freigaben/` als Sprungliste für alle Bereiche mit Recht „freigeben“ (keine neue
+  Buchungslogik)
+- ✅ Produktion: Stempel-Terminal mit Scan-Knöpfen und Smartphone-Größen, laufende Stempelungen und Rückmeldungen
+  als Karten, Akkordauswertung mit fester erster Spalte
+- ✅ Wareneingang und Versand: Scan-Feld im Wareneingang, Listen/Buchen/Tour/Versandlager als Karten, Tourstopps mit
+  Kartenlink (OpenStreetMap)
+- ✅ Bekannte Mängel behoben: Überlauf `/fibu/bank/`, enge Top-10-Chartlabels (Cockpit/Dashboard)
+- ✅ PWA-Basis: Manifest, Icons, Service Worker nur für statische Dateien plus Offline-Hinweisseite; Caddy erlaubt
+  die Kamera für die eigene Seite (`Permissions-Policy camera=(self)`)
+- ✅ Hilfeseite `hilfe/mobil.md`, Tests `apps/core/tests_mobil.py`, Sichtprüfung `tests_ui/mobil_check.py`
+  (Playwright, 17 Seiten bei 360/768 px ohne Überlauf)
+- offen/Grenzen: kein Kamera-Scan unter iOS Safari und Firefox (dort Handscanner/Tastatur); Kamera und
+  PWA-Installation nur über HTTPS; Bootstrap und Icons weiter per CDN, daher keine offline nutzbare App-Oberfläche;
+  keine Offline-Erfassung (GoBD); nicht alle Seiten im Kartenlayout (übrige Tabellen scrollen im Rahmen);
+  Sichtprüfung nur mit Headless-Chromium, nicht auf echten Geräten
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

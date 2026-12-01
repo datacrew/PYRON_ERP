@@ -1114,3 +1114,58 @@ unter **Zuordnungen** die SKUs pflegen (gleiche Artikelnummer wird automatisch z
 - Die Anbindung wurde nur mit nachgebildeten (gemockten) API-Antworten getestet. Vor dem Produktivbetrieb je Kanal
   zunächst mit „Bestellungen seit“ in der jüngsten Vergangenheit und wenigen Artikeln einen Probelauf machen und das
   **Protokoll** sowie die **Klärfälle** kontrollieren.
+
+
+## 21. Mobile Nutzung und PWA (Feature 15)
+
+Keine neuen Pakete, keine Migrationen, keine neuen Umgebungsvariablen. Neu sind statische Dateien (CSS, JavaScript,
+Icons), deshalb ist `collectstatic` nötig.
+
+**Nativ:**
+
+```bash
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+```
+
+**Docker:**
+
+```bash
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build   # collectstatic läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml restart caddy  # neue Caddy-Konfiguration übernehmen
+```
+
+### Caddy anpassen (Kamera-Scan)
+
+Die Caddy-Vorlagen setzen jetzt `Permissions-Policy "camera=(self), microphone=(), geolocation=()"` (vorher
+`camera=()`, das hätte den Kamera-Scan gesperrt). Docker liest `deploy/caddy/Caddyfile` direkt (Neustart oben genügt).
+Bei der nativen Installation wurde `/etc/caddy/Caddyfile` aus `deploy/caddy/Caddyfile.nativ` erzeugt; dort die Zeile
+`Permissions-Policy` von Hand entsprechend ändern (oder die Vorlage erneut mit Domain, E-Mail und Static-Pfad
+einsetzen) und dann
+
+```bash
+sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+sudo systemctl reload caddy
+```
+
+Bei einem eigenen Reverse-Proxy (`--ohne-caddy`) muss dieser die Kamera für die eigene Seite erlauben (oder keinen
+`Permissions-Policy`-Header setzen).
+
+### Hinweise
+
+- **HTTPS ist Voraussetzung** für Kamera-Scan und PWA-Installation („Zum Startbildschirm hinzufügen“); über reines
+  HTTP erscheinen weder Kamera-Knopf noch Service Worker. Handscanner (Tastatur-Emulation) funktionieren immer.
+- Kamera-Scan nutzt die im Browser eingebaute BarcodeDetector-API (Chrome/Edge unter Android). iOS Safari und
+  Firefox unterstützen sie nicht – dort Handscanner oder manuelle Eingabe.
+- `/sw.js`, `/manifest.webmanifest` und `/offline/` liefert die Anwendung selbst aus; sie dürfen nicht durch eigene
+  Proxy-Regeln umgeleitet oder lange zwischengespeichert werden (die App sendet für `/sw.js` `Cache-Control:
+  no-cache`). Nach Updates aktualisiert sich der Service Worker selbst; bei Darstellungsproblemen auf einem Gerät
+  die Website-Daten im Browser löschen.
+- Der Service Worker speichert nur statische Dateien. Seiten, API-Antworten und Formulare werden nie zwischengespeichert,
+  Offline-Erfassung gibt es nicht (GoBD).
+- Bootstrap und Bootstrap-Icons kommen weiterhin vom CDN; die mobilen Geräte brauchen daher Internetzugang zum CDN
+  (wie die Arbeitsplätze).
+- Rechte: keine Profiländerungen nötig. Die Freigaben-Übersicht (`/freigaben/`) zeigt nur Bereiche mit Recht
+  „freigeben“, die Leiste den Eintrag „Terminal“ nur mit Leserecht BDE.
