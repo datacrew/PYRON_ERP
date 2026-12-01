@@ -1,0 +1,12 @@
+{% if zeilen %}
+<div class="small text-muted mb-2">Nächste {{ tage }} Tage: {% if prozent is not None %}<span class="fw-semibold {% if stufe == 'ueber' %}text-danger{% elif stufe == 'hoch' %}text-warning{% else %}text-body{% endif %}">{{ prozent|floatformat:0 }} %</span> gesamt{% endif %}
+  {% if ueberlast %}· <span class="text-danger"><i class="bi bi-exclamation-triangle"></i> {{ ueberlast }} Arbeitsplatz/-plätze überlastet</span>{% endif %}</div>
+<ul class="list-group list-group-flush small">
+  {% for z in zeilen %}<li class="list-group-item px-0">
+    <div class="d-flex gap-2"><a class="text-truncate" href="{{ z.url }}" title="{{ z.code }} {{ z.name }}">{{ z.code }} <span class="text-muted">{{ z.name }}</span></a>
+      <span class="ms-auto text-nowrap {% if z.stufe == 'ueber' %}text-danger fw-semibold{% elif z.stufe == 'hoch' %}text-warning{% endif %}">{% if z.prozent is not None %}{{ z.prozent|floatformat:0 }} %{% else %}{{ z.last_h|floatformat:1 }} h ohne Kapazität{% endif %}</span></div>
+    <div class="progress mt-1" style="height:6px" role="progressbar" aria-label="Auslastung {{ z.code }}"><div class="progress-bar {% if z.stufe == 'ueber' %}bg-danger{% elif z.stufe == 'hoch' %}bg-warning{% endif %}" style="width: {{ z.breite|floatformat:0 }}%"></div></div></li>{% endfor %}
+</ul>
+{% if anzahl > zeilen|length %}<a class="small" href="{{ alle_url }}">Alle {{ anzahl }} Arbeitsplätze anzeigen →</a>{% endif %}
+{% else %}<div class="small text-muted">Keine aktiven Arbeitsplätze – <a href="{{ alle_url }}">Kapazitätsplanung</a> einrichten.</div>{% endif %}
+{% include "core/widgets/_stand.html" %}
