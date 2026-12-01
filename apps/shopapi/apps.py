@@ -19,7 +19,7 @@ class ShopapiConfig(AppConfig):
         "beschreibung": "Onlineshops (Shop-API), Marktplätze Shopify/Amazon/eBay, Bestell- und Bestandsabgleich",
         "icon": "bi-cart",
         "reihenfolge": 64,
-        "url_name": "vertrieb:shops",
+        "url_name": "shopapi:index",
         "geplant": [],
     }
 

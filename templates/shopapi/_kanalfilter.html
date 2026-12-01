@@ -1,0 +1,1 @@
+<div class="col-12 col-sm-6 col-lg-3"><select class="form-select form-select-sm" name="kanal" aria-label="Kanal"><option value="">alle Kanäle</option>{% for k in kanaele %}<option value="{{ k.pk }}" {% if kanal.pk == k.pk %}selected{% endif %}>{{ k.name }}</option>{% endfor %}</select></div>

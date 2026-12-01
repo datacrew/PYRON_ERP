@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Artikel-Zuordnungen{% endblock %}
+{% block content %}
+{% include "shopapi/_nav.html" %}
+{% hat_recht "shopapi" "anlegen" as darf_anlegen %}
+<form class="row g-2 mb-3" method="get">
+  {% include "shopapi/_kanalfilter.html" %}
+  <div class="col-12 col-sm-6 col-lg-3"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="SKU, Listing, Artikel ..." aria-label="Suche"></div>
+  <div class="col-6 col-lg-2 d-flex align-items-center"><div class="form-check"><input class="form-check-input" type="checkbox" name="fehler" value="1" id="f-fehler" {% if request.GET.fehler == "1" %}checked{% endif %}><label class="form-check-label small" for="f-fehler">nur mit Bestandsfehler</label></div></div>
+  <div class="col-6 col-lg-2"><button class="btn btn-sm btn-outline-primary w-100">Filtern</button></div>
+  {% if darf_anlegen %}<div class="col-12 col-lg-2"><a class="btn btn-sm btn-outline-primary w-100" href="{% url 'shopapi:zuordnung_neu' %}{% if kanal %}?kanal={{ kanal.pk }}{% endif %}"><i class="bi bi-plus"></i> Zuordnung</a></div>{% endif %}
+</form>
+<div class="form-text mb-2">SKUs, die einer Artikelnummer entsprechen, werden beim ersten Import automatisch zugeordnet.</div>
+<div class="card"><table class="table table-sm table-hover mb-0">
+  <thead class="table-light"><tr><th>SKU</th><th>Artikel</th><th class="d-none d-md-table-cell">Kanal</th><th class="text-end">Gemeldet</th></tr></thead>
+  <tbody>{% for z in page_obj %}<tr>
+    <td><a href="{% url 'shopapi:zuordnung_bearbeiten' z.pk %}" class="text-break">{{ z.sku }}</a>{% if not z.aktiv %} <span class="badge text-bg-secondary">inaktiv</span>{% endif %}
+      {% if z.listing_id %}<div class="small text-muted text-break">{{ z.listing_id }}</div>{% endif %}<div class="small d-md-none">{{ z.kanal.name }}</div></td>
+    <td>{{ z.artikel.artikelnummer }}<div class="small text-muted text-break">{{ z.artikel.bezeichnung }}</div></td>
+    <td class="d-none d-md-table-cell">{{ z.kanal.name }}</td>
+    <td class="text-end">{% if not z.bestand_melden %}<span class="small text-muted">aus</span>{% elif z.bestand_fehler %}<span class="badge text-bg-danger" title="{{ z.bestand_fehler }}">Fehler</span>{% elif z.letzter_bestand is not None %}{{ z.letzter_bestand|menge }}<div class="small text-muted text-nowrap">{{ z.bestand_gemeldet_am|date:"d.m.y H:i" }}</div>{% else %}<span class="small text-muted">–</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4" class="text-center text-muted">Keine Zuordnungen.</td></tr>{% endfor %}</tbody></table></div>
+<div class="mt-2">{% include "generic/_seiten.html" %}</div>
+{% endblock %}

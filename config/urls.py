@@ -25,6 +25,7 @@ urlpatterns = [
     path("fibu/", include("apps.fibu.urls")),
     path("vertrieb/", include("apps.vertrieb.urls")),
     path("versand/", include("apps.versand.urls")),
+    path("marktplaetze/", include("apps.shopapi.urls")),
     path("reporting/", include("apps.reporting.urls")),
     path("dms/", include("apps.dms.urls")),
     path("postfach/", include("apps.postfach.urls")),

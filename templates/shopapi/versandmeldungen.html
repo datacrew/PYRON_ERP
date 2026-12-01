@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Versandmeldungen{% endblock %}
+{% block content %}
+{% include "shopapi/_nav.html" %}
+{% hat_recht "shopapi" "aendern" as darf_aendern %}
+<form class="row g-2 mb-3" method="get">
+  {% include "shopapi/_kanalfilter.html" %}
+  <div class="col-6 col-lg-3"><select class="form-select form-select-sm" name="status" aria-label="Status"><option value="offen" {% if status == "offen" %}selected{% endif %}>offen (nicht gemeldet)</option><option value="alle" {% if status == "alle" %}selected{% endif %}>alle</option>{% for k, v in stati %}<option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-lg-2"><button class="btn btn-sm btn-outline-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm mb-0">
+  <thead class="table-light"><tr><th>Lieferschein</th><th>Status</th><th>Tracking</th></tr></thead>
+  <tbody>{% for v in page_obj %}<tr>
+    <td><a href="{% url 'vertrieb:lieferschein' v.lieferung_id %}">{{ v.lieferung.nummer }}</a><div class="small text-muted">{{ v.kanal_bestellung.kanal.name }} · <a href="{% url 'shopapi:bestellung_detail' v.kanal_bestellung_id %}">{{ v.kanal_bestellung.externe_nummer }}</a></div></td>
+    <td><span class="badge {% if v.status == 'GEMELDET' %}text-bg-success{% elif v.status == 'FEHLER' %}text-bg-danger{% elif v.status == 'WARTET' %}text-bg-warning{% else %}text-bg-info{% endif %}">{{ v.get_status_display }}</span>
+      {% if v.gemeldet_am %}<div class="small text-muted text-nowrap">{{ v.gemeldet_am|date:"d.m.y H:i" }}</div>{% endif %}
+      {% if v.fehler %}<div class="small text-danger text-break" style="white-space:normal">{{ v.fehler }}</div>{% endif %}</td>
+    <td>{% if v.status != gemeldet and darf_aendern %}<form method="post" action="{% url 'shopapi:versand_tracking' v.pk %}" class="d-flex flex-wrap gap-1">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}">
+      <input class="form-control form-control-sm" style="max-width:7rem" name="versanddienstleister" value="{{ v.versanddienstleister }}" aria-label="Versanddienstleister">
+      <input class="form-control form-control-sm" style="max-width:12rem" name="trackingnummer" value="{{ v.trackingnummer }}" placeholder="Trackingnummer" aria-label="Trackingnummer">
+      <button class="btn btn-sm btn-primary">{% if v.status == "FEHLER" %}Erneut melden{% else %}Melden{% endif %}</button></form>
+      {% else %}<span class="small">{{ v.versanddienstleister }} {{ v.trackingnummer|default:"ohne Tracking" }}</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="3" class="text-center text-muted">Keine Versandmeldungen.</td></tr>{% endfor %}</tbody></table></div>
+<div class="form-text mt-2">Versandmeldungen entstehen automatisch, sobald der Warenausgang eines Lieferscheins zu einer Marktplatz-Bestellung gebucht wird.</div>
+<div class="mt-2">{% include "generic/_seiten.html" %}</div>
+{% endblock %}

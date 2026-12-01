@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Klärfälle{% endblock %}
+{% block content %}
+{% include "shopapi/_nav.html" %}
+{% hat_recht "shopapi" "aendern" as darf_aendern %}{% hat_recht "shopapi" "anlegen" as darf_anlegen %}
+<form class="row g-2 mb-3" method="get">
+  {% include "shopapi/_kanalfilter.html" %}
+  <div class="col-6 col-lg-2"><select class="form-select form-select-sm" name="status" aria-label="Status"><option value="alle">alle Status</option>{% for k, v in stati %}<option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-lg-3"><select class="form-select form-select-sm" name="art" aria-label="Art"><option value="">alle Arten</option>{% for k, v in arten %}<option value="{{ k }}" {% if art == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-12 col-lg-2"><button class="btn btn-sm btn-outline-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover mb-0">
+  <thead class="table-light"><tr><th>Klärfall</th><th class="d-none d-md-table-cell">Kanal</th><th class="text-end">Aktion</th></tr></thead>
+  <tbody>{% for k in page_obj %}<tr>
+    <td><span class="badge {% if k.status == offen %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ k.get_art_display }}</span> <span class="small text-muted text-nowrap">{{ k.erstellt_am|date:"d.m.y H:i" }}</span>
+      <div class="small text-break" style="white-space:normal">{{ k.text }}</div>
+      {% if k.kanal_bestellung %}<div class="small"><a href="{% url 'shopapi:bestellung_detail' k.kanal_bestellung_id %}">Bestellung {{ k.kanal_bestellung.externe_nummer }}</a></div>{% endif %}
+      {% if k.status != offen %}<div class="small text-muted">erledigt {{ k.erledigt_am|date:"d.m.y H:i" }}{% if k.erledigt_von %} von {{ k.erledigt_von }}{% endif %}</div>{% endif %}
+      <div class="small d-md-none">{{ k.kanal.name }}</div></td>
+    <td class="d-none d-md-table-cell">{{ k.kanal.name }}</td>
+    <td class="text-end">{% if k.status == offen and darf_aendern %}<div class="d-flex flex-wrap justify-content-end gap-1">
+      {% if k.art == art_sku and k.sku and darf_anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'shopapi:klaerfall_zuordnen' k.pk %}">Zuordnen</a>{% endif %}
+      <form method="post" action="{% url 'shopapi:klaerfall_erledigen' k.pk %}" onsubmit="return confirm('Klärfall als erledigt markieren?')">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-secondary">Erledigt</button></form></div>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="3" class="text-center text-muted">Keine Klärfälle.</td></tr>{% endfor %}</tbody></table></div>
+<div class="mt-2">{% include "generic/_seiten.html" %}</div>
+{% endblock %}
