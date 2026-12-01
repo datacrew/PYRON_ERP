@@ -1,0 +1,11 @@
+{% if anzahl %}
+<div class="small text-muted mb-2"><span class="fw-semibold text-body">{{ anzahl }}</span> offene Vorschläge
+  {% if kritisch %}· <a class="text-danger" href="{{ kritisch_url }}"><i class="bi bi-exclamation-triangle"></i> {{ kritisch }} kritisch</a>{% endif %}</div>
+<ul class="list-group list-group-flush small">
+  {% for z in zeilen %}<li class="list-group-item px-0 d-flex gap-2">
+    <a class="text-truncate {% if z.kritisch %}text-danger fw-semibold{% endif %}" href="{{ z.url }}" title="{{ z.nummer }} {{ z.bezeichnung }}">{{ z.nummer }} <span class="text-muted fw-normal">{{ z.bezeichnung }}</span></a>
+    <span class="ms-auto text-nowrap">{{ z.menge|menge }} {{ z.einheit }}</span></li>{% endfor %}
+</ul>
+{% if anzahl > zeilen|length %}<a class="small" href="{{ alle_url }}">Alle {{ anzahl }} Vorschläge anzeigen →</a>{% endif %}
+{% else %}<div class="small text-muted">Keine offenen Bestellvorschläge{% if not lauf %} – noch kein Prognoselauf{% endif %}. <a href="{{ alle_url }}">Disposition öffnen</a></div>{% endif %}
+{% include "core/widgets/_stand.html" %}
