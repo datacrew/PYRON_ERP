@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Kapazitätsübersicht{% endblock %}
+{% block content %}
+<style>
+  .kap-heat td, .kap-heat th { text-align: center; white-space: nowrap; font-size: .8rem; padding: .25rem .35rem; }
+  .kap-heat th:first-child, .kap-heat td:first-child { text-align: left; position: sticky; left: 0; background: #fff; z-index: 1; }
+  .kap-heat .we { background: #f6f7f9; }
+  .kap-heat .hoch { background: #fef0c7; color: #93370d; }
+  .kap-heat .ueber { background: #fee4e2; color: #b42318; font-weight: 600; }
+  .kap-heat .frei { color: #98a2b3; }
+</style>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-bar-chart-steps"></i> Kapazitätsübersicht</h1>
+  <span class="text-muted small">{{ von|date:"d.m.Y" }} – {{ bis|date:"d.m.Y" }}</span>
+  <div class="ms-auto d-flex gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="?{{ qs }}&von={{ zurueck|date:'Y-m-d' }}" aria-label="Zurück"><i class="bi bi-chevron-left"></i></a>
+    <a class="btn btn-sm btn-outline-secondary" href="?{{ qs }}&von={{ heute|date:'Y-m-d' }}">Heute</a>
+    <a class="btn btn-sm btn-outline-secondary" href="?{{ qs }}&von={{ vor|date:'Y-m-d' }}" aria-label="Vor"><i class="bi bi-chevron-right"></i></a>
+  </div></div>
+{% include "produktion/kapazitaet/_navi.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="raster">Raster</label>
+    <select class="form-select form-select-sm" name="raster" id="raster"><option value="tag">Tage</option><option value="kw" {% if raster == 'kw' %}selected{% endif %}>Kalenderwochen</option></select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="anzahl">Anzahl</label>
+    <input class="form-control form-control-sm" type="number" min="1" max="62" name="anzahl" id="anzahl" value="{{ anzahl }}"></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="von">Ab</label>
+    <input class="form-control form-control-sm" type="date" name="von" id="von" value="{{ von|date:'Y-m-d' }}"></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="arbeitsplatz">Arbeitsplatz</label>
+    <select class="form-select form-select-sm" name="arbeitsplatz" id="arbeitsplatz"><option value="">alle</option>{% for a in arbeitsplatz_auswahl %}<option value="{{ a.pk }}" {% if filter.arbeitsplatz == a.pk %}selected{% endif %}>{{ a.code }} {{ a.bezeichnung }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="art">Art</label>
+    <select class="form-select form-select-sm" name="art" id="art"><option value="">alle</option>{% for k, n in arten %}<option value="{{ k }}" {% if filter.art == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-1"><button class="btn btn-sm btn-primary w-100">Anzeigen</button></div>
+</form>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Auslastung gesamt</div>
+    <div class="fs-4 fw-semibold {% if d.gesamt.stufe == 'ueber' %}text-danger{% elif d.gesamt.stufe == 'hoch' %}text-warning{% endif %}">{% if d.gesamt.prozent is not None %}{{ d.gesamt.prozent }} %{% else %}–{% endif %}</div>
+    <div class="small text-muted">{{ d.gesamt.last_h }} h von {{ d.gesamt.kap_h }} h</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Offene Aufträge</div>
+    <div class="fs-4 fw-semibold">{{ n_offen }}</div><div class="small {% if n_ungeplant %}text-warning{% else %}text-muted{% endif %}">{{ n_ungeplant }} noch nicht terminiert</div></div></div></div>
+  {% if darf_aendern %}<div class="col-12 col-lg-6"><form method="post" action="{% url 'produktion:neuplanung' %}" class="card h-100 card-body py-2"
+      onsubmit="return confirm('Alle offenen Aufträge neu terminieren? Nicht fixierte Termine werden überschrieben.')">{% csrf_token %}
+    <input type="hidden" name="weiter" value="{{ request.get_full_path }}">
+    <div class="small text-muted mb-1">Neuplanung aller offenen Aufträge (nach Endtermin){% if n_offen >= job_ab %} – läuft im Hintergrund{% endif %}</div>
+    <div class="d-flex flex-wrap gap-2">
+      <select class="form-select form-select-sm w-auto" name="richtung" aria-label="Richtung"><option value="vorwaerts">vorwärts</option><option value="rueckwaerts">rückwärts (Endtermin)</option></select>
+      <select class="form-select form-select-sm w-auto" name="begrenzt" aria-label="Kapazität"><option value="1">begrenzte Kapazität</option><option value="0">unbegrenzte Kapazität</option></select>
+      <button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Neu planen</button></div></form></div>{% endif %}
+</div>
+<div class="card mb-3"><div class="card-header bg-white fw-semibold">Auslastung je Arbeitsplatz ({% if raster == 'kw' %}Kalenderwoche{% else %}Tag{% endif %}, %)
+  <span class="small fw-normal text-muted ms-2"><span class="badge text-bg-warning">&gt; 85 %</span> <span class="badge text-bg-danger">&gt; 100 % Überlast</span></span></div>
+  <div class="table-responsive"><table class="table table-sm table-bordered mb-0 kap-heat"><thead class="table-light"><tr><th>Arbeitsplatz</th>
+    {% for s in d.spalten %}<th class="{% if s.wochenende %}we{% endif %}">{{ s.label }}</th>{% endfor %}<th>Summe</th></tr></thead>
+  <tbody>{% for z in d.zeilen %}<tr><td title="{{ z.arbeitsplatz.bezeichnung }}">{{ z.arbeitsplatz.code }}</td>
+    {% for c in z.zellen %}<td class="{{ c.stufe }}{% if not c.kap_h and not c.last_h %} frei we{% endif %}" title="{{ c.last_h }} h belegt von {{ c.kap_h }} h">{% if c.prozent is not None %}{{ c.prozent|floatformat:0 }}{% elif c.last_h %}{{ c.last_h }} h{% else %}–{% endif %}</td>{% endfor %}
+    <td class="{{ z.stufe }}">{% if z.prozent is not None %}{{ z.prozent|floatformat:0 }}{% else %}–{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="{{ d.spalten|length|add:2 }}" class="text-muted">Keine aktiven Arbeitsplätze.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header bg-white fw-semibold">Belastung und Kapazität (Stunden)</div>
+    <div class="card-body" style="height:280px"><canvas id="kapDiagramm" aria-label="Diagramm Belastung und Kapazität"></canvas></div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header bg-white fw-semibold">Summen je Arbeitsplatz</div>
+    <table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Arbeitsplatz</th><th>Kapazität</th><th>Belastung</th><th>Auslastung</th><th>Überlast</th></tr></thead>
+    <tbody>{% for z in d.zeilen %}<tr><td>{{ z.arbeitsplatz.code }} {{ z.arbeitsplatz.bezeichnung }}</td><td>{{ z.kap_h }} h</td><td>{{ z.last_h }} h</td>
+      <td>{% if z.prozent is not None %}<span class="badge {% if z.stufe == 'ueber' %}text-bg-danger{% elif z.stufe == 'hoch' %}text-bg-warning{% else %}text-bg-light{% endif %}">{{ z.prozent }} %</span>{% else %}–{% endif %}</td>
+      <td>{% if z.ueberlast_tage %}<span class="text-danger">{{ z.ueberlast_tage }} {% if raster == 'kw' %}KW{% else %}Tag(e){% endif %}</span>{% else %}–{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{{ diagramm|json_script:"kapDaten" }}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script>
+  (function () {
+    const d = JSON.parse(document.getElementById("kapDaten").textContent);
+    const ueber = d.belastung.map((b, i) => b > d.kapazitaet[i] ? "#f04438" : "#6172f3");
+    new Chart(document.getElementById("kapDiagramm"), {data: {labels: d.labels, datasets: [
+      {type: "bar", label: "Belastung (h)", data: d.belastung, backgroundColor: ueber, order: 2},
+      {type: "line", label: "Kapazität (h)", data: d.kapazitaet, borderColor: "#12b76a", backgroundColor: "#12b76a", stepped: "middle", order: 1}]},
+      options: {maintainAspectRatio: false, plugins: {legend: {position: "bottom"}},
+        scales: {y: {beginAtZero: true, ticks: {callback: v => v.toLocaleString("de-DE") + " h"}}}}});
+  })();
+</script>
+{% endblock %}

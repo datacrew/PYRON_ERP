@@ -361,6 +361,10 @@ def _stufe(prozent, kapazitaet, belastung):
     return ""
 
 
+def _h(minuten):
+    return (minuten / 60).quantize(EIN)
+
+
 def _prozent(belastung, kapazitaet):
     return (belastung / kapazitaet * 100).quantize(EIN) if kapazitaet > 0 else None
 
@@ -406,16 +410,19 @@ def auslastung(von, bis, raster="tag", arbeitsplaetze=None):
                 b += last[(ap.pk, t)]
             p = _prozent(b, k)
             zellen.append({"kapazitaet": k.quantize(EIN), "belastung": b.quantize(EIN), "prozent": p,
+                           "kap_h": _h(k), "last_h": _h(b),
                            "stufe": _stufe(p, k, b), "von": sp["von"], "bis": sp["bis"]})
             sk, sb = sk + k, sb + b
         p = _prozent(sb, sk)
-        zeilen.append({"arbeitsplatz": ap, "zellen": zellen, "kapazitaet": sk.quantize(EIN),
+        zeilen.append({"arbeitsplatz": ap, "zellen": zellen, "kapazitaet": sk.quantize(EIN), "kap_h": _h(sk),
+                       "last_h": _h(sb),
                        "belastung": sb.quantize(EIN), "prozent": p, "stufe": _stufe(p, sk, sb),
                        "ueberlast_tage": sum(1 for z in zellen if z["stufe"] == "ueber")})
         gk, gb = gk + sk, gb + sb
     p = _prozent(gb, gk)
     return {"spalten": raster_spalten, "zeilen": zeilen, "von": von, "bis": bis, "raster": raster,
             "gesamt": {"kapazitaet": gk.quantize(EIN), "belastung": gb.quantize(EIN), "prozent": p,
+                       "kap_h": _h(gk), "last_h": _h(gb),
                        "stufe": _stufe(p, gk, gb)}}
 
 

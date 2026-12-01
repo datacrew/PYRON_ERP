@@ -28,6 +28,8 @@ urlpatterns = [
     path("akkord/pdf/", views.akkord_pdf_view, name="akkord_pdf"),
     path("akkord/csv/", views.akkord_csv_view, name="akkord_csv"),
     # Kapazitäts- und Ressourcenplanung (Feature 8)
+    path("kapazitaet/", vk.uebersicht, name="kapazitaet"),
+    path("kapazitaet/neuplanung/", vk.neuplanung, name="neuplanung"),
     path("kapazitaet/kalender/", vk.betriebskalender, name="betriebskalender"),
     path("kapazitaet/feiertage/", vk.feiertage_uebernehmen, name="feiertage_uebernehmen"),
 ]

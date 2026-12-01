@@ -58,6 +58,8 @@ def index(request):
          f"{offen.count()} offen · {n_ueberfaellig} überfällig"),
         ("Rückmeldungen", "produktion:rueckmeldungen", "bi-clipboard-check",
          f"{Rueckmeldung.objects.filter(zeitpunkt__date=heute).count()} heute"),
+        ("Kapazitätsplanung", "produktion:kapazitaet", "bi-bar-chart-steps",
+         "Auslastung, Plantafel, Betriebskalender"),
     ]
     u = request.user
     if hat_recht(u, BDE):
