@@ -3,6 +3,8 @@
 Die Rückverfolgung liest ausschließlich vorhandene Belege und Journale (Wareneingangspositionen,
 Materialentnahmen, Fertigmeldungen, Lieferscheinpositionen, Lagerbewegungen) – es werden keine Daten verändert.
 """
+from datetime import timedelta
+
 from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
@@ -10,6 +12,30 @@ from django.utils import timezone
 from apps.core.events import veroeffentlichen
 
 from .models import Charge, ChargenProtokoll, LagerFehler
+
+
+# ---------------------------------------------------------------- FEFO
+
+def fefo(qs, artikel=None, restlaufzeit=True):
+    """Filtert Bestandszeilen für eine automatische Entnahme und sortiert sie nach FEFO („first expired, first
+    out“): gesperrte Chargen und Chargen mit abgelaufenem MHD (bzw. – mit `restlaufzeit` – unterschrittener
+    Mindest-Restlaufzeit des Artikels) entfallen; Chargen ohne MHD folgen nach FIFO (Herstell-/Anlagedatum)."""
+    tage = (artikel.mindestrestlaufzeit_tage if artikel is not None and restlaufzeit else 0) or 0
+    grenze = timezone.localdate() + timedelta(days=tage)
+    qs = qs.exclude(charge__gesperrt=True).exclude(charge__mhd__lt=grenze)
+    return qs.order_by(F("charge__mhd").asc(nulls_last=True), F("charge__herstelldatum").asc(nulls_last=True),
+                       F("charge__erstellt_am").asc(nulls_last=True), "pk")
+
+
+def ausgeschlossen_hinweis(qs, artikel=None):
+    """Hinweistext, wenn Bestand nur wegen Sperre/MHD nicht berücksichtigt wurde (für Fehlermeldungen)."""
+    gesamt = qs.filter(menge__gt=0)
+    if gesamt.filter(charge__gesperrt=True).exists():
+        return " (gesperrte Chargen und Chargen mit zu kurzem MHD werden nicht berücksichtigt)"
+    tage = (artikel.mindestrestlaufzeit_tage if artikel is not None else 0) or 0
+    if gesamt.filter(charge__mhd__lt=timezone.localdate() + timedelta(days=tage)).exists():
+        return " (Chargen mit abgelaufenem bzw. zu kurzem MHD werden nicht berücksichtigt)"
+    return ""
 
 
 # ---------------------------------------------------------------- Sperre

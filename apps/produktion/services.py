@@ -18,7 +18,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
-from django.db.models import Avg, Sum
+from django.db.models import Avg, F, Sum
 from django.utils import timezone
 
 from apps.core.events import veroeffentlichen
@@ -175,15 +175,18 @@ def stornieren(fa, benutzer=None, grund=""):
 # ---------------------------------------------------------------- Material
 
 def entnahme_bestaende(artikel):
-    """Freie Bestandszeilen eines Artikels (für die Chargen-/Platzwahl), FIFO nach Charge."""
-    return Bestand.objects.filter(artikel=artikel, bestandsart=Bestandsart.FREI, menge__gt=0).select_related(
-        "lagerort", "lagerplatz", "charge").order_by("charge__erstellt_am", "lagerort__code", "pk")
+    """Freie Bestandszeilen eines Artikels (für die Chargen-/Platzwahl) ohne gesperrte Chargen – FEFO (kürzestes
+    MHD zuerst), sonst FIFO nach Charge. Abgelaufene Chargen bleiben wählbar, werden aber nicht automatisch
+    entnommen."""
+    return Bestand.objects.filter(artikel=artikel, bestandsart=Bestandsart.FREI, menge__gt=0).exclude(
+        charge__gesperrt=True).select_related("lagerort", "lagerplatz", "charge").order_by(
+        F("charge__mhd").asc(nulls_last=True), F("charge__erstellt_am").asc(nulls_last=True), "lagerort__code", "pk")
 
 
 @transaction.atomic
 def material_entnehmen(fa, material, menge, *, bestand=None, benutzer=None):
     """Lagerabgang zum Auftrag. Chargenpflichtige Artikel brauchen eine gewählte Bestandszeile (= Charge);
-    sonst wird automatisch aus den freien Beständen (FIFO) entnommen."""
+    sonst wird automatisch aus den freien Beständen (FEFO/FIFO, ohne gesperrte/abgelaufene Chargen) entnommen."""
     fa = _sperren(fa)
     _offen_pruefen(fa)
     menge = _d(menge)
@@ -201,6 +204,8 @@ def material_entnehmen(fa, material, menge, *, bestand=None, benutzer=None):
             raise ProduktionFehler(f"{artikel.artikelnummer} ist chargenpflichtig – bitte die Charge wählen.")
         quellen, rest = [], menge
         for b in entnahme_bestaende(artikel):
+            if b.charge_id and b.charge.abgelaufen:
+                continue
             teil = min(b.menge, rest)
             quellen.append((b, teil))
             rest -= teil

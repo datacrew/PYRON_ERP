@@ -309,13 +309,23 @@ def lieferung_anlegen(auftrag, mengen=None, benutzer=None, lieferdatum=None, lag
 
 
 def _zuteilen(artikel, lagerort, menge, charge=None):
-    """Chargengenaue Entnahme planen: [(Bestandszeile, Menge)] – FIFO nach Herstell-/Anlagedatum der Charge."""
-    qs = Bestand.objects.filter(artikel=artikel, lagerort=lagerort, bestandsart=Bestandsart.FREI, menge__gt=0)
+    """Chargengenaue Entnahme planen: [(Bestandszeile, Menge)] – FEFO (kürzestes MHD zuerst), bei Chargen ohne
+    MHD FIFO nach Herstell-/Anlagedatum. Gesperrte Chargen und Chargen mit abgelaufenem MHD bzw. unterschrittener
+    Mindest-Restlaufzeit werden nicht automatisch zugeteilt (Feature 7)."""
+    from apps.lager import chargen
+
+    basis = Bestand.objects.filter(artikel=artikel, lagerort=lagerort, bestandsart=Bestandsart.FREI, menge__gt=0)
     if charge is not None:
-        qs = qs.filter(charge=charge)
+        if charge.gesperrt:
+            raise VertriebFehler(f"Charge {charge.chargennummer} ist gesperrt ({charge.sperrgrund or 'Qualität'}).")
+        if charge.abgelaufen:
+            raise VertriebFehler(f"Charge {charge.chargennummer} ist abgelaufen (MHD {charge.mhd:%d.%m.%Y}).")
+        basis = basis.filter(charge=charge)
+        qs = basis.order_by("pk")
+    else:
+        qs = chargen.fefo(basis, artikel)
     rest, plan = menge, []
-    for zeile in qs.select_related("charge", "lagerplatz").order_by("charge__herstelldatum", "charge__erstellt_am",
-                                                                     "pk"):
+    for zeile in qs.select_related("charge", "lagerplatz"):
         if rest <= 0:
             break
         nimm = min(rest, zeile.menge)
@@ -326,12 +336,13 @@ def _zuteilen(artikel, lagerort, menge, charge=None):
         raise VertriebFehler(
             f"Nicht genügend Bestand von {artikel.artikelnummer}"
             f"{' Charge ' + charge.chargennummer if charge else ''} in {lagerort.code}: "
-            f"verfügbar {verfuegbar.normalize():f}, benötigt {menge.normalize():f}.")
+            f"verfügbar {verfuegbar.normalize():f}, benötigt {menge.normalize():f}."
+            f"{'' if charge else chargen.ausgeschlossen_hinweis(basis, artikel)}")
     return plan
 
 
 def warenausgang_buchen(lieferung, benutzer=None):
-    """Bucht den Lagerabgang (chargengenau, FIFO falls keine Charge vorgegeben), schreibt den Lieferschein
+    """Bucht den Lagerabgang (chargengenau, FEFO/FIFO falls keine Charge vorgegeben), schreibt den Lieferschein
     fest und aktualisiert die Liefermengen des Auftrags. Alles oder nichts (eine Transaktion)."""
     with transaction.atomic():
         lf = Lieferung.objects.select_for_update().get(pk=lieferung.pk)
@@ -347,7 +358,7 @@ def warenausgang_buchen(lieferung, benutzer=None):
             if menge > ap.offen_liefern:
                 raise VertriebFehler(f"Position {ap.position}: Liefermenge größer als offene Menge.")
             plan = _zuteilen(ap.artikel, lf.lagerort, menge, lp.charge)
-            # je Charge eine Lieferscheinposition (Splitting bei FIFO über mehrere Chargen)
+            # je Charge eine Lieferscheinposition (Splitting bei FEFO/FIFO über mehrere Chargen bzw. Seriennummern)
             for i, (zeile, teil) in enumerate(plan):
                 ziel = lp if i == 0 else LieferPosition(lieferung=lf, auftrag_position=ap, packstueck=lp.packstueck)
                 ziel.menge, ziel.kommissioniert, ziel.charge = teil, None, zeile.charge
