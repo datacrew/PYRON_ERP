@@ -1,20 +1,23 @@
-"""REST-API Einkauf: Bestellungen/Anfragen mit Positionen und Workflow-Aktionen, Lieferantenkatalog."""
+"""REST-API Einkauf: Bestellungen/Anfragen mit Positionen und Workflow-Aktionen, Lieferantenkatalog,
+Bestellvorschläge, Prognosen und Prognoseläufe (Feature 12)."""
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 from django.http import HttpResponse
-from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_serializer
-from rest_framework import serializers, status, viewsets
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_serializer, inline_serializer
+from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from apps.core.api_standard import Filter
 from apps.core.permissions import ModulRecht
 
-from . import katalog, services
-from .models import (Bestellung, BestellPosition, EinkaufFehler, Lieferantenartikel,
-                     Lieferantenpreisstaffel)
+from apps.stammdaten.models import Geschaeftspartner
+
+from . import disposition, katalog, services
+from .models import (Bestellung, BestellPosition, Bestellvorschlag, EinkaufFehler, Lieferantenartikel,
+                     Lieferantenpreisstaffel, Prognose, Prognoselauf)
 from .pdf import bestellung_pdf
 
 
@@ -275,3 +278,192 @@ class LieferantenartikelViewSet(viewsets.ModelViewSet):
                                               "lieferzeit_tage", "liefertermin", "hinweise")},
                          "gueltig": eintrag.gueltig_am(datum),
                          "katalogpreis_uebernommen": eintrag.waehrung == katalog.BESTELLWAEHRUNG})
+
+
+# ------------------------------------------------------------------ Forecasting & Bestellvorschläge (Feature 12)
+
+class BestellvorschlagSerializer(serializers.ModelSerializer):
+    """Bestellvorschlag mit Begründung, Rechenwerten (``details``) und Verweis auf die erzeugte Bestellposition."""
+    artikelnummer = serializers.CharField(source="artikel.artikelnummer", read_only=True)
+    artikel_bezeichnung = serializers.CharField(source="artikel.bezeichnung", read_only=True)
+    einheit = serializers.CharField(source="artikel.einheit.code", read_only=True)
+    lieferant_name = serializers.CharField(source="lieferant.name", read_only=True, default=None)
+    betrag = serializers.DecimalField(max_digits=16, decimal_places=2, read_only=True, allow_null=True)
+    bestellung = serializers.IntegerField(source="bestellposition.bestellung_id", read_only=True, default=None)
+
+    class Meta:
+        model = Bestellvorschlag
+        fields = ["id", "lauf", "artikel", "artikelnummer", "artikel_bezeichnung", "einheit", "lieferant",
+                  "lieferant_name", "menge", "menge_berechnet", "einzelpreis", "betrag", "bedarfstermin",
+                  "liefertermin", "kritisch", "begruendung", "details", "status", "erstellt_am", "bearbeitet_von",
+                  "bearbeitet_am", "verwerfgrund", "bestellposition", "bestellung"]
+        read_only_fields = fields
+
+
+class VorschlagAendernSerializer(serializers.Serializer):
+    menge = serializers.DecimalField(max_digits=14, decimal_places=3, required=False, min_value=Decimal("0.001"))
+    lieferant = serializers.PrimaryKeyRelatedField(queryset=Geschaeftspartner.objects.all(), required=False)
+    einzelpreis = serializers.DecimalField(max_digits=14, decimal_places=4, required=False,
+                                           min_value=Decimal("0"))
+    text = serializers.CharField(required=False, allow_blank=True, max_length=300,
+                                 help_text="Kommentar für das Protokoll.")
+
+
+class VorschlagIdsSerializer(serializers.Serializer):
+    ids = serializers.ListField(child=serializers.IntegerField(min_value=1), min_length=1, max_length=500)
+
+
+class VorschlagVerwerfenSerializer(VorschlagIdsSerializer):
+    grund = serializers.CharField(max_length=300)
+
+
+class UebernahmeErgebnisSerializer(serializers.Serializer):
+    bestellungen = serializers.ListField(child=serializers.DictField())
+    uebersprungen = serializers.ListField(child=serializers.IntegerField())
+
+
+class BestellvorschlagViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.UpdateModelMixin,
+                              viewsets.GenericViewSet):
+    """Bestellvorschläge aus Prognose und Disposition. Ohne ``status``-Filter werden alle Vorschläge geliefert.
+
+    PATCH ändert Menge, Lieferant oder Preis (Status wird „Geändert“), ``uebernehmen`` erzeugt Bestellentwürfe je
+    Lieferant (ohne Nummer – die vergibt erst die Freigabe), ``verwerfen`` verlangt einen Grund.
+    """
+    permission_classes = [ModulRecht]
+    modul_code = "einkauf"
+    recht_aktionen = {"uebernehmen": "anlegen", "verwerfen": "aendern", "partial_update": "aendern"}
+    http_method_names = ["get", "patch", "post", "head", "options"]
+    serializer_class = BestellvorschlagSerializer
+    queryset = Bestellvorschlag.objects.select_related("artikel", "artikel__einheit", "lieferant", "bestellposition")
+    filter_felder = {
+        "status": Filter("status", "auswahl"), "lieferant": Filter("lieferant", "ganzzahl"),
+        "ohne_lieferant": Filter("lieferant", "bool", "isnull", beschreibung="true = nur Vorschläge ohne Lieferant."),
+        "kritisch": Filter("kritisch", "bool"), "artikel": Filter("artikel", "ganzzahl"),
+        "lauf": Filter("lauf", "ganzzahl"),
+        "bedarfstermin_bis": Filter("bedarfstermin", "datum", "lte"),
+    }
+    suche_felder = ("artikel__artikelnummer", "artikel__bezeichnung", "lieferant__name")
+    sortier_felder = {"artikelnummer": "artikel__artikelnummer", "bedarfstermin": "bedarfstermin",
+                      "liefertermin": "liefertermin", "menge": "menge", "kritisch": "kritisch",
+                      "lieferant": "lieferant__name", "erstellt_am": "erstellt_am"}
+
+    def handle_exception(self, exc):
+        if isinstance(exc, EinkaufFehler):
+            return Response({"fehler": str(exc)}, status=status.HTTP_409_CONFLICT)
+        return super().handle_exception(exc)
+
+    def update(self, request, *args, **kwargs):
+        if not kwargs.get("partial"):
+            return Response({"fehler": "Nur PATCH ist zulässig."}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
+        eingabe = VorschlagAendernSerializer(data=request.data)
+        eingabe.is_valid(raise_exception=True)
+        d = eingabe.validated_data
+        v = disposition.aendern(self.get_object(), request.user, menge=d.get("menge"), lieferant=d.get("lieferant"),
+                                einzelpreis=d.get("einzelpreis"), text=d.get("text", ""))
+        return Response(self.get_serializer(self.get_queryset().get(pk=v.pk)).data)
+
+    @extend_schema(request=VorschlagAendernSerializer, responses=BestellvorschlagSerializer)
+    def partial_update(self, request, *args, **kwargs):
+        return super().partial_update(request, *args, **kwargs)
+
+    def _auswahl(self, ids):
+        vorschlaege = list(Bestellvorschlag.objects.filter(pk__in=ids).select_related("artikel", "lieferant"))
+        fehlend = sorted(set(ids) - {v.pk for v in vorschlaege})
+        if fehlend:
+            raise serializers.ValidationError({"ids": [f"Unbekannte Vorschläge: {', '.join(map(str, fehlend))}."]})
+        return vorschlaege
+
+    @extend_schema(request=VorschlagIdsSerializer, responses=UebernahmeErgebnisSerializer)
+    @action(detail=False, methods=["post"])
+    def uebernehmen(self, request):
+        """Übernimmt Vorschläge in Bestellentwürfe – ein Entwurf je Lieferant; ohne Lieferant wird übersprungen."""
+        eingabe = VorschlagIdsSerializer(data=request.data)
+        eingabe.is_valid(raise_exception=True)
+        bestellungen, ohne = disposition.uebernehmen(self._auswahl(eingabe.validated_data["ids"]), request.user)
+        return Response({
+            "bestellungen": [{"id": b.pk, "lieferant": b.lieferant_id, "lieferant_name": b.lieferant.name,
+                              "status": b.status, "positionen": b.positionen.count(),
+                              "summe_netto": str(b.summe_netto)} for b in bestellungen],
+            "uebersprungen": [v.pk for v in ohne]}, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=VorschlagVerwerfenSerializer,
+                   responses=inline_serializer("VerwerfenErgebnis", {"verworfen": serializers.IntegerField()}))
+    @action(detail=False, methods=["post"])
+    def verwerfen(self, request):
+        """Verwirft offene Vorschläge; der Grund ist Pflicht und wird protokolliert."""
+        eingabe = VorschlagVerwerfenSerializer(data=request.data)
+        eingabe.is_valid(raise_exception=True)
+        n = disposition.verwerfen(self._auswahl(eingabe.validated_data["ids"]), request.user,
+                                  eingabe.validated_data["grund"])
+        return Response({"verworfen": n})
+
+
+class PrognoseSerializer(serializers.ModelSerializer):
+    artikelnummer = serializers.CharField(source="artikel.artikelnummer", read_only=True)
+    artikel_bezeichnung = serializers.CharField(source="artikel.bezeichnung", read_only=True)
+
+    class Meta:
+        model = Prognose
+        fields = ["id", "artikel", "artikelnummer", "artikel_bezeichnung", "lauf", "methode", "mape", "vergleich",
+                  "historie", "werte", "monatsbedarf", "tagesbedarf", "berechnet_am"]
+        read_only_fields = fields
+
+
+class PrognoseViewSet(viewsets.ReadOnlyModelViewSet):
+    """Gespeicherte Prognosen des letzten Laufs je Artikel (Historie, Prognosewerte, MAPE je Verfahren)."""
+    permission_classes = [ModulRecht]
+    modul_code = "einkauf"
+    serializer_class = PrognoseSerializer
+    queryset = Prognose.objects.select_related("artikel")
+    filter_felder = {"artikel": Filter("artikel", "ganzzahl"), "methode": Filter("methode", "auswahl"),
+                     "mape_ab": Filter("mape", "ganzzahl", "gte", beschreibung="Nur Prognosen mit MAPE ≥ Wert (%).")}
+    suche_felder = ("artikel__artikelnummer", "artikel__bezeichnung")
+    sortier_felder = {"artikelnummer": "artikel__artikelnummer", "mape": "mape", "monatsbedarf": "monatsbedarf"}
+
+
+class PrognoselaufSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Prognoselauf
+        fields = ["id", "gestartet_am", "beendet_am", "gestartet_von", "quelle", "artikel_anzahl",
+                  "vorschlaege_anzahl", "dauer_sekunden", "meldung"]
+        read_only_fields = fields
+
+
+class LaufStartSerializer(serializers.Serializer):
+    artikel = serializers.ListField(child=serializers.IntegerField(min_value=1), required=False,
+                                    help_text="Optional: nur diese Artikel-IDs (sonst alle).")
+    hintergrund = serializers.BooleanField(required=False, default=False,
+                                           help_text="Immer als Hintergrundauftrag ausführen.")
+
+
+class PrognoselaufViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet):
+    """Prognoseläufe. POST startet einen Lauf – synchron (201 mit Lauf) oder ab ``ERP_FORECAST_JOB_AB`` Artikeln
+    bzw. mit ``hintergrund=true`` als Hintergrundauftrag (202 mit Job-ID)."""
+    permission_classes = [ModulRecht]
+    modul_code = "einkauf"
+    serializer_class = PrognoselaufSerializer
+    queryset = Prognoselauf.objects.all()
+    filter_felder = {"quelle": Filter("quelle", "auswahl"),
+                     "gestartet_ab": Filter("gestartet_am", "datum", "date__gte", beschreibung="Läufe ab Datum (JJJJ-MM-TT).")}
+    sortier_felder = ("gestartet_am", "dauer_sekunden", "vorschlaege_anzahl")
+
+    @extend_schema(request=LaufStartSerializer, responses={201: PrognoselaufSerializer, 202: inline_serializer(
+        "PrognoselaufJob", {"job": serializers.IntegerField(), "neu": serializers.BooleanField(),
+                            "meldung": serializers.CharField()})})
+    def create(self, request, *args, **kwargs):
+        from django.conf import settings
+
+        from apps.jobs.queue import einreihen
+
+        eingabe = LaufStartSerializer(data=request.data)
+        eingabe.is_valid(raise_exception=True)
+        ids = eingabe.validated_data.get("artikel") or None
+        n = len(ids) if ids else disposition.anzahl_artikel()
+        if eingabe.validated_data["hintergrund"] or n >= settings.ERP_FORECAST_JOB_AB:
+            job, neu = einreihen("einkauf.prognoselauf", {"artikel": ids} if ids else {},
+                                 titel=f"Prognoselauf ({n} Artikel)", benutzer=request.user,
+                                 eindeutig="einkauf.prognoselauf")
+            return Response({"job": job.pk, "neu": neu, "meldung": "Prognoselauf läuft im Hintergrund." if neu
+                             else "Ein Prognoselauf läuft bereits."}, status=status.HTTP_202_ACCEPTED)
+        lauf = disposition.lauf(benutzer=request.user, artikel_ids=ids, quelle=Prognoselauf.Quelle.API)
+        return Response(self.get_serializer(lauf).data, status=status.HTTP_201_CREATED)
