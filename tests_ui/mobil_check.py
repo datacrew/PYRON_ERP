@@ -44,7 +44,9 @@ def seiten(page, basis):
     """Kritische Pfade; IDs werden aus der Oberfläche gelesen, damit das Skript mit beliebigen Demodaten läuft."""
     liste = ["/", "/suche/?scan=1", "/suche/?q=TO-2026", "/freigaben/", "/produktion/terminal/", "/produktion/",
              "/produktion/rueckmeldungen/", "/produktion/akkord/", "/wareneingang/", "/versand/", "/versand/lvs/",
-             "/fibu/bank/", "/reporting/cockpit/", "/offline/"]
+             "/fibu/bank/", "/reporting/cockpit/", "/offline/", "/produktion/kapazitaet/",
+             "/produktion/kapazitaet/?raster=kw", "/produktion/kapazitaet/plantafel/",
+             "/produktion/kapazitaet/kalender/"]
     page.goto(basis + "/freigaben/")
     for muster in ("/versand/touren/", "/einkauf/bestellungen/"):
         link = page.locator(f'main a[href^="{muster}"]').first
@@ -54,6 +56,10 @@ def seiten(page, basis):
     link = page.locator('main a[href*="/wareneingang/bestellung/"], main a[href*="/buchen/"]').first
     if link.count():
         liste.append(link.get_attribute("href"))
+    page.goto(basis + "/produktion/kapazitaet/plantafel/")
+    link = page.locator('main a[href*="/umplanen/"]').first
+    if link.count():
+        liste.append(link.get_attribute("href").split("?")[0])
     return liste
 
 
