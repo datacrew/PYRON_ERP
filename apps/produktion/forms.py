@@ -47,8 +47,11 @@ class FertigmeldungForm(ErpForm):
     menge = forms.DecimalField(label="Gutmenge zum Lager", max_digits=14, decimal_places=3, min_value=0.001)
     lagerort = forms.ModelChoiceField(label="Lagerort", queryset=Lagerort.objects.filter(aktiv=True))
     lagerplatz = forms.ModelChoiceField(label="Lagerplatz", required=False, queryset=Lagerplatz.objects.all())
-    chargennummer = forms.CharField(label="Chargennummer", required=False, max_length=40,
-                                    help_text="Leer = neue Fertigungscharge aus dem Nummernkreis.")
+    chargennummer = forms.CharField(label="Charge / Seriennummern", required=False, max_length=2000,
+                                    help_text="Leer = neue Fertigungscharge bzw. Seriennummern aus dem Nummernkreis. "
+                                              "Mehrere Seriennummern durch Komma oder Leerzeichen trennen.")
+    mhd = forms.DateField(label="MHD / Verfalldatum", required=False,
+                          help_text="Pflicht bei MHD-pflichtigen Artikeln.")
     abschliessen = forms.BooleanField(label="Auftrag danach abschließen", required=False)
 
     def clean(self):

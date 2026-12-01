@@ -23,14 +23,18 @@ class PositionForm(ErpForm):
 
     feldhilfen = {
         'menge': 'Tatsächlich gelieferte Menge; leer oder 0 = Position nicht buchen.',
-        'chargennummer': 'Pflicht bei chargenpflichtigen Artikeln.',
+        'chargennummer': 'Pflicht bei chargenpflichtigen Artikeln. Seriennummern: alle Nummern durch Komma, '
+                         'Leerzeichen oder Zeilenumbruch getrennt (Anzahl = Liefermenge).',
+        'mhd': 'Mindesthaltbarkeits- bzw. Verfalldatum der Charge – Pflicht bei MHD-pflichtigen Artikeln.',
         'qs_pruefen': 'Ware zunächst gesperrt einbuchen und nach der Qualitätsprüfung freigeben.',
         'restmenge_abschliessen': 'Keine weitere Lieferung erwartet – Restmenge der Bestellposition schließen.',
     }
 
     bestellposition = forms.IntegerField(widget=forms.HiddenInput)
     menge = forms.DecimalField(label="Liefermenge", max_digits=14, decimal_places=3, min_value=0, required=False)
-    chargennummer = forms.CharField(label="Charge", max_length=50, required=False)
+    chargennummer = forms.CharField(label="Charge / Seriennr.", max_length=2000, required=False,
+                                    widget=forms.TextInput(attrs={"autocapitalize": "characters",
+                                                                  "spellcheck": "false"}))
     lieferantencharge = forms.CharField(label="Lieferantencharge", max_length=50, required=False)
     mhd = forms.DateField(label="MHD", required=False)
     herstelldatum = forms.DateField(label="Herstelldatum", required=False)

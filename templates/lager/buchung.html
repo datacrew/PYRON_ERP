@@ -4,5 +4,6 @@
 <div class="d-flex align-items-center mb-3"><h1 class="h4 m-0">{{ titel }}</h1>
   <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'lager:uebersicht' %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
 <form method="post" class="card"><div class="card-body">{% csrf_token %}{% include "generic/_formfelder.html" %}
+  {% if form.chargennummer %}<div class="mt-2 small text-muted">Charge / Seriennummer per Kamera erfassen: {% include "core/_scanknopf.html" with ziel="#id_chargennummer" %}</div>{% endif %}
   <button class="btn btn-primary mt-2"><i class="bi bi-check2"></i> Buchen</button></div></form>
 {% endblock %}

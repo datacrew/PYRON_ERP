@@ -17,6 +17,9 @@ urlpatterns = [
     path("inventur/", views.inventur_liste, name="inventur_liste"),
     path("inventur/neu/", views.inventur_neu, name="inventur_neu"),
     path("inventur/<int:pk>/", views.inventur, name="inventur"),
+    path("charge/<int:pk>/detail/", views.charge_detail, name="charge_detail"),
+    path("charge/<int:pk>/sperre/", views.charge_sperre, name="charge_sperre"),
+    path("charge/<int:pk>/rueckruf/", views.charge_rueckruf, name="charge_rueckruf"),
 ]
 
 urlpatterns += crud_urls(
@@ -38,9 +41,11 @@ urlpatterns += crud_urls(
 )
 urlpatterns += crud_urls(
     "charge", Charge, M,
-    felder=["artikel", "chargennummer", "lieferant", "lieferantencharge", "herstelldatum", "mhd", "bemerkung"],
+    felder=["artikel", "chargennummer", "art", "lieferant", "lieferantencharge", "herstelldatum", "mhd", "bemerkung"],
     spalten=[("Charge", "chargennummer"), ("Artikel", "artikel.artikelnummer"), ("Lieferant", "lieferant"),
-             ("Lieferantencharge", "lieferantencharge"), ("MHD", "mhd")],
+             ("Lieferantencharge", "lieferantencharge"), ("MHD", "mhd"),
+             ("Art", "art"), ("Gesperrt", "gesperrt")],
     suchfelder=["chargennummer", "lieferantencharge", "artikel__artikelnummer"],
     queryset=Charge.objects.select_related("artikel", "lieferant"),
+    zusatz_template="lager/_charge_link.html",
 )

@@ -12,7 +12,7 @@ class ArtikelSerializer(serializers.ModelSerializer):
     class Meta:
         model = Artikel
         fields = ["id", "artikelnummer", "bezeichnung", "beschreibung", "art", "einheit", "einheit_code",
-                  "chargenpflicht", "steuersatz", "einkaufspreis", "verkaufspreis", "gewicht_kg", "ean", "aktiv"]
+                  "chargenpflicht", "seriennummernpflicht", "mhd_pflicht", "mindestrestlaufzeit_tage", "steuersatz", "einkaufspreis", "verkaufspreis", "gewicht_kg", "ean", "aktiv"]
 
 
 class AdresseSerializer(serializers.ModelSerializer):
@@ -63,7 +63,8 @@ class ArtikelViewSet(_Basis):
     queryset = Artikel.objects.select_related("einheit")
     serializer_class = ArtikelSerializer
     filter_felder = {"art": Filter("art", "auswahl"), "aktiv": Filter("aktiv", "bool"),
-                     "chargenpflicht": Filter("chargenpflicht", "bool"), "ean": Filter("ean"),
+                     "chargenpflicht": Filter("chargenpflicht", "bool"),
+                     "seriennummernpflicht": Filter("seriennummernpflicht", "bool"), "ean": Filter("ean"),
                      "artikelnummer": Filter("artikelnummer", lookup="startswith")}
     suche_felder = ("artikelnummer", "bezeichnung", "ean")
     sortier_felder = ("artikelnummer", "bezeichnung", "art", "verkaufspreis", "einkaufspreis")

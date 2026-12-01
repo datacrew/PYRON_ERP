@@ -76,24 +76,42 @@ def buchen(bestellung, positionen, *, lieferschein_nr, lagerort, datum=None, bem
                                 f"Lieferschein {lieferpreis:.4f})")
             ld = lager.lagerdaten(artikel)
             qs_noetig = bool(ld.qs_pflicht or z.get("qs_pruefen"))
-            charge = lager.charge_holen(artikel, z.get("chargennummer"), anlegen=True, lieferant=b.lieferant,
-                                        lieferantencharge=z.get("lieferantencharge") or "",
-                                        mhd=z.get("mhd"), herstelldatum=z.get("herstelldatum"))
+            if artikel.seriennummernpflicht:
+                # Feature 7: je Seriennummer eine Position mit Menge 1 (Bestand je Seriennummer höchstens 1)
+                nummern = lager.seriennummern_zerlegen(z.get("chargennummer"))
+                if menge != len(nummern):
+                    raise WareneingangFehler(
+                        f"Pos. {bp.position} ({artikel.artikelnummer}) ist seriennummernpflichtig – bitte genau "
+                        f"{menge.normalize():f} Seriennummer(n) erfassen (erfasst: {len(nummern)}).")
+                teile = [(n, Decimal(1)) for n in nummern]
+            else:
+                teile = [(z.get("chargennummer"), menge)]
             platz = z.get("lagerplatz")
-            pos = WEPosition.objects.create(
-                wareneingang=we, bestellposition=bp, artikel=artikel, menge=menge, einheit=bp.einheit,
-                lagerplatz=platz, charge=charge, offen_vorher=offen, mengendifferenz=diff,
-                bestellpreis=bestellpreis, lieferpreis=lieferpreis, preisdifferenz=preisdiff,
-                hinweis="; ".join(hinweise)[:300], qs_erforderlich=qs_noetig,
-                qs_status=QS.OFFEN if qs_noetig else QS.FREIGEGEBEN,
-                qs_bemerkung="" if qs_noetig else "Keine Prüfung erforderlich")
-            pos.lagerbewegung = lager.buchen(
-                Art.ZUGANG, artikel, menge,
-                nach=(lagerort, platz, Bestandsart.GESPERRT if qs_noetig else Bestandsart.FREI),
-                charge=charge, preis=lieferpreis if lieferpreis is not None else bestellpreis, benutzer=benutzer,
-                quelle="wareneingang", quelle_id=we.pk, beleg_nummer=we.nummer, buchungsdatum=datum,
-                grund=f"WE {we.nummer} zu {b.nummer}, LS {we.lieferschein_nr}")
-            pos.save(update_fields=["lagerbewegung"])
+            for i, (nummer, teilmenge) in enumerate(teile):
+                if len((nummer or "").strip()) > 50:
+                    raise WareneingangFehler(f"Pos. {bp.position}: Charge/Seriennummer „{nummer[:20]}…“ ist länger "
+                                             f"als 50 Zeichen.")
+                charge = lager.charge_holen(artikel, nummer, anlegen=True, lieferant=b.lieferant,
+                                            lieferantencharge=z.get("lieferantencharge") or "",
+                                            mhd=z.get("mhd"), herstelldatum=z.get("herstelldatum"))
+                if artikel.mhd_pflicht and charge is not None and not charge.mhd:
+                    raise WareneingangFehler(f"Pos. {bp.position} ({artikel.artikelnummer}) ist MHD-pflichtig – "
+                                             f"bitte das Mindesthaltbarkeits-/Verfalldatum erfassen.")
+                erste = i == 0
+                pos = WEPosition.objects.create(
+                    wareneingang=we, bestellposition=bp, artikel=artikel, menge=teilmenge, einheit=bp.einheit,
+                    lagerplatz=platz, charge=charge, offen_vorher=offen - i, mengendifferenz=diff if erste else 0,
+                    bestellpreis=bestellpreis, lieferpreis=lieferpreis, preisdifferenz=preisdiff,
+                    hinweis="; ".join(hinweise)[:300] if erste else "", qs_erforderlich=qs_noetig,
+                    qs_status=QS.OFFEN if qs_noetig else QS.FREIGEGEBEN,
+                    qs_bemerkung="" if qs_noetig else "Keine Prüfung erforderlich")
+                pos.lagerbewegung = lager.buchen(
+                    Art.ZUGANG, artikel, teilmenge,
+                    nach=(lagerort, platz, Bestandsart.GESPERRT if qs_noetig else Bestandsart.FREI),
+                    charge=charge, preis=lieferpreis if lieferpreis is not None else bestellpreis, benutzer=benutzer,
+                    quelle="wareneingang", quelle_id=we.pk, beleg_nummer=we.nummer, buchungsdatum=datum,
+                    grund=f"WE {we.nummer} zu {b.nummer}, LS {we.lieferschein_nr}")
+                pos.save(update_fields=["lagerbewegung"])
             bp.geliefert_menge += menge
             if diff < 0 and z.get("restmenge_abschliessen"):
                 bp.erledigt = True

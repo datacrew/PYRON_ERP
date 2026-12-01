@@ -10,11 +10,11 @@
   <div class="col-md-3"><div class="card card-body"><div class="text-muted small">Bestandswert</div><div class="fs-4">{{ ld.bestandswert|euro|default:"–" }}</div></div></div>
 </div>
 {% if ld %}<p class="small text-muted">Meldebestand {{ ld.meldebestand|menge }} · Mindestbestand {{ ld.mindestbestand|menge }} · Bestellmenge {{ ld.bestellmenge|menge }}
-  · Lieferant {{ ld.bevorzugter_lieferant|default:"–" }} · QS-Pflicht {{ ld.qs_pflicht|yesno:"ja,nein" }} · Chargenpflicht {{ artikel.chargenpflicht|yesno:"ja,nein" }}
+  · Lieferant {{ ld.bevorzugter_lieferant|default:"–" }} · QS-Pflicht {{ ld.qs_pflicht|yesno:"ja,nein" }} · Chargenpflicht {{ artikel.chargenpflicht|yesno:"ja,nein" }} · Seriennummernpflicht {{ artikel.seriennummernpflicht|yesno:"ja,nein" }} · MHD-Pflicht {{ artikel.mhd_pflicht|yesno:"ja,nein" }}{% if artikel.mindestrestlaufzeit_tage %} (Mindestrestlaufzeit {{ artikel.mindestrestlaufzeit_tage }} Tage){% endif %}
   · <a href="{% url 'lager:dispo_bearbeiten' ld.pk %}">Dispositionsdaten bearbeiten</a></p>{% endif %}
 <div class="card mb-3"><div class="card-header bg-white fw-semibold">Bestände je Lagerort / Charge</div>
-<table class="table table-sm mb-0"><thead class="table-light"><tr><th>Lagerort</th><th>Platz</th><th>Charge</th><th>Lieferantencharge</th><th>MHD</th><th>Bestandsart</th><th class="text-end">Menge</th></tr></thead>
-<tbody>{% for b in bestaende %}<tr><td>{{ b.lagerort }}</td><td>{{ b.lagerplatz.code|default:"" }}</td><td>{{ b.charge.chargennummer|default:"" }}</td>
+<table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Lagerort</th><th>Platz</th><th>Charge</th><th>Lieferantencharge</th><th>MHD</th><th>Bestandsart</th><th class="text-end">Menge</th></tr></thead>
+<tbody>{% for b in bestaende %}<tr><td>{{ b.lagerort }}</td><td>{{ b.lagerplatz.code|default:"" }}</td><td>{% if b.charge %}<a href="{% url 'lager:charge_detail' b.charge.pk %}">{{ b.charge.chargennummer }}</a>{% if b.charge.gesperrt %} <span class="badge bg-danger" title="{{ b.charge.sperrgrund }}">Q-Sperre</span>{% endif %}{% endif %}</td>
   <td>{{ b.charge.lieferantencharge|default:"" }}</td><td>{% if b.charge.mhd %}<span class="{% if b.charge.abgelaufen %}text-danger fw-bold{% endif %}">{{ b.charge.mhd|date:"d.m.Y" }}</span>{% endif %}</td>
   <td>{% if b.bestandsart == "GESPERRT" %}<span class="badge bg-danger">gesperrt</span>{% else %}<span class="badge bg-success">frei</span>{% endif %}</td><td class="text-end">{{ b.menge|menge }}</td></tr>
 {% empty %}<tr><td colspan="7" class="text-center text-muted">Kein Bestand.</td></tr>{% endfor %}</tbody></table></div>

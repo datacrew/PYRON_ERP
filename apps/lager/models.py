@@ -56,8 +56,23 @@ class Lagerplatz(models.Model):
 
 
 class Charge(models.Model):
+    """Charge bzw. Seriennummer (Feature 7: Seriennummer = Charge mit `art=SERIENNUMMER`, Bestand höchstens 1).
+
+    `gesperrt` ist der aktuelle Qualitätsstatus; jede Sperre/Freigabe wird unveränderlich im ChargenProtokoll
+    festgehalten. Gesperrte Chargen können nicht aus dem freien Bestand entnommen werden."""
+
+    class Art(models.TextChoices):
+        CHARGE = "CHARGE", "Charge"
+        SERIENNUMMER = "SERIENNUMMER", "Seriennummer"
+
     artikel = models.ForeignKey(Artikel, on_delete=models.PROTECT, related_name="chargen", verbose_name="Artikel")
     chargennummer = models.CharField("Chargennummer", max_length=50)
+    art = models.CharField("Art", max_length=12, choices=Art.choices, default=Art.CHARGE)
+    gesperrt = models.BooleanField("Gesperrt (Qualität)", default=False, editable=False)
+    sperrgrund = models.CharField("Sperrgrund", max_length=300, blank=True, editable=False)
+    gesperrt_am = models.DateTimeField("Gesperrt am", null=True, blank=True, editable=False)
+    gesperrt_von = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                     related_name="+", verbose_name="Gesperrt von", editable=False)
     lieferant = models.ForeignKey(Geschaeftspartner, null=True, blank=True, on_delete=models.PROTECT,
                                   related_name="chargen", verbose_name="Lieferant",
                                   limit_choices_to={"ist_lieferant": True})
@@ -79,6 +94,47 @@ class Charge(models.Model):
     @property
     def abgelaufen(self):
         return bool(self.mhd and self.mhd < timezone.localdate())
+
+    @property
+    def resttage(self):
+        return (self.mhd - timezone.localdate()).days if self.mhd else None
+
+    @property
+    def status_text(self):
+        if self.gesperrt:
+            return "gesperrt"
+        return "abgelaufen" if self.abgelaufen else "frei"
+
+
+class ChargenProtokoll(models.Model):
+    """Unveränderliches Protokoll der Chargensperren und -freigaben (GoBD)."""
+
+    class Aktion(models.TextChoices):
+        GESPERRT = "GESPERRT", "Gesperrt"
+        ENTSPERRT = "ENTSPERRT", "Entsperrt"
+
+    charge = models.ForeignKey(Charge, on_delete=models.PROTECT, related_name="protokoll", verbose_name="Charge")
+    aktion = models.CharField("Aktion", max_length=10, choices=Aktion.choices)
+    grund = models.CharField("Grund", max_length=300)
+    zeitpunkt = models.DateTimeField("Zeitpunkt", auto_now_add=True)
+    benutzer = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                 related_name="+", verbose_name="Benutzer")
+
+    class Meta:
+        verbose_name = "Chargenprotokoll"
+        verbose_name_plural = "Chargenprotokoll"
+        ordering = ["-zeitpunkt", "-pk"]
+
+    def __str__(self):
+        return f"{self.charge.chargennummer}: {self.get_aktion_display()}"
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise LagerFehler("Protokolleinträge sind unveränderlich.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise LagerFehler("Protokolleinträge dürfen nicht gelöscht werden.")
 
 
 class ArtikelLager(models.Model):

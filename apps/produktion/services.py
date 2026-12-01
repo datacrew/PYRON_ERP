@@ -18,7 +18,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
-from django.db.models import Avg, Sum
+from django.db.models import Avg, F, Sum
 from django.utils import timezone
 
 from apps.core.events import veroeffentlichen
@@ -175,15 +175,18 @@ def stornieren(fa, benutzer=None, grund=""):
 # ---------------------------------------------------------------- Material
 
 def entnahme_bestaende(artikel):
-    """Freie Bestandszeilen eines Artikels (für die Chargen-/Platzwahl), FIFO nach Charge."""
-    return Bestand.objects.filter(artikel=artikel, bestandsart=Bestandsart.FREI, menge__gt=0).select_related(
-        "lagerort", "lagerplatz", "charge").order_by("charge__erstellt_am", "lagerort__code", "pk")
+    """Freie Bestandszeilen eines Artikels (für die Chargen-/Platzwahl) ohne gesperrte Chargen – FEFO (kürzestes
+    MHD zuerst), sonst FIFO nach Charge. Abgelaufene Chargen bleiben wählbar, werden aber nicht automatisch
+    entnommen."""
+    return Bestand.objects.filter(artikel=artikel, bestandsart=Bestandsart.FREI, menge__gt=0).exclude(
+        charge__gesperrt=True).select_related("lagerort", "lagerplatz", "charge").order_by(
+        F("charge__mhd").asc(nulls_last=True), F("charge__erstellt_am").asc(nulls_last=True), "lagerort__code", "pk")
 
 
 @transaction.atomic
 def material_entnehmen(fa, material, menge, *, bestand=None, benutzer=None):
     """Lagerabgang zum Auftrag. Chargenpflichtige Artikel brauchen eine gewählte Bestandszeile (= Charge);
-    sonst wird automatisch aus den freien Beständen (FIFO) entnommen."""
+    sonst wird automatisch aus den freien Beständen (FEFO/FIFO, ohne gesperrte/abgelaufene Chargen) entnommen."""
     fa = _sperren(fa)
     _offen_pruefen(fa)
     menge = _d(menge)
@@ -201,6 +204,8 @@ def material_entnehmen(fa, material, menge, *, bestand=None, benutzer=None):
             raise ProduktionFehler(f"{artikel.artikelnummer} ist chargenpflichtig – bitte die Charge wählen.")
         quellen, rest = [], menge
         for b in entnahme_bestaende(artikel):
+            if b.charge_id and b.charge.abgelaufen:
+                continue
             teil = min(b.menge, rest)
             quellen.append((b, teil))
             rest -= teil
@@ -560,7 +565,8 @@ def soll_kosten(fa, menge=None):
 
 
 @transaction.atomic
-def fertigmelden(fa, menge, *, lagerort=None, lagerplatz=None, chargennummer="", abschliessen=False, benutzer=None):
+def fertigmelden(fa, menge, *, lagerort=None, lagerplatz=None, chargennummer="", mhd=None, abschliessen=False,
+                 benutzer=None):
     """Lagerzugang zu Herstellkosten: (Ist-Kosten bis jetzt − bereits aktivierte Kosten) / Menge; bei einer
     Teilmeldung anteilig (Menge / offene Auftragsmenge), bei der Schlussmeldung der gesamte Rest. Liegen noch keine Ist-Kosten vor, wird mit den Soll-Herstellkosten bewertet."""
     fa = _sperren(fa)
@@ -585,19 +591,40 @@ def fertigmelden(fa, menge, *, lagerort=None, lagerplatz=None, chargennummer="",
         soll = soll_kosten(fa, menge)
         anteil = {k: soll[k] for k in ("material", "lohn", "platz")}
     hk = (sum(anteil.values()) / menge).quantize(VIER, ROUND_HALF_UP)
-    nummer = (chargennummer or "").strip() or naechste_nummer("FERTIGUNGSCHARGE")
-    charge = lager.charge_holen(fa.artikel, nummer, anlegen=True, herstelldatum=timezone.localdate(),
-                                bemerkung=f"Fertigung {fa.nummer}")
-    try:
-        bew = lager.buchen(Lagerbewegung.Art.ZUGANG, fa.artikel, menge, nach=(lagerort, lagerplatz, Bestandsart.FREI),
-                           charge=charge, preis=hk, benutzer=benutzer, quelle="produktion", quelle_id=fa.pk,
-                           beleg_nummer=fa.nummer, grund=f"Fertigmeldung {fa.nummer}")
-    except LagerFehler as exc:
-        raise ProduktionFehler(str(exc)) from exc
-    fm = Fertigmeldung.objects.create(
-        auftrag=fa, menge=menge, charge=charge, lagerort=lagerort, lagerplatz=lagerplatz,
-        materialkosten=anteil["material"], lohnkosten=anteil["lohn"], platzkosten=anteil["platz"],
-        herstellkosten_stueck=hk, bewegung=bew, benutzer=benutzer if getattr(benutzer, "pk", None) else None)
+    artikel = fa.artikel
+    if artikel.mhd_pflicht and not mhd:
+        raise ProduktionFehler(f"{artikel.artikelnummer} ist MHD-pflichtig – bitte das MHD der Fertigungscharge "
+                               f"angeben.")
+    if artikel.seriennummernpflicht:
+        # Feature 7: je Seriennummer eine Fertigmeldung mit Menge 1; ohne Eingabe Nummern aus dem Nummernkreis
+        nummern = lager.seriennummern_zerlegen(chargennummer)
+        if not nummern and menge == menge.to_integral_value():
+            nummern = [naechste_nummer("FERTIGUNGSCHARGE") for _ in range(int(menge))]
+        if menge != len(nummern):
+            raise ProduktionFehler(f"{artikel.artikelnummer} ist seriennummernpflichtig – bitte genau "
+                                   f"{menge.normalize():f} Seriennummer(n) angeben (erfasst: {len(nummern)}).")
+        teile = [(n, Decimal(1)) for n in nummern]
+    else:
+        teile = [((chargennummer or "").strip() or naechste_nummer("FERTIGUNGSCHARGE"), menge)]
+    meldungen, rest = [], dict(anteil)
+    for i, (nummer, teil) in enumerate(teile):
+        if i == len(teile) - 1:
+            kosten = rest
+        else:  # Kosten anteilig je Seriennummer, Rundungsrest auf die letzte
+            kosten = {k: _geld(v * teil / menge) for k, v in anteil.items()}
+            rest = {k: rest[k] - kosten[k] for k in rest}
+        charge = lager.charge_holen(artikel, nummer, anlegen=True, herstelldatum=timezone.localdate(), mhd=mhd,
+                                    bemerkung=f"Fertigung {fa.nummer}")
+        try:
+            bew = lager.buchen(Lagerbewegung.Art.ZUGANG, artikel, teil, nach=(lagerort, lagerplatz, Bestandsart.FREI),
+                               charge=charge, preis=hk, benutzer=benutzer, quelle="produktion", quelle_id=fa.pk,
+                               beleg_nummer=fa.nummer, grund=f"Fertigmeldung {fa.nummer}")
+        except LagerFehler as exc:
+            raise ProduktionFehler(str(exc)) from exc
+        meldungen.append(Fertigmeldung.objects.create(
+            auftrag=fa, menge=teil, charge=charge, lagerort=lagerort, lagerplatz=lagerplatz,
+            materialkosten=kosten["material"], lohnkosten=kosten["lohn"], platzkosten=kosten["platz"],
+            herstellkosten_stueck=hk, bewegung=bew, benutzer=benutzer if getattr(benutzer, "pk", None) else None))
     fa.gut_menge += menge
     if abschliessen or fa.gut_menge >= fa.menge:
         fa.status, fa.abgeschlossen_am = S.ABGESCHLOSSEN, timezone.now()
@@ -605,8 +632,11 @@ def fertigmelden(fa, menge, *, lagerort=None, lagerplatz=None, chargennummer="",
     else:
         fa.status = S.TEILGEFERTIGT
     fa.save()
-    veroeffentlichen("produktion.fertiggemeldet", auftrag=fa, fertigmeldung=fm, wert=_geld(fm.herstellkosten),
-                     benutzer=benutzer)
+    for fm in meldungen:
+        veroeffentlichen("produktion.fertiggemeldet", auftrag=fa, fertigmeldung=fm, wert=_geld(fm.herstellkosten),
+                         benutzer=benutzer)
+    fm = meldungen[0]
+    fm.meldungen = meldungen  # alle Meldungen (mehrere bei Seriennummern)
     return fm
 
 

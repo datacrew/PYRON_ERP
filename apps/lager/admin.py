@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import ArtikelLager, Bestand, Charge, Inventur, InventurPosition, Lagerbewegung, Lagerort, Lagerplatz
+from .models import ArtikelLager, Bestand, Charge, ChargenProtokoll, Inventur, InventurPosition, Lagerbewegung, Lagerort, Lagerplatz
 
 
 class LagerplatzInline(admin.TabularInline):
@@ -16,8 +16,11 @@ class LagerortAdmin(admin.ModelAdmin):
 
 @admin.register(Charge)
 class ChargeAdmin(admin.ModelAdmin):
-    list_display = ["chargennummer", "artikel", "lieferant", "lieferantencharge", "mhd"]
+    list_display = ["chargennummer", "art", "artikel", "lieferant", "lieferantencharge", "mhd", "gesperrt"]
+    list_filter = ["art", "gesperrt"]
     search_fields = ["chargennummer", "lieferantencharge", "artikel__artikelnummer"]
+    # Sperren/Entsperren nur über die Chargen-Detailseite bzw. API (mit Protokoll)
+    readonly_fields = ["gesperrt", "sperrgrund", "gesperrt_am", "gesperrt_von"]
 
 
 @admin.register(ArtikelLager)
@@ -61,3 +64,10 @@ class InventurPositionInline(admin.TabularInline):
 class InventurAdmin(admin.ModelAdmin):
     list_display = ["nummer", "lagerort", "stichtag", "status"]
     inlines = [InventurPositionInline]
+
+
+@admin.register(ChargenProtokoll)
+class ChargenProtokollAdmin(NurLesenAdmin):
+    list_display = ["zeitpunkt", "charge", "aktion", "grund", "benutzer"]
+    list_filter = ["aktion"]
+    search_fields = ["charge__chargennummer", "grund"]

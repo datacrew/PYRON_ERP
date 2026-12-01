@@ -45,8 +45,8 @@ Bewusst verschoben:
   abonniert `wareneingang.gebucht`)
 - Lieferanten-Preislisten/-Artikelnummern als Stammdaten, Bestellvorschlag aus Stücklisten-Rohstoffbedarf
   → offen (Produktion-Ausbau)
-- Rückverfolgbarkeit Charge → Verwendung in Fertigungsaufträgen: Daten liegen seit Phase 3 vor
-  (Materialentnahme je Charge, Fertigungscharge); eine eigene Rückverfolgungsansicht fehlt noch
+- Rückverfolgbarkeit Charge → Verwendung in Fertigungsaufträgen → **erledigt** mit P2 / Punkt 7
+  (Chargen-Detailseite mit Rückverfolgung vorwärts/rückwärts und Rückrufliste)
 
 ## Phase 3 – Produktion mit Betriebsdatenerfassung und Akkord ✅ abgeschlossen
 Umgesetzt (Details im README, Abschnitt „Phase 3: Produktion“):
@@ -366,6 +366,32 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
   PWA-Installation nur über HTTPS; Bootstrap und Icons weiter per CDN, daher keine offline nutzbare App-Oberfläche;
   keine Offline-Erfassung (GoBD); nicht alle Seiten im Kartenlayout (übrige Tabellen scrollen im Rahmen);
   Sichtprüfung nur mit Headless-Chromium, nicht auf echten Geräten
+
+### P2 / Punkt 7 – Chargen- und Seriennummernverfolgung (**erledigt** auf Branch `feature/chargen-seriennummern`)
+- ✅ Bestehende Lager-Chargen erweitert (kein Parallelmodell): Art `CHARGE`/`SERIENNUMMER`, Qualitätssperre mit
+  Grund/Zeit/Benutzer, unveränderliches Chargenprotokoll (Code + PL/pgSQL-Trigger); verlustfreie Migration
+  (`stammdaten/0006`, `lager/0003`: vorhandene Chargen bleiben Chargen, Seriennummernartikel gibt es vorher nicht)
+- ✅ Artikelkennzeichen Seriennummernpflicht, MHD-Pflicht und Mindestrestlaufzeit (beide Pflichten implizieren
+  Chargenpflicht), Feldhilfen im Artikelstamm, Filter in der Artikel-API
+- ✅ Seriennummernregeln in `buchen()`: je Bewegung genau 1 Einheit, kein zweiter Zugang einer vorhandenen Nummer
+- ✅ Erfassung im Wareneingang (Mehrfachnummern, Anzahl = Menge, MHD-Pflicht), in der Fertigmeldung (Seriennummern,
+  sonst Nummernkreis; MHD), bei Lagerbuchung/Umbuchung (Scan-Knopf), Lieferschein und Materialentnahme
+- ✅ FEFO bei Auslieferung und Materialentnahme; gesperrte, abgelaufene und Chargen unter Mindestrestlaufzeit werden
+  bei der Auslieferung nicht zugeteilt, vorgegebene gesperrte/abgelaufene Chargen abgelehnt
+- ✅ Sperre blockiert Abgang aus freiem Bestand und Umbuchung Sperr- → Freibestand; Sperren/Entsperren mit Recht
+  Lager „freigeben“, Events `charge.gesperrt`/`charge.entsperrt`
+- ✅ Chargen-Detailseite mit Beständen, Bewegungen, Protokoll, Rückverfolgung rückwärts (Wareneingang/Lieferant,
+  Fertigung, Materialchargen mehrstufig) und vorwärts (Fertigung, Lieferschein/Kunde, Bestand)
+- ✅ Rückrufliste als Seite, PDF und CSV inkl. Folgeprodukte; Bericht „Gesperrte Chargen / Seriennummern“
+- ✅ Suche/Scan springt auf die Chargen-Detailseite; Chargenlinks und Sperr-Badge auf der Artikel-Lagerseite
+- ✅ REST-API `/api/v1/chargen/` nach Standardkonventionen (Filter `art`, `gesperrt`, `abgelaufen`), Aktionen
+  `sperren`, `entsperren`, `rueckverfolgung`, `rueckruf` (JSON/CSV); Admin mit schreibgeschützten Sperrfeldern
+- ✅ Hilfeseite `hilfe/chargen.md`, 10 Tests `apps/lager/tests_chargen.py`
+- offen/Grenzen: keine Seriennummernerfassung im Kommissionier-Dialog des Versands (Charge je Lieferposition
+  vorgebbar, sonst FEFO); LVS-Rückmeldungen prüfen die Sperre erst beim Warenausgang über `buchen()`; Inventur zählt
+  je Charge ohne Seriennummern-Sonderlogik; Marktplatz-Bestellungen erscheinen in der Rückverfolgung nur über
+  ihre Lieferscheine; kein Etikettendruck (Barcode-Etiketten für Chargen/Seriennummern); Sperre setzt den Bestand
+  nicht automatisch in den Sperrbestand um
 
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger

@@ -10,6 +10,7 @@ Bewertung (gleitender Durchschnitt):
 * Umbuchung/QS-Freigabe: kein Werteffekt
 * Inventur: Mehrmengen zum Ø (falls 0: Einkaufspreis), Mindermengen zum Ø
 """
+import re
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import transaction
@@ -77,10 +78,18 @@ def buchen(art, artikel, menge, *, nach=None, von=None, charge=None, preis=None,
         raise LagerFehler(f"Artikel {artikel.artikelnummer} ist chargenpflichtig – bitte eine Charge angeben.")
     if charge is not None and charge.artikel_id != artikel.pk:
         raise LagerFehler(f"Charge {charge.chargennummer} gehört nicht zu Artikel {artikel.artikelnummer}.")
+    if artikel.seriennummernpflicht and menge != 1:
+        raise LagerFehler(f"Artikel {artikel.artikelnummer} ist seriennummernpflichtig – je Seriennummer wird genau "
+                          f"1 {artikel.einheit.code} gebucht.")
+    if charge is not None:
+        _sperre_pruefen(art, charge, von, nach)
 
     with transaction.atomic():
         ld = lagerdaten(artikel, sperren=True)
         alt_bestand, alt_preis = ld.bestand_gesamt, ld.durchschnittspreis
+        if artikel.seriennummernpflicht and nach and not von and Bestand.objects.filter(
+                charge=charge, menge__gt=0).exists():
+            raise LagerFehler(f"Seriennummer {charge.chargennummer} ({artikel.artikelnummer}) ist bereits im Bestand.")
         if von:
             z = _zeile(artikel, von[0], von[1], charge, von[2])
             if z.menge < menge:
@@ -135,7 +144,28 @@ def buchen(art, artikel, menge, *, nach=None, von=None, charge=None, preis=None,
     return bewegung
 
 
+def _sperre_pruefen(art, charge, von, nach):
+    """Gesperrte Chargen (Qualität) dürfen nicht aus dem freien Bestand abgehen und nicht vom Sperr- in den freien
+    Bestand umgebucht werden. Erlaubt bleiben Zugänge, Platzumbuchungen, Umbuchung in den Sperrbestand, Abgänge aus
+    dem Sperrbestand (z. B. Rücksendung/Verschrottung) und Inventurkorrekturen."""
+    gesperrt, grund = Charge.objects.filter(pk=charge.pk).values_list("gesperrt", "sperrgrund").first() or (False, "")
+    if not gesperrt or art == Art.INVENTUR:
+        return
+    abgang_frei = art == Art.ABGANG and von[2] == Bestandsart.FREI
+    freigabe = art == Art.UMBUCHUNG and von[2] == Bestandsart.GESPERRT and nach[2] == Bestandsart.FREI
+    if abgang_frei or freigabe:
+        raise LagerFehler(f"Charge {charge.chargennummer} ist gesperrt ({grund or 'Qualität'}) – "
+                          f"bitte zuerst die Chargensperre aufheben.")
+
+
 # ---------------------------------------------------------------- Komfortfunktionen
+
+def seriennummern_zerlegen(text):
+    """Zerlegt eine Eingabe mit mehreren Seriennummern (getrennt durch Komma, Semikolon, Leerzeichen oder
+    Zeilenumbruch) in eine Liste ohne Duplikate (Reihenfolge bleibt erhalten)."""
+    teile = [t.strip() for t in re.split(r"[,;\s]+", text or "") if t.strip()]
+    return list(dict.fromkeys(teile))
+
 
 def charge_holen(artikel, chargennummer, anlegen=False, **daten):
     """Liefert die Charge eines Artikels (legt sie bei `anlegen=True` an). Leere Nummer → None."""
@@ -143,8 +173,10 @@ def charge_holen(artikel, chargennummer, anlegen=False, **daten):
     if not nummer:
         return None
     if anlegen:
-        charge, neu = Charge.objects.get_or_create(artikel=artikel, chargennummer=nummer,
-                                                   defaults={k: v for k, v in daten.items() if v})
+        defaults = {k: v for k, v in daten.items() if v}
+        if artikel.seriennummernpflicht:
+            defaults["art"] = Charge.Art.SERIENNUMMER
+        charge, neu = Charge.objects.get_or_create(artikel=artikel, chargennummer=nummer, defaults=defaults)
         return charge
     try:
         return Charge.objects.get(artikel=artikel, chargennummer=nummer)

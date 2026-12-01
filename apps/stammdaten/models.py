@@ -102,6 +102,10 @@ class Artikel(models.Model):
     art = models.CharField("Artikelart", max_length=20, choices=Art.choices, default=Art.ROHSTOFF)
     einheit = models.ForeignKey(Einheit, on_delete=models.PROTECT, verbose_name="Einheit")
     chargenpflicht = models.BooleanField("Chargenpflichtig", default=False)
+    # Feature 7: Seriennummern werden als Chargen mit genau 1 Einheit geführt (impliziert Chargenpflicht)
+    seriennummernpflicht = models.BooleanField("Seriennummernpflichtig", default=False)
+    mhd_pflicht = models.BooleanField("MHD-pflichtig", default=False)
+    mindestrestlaufzeit_tage = models.PositiveIntegerField("Mindest-Restlaufzeit bei Auslieferung (Tage)", default=0)
     steuersatz = models.ForeignKey(Steuersatz, on_delete=models.PROTECT, verbose_name="Steuersatz")
     einkaufspreis = models.DecimalField("Einkaufspreis (netto)", max_digits=12, decimal_places=4, default=0)
     verkaufspreis = models.DecimalField("Verkaufspreis (netto)", max_digits=12, decimal_places=4, default=0)
@@ -120,6 +124,13 @@ class Artikel(models.Model):
 
     def __str__(self):
         return f"{self.artikelnummer} {self.bezeichnung}"
+
+    def save(self, *args, **kwargs):
+        if self.seriennummernpflicht or self.mhd_pflicht:  # beides wird an der Charge geführt → Chargenpflicht
+            self.chargenpflicht = True
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"chargenpflicht"}
+        super().save(*args, **kwargs)
 
     @property
     def aktive_stueckliste(self):

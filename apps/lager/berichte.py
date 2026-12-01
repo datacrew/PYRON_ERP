@@ -4,6 +4,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db.models import Max, Sum
+from django.utils import timezone
 
 from apps.reporting.registry import Spalte, bericht
 from apps.stammdaten.models import Artikel
@@ -105,7 +106,6 @@ def umschlag(f):
                   Spalte("letzte", "Letzte Bewegung", "datum"), Spalte("tage", "Tage ohne Bewegung", "zahl")],
          beschreibung="Artikel mit Bestand, aber ohne Lagerbewegung seit X Tagen")
 def ladenhueter(f):
-    from django.utils import timezone
 
     heute = timezone.localdate()
     grenze = heute - timedelta(days=f.get("tage") or 0)
@@ -147,4 +147,28 @@ def mhd(f):
         zeilen.append({"charge": c.chargennummer, "artikel": c.artikel.artikelnummer, "mhd": c.mhd, "resttage": rest,
                        "menge": menge, "wert": (menge * preise.get(c.artikel_id, NULL)).quantize(Decimal("0.01")),
                        "status": "abgelaufen" if rest < 0 else "läuft ab"})
+    return zeilen
+
+
+@bericht("lager.gesperrte_chargen", "Gesperrte Chargen / Seriennummern", modul="lager", filter=["artikel"],
+         spalten=[Spalte("charge", "Charge / Seriennr."), Spalte("art", "Art"), Spalte("artikel", "Artikel"),
+                  Spalte("gesperrt_am", "Gesperrt am", "datum"), Spalte("von", "Gesperrt von"),
+                  Spalte("grund", "Sperrgrund"), Spalte("menge", "Bestand", "menge"),
+                  Spalte("wert", "Bestandswert", "geld", summe=True)],
+         beschreibung="Qualitätsgesperrte Chargen und Seriennummern mit Restbestand und Sperrgrund "
+                      "(Entsperren auf der Chargen-Detailseite)")
+def gesperrte_chargen(f):
+    preise = _preise()
+    qs = Charge.objects.filter(gesperrt=True).select_related("artikel", "gesperrt_von").order_by("-gesperrt_am")
+    if f.get("artikel"):
+        qs = qs.filter(artikel=f["artikel"])
+    mengen = dict(Bestand.objects.filter(charge__in=qs).values("charge").annotate(s=Sum("menge"))
+                  .values_list("charge", "s"))
+    zeilen = []
+    for c in qs:
+        menge = mengen.get(c.pk) or NULL
+        zeilen.append({"charge": c.chargennummer, "art": c.get_art_display(), "artikel": c.artikel.artikelnummer,
+                       "gesperrt_am": timezone.localdate(c.gesperrt_am) if c.gesperrt_am else None,
+                       "von": str(c.gesperrt_von or ""), "grund": c.sperrgrund, "menge": menge,
+                       "wert": (menge * preise.get(c.artikel_id, NULL)).quantize(Decimal("0.01"))})
     return zeilen

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<style>
+  @page { size: A4 landscape; margin: 15mm 12mm 15mm 12mm;
+    @bottom-right { content: "Seite " counter(page) " von " counter(pages); font-family: "DejaVu Sans", Arial, sans-serif; font-size: 7.5pt; color: #555; }
+    @bottom-left { content: "Rückrufliste {{ charge.chargennummer }} · erstellt {{ erstellt|date:'d.m.Y H:i' }}"; font-family: "DejaVu Sans", Arial, sans-serif; font-size: 7.5pt; color: #555; } }
+  body { font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif; font-size: 8.5pt; color: #111; }
+  h1 { font-size: 14pt; margin: 0 0 2mm; } h2 { font-size: 10.5pt; margin: 6mm 0 1mm; }
+  .info { color: #444; margin-bottom: 3mm; }
+  table { width: 100%; border-collapse: collapse; }
+  th { border-bottom: .8pt solid #111; text-align: left; padding: 1mm; font-size: 8pt; }
+  td { border-bottom: .3pt solid #bbb; padding: 1mm; vertical-align: top; }
+  .r { text-align: right; white-space: nowrap; }
+  .gesperrt { color: #b00; font-weight: bold; }
+</style></head>
+<body>
+<h1>Rückrufliste {{ charge.get_art_display }} {{ charge.chargennummer }}</h1>
+<div class="info">{{ mandant.name }} · Artikel {{ charge.artikel.artikelnummer }} {{ charge.artikel.bezeichnung }}
+  {% if charge.mhd %} · MHD {{ charge.mhd|date:"d.m.Y" }}{% endif %}
+  {% if charge.gesperrt %} · <span class="gesperrt">gesperrt: {{ charge.sperrgrund }}</span>{% endif %}<br>
+  Betrachtete Chargen (inkl. Fertigungserzeugnisse): {% for c in chargen %}{{ c.chargennummer }}{% if not forloop.last %}, {% endif %}{% endfor %} · Betroffene Kunden: {{ anzahl_kunden }}</div>
+<h2>Ausgelieferte Mengen</h2>
+<table><thead><tr><th>Kundennr.</th><th>Kunde</th><th>Empfänger / Anschrift</th><th>Lieferschein</th><th>Datum</th><th>Auftrag</th><th>Artikel</th><th>Charge/Seriennr.</th><th class="r">Menge</th></tr></thead>
+<tbody>{% for k in kunden %}<tr><td>{{ k.kundennummer }}</td><td>{{ k.kunde }}</td><td>{{ k.empfaenger }}, {{ k.anschrift }}</td><td>{{ k.lieferschein }}</td><td>{{ k.lieferdatum|date:"d.m.Y" }}</td><td>{{ k.auftrag }}</td>
+  <td>{{ k.artikel }} {{ k.bezeichnung }}</td><td>{{ k.charge }}</td><td class="r">{{ k.menge|menge }} {{ k.einheit }}</td></tr>
+{% empty %}<tr><td colspan="9">Keine Auslieferungen.</td></tr>{% endfor %}</tbody></table>
+<h2>Noch im Lager</h2>
+<table><thead><tr><th>Lagerort</th><th>Artikel</th><th>Charge/Seriennr.</th><th>Bestandsart</th><th>Status</th><th class="r">Menge</th></tr></thead>
+<tbody>{% for b in lager %}<tr><td>{{ b.lagerort }}{% if b.lagerplatz %}/{{ b.lagerplatz }}{% endif %}</td><td>{{ b.artikel }} {{ b.bezeichnung }}</td><td>{{ b.charge }}</td><td>{{ b.bestandsart }}</td>
+  <td>{% if b.gesperrt %}<span class="gesperrt">gesperrt</span>{% else %}nicht gesperrt{% endif %}</td><td class="r">{{ b.menge|menge }} {{ b.einheit }}</td></tr>
+{% empty %}<tr><td colspan="6">Kein Lagerbestand.</td></tr>{% endfor %}</tbody></table>
+</body></html>

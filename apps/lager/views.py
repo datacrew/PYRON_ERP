@@ -4,15 +4,17 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q, Sum
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 
 from apps.core.permissions import hat_recht, recht_erforderlich
 from apps.stammdaten.models import Artikel
 
-from . import services
+from . import chargen, services
 from .forms import BuchungForm, InventurNeuForm, UmbuchungForm, ZaehlFormSet
-from .models import ArtikelLager, Bestand, Bestandsart, Inventur, Lagerbewegung, LagerFehler
+from .models import ArtikelLager, Bestand, Bestandsart, Charge, Inventur, Lagerbewegung, LagerFehler
 
 M = "lager"
 
@@ -195,3 +197,70 @@ def inventur(request, pk):
         "inventur": inv, "formset": formset, "positionen": qs, "offen": offen,
         "darf_zaehlen": hat_recht(request.user, M, "aendern"), "darf_buchen": hat_recht(request.user, M, "freigeben"),
     })
+
+
+# ---------------------------------------------------------------- Chargen / Seriennummern (Feature 7)
+
+ZEILEN_MODUL = {"we": "wareneingang", "fa": "produktion", "lieferung": "vertrieb"}
+
+
+def _links_nach_recht(user, zeilen):
+    """Verlinkt Belege anderer Module nur, wenn der Benutzer dort Leserecht hat (Text bleibt sichtbar)."""
+    rechte = {}
+    for z in zeilen:
+        modul = ZEILEN_MODUL.get(z["typ"])
+        if modul and z["url"]:
+            if modul not in rechte:
+                rechte[modul] = hat_recht(user, modul)
+            if not rechte[modul]:
+                z["url"] = ""
+    return zeilen
+
+
+@recht_erforderlich(M)
+def charge_detail(request, pk):
+    c = get_object_or_404(Charge.objects.select_related("artikel__einheit", "lieferant", "gesperrt_von"), pk=pk)
+    return render(request, "lager/charge_detail.html", {
+        "charge": c,
+        "bestaende": Bestand.objects.filter(charge=c, menge__gt=0).select_related("lagerort", "lagerplatz"),
+        "bewegungen": Lagerbewegung.objects.filter(charge=c).select_related(
+            "charge", "von_lagerort", "von_lagerplatz", "nach_lagerort", "nach_lagerplatz", "benutzer")[:50],
+        "protokoll": c.protokoll.select_related("benutzer"),
+        "vorwaerts": _links_nach_recht(request.user, chargen.vorwaerts(c)),
+        "rueckwaerts": _links_nach_recht(request.user, chargen.rueckwaerts(c)),
+        "darf_sperren": hat_recht(request.user, M, "freigeben"),
+    })
+
+
+@require_POST
+@recht_erforderlich(M, "freigeben")
+def charge_sperre(request, pk):
+    c = get_object_or_404(Charge, pk=pk)
+    entsperren = request.POST.get("aktion") == "entsperren"
+    try:
+        if entsperren:
+            chargen.entsperren(c, request.POST.get("grund", ""), request.user)
+            messages.success(request, f"Charge {c.chargennummer} ist wieder freigegeben.")
+        else:
+            chargen.sperren(c, request.POST.get("grund", ""), request.user)
+            messages.success(request, f"Charge {c.chargennummer} ist gesperrt. Prüfen Sie die Rückrufliste.")
+    except LagerFehler as exc:
+        messages.error(request, str(exc))
+    return redirect("lager:charge_detail", pk)
+
+
+@recht_erforderlich(M)
+def charge_rueckruf(request, pk):
+    c = get_object_or_404(Charge.objects.select_related("artikel__einheit"), pk=pk)
+    daten = chargen.rueckruf(c)
+    format_ = request.GET.get("format")
+    dateiname = f"Rueckruf-{c.chargennummer}".replace("/", "-").replace(" ", "_")
+    if format_ == "csv":
+        antwort = HttpResponse(chargen.rueckruf_csv(daten), content_type="text/csv; charset=utf-8")
+        antwort["Content-Disposition"] = f'attachment; filename="{dateiname}.csv"'
+        return antwort
+    if format_ == "pdf":
+        antwort = HttpResponse(chargen.rueckruf_pdf(daten), content_type="application/pdf")
+        antwort["Content-Disposition"] = f'inline; filename="{dateiname}.pdf"'
+        return antwort
+    return render(request, "lager/charge_rueckruf.html", daten)

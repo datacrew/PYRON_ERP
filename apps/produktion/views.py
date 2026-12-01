@@ -223,10 +223,12 @@ def fertigmelden(request, pk):
         d = form.cleaned_data
         try:
             fm = services.fertigmelden(fa, d["menge"], lagerort=d["lagerort"], lagerplatz=d["lagerplatz"],
-                                       chargennummer=d["chargennummer"], abschliessen=d["abschliessen"],
-                                       benutzer=request.user)
-            messages.success(request, f"{fm.menge.normalize():f} {fa.artikel.artikelnummer} zu "
-                                      f"{fm.herstellkosten_stueck:.4f} €/Einheit eingelagert (Charge {fm.charge}).")
+                                       chargennummer=d["chargennummer"], mhd=d.get("mhd"),
+                                       abschliessen=d["abschliessen"], benutzer=request.user)
+            nummern = ", ".join(m.charge.chargennummer for m in fm.meldungen)
+            messages.success(request, f"{d['menge'].normalize():f} {fa.artikel.artikelnummer} zu "
+                                      f"{fm.herstellkosten_stueck:.4f} €/Einheit eingelagert "
+                                      f"({'Seriennummern' if len(fm.meldungen) > 1 else 'Charge'} {nummern}).")
             return redirect("produktion:detail", pk)
         except ProduktionFehler as exc:
             form.add_error(None, str(exc))

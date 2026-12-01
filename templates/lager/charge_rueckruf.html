@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Rückrufliste {{ charge.chargennummer }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 m-0 text-break"><i class="bi bi-exclamation-octagon"></i> Rückrufliste {{ charge.get_art_display }} {{ charge.chargennummer }}</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'lager:charge_detail' charge.pk %}"><i class="bi bi-arrow-left"></i> Charge</a>
+    <a class="btn btn-sm btn-outline-primary" href="?format=csv"><i class="bi bi-filetype-csv"></i> CSV</a>
+    <a class="btn btn-sm btn-outline-primary" href="?format=pdf" target="_blank"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+  </div>
+</div>
+<p class="small text-muted">{{ charge.artikel.artikelnummer }} {{ charge.artikel.bezeichnung }}{% if charge.gesperrt %} · <span class="badge bg-danger">gesperrt: {{ charge.sperrgrund }}</span>{% endif %}<br>
+  Enthalten sind alle Lieferungen und Lagerbestände dieser Charge sowie aller Chargen, die in der Fertigung daraus entstanden sind
+  ({{ chargen|length }} Charge{{ chargen|length|pluralize:"n" }}). Betroffene Kunden: <strong>{{ anzahl_kunden }}</strong>.</p>
+<div class="card mb-3"><div class="card-header bg-white fw-semibold">Ausgelieferte Mengen (Kunden)</div><div class="table-responsive">
+<table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Kunde</th><th>Empfänger / Anschrift</th><th>Lieferschein</th><th>Datum</th><th>Artikel</th><th>Charge</th><th class="text-end">Menge</th></tr></thead>
+<tbody>{% for k in kunden %}<tr><td>{{ k.kundennummer }} {{ k.kunde }}</td><td class="small">{{ k.empfaenger }}<br>{{ k.anschrift }}</td><td>{{ k.lieferschein }}</td><td>{{ k.lieferdatum|date:"d.m.Y" }}</td>
+  <td>{{ k.artikel }}</td><td>{{ k.charge }}</td><td class="text-end">{{ k.menge|menge }} {{ k.einheit }}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Auslieferungen.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card"><div class="card-header bg-white fw-semibold">Noch im Lager</div><div class="table-responsive">
+<table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Lagerort</th><th>Artikel</th><th>Charge</th><th>Bestandsart</th><th>Status</th><th class="text-end">Menge</th></tr></thead>
+<tbody>{% for b in lager %}<tr><td>{{ b.lagerort }}{% if b.lagerplatz %}/{{ b.lagerplatz }}{% endif %}</td><td>{{ b.artikel }}</td><td>{{ b.charge }}</td><td>{{ b.bestandsart }}</td>
+  <td>{% if b.gesperrt %}<span class="badge bg-danger">gesperrt</span>{% else %}<span class="badge bg-warning text-dark">nicht gesperrt</span>{% endif %}</td><td class="text-end">{{ b.menge|menge }} {{ b.einheit }}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-center text-muted">Kein Lagerbestand.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

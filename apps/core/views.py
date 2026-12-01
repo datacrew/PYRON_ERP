@@ -436,9 +436,12 @@ def suche(request):
         if hat_recht(u, "lager"):
             from apps.lager.models import Charge
 
-            gruppe("Chargen", "bi-upc", [
-                (f"{c.chargennummer} – {c.artikel.artikelnummer} {c.artikel.bezeichnung}",
-                 reverse("lager:charge_bearbeiten", args=[c.pk]))
+            # Feature 7: Treffer führen auf die Chargen-Detailseite (Bestand, Sperre, Rückverfolgung); ein gescannter
+            # Chargen-/Seriennummern-Code springt dank exaktem Textanfang direkt dorthin.
+            gruppe("Chargen / Seriennummern", "bi-upc", [
+                (f"{c.chargennummer} – {c.artikel.artikelnummer} {c.artikel.bezeichnung}"
+                 f"{' (gesperrt)' if c.gesperrt else ''}",
+                 reverse("lager:charge_detail", args=[c.pk]))
                 for c in Charge.objects.select_related("artikel").filter(
                     Q(chargennummer__icontains=q) | Q(lieferantencharge__icontains=q))[:15]])
         if request.GET.get("scan"):

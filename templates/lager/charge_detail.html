@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ charge.get_art_display }} {{ charge.chargennummer }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 m-0 text-break"><i class="bi bi-upc"></i> {{ charge.get_art_display }} {{ charge.chargennummer }}</h1>
+  {% if charge.gesperrt %}<span class="badge bg-danger">gesperrt</span>{% elif charge.abgelaufen %}<span class="badge bg-warning text-dark">abgelaufen</span>{% else %}<span class="badge bg-success">frei</span>{% endif %}
+</div>
+{% include "lager/_nav.html" with artikel_pk=charge.artikel_id %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'lager:artikel' charge.artikel_id %}"><i class="bi bi-box"></i> Artikelbestand</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'lager:charge_bearbeiten' charge.pk %}"><i class="bi bi-pencil"></i> Stammdaten bearbeiten</a>
+  <a class="btn btn-sm btn-outline-danger" href="{% url 'lager:charge_rueckruf' charge.pk %}"><i class="bi bi-exclamation-octagon"></i> Rückrufliste</a>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header bg-white fw-semibold">Stammdaten</div><div class="card-body">
+    <dl class="row mb-0 small">
+      <dt class="col-5">Artikel</dt><dd class="col-7 text-break">{{ charge.artikel.artikelnummer }} {{ charge.artikel.bezeichnung }}</dd>
+      <dt class="col-5">Lieferant</dt><dd class="col-7">{{ charge.lieferant.name|default:"–" }}</dd>
+      <dt class="col-5">Lieferantencharge</dt><dd class="col-7">{{ charge.lieferantencharge|default:"–" }}</dd>
+      <dt class="col-5">Herstelldatum</dt><dd class="col-7">{{ charge.herstelldatum|date:"d.m.Y"|default:"–" }}</dd>
+      <dt class="col-5">MHD / Verfall</dt><dd class="col-7">{% if charge.mhd %}<span class="{% if charge.abgelaufen %}text-danger fw-bold{% endif %}">{{ charge.mhd|date:"d.m.Y" }}</span> ({{ charge.resttage }} Tage){% else %}–{% endif %}</dd>
+      <dt class="col-5">Bemerkung</dt><dd class="col-7 text-break">{{ charge.bemerkung|default:"–" }}</dd>
+      <dt class="col-5">Angelegt</dt><dd class="col-7">{{ charge.erstellt_am|date:"d.m.Y H:i" }}</dd>
+    </dl></div></div></div>
+  <div class="col-lg-6"><div class="card h-100 {% if charge.gesperrt %}border-danger{% endif %}"><div class="card-header bg-white fw-semibold">Qualitätssperre</div><div class="card-body">
+    {% if charge.gesperrt %}<div class="alert alert-danger py-2 small">Gesperrt seit {{ charge.gesperrt_am|date:"d.m.Y H:i" }}{% if charge.gesperrt_von %} von {{ charge.gesperrt_von }}{% endif %}: <strong>{{ charge.sperrgrund }}</strong><br>
+      Entnahmen aus dem freien Bestand (Lieferschein, Materialentnahme, Abgang) sind blockiert.</div>
+    {% else %}<p class="small text-muted">Eine gesperrte Charge bleibt im Bestand, kann aber nicht ausgeliefert oder verbraucht werden. Rücksendung bzw. Verschrottung aus dem Sperrbestand bleibt möglich.</p>{% endif %}
+    {% if darf_sperren %}<form method="post" action="{% url 'lager:charge_sperre' charge.pk %}" class="d-flex flex-wrap gap-2"
+        onsubmit="return confirm('{% if charge.gesperrt %}Sperre wirklich aufheben?{% else %}Charge wirklich sperren?{% endif %}')">{% csrf_token %}
+      <input type="hidden" name="aktion" value="{% if charge.gesperrt %}entsperren{% else %}sperren{% endif %}">
+      <input name="grund" class="form-control form-control-sm flex-grow-1" style="min-width:12rem" maxlength="300" required
+        placeholder="{% if charge.gesperrt %}Grund der Freigabe{% else %}Sperrgrund, z. B. Reklamation{% endif %}" aria-label="Grund">
+      {% if charge.gesperrt %}<button class="btn btn-sm btn-success"><i class="bi bi-unlock"></i> Entsperren</button>
+      {% else %}<button class="btn btn-sm btn-danger"><i class="bi bi-lock"></i> Sperren</button>{% endif %}
+    </form>{% else %}<p class="small text-muted mb-0">Sperren und Entsperren erfordert das Recht „Freigeben“ im Lager.</p>{% endif %}
+    {% if protokoll %}<div class="small mt-3"><div class="fw-semibold mb-1">Protokoll</div>
+      {% for p in protokoll %}<div class="border-bottom py-1">{{ p.zeitpunkt|date:"d.m.Y H:i" }} · <span class="badge {% if p.aktion == 'GESPERRT' %}bg-danger{% else %}bg-success{% endif %}">{{ p.get_aktion_display }}</span> · {{ p.grund }}{% if p.benutzer %} · {{ p.benutzer }}{% endif %}</div>{% endfor %}</div>{% endif %}
+  </div></div></div>
+</div>
+<div class="card mb-3"><div class="card-header bg-white fw-semibold">Bestand dieser {{ charge.get_art_display }}</div>
+<table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Lagerort</th><th>Platz</th><th>Bestandsart</th><th class="text-end">Menge</th></tr></thead>
+<tbody>{% for b in bestaende %}<tr><td>{{ b.lagerort }}</td><td>{{ b.lagerplatz.code|default:"" }}</td>
+  <td>{% if b.bestandsart == "GESPERRT" %}<span class="badge bg-danger">Sperrbestand</span>{% else %}<span class="badge bg-success">frei</span>{% endif %}</td><td class="text-end">{{ b.menge|menge }} {{ charge.artikel.einheit.code }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-center text-muted">Kein Bestand.</td></tr>{% endfor %}</tbody></table></div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header bg-white fw-semibold"><i class="bi bi-arrow-left-circle"></i> Rückwärts: Herkunft (bis Lieferant)</div>
+    <div class="card-body">{% include "lager/_rueckverfolgung.html" with zeilen=rueckwaerts %}</div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header bg-white fw-semibold"><i class="bi bi-arrow-right-circle"></i> Vorwärts: Verbleib (bis Kunde)</div>
+    <div class="card-body">{% include "lager/_rueckverfolgung.html" with zeilen=vorwaerts %}</div></div></div>
+</div>
+<div class="card"><div class="card-header bg-white fw-semibold">Bewegungen</div><div class="table-responsive">{% include "lager/_bewegungen.html" %}</div></div>
+{% endblock %}
