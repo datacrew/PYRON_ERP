@@ -8,6 +8,8 @@ from apps.dms.api import DokumentViewSet, StapelViewSet, TagViewSet
 from apps.einkauf.api import BestellungViewSet, LieferantenartikelViewSet
 from apps.jobs.api import JobViewSet
 from apps.fibu.api import BankumsatzViewSet, BuchungViewSet, OPViewSet, SachkontoViewSet
+from apps.shopapi.api import (KanalArtikelViewSet, KanalBestellungViewSet, KanalViewSet, KlaerfallViewSet,
+                              SyncLaufViewSet, VersandmeldungViewSet)
 from apps.reporting.api import BerichtAbrufView, BerichtListeView
 from apps.produktion.api import FertigungsauftragViewSet, RueckmeldungViewSet, StempelungViewSet
 from apps.lager.api import BestandViewSet, ChargeViewSet, LagerbewegungViewSet, LagerortViewSet
@@ -57,6 +59,13 @@ router.register("jobs", JobViewSet, basename="job")
 # Shop-API: Authentifizierung per Shop-Token (Header „Authorization: Shop <token>“)
 router.register("shop/artikel", ShopArtikelViewSet, basename="shop-artikel")
 router.register("shop/bestellungen", ShopBestellungViewSet, basename="shop-bestellung")
+# Marktplatz-Anbindung (Benutzer-Token/Sitzung, Modulrecht „shopapi")
+router.register("marktplaetze/kanaele", KanalViewSet, basename="mp-kanal")
+router.register("marktplaetze/zuordnungen", KanalArtikelViewSet, basename="mp-zuordnung")
+router.register("marktplaetze/bestellungen", KanalBestellungViewSet, basename="mp-bestellung")
+router.register("marktplaetze/laeufe", SyncLaufViewSet, basename="mp-lauf")
+router.register("marktplaetze/klaerfaelle", KlaerfallViewSet, basename="mp-klaerfall")
+router.register("marktplaetze/versandmeldungen", VersandmeldungViewSet, basename="mp-versandmeldung")
 
 urlpatterns = [
     path("token/", obtain_auth_token, name="api-token"),
