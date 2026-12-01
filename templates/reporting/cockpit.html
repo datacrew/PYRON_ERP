@@ -29,7 +29,7 @@
   {% if diagramme.op_alter %}<div class="col-xl-4"><div class="card h-100"><div class="card-header py-2">OP-Altersstruktur Debitoren</div>
     <div class="card-body" style="height:300px"><canvas id="chartOp"></canvas></div></div></div>{% endif %}
   {% if diagramme.top_kunden %}<div class="col-xl-8"><div class="card h-100"><div class="card-header py-2">Top-10-Kunden (letzte 12 Monate)</div>
-    <div class="card-body" style="height:320px"><canvas id="chartKunden"></canvas></div></div></div>{% endif %}
+    <div class="card-body diagramm-top10" style="height:320px"><canvas id="chartKunden"></canvas></div></div></div>{% endif %}
   {% if favoriten %}<div class="col-xl-4"><div class="card h-100"><div class="card-header py-2"><i class="bi bi-star-fill text-warning me-1"></i>Favoriten</div>
     <div class="list-group list-group-flush">{% for f in favoriten %}<a class="list-group-item list-group-item-action py-2" href="{{ f.url }}">{{ f.name }}<div class="small text-muted">{{ f.bericht }}</div></a>{% endfor %}</div></div></div>{% endif %}
 </div>
@@ -37,9 +37,20 @@
 <script>
   const D = {{ diagramme_json|safe }};
   const euro = v => new Intl.NumberFormat("de-DE", {style: "currency", currency: "EUR", maximumFractionDigits: 0}).format(v);
-  const opt = (achse) => ({maintainAspectRatio: false, indexAxis: achse || "x", plugins: {legend: {display: false},
-    tooltip: {callbacks: {label: c => euro(c.parsed[achse === "y" ? "x" : "y"] ?? c.parsed)}}},
-    scales: {[achse === "y" ? "x" : "y"]: {ticks: {callback: v => euro(v)}}}});
+  // Mobil (Feature 15): auf schmalen Bildschirmen kompakte Achsenwerte („12 Tsd. €“) und gekürzte Kundennamen;
+  // der Tooltip zeigt immer den vollen Namen und Betrag.
+  const schmal = () => window.innerWidth < 576;
+  const euroKurz = v => new Intl.NumberFormat("de-DE", {style: "currency", currency: "EUR", notation: "compact",
+    maximumFractionDigits: 1}).format(v);
+  const labelKuerzen = (text, max) => (text && text.length > max ? text.slice(0, max - 1) + "…" : text);
+  const opt = (achse) => {
+    const wert = achse === "y" ? "x" : "y", kategorie = achse === "y" ? "y" : "x";
+    return {maintainAspectRatio: false, indexAxis: achse || "x", plugins: {legend: {display: false},
+      tooltip: {callbacks: {label: c => euro(c.parsed[wert] ?? c.parsed)}}},
+      scales: {[wert]: {ticks: {maxTicksLimit: schmal() ? 4 : 8, callback: v => (schmal() ? euroKurz(v) : euro(v))}},
+        [kategorie]: {ticks: {autoSkip: achse !== "y", callback: function (v) {
+          return labelKuerzen(this.getLabelForValue(v), schmal() ? 14 : 28); }}}}};
+  };
   if (D.umsatz) new Chart(chartUmsatz, {type: "bar", data: {labels: D.umsatz.labels,
     datasets: [{data: D.umsatz.werte, backgroundColor: "#6172f3"}]}, options: opt()});
   if (D.top_kunden) new Chart(chartKunden, {type: "bar", data: {labels: D.top_kunden.labels,

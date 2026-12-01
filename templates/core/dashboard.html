@@ -19,6 +19,10 @@
 <script>
 (function () {
   const euro = v => new Intl.NumberFormat("de-DE", {style: "currency", currency: "EUR", maximumFractionDigits: 0}).format(v);
+  // Mobil (Feature 15): kompakte Achsenwerte und gekürzte Beschriftungen unter 576 px Breite
+  const schmal = () => window.innerWidth < 576;
+  const euroKurz = v => new Intl.NumberFormat("de-DE", {style: "currency", currency: "EUR", notation: "compact",
+    maximumFractionDigits: 1}).format(v);
   const farben = ["#98a2b3", "#12b76a", "#f79009", "#f97066", "#d92d20", "#6172f3"];
   function diagramme(bereich) {
     if (typeof Chart === "undefined") return;
@@ -30,7 +34,9 @@
       new Chart(cv, {type: d.art, data: {labels: d.labels, datasets: [{data: d.werte, backgroundColor: rund ? farben : "#6172f3"}]},
         options: {maintainAspectRatio: false, plugins: {legend: {display: rund, position: "bottom"},
           tooltip: {callbacks: {label: c => (rund ? c.label + ": " : "") + euro(rund ? c.parsed : c.parsed.y)}}},
-          scales: rund ? {} : {y: {ticks: {callback: v => euro(v)}}}}});
+          scales: rund ? {} : {y: {ticks: {maxTicksLimit: schmal() ? 4 : 8, callback: v => (schmal() ? euroKurz(v) : euro(v))}},
+            x: {ticks: {maxRotation: 60, callback: function (v) { const t = this.getLabelForValue(v);
+              return schmal() && t && t.length > 10 ? t.slice(0, 9) + "…" : t; }}}}}});
     });
   }
   function laden(inhalt, neu) {
