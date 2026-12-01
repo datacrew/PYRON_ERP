@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Bestellvorschlag {{ v.artikel.artikelnummer }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-lightbulb"></i> Bestellvorschlag {{ v.artikel.artikelnummer }}</h1>
+  <span class="badge {% if v.ist_bearbeitbar %}text-bg-primary{% else %}text-bg-secondary{% endif %}">{{ v.get_status_display }}</span>
+  {% if v.kritisch %}<span class="badge text-bg-danger">kritisch</span>{% endif %}
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'einkauf:disposition' %}"><i class="bi bi-arrow-left"></i> Bestellvorschläge</a></div>
+{% include "einkauf/forecasting/_navi.html" %}
+<div class="row g-3">
+  <div class="col-12 col-lg-7">
+    <div class="card mb-3"><div class="card-header bg-white fw-semibold">Vorschlag</div><div class="card-body">
+      <dl class="row small mb-2">
+        <dt class="col-5 col-sm-4">Artikel</dt><dd class="col-7 col-sm-8"><a href="{% url 'einkauf:prognose_artikel' v.artikel_id %}">{{ v.artikel.artikelnummer }} {{ v.artikel.bezeichnung }}</a></dd>
+        <dt class="col-5 col-sm-4">Menge</dt><dd class="col-7 col-sm-8 fw-semibold">{{ v.menge|menge }} {{ v.artikel.einheit.code }} <span class="text-muted fw-normal">(berechnet {{ v.menge_berechnet|menge }})</span></dd>
+        <dt class="col-5 col-sm-4">Lieferant</dt><dd class="col-7 col-sm-8">{{ v.lieferant.name|default:"– kein Lieferant –" }}{% if details.lieferant_quelle %} <span class="text-muted">({{ details.lieferant_quelle }})</span>{% endif %}</dd>
+        <dt class="col-5 col-sm-4">Einzelpreis</dt><dd class="col-7 col-sm-8">{% if v.einzelpreis is not None %}{{ v.einzelpreis|floatformat:"4" }} € · Betrag {{ v.betrag|floatformat:"2" }} €{% else %}–{% endif %}</dd>
+        <dt class="col-5 col-sm-4">Bedarfstermin</dt><dd class="col-7 col-sm-8">{{ v.bedarfstermin|date:"d.m.Y" }}</dd>
+        <dt class="col-5 col-sm-4">Liefertermin</dt><dd class="col-7 col-sm-8">{{ v.liefertermin|date:"d.m.Y" }}</dd>
+        {% if v.verwerfgrund %}<dt class="col-5 col-sm-4">Verworfen</dt><dd class="col-7 col-sm-8">{{ v.verwerfgrund }}</dd>{% endif %}
+        {% if v.bestellposition %}<dt class="col-5 col-sm-4">Bestellung</dt><dd class="col-7 col-sm-8"><a href="{% url 'einkauf:detail' v.bestellposition.bestellung_id %}">{{ v.bestellposition.bestellung }}</a></dd>{% endif %}
+      </dl>
+      <div class="small border-start border-3 ps-2">{{ v.begruendung }}</div>
+    </div></div>
+    {% if form %}<div class="card mb-3"><div class="card-header bg-white fw-semibold">Ändern</div><div class="card-body">
+      <form method="post">{% csrf_token %}{% include "generic/_formfelder.html" %}<button class="btn btn-sm btn-primary mt-2"><i class="bi bi-check"></i> Speichern</button></form></div></div>{% endif %}
+    {% if darf_anlegen or darf_aendern %}<form method="post" action="{% url 'einkauf:disposition' %}" class="d-flex flex-wrap gap-2 align-items-end mb-3">{% csrf_token %}
+      <input type="hidden" name="vorschlag" value="{{ v.pk }}">
+      {% if darf_anlegen %}<button class="btn btn-primary btn-sm" name="uebernehmen" value="1" onclick="return confirm('Vorschlag in einen Bestellentwurf übernehmen?')"><i class="bi bi-cart-plus"></i> Übernehmen</button>{% endif %}
+      {% if darf_aendern %}<input class="form-control form-control-sm" name="grund" maxlength="300" placeholder="Grund für Verwerfen" aria-label="Grund für das Verwerfen" style="max-width: 18rem">
+      <button class="btn btn-outline-danger btn-sm" name="verwerfen" value="1" onclick="return confirm('Vorschlag verwerfen?')">Verwerfen</button>{% endif %}
+    </form>{% endif %}
+  </div>
+  <div class="col-12 col-lg-5">
+    <div class="card mb-3"><div class="card-header bg-white fw-semibold">Rechenwerte</div>
+      <table class="table table-sm mb-0 small"><tbody>
+        <tr><td>Freier Bestand</td><td class="text-end">{{ details.frei|menge }}</td></tr>
+        <tr><td>− Reservierung (offene Aufträge)</td><td class="text-end">{{ details.reserviert|menge }}</td></tr>
+        <tr><td>− FA-Materialbedarf</td><td class="text-end">{{ details.fa_bedarf|menge }}</td></tr>
+        <tr><td>− Stücklistenbedarf</td><td class="text-end">{{ details.stueckliste|menge }}</td></tr>
+        <tr><td>+ Offene Bestellungen</td><td class="text-end">{{ details.bestellt|menge }}</td></tr>
+        <tr class="fw-semibold"><td>= Verfügbar</td><td class="text-end">{{ details.verfuegbar|menge }}</td></tr>
+        <tr><td>Sicherheitsbestand / Meldebestand</td><td class="text-end">{{ details.sicherheitsbestand|menge }} / {{ details.meldebestand|menge }}</td></tr>
+        <tr><td>Tagesbedarf (Prognose{% if details.methode %}, {{ details.methode }}{% endif %})</td><td class="text-end">{{ details.tagesbedarf|menge }}</td></tr>
+        <tr><td>WBZ / Reichweite (Tage)</td><td class="text-end">{{ details.wbz_tage }} / {{ details.reichweite_tage }}</td></tr>
+        <tr><td>Auslöseschwelle</td><td class="text-end">{{ details.ausloeseschwelle|menge }}</td></tr>
+        <tr><td>Zielbestand → Nettobedarf</td><td class="text-end">{{ details.zielbestand|menge }} → {{ details.netto|menge }}</td></tr>
+        <tr><td>Losgröße / Mindestmenge / VE</td><td class="text-end">{{ details.losgroesse|menge }} / {{ details.mindestmenge|menge }} / {{ details.verpackungseinheit|menge }}</td></tr>
+        {% if prognose %}<tr><td>Prognosegüte (MAPE)</td><td class="text-end">{% if prognose.mape is not None %}{{ prognose.mape }} %{% else %}–{% endif %}</td></tr>{% endif %}
+      </tbody></table></div>
+    <div class="card"><div class="card-header bg-white fw-semibold">Protokoll</div>
+      <ul class="list-group list-group-flush small">{% for p in protokoll %}<li class="list-group-item">{{ p.zeitpunkt|date:"d.m.Y H:i" }} · {{ p.get_aktion_display }} · {{ p.benutzer|default:"System" }}{% if p.text %}<div class="text-muted">{{ p.text }}</div>{% endif %}</li>
+        {% empty %}<li class="list-group-item text-muted">Noch keine Bearbeitung.</li>{% endfor %}</ul></div>
+  </div>
+</div>
+{% endblock %}

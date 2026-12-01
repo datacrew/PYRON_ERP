@@ -39,6 +39,8 @@ def index(request):
          f"{len(offen)} offene Positionen · {sum(1 for p in offen if p.ueberfaellig)} überfällig"),
         ("Bestellvorschlag", "einkauf:vorschlag", "bi-lightbulb",
          f"{len(services.bestellvorschlaege())} Artikel unter Meldebestand"),
+        ("Bestellvorschläge (Prognose)", "einkauf:disposition", "bi-graph-up-arrow",
+         _dispo_text()),
         ("Bestellanforderungen", "einkauf:banf_liste", "bi-card-checklist", f"{n_banf} offen"),
         ("Lieferantenkatalog", "einkauf:katalog_liste", "bi-journal-bookmark",
          f"{Lieferantenartikel.objects.filter(katalog.gueltig_filter()).count()} gültige Konditionen"),
@@ -46,6 +48,14 @@ def index(request):
     return render(request, "einkauf/index.html", {
         "kacheln": kacheln, "naechste": sorted(offen, key=lambda p: (p.termin is None, p.termin))[:10],
     })
+
+
+def _dispo_text():
+    from .models import Bestellvorschlag
+
+    z = Bestellvorschlag.objects.filter(status__in=Bestellvorschlag.BEARBEITBAR).aggregate(
+        n=Count("pk"), k=Count("pk", filter=Q(kritisch=True)))
+    return f"{z['n']} offen · {z['k']} kritisch"
 
 
 @recht_erforderlich(M)

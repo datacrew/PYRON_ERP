@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_forecasting as vf
 
 app_name = "einkauf"
 
@@ -15,6 +15,11 @@ urlpatterns = [
     path("bestellungen/<int:pk>/<str:was>/", views.aktion, name="aktion"),
     path("termine/", views.termine, name="termine"),
     path("bestellvorschlag/", views.vorschlag, name="vorschlag"),
+    path("disposition/", vf.disposition_liste, name="disposition"),
+    path("disposition/lauf/", vf.lauf_starten, name="prognoselauf"),
+    path("disposition/<int:pk>/", vf.vorschlag_detail, name="disposition_vorschlag"),
+    path("prognosen/", vf.prognose_liste, name="prognose_liste"),
+    path("prognosen/<int:artikel_pk>/", vf.prognose_artikel, name="prognose_artikel"),
     path("anforderungen/", views.banf_liste, name="banf_liste"),
     path("katalog/", views.katalog_liste, name="katalog_liste"),
     path("katalog/neu/", views.katalog_neu, name="katalog_neu"),

@@ -1,0 +1,5 @@
+<nav class="nav nav-pills flex-wrap gap-1 mb-3 small" aria-label="Forecasting">
+  <a class="nav-link py-1 px-2 {% if navi == 'disposition' %}active{% endif %}" href="{% url 'einkauf:disposition' %}"><i class="bi bi-lightbulb"></i> Bestellvorschläge</a>
+  <a class="nav-link py-1 px-2 {% if navi == 'prognosen' %}active{% endif %}" href="{% url 'einkauf:prognose_liste' %}"><i class="bi bi-graph-up-arrow"></i> Prognosen</a>
+  <a class="nav-link py-1 px-2" href="{% url 'einkauf:vorschlag' %}"><i class="bi bi-exclamation-diamond"></i> Meldebestand (einfach)</a>
+</nav>

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Bestellvorschläge{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-lightbulb"></i> Bestellvorschläge</h1>
+  <span class="small text-muted">{% if letzter_lauf %}Letzter Prognoselauf {{ letzter_lauf.gestartet_am|date:"d.m.Y H:i" }} · {{ letzter_lauf.artikel_anzahl }} Artikel{% else %}Noch kein Prognoselauf{% endif %}</span>
+  {% if darf_anlegen %}<form method="post" action="{% url 'einkauf:prognoselauf' %}" class="ms-auto">{% csrf_token %}
+    <button class="btn btn-sm btn-outline-primary" onclick="return confirm('Prognoselauf starten? Offene, unbearbeitete Vorschläge werden neu berechnet.')"><i class="bi bi-arrow-repeat"></i> Prognoselauf starten</button></form>{% endif %}</div>
+{% include "einkauf/forecasting/_navi.html" %}
+<div class="d-flex flex-wrap gap-2 small mb-2">
+  <span class="badge text-bg-primary">{{ zahlen.offen }} offen</span>
+  {% if zahlen.kritisch %}<a class="badge text-bg-danger text-decoration-none" href="?kritisch=1">{{ zahlen.kritisch }} kritisch</a>{% endif %}
+  {% if zahlen.ohne_lieferant %}<a class="badge text-bg-warning text-decoration-none" href="?lieferant=ohne">{{ zahlen.ohne_lieferant }} ohne Lieferant</a>{% endif %}
+</div>
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="status">Status</label>
+    <select class="form-select form-select-sm" name="status" id="status">
+      <option value="offen" {% if filter.status == 'offen' %}selected{% endif %}>offen/geändert</option>
+      <option value="uebernommen" {% if filter.status == 'uebernommen' %}selected{% endif %}>übernommen</option>
+      <option value="verworfen" {% if filter.status == 'verworfen' %}selected{% endif %}>verworfen</option>
+      <option value="alle" {% if filter.status == 'alle' %}selected{% endif %}>alle</option></select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="lieferant">Lieferant</label>
+    <select class="form-select form-select-sm" name="lieferant" id="lieferant"><option value="">alle</option>
+      <option value="ohne" {% if filter.lieferant == 'ohne' %}selected{% endif %}>(ohne Lieferant)</option>
+      {% for l in lieferanten %}<option value="{{ l.pk }}" {% if filter.lieferant == l.pk|stringformat:'s' %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="q">Artikel</label>
+    <input class="form-control form-control-sm" type="search" name="q" id="q" value="{{ filter.q }}" placeholder="Nummer oder Bezeichnung"></div>
+  <div class="col-6 col-md-2"><div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="kritisch" value="1" id="kritisch" {% if filter.kritisch == '1' %}checked{% endif %}>
+    <label class="form-check-label small" for="kritisch">nur kritische</label></div></div>
+  <div class="col-12 col-md-2"><button class="btn btn-sm btn-primary w-100">Anzeigen</button></div>
+</form>
+<form method="post">{% csrf_token %}
+<div class="card mb-3"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>{% if darf_anlegen or darf_aendern %}<input class="form-check-input" type="checkbox" aria-label="Alle auswählen" onclick="document.querySelectorAll('input[name=vorschlag]:not(:disabled)').forEach(c => c.checked = this.checked)">{% endif %}</th>
+  <th>Artikel</th><th class="text-end">Menge</th><th>Lieferant</th><th class="text-end">Preis</th><th class="text-end">Betrag</th><th>Bedarf / Liefertermin</th><th>Begründung</th><th>Status</th></tr></thead>
+<tbody>{% for v in page_obj %}<tr class="{% if v.kritisch and v.ist_bearbeitbar %}table-danger{% endif %}">
+  <td>{% if v.ist_bearbeitbar and darf_anlegen or v.ist_bearbeitbar and darf_aendern %}<input class="form-check-input" type="checkbox" name="vorschlag" value="{{ v.pk }}" aria-label="Auswählen {{ v.artikel.artikelnummer }}">{% endif %}</td>
+  <td><a href="{% url 'einkauf:disposition_vorschlag' v.pk %}">{{ v.artikel.artikelnummer }}</a> <span class="text-muted">{{ v.artikel.bezeichnung }}</span>{% if v.kritisch %} <span class="badge text-bg-danger">kritisch</span>{% endif %}</td>
+  <td class="text-end fw-semibold text-nowrap">{{ v.menge|menge }} {{ v.artikel.einheit.code }}{% if v.menge != v.menge_berechnet %}<div class="small text-muted fw-normal">berechnet {{ v.menge_berechnet|menge }}</div>{% endif %}</td>
+  <td>{{ v.lieferant.name|default:"<span class='text-danger'>kein Lieferant</span>" }}</td>
+  <td class="text-end text-nowrap">{% if v.einzelpreis is not None %}{{ v.einzelpreis|floatformat:"4" }} €{% else %}–{% endif %}</td>
+  <td class="text-end text-nowrap">{% if v.betrag is not None %}{{ v.betrag|floatformat:"2" }} €{% else %}–{% endif %}</td>
+  <td class="text-nowrap">{{ v.bedarfstermin|date:"d.m.Y" }} / {{ v.liefertermin|date:"d.m.Y" }}</td>
+  <td class="small"><details><summary>{{ v.begruendung|truncatechars:70 }}</summary>{{ v.begruendung }}</details></td>
+  <td>{{ v.get_status_display }}{% if v.bestellposition %} – <a href="{% url 'einkauf:detail' v.bestellposition.bestellung_id %}">Bestellung</a>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="9" class="text-center text-muted">Keine Bestellvorschläge{% if filter.status == 'offen' %} – alle Bedarfe sind gedeckt oder es lief noch kein Prognoselauf{% endif %}.</td></tr>{% endfor %}</tbody></table></div>
+{% if page_obj.object_list and filter.status != 'uebernommen' and filter.status != 'verworfen' %}
+<div class="d-flex flex-wrap gap-2 align-items-end">
+  {% if darf_anlegen %}<button class="btn btn-primary" name="uebernehmen" value="1" onclick="return confirm('Ausgewählte Vorschläge in Bestellentwürfe übernehmen (je Lieferant ein Entwurf)?')"><i class="bi bi-cart-plus"></i> Übernehmen</button>{% endif %}
+  {% if darf_aendern %}<details class="ms-md-auto"><summary class="btn btn-outline-danger btn-sm">Verwerfen …</summary>
+    <div class="d-flex flex-wrap gap-2 mt-2"><input class="form-control form-control-sm" name="grund" maxlength="300" placeholder="Grund (Pflicht)" aria-label="Grund für das Verwerfen" style="max-width: 20rem">
+      <button class="btn btn-sm btn-danger" name="verwerfen" value="1" onclick="return confirm('Ausgewählte Vorschläge verwerfen?')">Verwerfen</button></div></details>{% endif %}
+</div>{% endif %}
+</form>
+{% include "generic/_seiten.html" %}
+<p class="small text-muted mt-3">Vorschläge entstehen im Prognoselauf aus Verbrauchsprognose, Bestand, Reservierungen, offenen Bestellungen, Fertigungsbedarf, Sicherheits-/Meldebestand und Wiederbeschaffungszeit. Ab {{ job_ab }} Artikeln läuft der Prognoselauf im Hintergrund. <a href="{% url 'core:hilfe_artikel' 'forecasting' %}">Hilfe</a></p>
+{% endblock %}

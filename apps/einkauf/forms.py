@@ -5,7 +5,9 @@ from apps.core.forms import ErpForm, ErpModelForm
 from apps.stammdaten.models import Artikel, Geschaeftspartner
 
 from . import katalog
-from .models import Bestellanforderung, Bestellung, BestellPosition, Lieferantenartikel, Lieferantenpreisstaffel
+from .models import (
+    Bestellanforderung, Bestellung, BestellPosition, Lieferantenartikel, Lieferantenpreisstaffel, Prognoseeinstellung,
+)
 
 
 class BestellungForm(ErpModelForm):
@@ -254,3 +256,33 @@ class KatalogImportForm(ErpForm):
     hintergrund = forms.BooleanField(label="Im Hintergrund ausführen", required=False,
                                      help_text="Ohne Vorschau über die Job-Queue; große Dateien (über 2.000 Zeilen) "
                                                "werden immer im Hintergrund importiert.")
+
+
+# ---------------------------------------------------------------- Forecasting (Feature 12)
+
+class PrognoseeinstellungForm(ErpModelForm):
+    feldhilfen = {
+        "methode": "Automatisch wählt das Verfahren mit der kleinsten Prognosegüte (MAPE) der letzten 12 Monate.",
+    }
+
+    class Meta:
+        model = Prognoseeinstellung
+        fields = ["methode", "perioden", "alpha", "aktiv"]
+
+
+class VorschlagAendernForm(ErpForm):
+    menge = forms.DecimalField(label="Menge", max_digits=14, decimal_places=3, min_value=0.001)
+    lieferant = forms.ModelChoiceField(label="Lieferant", queryset=Geschaeftspartner.objects.none(), required=False,
+                                       help_text="Leer lassen = Lieferant unverändert.")
+    einzelpreis = forms.DecimalField(label="Einzelpreis", max_digits=14, decimal_places=4, min_value=0,
+                                     required=False, help_text="Leer = Preis aus dem Lieferantenkatalog.")
+    text = forms.CharField(label="Bemerkung (Protokoll)", max_length=300, required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["lieferant"].queryset = Geschaeftspartner.objects.filter(ist_lieferant=True, aktiv=True)
+
+
+class VerwerfenForm(ErpForm):
+    grund = forms.CharField(label="Grund", max_length=300,
+                            help_text="Pflichtangabe; der Artikel wird für einige Tage nicht erneut vorgeschlagen.")
