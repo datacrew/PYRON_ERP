@@ -13,7 +13,7 @@ Stückliste und Arbeitsplan, Fehlteilliste, Laufkarte mit Barcode, Betriebsdaten
 Auftragsstempelung am Terminal), Rückmeldungen, Zeitakkord mit Mindestlohngarantie, Materialentnahme,
 Fertigmeldung zu Herstellkosten und Nachkalkulation. Phase 4 ergänzt die **Finanzbuchhaltung**, Phase 5
 **Vertrieb und Versand** (CRM, ZUGFeRD/XRechnung, Shop-API, EDIFACT, Touren, LVS-Adapter) und Phase 6 das
-**Reporting** (Bericht-Registry mit 28 Standardberichten, Management-Cockpit, Excel/CSV/PDF-Export,
+**Reporting** (Bericht-Registry mit 29 Standardberichten, Management-Cockpit, Excel/CSV/PDF-Export,
 Berichtsvarianten, Berichts-API) sowie eine globale Suche (siehe [docs/ROADMAP.md](docs/ROADMAP.md)). Dazu kommt
 das **Dokumentenmanagement (DMS)** mit OCR, Stapelverarbeitung und automatischer Belegerkennung für
 Eingangsrechnungen bis zur Buchung in der Fibu (Abschnitt „Dokumentenmanagement“).
@@ -169,8 +169,8 @@ Abhängigkeit (`static/css/erp-mobil.css`, `static/js/erp-mobil.js`, `static/js/
 - **Scannen:** Barcode-Eingabefelder für Handscanner (Enter schließt ab) und – wo der Browser es kann – Kamera-Scan
   über die eingebaute BarcodeDetector-API (Chrome/Edge unter Android, nur über HTTPS). Die Suche hat einen
   Scan-Modus (`/suche/?scan=1`): Ein eindeutiger Treffer öffnet direkt die Detailseite (Artikel, Belege, Bestellungen,
-  Fertigungsaufträge, Lieferscheine, Touren, Wareneingänge, Chargen), sonst erscheint die Trefferliste. Scan-Knöpfe
-  gibt es im Stempel-Terminal (Ausweis, Auftrag) und im Wareneingang.
+  Fertigungsaufträge, Lieferscheine, Touren, Wareneingänge, Chargen/Seriennummern), sonst erscheint die Trefferliste. Scan-Knöpfe
+  gibt es im Stempel-Terminal (Ausweis, Auftrag), im Wareneingang und bei Lagerbuchungen (Charge/Seriennummer).
 - **Freigaben-Übersicht** (`/freigaben/`): alle offenen Freigaben der Bereiche, für die der Benutzer das Recht
   „freigeben“ hat (Belege, Bestellungen, Fertigungsaufträge, Touren, Wareneingangsprüfung, Eingangsrechnungen,
   Buchungen, Zahlungsläufe, DMS-Prüfung), je Bereich bis zu 10 Einträge mit Sprung auf die bestehende Detailseite.
@@ -187,6 +187,38 @@ Abhängigkeit (`static/css/erp-mobil.css`, `static/js/erp-mobil.js`, `static/js/
   768 px auf horizontalen Überlauf, Touch-Ziele und die Leiste; Screenshots unter `tests_ui/screenshots/`.
 - Hilfeartikel „Mobile Nutzung“ (`hilfe/mobil.md`). Server-Schritte (HTTPS, Caddy, `collectstatic`):
   [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 21.
+
+### Chargen- und Seriennummernverfolgung (Feature 7)
+
+Erweitert die vorhandenen Chargen des Lagers (kein zweites Chargenmodell) um Seriennummern, Haltbarkeit,
+Qualitätssperre und Rückverfolgung über alle Module.
+
+- **Artikelkennzeichen** (Stammdaten): `chargenpflicht`, neu `seriennummernpflicht`, `mhd_pflicht` und
+  `mindestrestlaufzeit_tage`. Seriennummern- und MHD-Pflicht schalten die Chargenpflicht automatisch ein.
+- **Seriennummer = Charge mit Art `SERIENNUMMER`:** jede Bewegung genau 1 Einheit, eine Seriennummer kann nicht
+  zweimal am Lager sein. Bestände je Charge/Seriennummer liefert die vorhandene Bestandstabelle.
+- **Erfassung:** Wareneingang (mehrere Seriennummern per Komma/Leerzeichen/Zeilenumbruch bzw. Scan, Anzahl = Menge,
+  MHD-Pflicht), Fertigmeldung (Charge/Seriennummern + MHD; ohne Eingabe Seriennummern aus dem Nummernkreis
+  `FERTIGUNGSCHARGE`), Lagerbuchung/Umbuchung (Scan-Knopf), Lieferschein und Materialentnahme mit Vorgabe oder
+  automatischer Auswahl.
+- **FEFO:** kürzestes MHD zuerst, ohne MHD FIFO nach Herstell-/Anlagedatum. Auslieferung lässt gesperrte,
+  abgelaufene und Chargen unter der Mindestrestlaufzeit aus; die Materialentnahme schlägt keine gesperrten und
+  automatisch keine abgelaufenen Chargen vor.
+- **Qualitätssperre** (Recht Lager „freigeben"): Sperren/Entsperren mit Pflichtgrund auf der Chargen-Detailseite
+  oder per API. Blockiert Abgänge aus dem freien Bestand und Umbuchungen Sperr- → Freibestand in `buchen()`;
+  Zugänge, Platzumbuchungen, Abgang aus dem Sperrbestand und Inventur bleiben möglich. Jede Aktion steht im
+  unveränderlichen **Chargenprotokoll** (Code + PL/pgSQL-Trigger), Events `charge.gesperrt`/`charge.entsperrt`.
+- **Rückverfolgung** (`/lager/charge/<id>/detail/`): rückwärts bis Wareneingang/Lieferant inkl. Lieferantencharge,
+  über Fertigungsaufträge und verbrauchte Materialchargen mehrstufig; vorwärts über Materialentnahmen und
+  Fertigmeldungen bis Lieferschein/Kunde und Restbestand. Nur lesend aus vorhandenen Belegen.
+- **Rückrufliste** je Charge inkl. aller Folgeprodukte als Seite, **PDF** und **CSV** (Semikolon, UTF-8 mit BOM);
+  Bericht „Gesperrte Chargen / Seriennummern" (`lager.gesperrte_chargen`).
+- **Suche/Scan:** Treffer „Chargen / Seriennummern" führen auf die Detailseite; ein gescannter Code springt direkt hin.
+- **REST-API** `/api/v1/chargen/`: Felder `art`, `gesperrt`, `sperrgrund`, `abgelaufen`, `resttage` (Sperrfelder
+  schreibgeschützt), Filter `art`, `gesperrt`, `abgelaufen`, `mhd_bis`, Aktionen `POST …/sperren/`,
+  `POST …/entsperren/` (Body `{"grund": …}`, Konflikt → 409), `GET …/rueckverfolgung/`, `GET …/rueckruf/`
+  (`?als=csv`).
+- Hilfeartikel `hilfe/chargen.md`. Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 22.
 
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
@@ -255,7 +287,11 @@ HTTP-Antworten zu allen Adaptern, Bestellimport/Idempotenz, Zuordnung, Klärfäl
 Versandmeldung, Fehlern/Backoff, Webhook-Signatur, Rechten, API und Oberfläche (`apps/shopapi/tests.py`).
 Die Mobile-Optimierung (Feature 15) ergänzt 23 Tests zu mobilem Layout, Leiste nach Rechten, Scan-Sprung der Suche,
 Freigaben-Übersicht, kritischen Seiten und PWA-Basis (`apps/core/tests_mobil.py`).
-**Aktueller Stand: 568 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Die Chargen- und Seriennummernverfolgung (Feature 7) ergänzt 10 Tests zu Artikelkennzeichen und Migration,
+Seriennummernregeln, Sperre mit unveränderlichem Protokoll, FEFO mit Mindestrestlaufzeit, Erfassung im Wareneingang
+und in der Fertigmeldung, Rückverfolgung über die Fertigung, Rückrufliste (CSV/PDF), Seiten/Rechten/Scan, Bericht
+und API (`apps/lager/tests_chargen.py`).
+**Aktueller Stand: 578 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---
@@ -438,7 +474,8 @@ Steuersätze, Einheiten, Zahlungsbedingungen.
   bevorzugter Lieferant, Standard-Lagerort, **QS-Pflicht**. Unterschreitungen erscheinen als Hinweis auf dem
   Dashboard und in der Bestandsübersicht; bei Abgängen wird `bestand.unterschritten` veröffentlicht.
 - **Chargen**: Chargennummer, Lieferant, Lieferantencharge, Herstelldatum, MHD (optional); bei Artikeln mit
-  `chargenpflicht` ist jede Buchung ohne Charge unzulässig.
+  `chargenpflicht` ist jede Buchung ohne Charge unzulässig. Seriennummern, Qualitätssperre, FEFO und
+  Rückverfolgung: siehe „Chargen- und Seriennummernverfolgung (Feature 7)".
 - **Inventur**: Zählliste je Lagerort aus den Buchbeständen (Nummernkreis `INVENTUR`, `INV-`), Zählmengen erfassen,
   Buchen erzeugt Inventurkorrekturen gegen den *aktuellen* Buchbestand.
 
@@ -935,12 +972,12 @@ Menü **Reporting** (`apps/reporting`, Recht `reporting`). Ein Bericht ist nur s
 **`reporting.lesen` und Leserecht auf das Quellmodul** des Berichts hat (z. B. `fibu` für OP-Berichte). Reporting
 liest ausschließlich über Querysets/Services der Module und schreibt nur in die eigene Tabelle `Berichtsvariante`.
 
-### Berichtsliste (28 Standardberichte)
+### Berichtsliste (29 Standardberichte)
 | Modul | Berichte (Code) |
 |---|---|
 | Vertrieb | Umsatz nach Monat/Kunde/Artikel/Vertriebsmitarbeiter (`vertrieb.umsatz_*`), Auftragsbestand, Lieferrückstand, Angebotserfolgsquote, ABC-Analyse Kunden |
 | Einkauf | Einkaufsvolumen nach Lieferant/Artikelart, offene Bestellungen, Liefertreue Lieferanten (termin-/mengengerecht) |
-| Lager | Bestandswert nach Artikelart/Lagerort, Meldebestands-Unterschreitungen, Lagerumschlag/Reichweite, Ladenhüter (keine Bewegung seit X Tagen), Chargen mit MHD-Ablauf |
+| Lager | Bestandswert nach Artikelart/Lagerort, Meldebestands-Unterschreitungen, Lagerumschlag/Reichweite, Ladenhüter (keine Bewegung seit X Tagen), Chargen mit MHD-Ablauf, gesperrte Chargen/Seriennummern |
 | Produktion / Akkord | Leistungsgrad je Mitarbeiter (Recht `akkord`) und je Arbeitsplatz, Ausschussquote nach Artikel/Grund, Nachkalkulation Soll/Ist je Auftrag, Auslastung der Arbeitsplätze (Kapazität `ERP_KAPAZITAET_STUNDEN_TAG`, Standard 8 h/Arbeitstag) |
 | Fibu | Offene Posten Debitoren/Kreditoren mit Altersstruktur (nicht fällig/0–30/31–60/61–90/>90 Tage), Liquiditätsübersicht (Bank + erwartete Ein-/Auszahlungen aus OPs), GuV-Monatsvergleich, Deckungsbeitrag einfach (Umsatz − Durchschnitts-EK) |
 | Versand | Touren je Region, Fahrzeugauslastung, Liefertreue gegenüber Kunden |

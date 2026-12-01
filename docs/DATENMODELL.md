@@ -93,6 +93,9 @@ erDiagram
         string art "ROHSTOFF/HALBZEUG/WERKZEUG/BETRIEBSMITTEL/FERTIGARTIKEL/HANDELSWARE"
         fk einheit
         bool chargenpflicht
+        bool seriennummernpflicht "impliziert chargenpflicht"
+        bool mhd_pflicht "impliziert chargenpflicht"
+        int mindestrestlaufzeit_tage "für Auslieferung (FEFO)"
         fk steuersatz
         decimal einkaufspreis
         decimal verkaufspreis
@@ -423,6 +426,7 @@ erDiagram
     CHARGE ||--o{ BESTAND : "optional"
     ARTIKEL ||--o{ LAGERBEWEGUNG : ""
     CHARGE ||--o{ LAGERBEWEGUNG : "optional"
+    CHARGE ||--o{ CHARGENPROTOKOLL : "Sperren/Entsperren"
     LAGERORT ||--o{ LAGERBEWEGUNG : "von / nach"
     LAGERORT ||--o{ INVENTUR : ""
     INVENTUR ||--o{ INVENTURPOSITION : "Zählliste"
@@ -455,9 +459,21 @@ erDiagram
     }
     CHARGE {
         string chargennummer "UK je Artikel"
+        string art "CHARGE | SERIENNUMMER"
         string lieferantencharge
         date herstelldatum
-        date mhd
+        date mhd "MHD / Verfalldatum"
+        bool gesperrt "nur über Sperren/Entsperren"
+        string sperrgrund
+        datetime gesperrt_am
+        fk gesperrt_von
+    }
+    CHARGENPROTOKOLL {
+        fk charge
+        string aktion "GESPERRT | ENTSPERRT"
+        string grund
+        datetime zeitpunkt
+        fk benutzer
     }
     BESTAND {
         string bestandsart "FREI | GESPERRT"
@@ -536,6 +552,11 @@ erDiagram
 | Bestand | nie negativ, eindeutig je Artikel/Ort/Platz/Charge/Bestandsart | Check-Constraint, Unique-Constraint (`NULLS NOT DISTINCT`) |
 | Bewertung | gleitender Durchschnitt; Abgang/Inventur-Minus zum Ø; Umbuchung ohne Wert | `buchen()` |
 | Chargenpflicht | keine Buchung/kein Wareneingang ohne Charge | `buchen()`, `wareneingang.services.buchen()` |
+| Seriennummer (Feature 7) | Charge mit Art `SERIENNUMMER`; je Bewegung genau 1 Einheit, kein Zugang bei vorhandenem Bestand | `buchen()`, `charge_holen()` |
+| MHD-Pflicht (Feature 7) | Wareneingang und Fertigmeldung nur mit MHD | `wareneingang.services.buchen()`, `produktion.services.fertigmelden()` |
+| FEFO (Feature 7) | kürzestes MHD zuerst, ohne MHD FIFO; Auslieferung ohne gesperrte/abgelaufene/zu kurze Chargen | `lager.chargen.fefo()`, `vertrieb.services._zuteilen()`, `produktion.services.entnahme_bestaende()` |
+| Chargensperre (Feature 7) | kein Abgang aus FREI, keine Umbuchung GESPERRT → FREI; Protokoll unveränderlich | `buchen()`, `lager.chargen.sperren()/entsperren()`, Trigger `lager_chargenprotokoll_unveraenderlich` |
+| Rückverfolgung (Feature 7) | nur lesend aus WE-Positionen, Materialentnahmen, Fertigmeldungen, Lieferpositionen, Lagerbewegungen | `lager.chargen.rueckwaerts()/vorwaerts()/rueckruf()` |
 | QS | QS-pflichtige Zugänge in Sperrbestand; Freigabe = Umbuchung GESPERRT → FREI | `wareneingang.services.qs_entscheiden()` |
 | Nummern | BA-, EA-, EK- (bei Freigabe), WEB-, INV- | `naechste_nummer()` |
 | Bestellstatus | aus gelieferten/erledigten Positionen abgeleitet | `einkauf.services.status_fortschreiben()` |

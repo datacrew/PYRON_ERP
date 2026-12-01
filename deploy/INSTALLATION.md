@@ -1169,3 +1169,45 @@ Bei einem eigenen Reverse-Proxy (`--ohne-caddy`) muss dieser die Kamera für die
   (wie die Arbeitsplätze).
 - Rechte: keine Profiländerungen nötig. Die Freigaben-Übersicht (`/freigaben/`) zeigt nur Bereiche mit Recht
   „freigeben“, die Leiste den Eintrag „Terminal“ nur mit Leserecht BDE.
+
+## 22. Chargen- und Seriennummernverfolgung (Feature 7)
+
+Keine neuen Pakete und keine neuen Einstellungen. Das Update bringt zwei Migrationen:
+
+- `stammdaten 0006`: Artikelfelder `seriennummernpflicht`, `mhd_pflicht`, `mindestrestlaufzeit_tage` (Standard
+  „nein“ bzw. 0 – bestehende Artikel verhalten sich unverändert).
+- `lager 0003`: Chargenfelder `art`, `gesperrt`, `sperrgrund`, `gesperrt_am`, `gesperrt_von`, Tabelle
+  `lager_chargenprotokoll` und der PL/pgSQL-Trigger `lager_chargenprotokoll_unveraenderlich` (verbietet UPDATE/DELETE
+  auf dem Protokoll). Vorhandene Chargen bleiben ungesperrte Chargen (Art `CHARGE`); Bestände, Bewegungen und Belege
+  werden nicht verändert.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+
+# Docker Compose (migrate und collectstatic laufen beim Start des Containers)
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Hinweise
+
+- **Rechte:** Sperren und Entsperren erfordern das Recht „freigeben“ im Modul Lager (im Standardprofil „Lagerist“
+  enthalten); Rückverfolgung und Rückrufliste brauchen nur Leserecht Lager. Links auf Wareneingänge,
+  Fertigungsaufträge und Lieferscheine erscheinen nur mit Leserecht auf das jeweilige Modul. Keine Profiländerungen
+  nötig.
+- **Nach dem Update einrichten:** Im Artikelstamm bei den betroffenen Artikeln Seriennummern- bzw. MHD-Pflicht und
+  ggf. die Mindestrestlaufzeit setzen. Bereits vorhandene Chargen solcher Artikel bleiben Chargen (keine
+  automatische Umdeutung in Seriennummern).
+- **PDF der Rückrufliste** nutzt WeasyPrint wie die übrigen Belege (keine zusätzlichen Pakete).
+- **API:** `/api/v1/chargen/` hat neue Felder und die Aktionen `sperren`, `entsperren` (POST, Body `{"grund": …}`),
+  `rueckverfolgung` und `rueckruf` (`?als=csv`). Die Sperrfelder sind per PUT/PATCH nicht änderbar – bestehende
+  Integrationen, die Chargen anlegen oder ändern, laufen unverändert weiter.
+- **Hintergrund:** Gesperrte Chargen werden bei Auslieferung und Materialentnahme nicht mehr automatisch gezogen;
+  LVS-Rückmeldungen mit einer gesperrten Charge schlagen beim Warenausgang mit einer deutschen Fehlermeldung fehl.
