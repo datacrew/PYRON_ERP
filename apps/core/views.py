@@ -461,6 +461,56 @@ def _scan_ziel(q, gruppen):
     return None
 
 
+# Offene Freigaben (Feature 15): (Modul, Titel, Symbol, Modellpfad, Filter, Detail-URL, Listen-URL mit Query)
+# Nur eine Sprungliste – freigegeben, festgeschrieben oder geprüft wird ausschließlich auf den bestehenden
+# Detailseiten mit deren Rechte- und GoBD-Prüfungen.
+FREIGABE_QUELLEN = [
+    ("belege", "Belege im Entwurf", "bi-receipt", "belege.Beleg", {"status": "ENTWURF"},
+     "belege:detail", ("belege:liste", "?status=ENTWURF")),
+    ("einkauf", "Bestellungen im Entwurf", "bi-cart", "einkauf.Bestellung", {"status": "ENTWURF"},
+     "einkauf:detail", ("einkauf:liste", "?status=ENTWURF")),
+    ("produktion", "Fertigungsaufträge im Entwurf", "bi-gear", "produktion.Fertigungsauftrag", {"status": "ENTWURF"},
+     "produktion:detail", ("produktion:liste", "?status=ENTWURF")),
+    ("versand", "Touren zur Freigabe", "bi-truck", "versand.Tour", {"status": "GEPLANT"},
+     "versand:tour", ("versand:index", "")),
+    ("wareneingang", "Qualitätsprüfung offen", "bi-clipboard-check", "wareneingang.WEPosition", {"qs_status": "OFFEN"},
+     None, ("wareneingang:index", "")),
+    ("fibu", "Eingangsrechnungen erfasst", "bi-file-earmark-text", "fibu.Eingangsrechnung", {"status": "ERFASST"},
+     "fibu:er", ("fibu:er_liste", "?status=ERFASST")),
+    ("fibu", "Buchungen nicht festgeschrieben", "bi-journal-check", "fibu.Buchung", {"status": "ERFASST"},
+     "fibu:buchung", ("fibu:buchungen", "?status=ERFASST")),
+    ("fibu_sepa", "Zahlungsläufe im Entwurf", "bi-bank", "fibu_sepa.Zahlungslauf", {"status": "ENTWURF"},
+     "fibu_sepa:lauf", ("fibu_sepa:laeufe", "")),
+    ("dms", "Dokumente zu prüfen", "bi-file-earmark-check", "dms.Dokument", {"status": "PRUEFEN"},
+     "dms:pruefen", ("dms:liste", "?status=PRUEFEN")),
+]
+
+
+@login_required
+def freigaben(request):
+    """Offene Freigaben auf einen Blick – mobil als Karten, je Modul nur mit Freigaberecht sichtbar."""
+    from django.apps import apps as django_apps
+
+    gruppen = []
+    for modul, titel, icon, modell, filter_, detail, (liste, query) in FREIGABE_QUELLEN:
+        if not hat_recht(request.user, modul, "freigeben"):
+            continue
+        try:
+            Modell = django_apps.get_model(modell)
+            qs = Modell.objects.filter(**filter_)
+            if modell == "wareneingang.WEPosition":
+                qs = qs.select_related("wareneingang", "artikel")
+            anzahl = qs.count()
+            eintraege = [(str(o), reverse(detail, args=[o.pk]) if detail
+                          else reverse("wareneingang:detail", args=[o.wareneingang_id])) for o in qs[:10]]
+            liste_url = reverse(liste) + query
+        except (LookupError, NoReverseMatch):  # Modul nicht installiert
+            continue
+        gruppen.append({"titel": titel, "icon": icon, "anzahl": anzahl, "eintraege": eintraege, "liste": liste_url})
+    return render(request, "core/freigaben.html", {
+        "gruppen": gruppen, "summe": sum(g["anzahl"] for g in gruppen)})
+
+
 def gesundheit(request):
     """Healthcheck für Docker/Monitoring – ohne Anmeldung, ohne sensible Angaben.
 

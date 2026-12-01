@@ -11,6 +11,7 @@ urlpatterns = [
     path("dashboard/anpassen/", views_dashboard.dashboard_anpassen, name="dashboard_anpassen"),
     path("dashboard/widget/<slug:code>/", views_dashboard.dashboard_widget, name="dashboard_widget"),
     path("suche/", views.suche, name="suche"),
+    path("freigaben/", views.freigaben, name="freigaben"),
     path("hilfe/", views_hilfe.hilfe_index, name="hilfe"),
     path("hilfe/panel/", views_hilfe.hilfe_panel, name="hilfe_panel"),
     path("hilfe/<slug:slug>/", views_hilfe.hilfe_artikel, name="hilfe_artikel"),
