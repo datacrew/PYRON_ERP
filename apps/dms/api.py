@@ -15,6 +15,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
+from apps.core.api_standard import Filter
 from apps.core.permissions import ModulRecht, hat_recht
 
 from . import abgleich as A
@@ -129,6 +130,16 @@ class DokumentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.U
     recht_aktionen = {"create": "anlegen", "verarbeiten": "anlegen", "tags": "aendern", "archivieren": "aendern",
                       "verbuchen": "freigeben", "datei": "lesen", "protokoll": "lesen", "status_abfrage": "lesen"}
     parser_classes = [MultiPartParser, FormParser, JSONParser]
+    filter_felder = {
+        "q": Filter(methode="filter_suche", beschreibung="Volltextsuche (websearch-Syntax) über Nummer, Titel, "
+                                                         "OCR-Text; sortiert nach Relevanz."),
+        "art": Filter("art", "auswahl"), "status": Filter("status", "auswahl"),
+        "stapel": Filter("stapel", "ganzzahl"), "partner": Filter("partner", "ganzzahl"),
+        "tag": Filter(methode="filter_tag", beschreibung="Schlagwort (Name oder ID)."),
+        "archiviert": Filter("archiviert", "bool"),
+        "datum_von": Filter("belegdatum", "datum", "gte", beschreibung="Dokumentdatum ab (JJJJ-MM-TT)."),
+        "datum_bis": Filter("belegdatum", "datum", "lte", beschreibung="Dokumentdatum bis (JJJJ-MM-TT).")}
+    sortier_felder = ("erstellt_am", "belegdatum", "nummer", "titel")
 
     def get_serializer_class(self):
         if self.action == "list":
@@ -141,36 +152,20 @@ class DokumentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.U
         qs = Dokument.objects.select_related("partner", "eingangsrechnung", "buchung").prefetch_related("tags")
         if self.action != "list":
             return qs.prefetch_related("versionen")
-        p = self.request.query_params
-        for feld in ("art", "status", "stapel", "partner"):
-            if p.get(feld):
-                qs = qs.filter(**{feld: p[feld]})
-        if p.get("tag"):
-            qs = qs.filter(tags__name=p["tag"]) if not p["tag"].isdigit() else qs.filter(tags__pk=p["tag"])
-        if p.get("archiviert") in ("ja", "nein", "true", "false", "1", "0"):
-            qs = qs.filter(archiviert=p["archiviert"] in ("ja", "true", "1"))
-        if p.get("datum_von"):
-            qs = qs.filter(belegdatum__gte=p["datum_von"])
-        if p.get("datum_bis"):
-            qs = qs.filter(belegdatum__lte=p["datum_bis"])
-        return S.suchen(qs, p["q"]).distinct() if p.get("q") else qs.order_by("-erstellt_am", "-pk").distinct()
+        return qs.order_by("-erstellt_am", "-pk").distinct()
+
+    @staticmethod
+    def filter_tag(qs, wert):
+        return qs.filter(tags__pk=int(wert)) if wert.isdigit() else qs.filter(tags__name=wert)
+
+    @staticmethod
+    def filter_suche(qs, wert):
+        return S.suchen(qs, wert).distinct()
 
     def handle_exception(self, exc):
         if isinstance(exc, FEHLER):
             return _fehler_antwort(exc)
         return super().handle_exception(exc)
-
-    @extend_schema(parameters=[
-        OpenApiParameter("q", str, description="Volltextsuche (websearch-Syntax) über Nummer, Titel, OCR-Text"),
-        OpenApiParameter("art", str, enum=Dokumentart.values), OpenApiParameter("status", str,
-                                                                                enum=Dokument.Status.values),
-        OpenApiParameter("tag", str, description="Schlagwort (Name oder ID)"),
-        OpenApiParameter("partner", int), OpenApiParameter("stapel", int),
-        OpenApiParameter("archiviert", str, enum=["ja", "nein"]),
-        OpenApiParameter("datum_von", str, description="Dokumentdatum ab (JJJJ-MM-TT)"),
-        OpenApiParameter("datum_bis", str, description="Dokumentdatum bis (JJJJ-MM-TT)")])
-    def list(self, request, *args, **kwargs):
-        return super().list(request, *args, **kwargs)
 
     @extend_schema(request={"multipart/form-data": UploadSerializer},
                    responses={201: inline_serializer("DmsUploadAntwort", {
@@ -352,6 +347,8 @@ class StapelViewSet(viewsets.ReadOnlyModelViewSet):
     recht_aktionen = {"verarbeiten": "anlegen"}
     serializer_class = StapelSerializer
     queryset = Stapel.objects.all().order_by("-erstellt_am", "-pk")
+    filter_felder = {"quelle": Filter("quelle", "auswahl"), "art": Filter("art", "auswahl")}
+    sortier_felder = ("erstellt_am", "nummer")
 
     @extend_schema(request=None, responses=inline_serializer("DmsStapelVerarbeitet", {
         "ok": serializers.IntegerField(), "fehler": serializers.IntegerField(), "stapel": StapelSerializer()}))
@@ -371,3 +368,5 @@ class TagViewSet(viewsets.ModelViewSet):
     modul_code = "dms"
     serializer_class = TagSerializer
     queryset = Tag.objects.all()
+    suche_felder = ("name",)
+    sortier_felder = ("name",)

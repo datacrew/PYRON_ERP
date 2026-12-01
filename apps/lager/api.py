@@ -3,6 +3,7 @@ from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.response import Response
 
+from apps.core.api_standard import Filter
 from apps.core.permissions import ModulRecht
 from apps.stammdaten.models import Artikel
 
@@ -77,6 +78,9 @@ class LagerortViewSet(viewsets.ModelViewSet):
     modul_code = "lager"
     serializer_class = LagerortSerializer
     queryset = Lagerort.objects.prefetch_related("plaetze")
+    filter_felder = {"aktiv": Filter("aktiv", "bool"), "ist_wareneingang": Filter("ist_wareneingang", "bool")}
+    suche_felder = ("code", "bezeichnung")
+    sortier_felder = ("code", "bezeichnung")
 
 
 class ChargeViewSet(viewsets.ModelViewSet):
@@ -84,11 +88,12 @@ class ChargeViewSet(viewsets.ModelViewSet):
     modul_code = "lager"
     serializer_class = ChargeSerializer
 
-    def get_queryset(self):
-        qs = Charge.objects.all()
-        if self.request.query_params.get("artikel"):
-            qs = qs.filter(artikel_id=self.request.query_params["artikel"])
-        return qs
+    queryset = Charge.objects.all()
+    filter_felder = {"artikel": Filter("artikel", "ganzzahl"), "lieferant": Filter("lieferant", "ganzzahl"),
+                     "mhd_bis": Filter("mhd", "datum", "lte", beschreibung="MHD bis (JJJJ-MM-TT).")}
+    suche_felder = ("chargennummer", "lieferantencharge")
+    sortier_felder = {"artikel": "artikel__artikelnummer", "chargennummer": "chargennummer", "mhd": "mhd",
+                      "herstelldatum": "herstelldatum"}
 
 
 class BestandViewSet(viewsets.ReadOnlyModelViewSet):
@@ -96,15 +101,12 @@ class BestandViewSet(viewsets.ReadOnlyModelViewSet):
     modul_code = "lager"
     serializer_class = BestandSerializer
 
-    def get_queryset(self):
-        qs = Bestand.objects.filter(menge__gt=0).select_related("artikel", "lagerort", "lagerplatz", "charge")
-        p = self.request.query_params
-        for feld in ("artikel", "lagerort", "charge"):
-            if p.get(feld):
-                qs = qs.filter(**{f"{feld}_id": p[feld]})
-        if p.get("bestandsart"):
-            qs = qs.filter(bestandsart=p["bestandsart"])
-        return qs
+    queryset = Bestand.objects.filter(menge__gt=0).select_related("artikel", "lagerort", "lagerplatz", "charge")
+    filter_felder = {"artikel": Filter("artikel", "ganzzahl"), "lagerort": Filter("lagerort", "ganzzahl"),
+                     "lagerplatz": Filter("lagerplatz", "ganzzahl"), "charge": Filter("charge", "ganzzahl"),
+                     "bestandsart": Filter("bestandsart", "auswahl")}
+    sortier_felder = {"artikel": "artikel__artikelnummer", "lagerort": "lagerort__code", "menge": "menge",
+                      "aktualisiert": "aktualisiert"}
 
 
 class LagerbewegungViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet):
@@ -116,14 +118,12 @@ class LagerbewegungViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSe
     def get_serializer_class(self):
         return BuchungSerializer if self.action == "create" else LagerbewegungSerializer
 
-    def get_queryset(self):
-        qs = Lagerbewegung.objects.select_related("artikel")
-        p = self.request.query_params
-        if p.get("artikel"):
-            qs = qs.filter(artikel_id=p["artikel"])
-        if p.get("art"):
-            qs = qs.filter(art=p["art"])
-        return qs
+    queryset = Lagerbewegung.objects.select_related("artikel")
+    filter_felder = {"artikel": Filter("artikel", "ganzzahl"), "art": Filter("art", "auswahl"),
+                     "charge": Filter("charge", "ganzzahl"), "quelle": Filter("quelle"),
+                     "datum_von": Filter("buchungsdatum", "datum", "gte"),
+                     "datum_bis": Filter("buchungsdatum", "datum", "lte")}
+    sortier_felder = ("zeitpunkt", "buchungsdatum", "menge", "wert")
 
     def create(self, request, *args, **kwargs):
         s = BuchungSerializer(data=request.data)

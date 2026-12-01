@@ -4,9 +4,10 @@ Jeder angemeldete Benutzer sieht seine eigenen Aufträge; mit Recht „lesen“ 
 Filter: ``?status=FEHLER``, ``?typ=reporting.export``.
 """
 from django.urls import reverse
-from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
+from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, serializers, viewsets
 
+from apps.core.api_standard import Filter
 from apps.core.permissions import hat_recht
 
 from . import registry
@@ -38,24 +39,18 @@ class JobSerializer(serializers.ModelSerializer):
 
 
 @extend_schema(tags=["Hintergrundaufträge"])
-@extend_schema_view(list=extend_schema(parameters=[
-    OpenApiParameter("status", str, description="WARTEND, LAEUFT, ERLEDIGT, FEHLER oder ABGEBROCHEN"),
-    OpenApiParameter("typ", str, description="Auftragsart, z. B. reporting.export")]))
 class JobViewSet(viewsets.ReadOnlyModelViewSet):
     """Eigene Hintergrundaufträge (bzw. alle mit Leserecht im Modul „jobs“)."""
 
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = JobSerializer
+    filter_felder = {"status": Filter("status", "auswahl"),
+                     "typ": Filter("typ", beschreibung="Auftragsart, z. B. reporting.export.")}
+    sortier_felder = ("erstellt_am", "beendet_am", "status")
 
     def get_queryset(self):
         qs = Job.objects.select_related("erstellt_von")
         user = self.request.user
         if not hat_recht(user, "jobs", "lesen"):
             qs = qs.filter(erstellt_von=user)
-        status = self.request.query_params.get("status")
-        if status:
-            qs = qs.filter(status=status)
-        typ = self.request.query_params.get("typ")
-        if typ:
-            qs = qs.filter(typ=typ)
         return qs

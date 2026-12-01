@@ -18,6 +18,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.api_standard import Filter
 from apps.core.permissions import ModulRecht
 from apps.lager.models import Bestand, Bestandsart
 from apps.stammdaten.models import Adresse, Artikel, Geschaeftspartner
@@ -338,11 +339,13 @@ class AuftragViewSet(_VertriebFehlerMixin, mixins.CreateModelMixin, viewsets.Rea
     modul_code = "vertrieb"
     recht_aktionen = {"bestaetigen": "freigeben", "verfuegbarkeit": "lesen"}
 
-    def get_queryset(self):
-        qs = Auftrag.objects.select_related("partner").prefetch_related("positionen__artikel")
-        if self.request.query_params.get("status"):
-            qs = qs.filter(status=self.request.query_params["status"])
-        return qs
+    queryset = Auftrag.objects.select_related("partner").prefetch_related("positionen__artikel")
+    filter_felder = {"status": Filter("status", "auswahl"), "quelle": Filter("quelle", "auswahl"),
+                     "partner": Filter("partner", "ganzzahl"),
+                     "datum_von": Filter("bestelldatum", "datum", "gte"),
+                     "datum_bis": Filter("bestelldatum", "datum", "lte")}
+    suche_felder = ("nummer", "ihre_referenz", "partner__name")
+    sortier_felder = ("bestelldatum", "nummer", "liefertermin", "status")
 
     @extend_schema(request=None, responses=AuftragSerializer)
     @action(detail=True, methods=["post"])
@@ -371,6 +374,9 @@ class LeadViewSet(viewsets.ModelViewSet):
     permission_classes = [ModulRecht]
     modul_code = "vertrieb"
     queryset = Lead.objects.all()
+    filter_felder = {"status": Filter("status", "auswahl"), "zustaendig": Filter("zustaendig", "ganzzahl")}
+    suche_felder = ("firma", "ansprechpartner", "email", "ort")
+    sortier_felder = ("erstellt_am", "firma", "status")
 
 
 class EdiNachrichtSerializer(serializers.ModelSerializer):
@@ -389,6 +395,10 @@ class EdiNachrichtViewSet(viewsets.ReadOnlyModelViewSet):
     modul_code = "edi"
     recht_aktionen = {"orders": "anlegen"}
     queryset = EdiNachricht.objects.all()
+    filter_felder = {"richtung": Filter("richtung", "auswahl"), "typ": Filter("typ", "auswahl"),
+                     "status": Filter("status", "auswahl"), "edi_partner": Filter("edi_partner", "ganzzahl")}
+    suche_felder = ("referenz", "kontrollnummer", "dateiname")
+    sortier_felder = ("erstellt_am", "verarbeitet_am")
 
     @extend_schema(request=inline_serializer("OrdersImport", {"inhalt": serializers.CharField(required=False),
                                                               "datei": serializers.FileField(required=False)}),
