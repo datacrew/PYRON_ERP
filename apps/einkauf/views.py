@@ -6,6 +6,7 @@ from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.utils import timezone
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from apps.core.permissions import hat_recht, recht_erforderlich
@@ -13,8 +14,9 @@ from apps.core.permissions import hat_recht, recht_erforderlich
 from apps.stammdaten.models import Artikel, Geschaeftspartner
 
 from . import katalog, services
+from . import katalog_import as kimport
 from .forms import (
-    BanfForm, BanfUebernahmeForm, BestellungForm, LieferantenartikelForm, PositionFormSet, StaffelFormSet, StornoForm,
+    BanfForm, BanfUebernahmeForm, BestellungForm, KatalogImportForm, LieferantenartikelForm, PositionFormSet, StaffelFormSet, StornoForm,
 )
 from .models import Bestellanforderung, Bestellung, BestellPosition, EinkaufFehler, Lieferantenartikel
 from .pdf import bestellung_pdf
@@ -302,3 +304,49 @@ def katalog_loeschen(request, pk):
     eintrag.delete()
     messages.success(request, f"Lieferantenartikel {text} gelöscht. Bestehende Bestellungen bleiben unverändert.")
     return redirect("einkauf:katalog_liste")
+
+
+@recht_erforderlich(M, "anlegen")
+def katalog_import(request):
+    """CSV-Preisliste: Hochladen → Vorschau mit Fehlerbericht → Übernahme (große Dateien über die Job-Queue)."""
+    from apps.jobs import queue
+
+    if request.method == "POST" and request.POST.get("kennung"):
+        lieferant = get_object_or_404(Geschaeftspartner, pk=_ganzzahl(request.POST.get("lieferant")),
+                                      ist_lieferant=True)
+        try:
+            text, pfad = kimport.holen(request.POST["kennung"], request.user)
+            erg = kimport.importieren(text, lieferant)
+        except kimport.ImportFehler as exc:
+            messages.error(request, str(exc))
+            return redirect("einkauf:katalog_import")
+        kimport.entfernen(pfad)
+        messages.success(request, f"Preisliste {lieferant.name} übernommen: {erg.neu} neu, {erg.geaendert} geändert"
+                                  f"{f', {erg.beendet} Vorgänger beendet' if erg.beendet else ''}"
+                                  f"{f', {erg.uebersprungen} Artikel wegen Fehlern übersprungen' if erg.uebersprungen else ''}.")
+        return redirect(f"{reverse('einkauf:katalog_liste')}?lieferant={lieferant.pk}")
+
+    initial = {"lieferant": _ganzzahl(request.GET.get("lieferant"))} if request.GET.get("lieferant") else {}
+    form = KatalogImportForm(request.POST or None, request.FILES or None, initial=initial)
+    kontext = {"form": form, "spalten": kimport.SPALTEN, "sync_max": kimport.SYNC_MAX_ZEILEN}
+    if request.method == "POST" and form.is_valid():
+        lieferant, datei = form.cleaned_data["lieferant"], form.cleaned_data["datei"]
+        try:
+            if datei.size > kimport.MAX_BYTES:
+                raise kimport.ImportFehler("Die Datei ist größer als 10 MB.")
+            text = kimport.dekodieren(datei.read())
+            zeilen = kimport.zaehle_zeilen(text)
+            if form.cleaned_data["hintergrund"] or zeilen > kimport.SYNC_MAX_ZEILEN:
+                kennung = kimport.ablegen(text, request.user)
+                job, _ = queue.einreihen("einkauf.katalogimport", {"lieferant": lieferant.pk, "kennung": kennung},
+                                         titel=f"Preisliste {lieferant.name} ({zeilen} Zeilen)", benutzer=request.user)
+                messages.info(request, f"Der Import von {zeilen} Zeilen läuft im Hintergrund. Ergebnis und "
+                                       f"Fehlerbericht finden Sie unter „Meine Aufträge“.")
+                return redirect("jobs:detail", job.pk)
+            erg = kimport.analysieren(text, lieferant)
+        except kimport.ImportFehler as exc:
+            form.add_error("datei", str(exc))
+            return render(request, "einkauf/katalog_import.html", kontext)
+        kontext.update({"erg": erg, "lieferant": lieferant, "vorschau": erg.gruppen[:kimport.VORSCHAU_MAX],
+                        "kennung": kimport.ablegen(text, request.user) if erg.gueltige else ""})
+    return render(request, "einkauf/katalog_import.html", kontext)

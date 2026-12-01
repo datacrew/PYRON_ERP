@@ -210,3 +210,13 @@ class _StaffelBasisFormSet(forms.BaseInlineFormSet):
 
 StaffelFormSet = inlineformset_factory(Lieferantenartikel, Lieferantenpreisstaffel, form=StaffelForm,
                                        formset=_StaffelBasisFormSet, extra=3, can_delete=True)
+
+
+class KatalogImportForm(ErpForm):
+    lieferant = forms.ModelChoiceField(label="Lieferant", queryset=Geschaeftspartner.objects.filter(
+        ist_lieferant=True, aktiv=True).order_by("name"), help_text="Die Preisliste gilt für diesen Lieferanten.")
+    datei = forms.FileField(label="CSV-Datei", help_text="Semikolon-getrennt, erste Zeile mit Spaltennamen, "
+                                                         "UTF-8 oder Windows-1252, höchstens 10 MB.")
+    hintergrund = forms.BooleanField(label="Im Hintergrund ausführen", required=False,
+                                     help_text="Ohne Vorschau über die Job-Queue; große Dateien (über 2.000 Zeilen) "
+                                               "werden immer im Hintergrund importiert.")

@@ -4,7 +4,8 @@
 {% hat_recht "einkauf" "anlegen" as darf_anlegen %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 m-0"><i class="bi bi-journal-bookmark"></i> Lieferantenkatalog{% if lieferant %} · {{ lieferant.name }}{% endif %}{% if artikel %} · {{ artikel.artikelnummer }}{% endif %}</h1>
   <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'einkauf:index' %}"><i class="bi bi-arrow-left"></i> Einkauf</a>
-  {% if darf_anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'einkauf:katalog_neu' %}?{% if lieferant %}lieferant={{ lieferant.pk }}&{% endif %}{% if artikel %}artikel={{ artikel.pk }}{% endif %}"><i class="bi bi-plus"></i> Neuer Eintrag</a>{% endif %}</div></div>
+  {% if darf_anlegen %}<a class="btn btn-sm btn-outline-primary" href="{% url 'einkauf:katalog_import' %}{% if lieferant %}?lieferant={{ lieferant.pk }}{% endif %}"><i class="bi bi-upload"></i> Preisliste importieren</a>
+  <a class="btn btn-sm btn-primary" href="{% url 'einkauf:katalog_neu' %}?{% if lieferant %}lieferant={{ lieferant.pk }}&{% endif %}{% if artikel %}artikel={{ artikel.pk }}{% endif %}"><i class="bi bi-plus"></i> Neuer Eintrag</a>{% endif %}</div></div>
 <form class="row g-2 mb-3" method="get">
   {% if artikel %}<input type="hidden" name="artikel" value="{{ artikel.pk }}">{% endif %}
   <div class="col-12 col-sm-6 col-lg-3"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Artikel, Lief.-Art.-Nr., Lieferant …" aria-label="Suche"></div>
