@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Preisliste importieren{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 m-0"><i class="bi bi-upload"></i> Lieferantenpreisliste importieren</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'einkauf:katalog_liste' %}"><i class="bi bi-arrow-left"></i> Katalog</a></div>
+{% if erg %}
+<div class="card mb-3"><div class="card-header bg-white fw-semibold">Vorschau: {{ lieferant.name }}</div><div class="card-body">
+  <p class="mb-2">{{ erg.zeilen }} Datenzeilen · {{ erg.gueltige|length }} Artikel übernehmbar · {{ erg.uebersprungen }} Artikel mit Fehlern{% if erg.staffeln_ersetzen %} · Preisstaffeln der betroffenen Einträge werden ersetzt{% endif %}</p>
+  {% if erg.fehler %}<div class="alert alert-warning py-2"><div class="fw-semibold mb-1">Fehlerbericht ({{ erg.fehler|length }})</div>
+    <ul class="small mb-0" style="max-height:240px;overflow:auto">{% for z, t in erg.fehler %}<li>{% if z %}Zeile {{ z }}: {% endif %}{{ t }}</li>{% endfor %}</ul>
+    <div class="small mt-1">Artikel mit Fehlern werden komplett übersprungen. Korrigieren Sie die Datei und laden Sie sie erneut hoch, oder übernehmen Sie nur die fehlerfreien Artikel.</div></div>{% endif %}
+  <div class="table-responsive"><table class="table table-sm mb-2">
+    <thead class="table-light"><tr><th>Aktion</th><th>Artikel</th><th class="d-none d-md-table-cell">Lief.-Art.-Nr.</th><th class="text-end">Preis</th><th class="d-none d-md-table-cell">Staffeln</th><th>Gültig ab</th></tr></thead>
+    <tbody>{% for g in vorschau %}<tr class="{% if g.fehlerhaft %}table-danger{% endif %}">
+      <td>{% if g.fehlerhaft %}übersprungen{% else %}{{ g.aktion }}{% if g.vorgaenger %}<div class="small text-muted">Vorgänger endet am Vortag</div>{% endif %}{% endif %}</td>
+      <td>{{ g.artikel.artikelnummer }}<div class="small text-muted text-break">{{ g.werte.lieferanten_bezeichnung|default:g.artikel.bezeichnung }}</div></td>
+      <td class="d-none d-md-table-cell">{{ g.werte.lieferanten_artikelnummer }}</td>
+      <td class="text-end">{{ g.preis|zahl:4 }} {{ g.werte.waehrung|default:"" }}</td>
+      <td class="d-none d-md-table-cell small">{% for ab, p in g.staffeln.items %}ab {{ ab|menge }}: {{ p|zahl:4 }}{% if not forloop.last %}; {% endif %}{% endfor %}</td>
+      <td>{{ g.gueltig_ab|date:"d.m.Y"|default:"–" }}</td></tr>{% endfor %}</tbody></table></div>
+  {% if erg.gruppen|length > vorschau|length %}<div class="small text-muted mb-2">Vorschau zeigt die ersten {{ vorschau|length }} von {{ erg.gruppen|length }} Artikeln.</div>{% endif %}
+  {% if kennung %}<form method="post" onsubmit="return confirm('{{ erg.gueltige|length }} Artikel in den Katalog von {{ lieferant.name|escapejs }} übernehmen?')">{% csrf_token %}
+    <input type="hidden" name="kennung" value="{{ kennung }}"><input type="hidden" name="lieferant" value="{{ lieferant.pk }}">
+    <button class="btn btn-primary"><i class="bi bi-check2"></i> {{ erg.gueltige|length }} Artikel übernehmen</button>
+    <a class="btn btn-outline-secondary" href="{% url 'einkauf:katalog_import' %}">Abbrechen</a></form>
+  {% else %}<a class="btn btn-outline-secondary" href="{% url 'einkauf:katalog_import' %}">Neue Datei wählen</a>{% endif %}
+</div></div>
+{% else %}
+<form method="post" enctype="multipart/form-data" class="card mb-3"><div class="card-body">{% csrf_token %}
+  {% include "generic/_formfelder.html" %}
+  <button class="btn btn-primary mt-3"><i class="bi bi-eye"></i> Prüfen und Vorschau anzeigen</button></div></form>
+<details class="card card-body small"><summary class="fw-semibold">Dateiformat</summary>
+  <p class="mt-2 mb-1">Pflichtspalten: <code>artikelnummer</code> (oder <code>lieferanten_artikelnummer</code> eines vorhandenen Eintrags) und <code>preis</code>. Weitere Spalten (alle optional):</p>
+  <ul class="mb-1">{% for k, aliase in spalten.items %}<li><code>{{ k }}</code>{% if aliase|length > 1 %} <span class="text-muted">– auch: {{ aliase|slice:"1:"|join:", " }}</span>{% endif %}</li>{% endfor %}</ul>
+  <p class="mb-1">Beispiel:</p><pre class="mb-1">artikelnummer;lieferanten_artikelnummer;preis;ab_menge;mindestmenge;lieferzeit_tage;gueltig_ab
+R-1010;SH-C45-20;4,80;;50;10;01.01.2027
+R-1010;SH-C45-20;4,50;1000;50;10;01.01.2027</pre>
+  <p class="mb-0">Mehrere Zeilen je Artikel bilden Preisstaffeln. Ein offener älterer Eintrag endet automatisch am Vortag des neuen „gültig ab“. Dateien mit mehr als {{ sync_max }} Zeilen werden im Hintergrund importiert. <a href="{% url 'core:hilfe_artikel' 'lieferantenkatalog' %}">Hilfe</a></p>
+</details>
+{% endif %}
+{% endblock %}

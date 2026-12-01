@@ -22,7 +22,11 @@ def _benutzer(u):
 
 
 def position_vorbelegen(pos):
-    """Übernimmt leere Felder (Bezeichnung, Einheit, Preis, USt) aus dem Artikelstamm."""
+    """Übernimmt leere Felder zuerst aus dem Lieferantenkatalog (Lief.-Art.-Nr., Bezeichnung, Staffelpreis zur
+    Menge, Liefertermin), danach aus dem Artikelstamm (Bezeichnung, Einheit, Preis, USt)."""
+    from .katalog import position_vorbelegen as aus_katalog
+
+    aus_katalog(pos)
     a = pos.artikel
     pos.bezeichnung = pos.bezeichnung or a.bezeichnung
     pos.einheit = pos.einheit or a.einheit.code
@@ -149,6 +153,8 @@ def bestellvorschlaege():
     """
     from apps.lager.services import unterschreitungen
 
+    from . import katalog
+
     offen = offene_bestellmengen()
     ergebnis = []
     for u in unterschreitungen():
@@ -159,7 +165,9 @@ def bestellvorschlaege():
             continue
         ergebnis.append({
             "artikel": artikel, "lagerdaten": ld, "frei": u["frei"], "offen": o, "kritisch": u["kritisch"],
-            "menge": max(ld.bestellmenge, bedarf), "lieferant": ld.bevorzugter_lieferant,
+            "menge": max(ld.bestellmenge, bedarf),
+            # Bevorzugter Lieferant aus den Lagerdaten, sonst Hauptlieferant aus dem Lieferantenkatalog
+            "lieferant": ld.bevorzugter_lieferant or katalog.hauptlieferant(artikel),
             "termin": timezone.localdate() + timedelta(days=ld.wiederbeschaffungszeit_tage),
         })
     return ergebnis

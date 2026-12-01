@@ -5,7 +5,7 @@ from rest_framework.routers import DefaultRouter
 
 from apps.belege.api import BelegViewSet
 from apps.dms.api import DokumentViewSet, StapelViewSet, TagViewSet
-from apps.einkauf.api import BestellungViewSet
+from apps.einkauf.api import BestellungViewSet, LieferantenartikelViewSet
 from apps.jobs.api import JobViewSet
 from apps.fibu.api import BankumsatzViewSet, BuchungViewSet, OPViewSet, SachkontoViewSet
 from apps.reporting.api import BerichtAbrufView, BerichtListeView
@@ -32,6 +32,7 @@ router.register("konten", KontoViewSet, basename="konto")
 router.register("steuersaetze", SteuersatzViewSet, basename="steuersatz")
 router.register("belege", BelegViewSet, basename="beleg")
 router.register("bestellungen", BestellungViewSet, basename="bestellung")
+router.register("einkauf/lieferantenartikel", LieferantenartikelViewSet, basename="lieferantenartikel")
 router.register("wareneingaenge", WareneingangViewSet, basename="wareneingang")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")

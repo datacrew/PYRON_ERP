@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Bestellanforderung, Bestellung, BestellPosition
+from .models import Bestellanforderung, Bestellung, BestellPosition, Lieferantenartikel, Lieferantenpreisstaffel
 
 
 class PositionInline(admin.TabularInline):
@@ -23,3 +23,18 @@ class BestellungAdmin(admin.ModelAdmin):
 class BestellanforderungAdmin(admin.ModelAdmin):
     list_display = ["nummer", "artikel", "menge", "bedarfstermin", "status"]
     list_filter = ["status"]
+
+
+class StaffelInline(admin.TabularInline):
+    model = Lieferantenpreisstaffel
+    extra = 0
+
+
+@admin.register(Lieferantenartikel)
+class LieferantenartikelAdmin(admin.ModelAdmin):
+    list_display = ["artikel", "lieferant", "lieferanten_artikelnummer", "einkaufspreis", "waehrung", "gueltig_ab",
+                    "gueltig_bis", "hauptlieferant", "aktiv"]
+    list_filter = ["hauptlieferant", "aktiv", "waehrung"]
+    search_fields = ["artikel__artikelnummer", "artikel__bezeichnung", "lieferant__name", "lieferanten_artikelnummer"]
+    raw_id_fields = ["artikel", "lieferant"]
+    inlines = [StaffelInline]

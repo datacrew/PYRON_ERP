@@ -349,6 +349,39 @@ Regeln:
 - Auftragsarten sind keine Tabelle, sie sind im Code registriert (`apps/jobs/registry.py`, `jobtypen.py` je App).
 - Migration `jobs 0001_initial`.
 
+### Lieferantenkatalog (P1 / Punkt 6, `apps/einkauf`)
+
+| Tabelle | Feld | Typ | Bedeutung |
+|---|---|---|---|
+| `einkauf_lieferantenartikel` | `lieferant_id`, `artikel_id` | FK → `stammdaten_geschaeftspartner`, `stammdaten_artikel` (CASCADE) | Lieferant und Artikel |
+| | `lieferanten_artikelnummer`, `lieferanten_bezeichnung` | Text | Nummer (indiziert) und Bezeichnung beim Lieferanten |
+| | `einkaufspreis`, `waehrung` | Dezimal (4 NK), Text (3) | Grundpreis je Preiseinheit, Standard `EUR` |
+| | `preiseinheit` | Dezimal | Preis gilt je n Bestelleinheiten (Standard 1, > 0) |
+| | `bestelleinheit`, `umrechnungsfaktor` | Text, Dezimal | Einheit des Lieferanten; Lagereinheiten je Bestelleinheit (Standard 1, > 0) |
+| | `mindestmenge`, `verpackungseinheit` | Dezimal | in Bestelleinheit; 0 = keine Vorgabe (nur Hinweis) |
+| | `lieferzeit_tage` | Zahl | Grundlage des Liefertermin-Vorschlags |
+| | `gueltig_ab`, `gueltig_bis` | Datum, NULL | Gültigkeitszeitraum (offen = unbegrenzt) |
+| | `hauptlieferant`, `aktiv` | Boolean | höchstens ein Hauptlieferant je Artikel (fachlich), inaktive Einträge gelten nie |
+| | `bemerkung`, `geaendert_am` | Text, Zeitstempel | |
+| `einkauf_lieferantenpreisstaffel` | `lieferantenartikel_id` | FK → `einkauf_lieferantenartikel` (CASCADE) | |
+| | `ab_menge`, `preis` | Dezimal | Staffel ab Menge (Bestelleinheit, > 0), Preis je Preiseinheit (≥ 0) |
+
+Regeln:
+- Eindeutig je `lieferant`, `artikel`, `gueltig_ab` (`NULLS NOT DISTINCT`); Zeiträume desselben Paares dürfen sich
+  nicht überschneiden (Prüfung in Formular, Import und API). Check-Constraints: Faktoren positiv,
+  `gueltig_bis ≥ gueltig_ab`; Staffel eindeutig je `ab_menge`.
+- Gültiger Eintrag zum Stichtag: aktiv und Datum im Zeitraum; bei mehreren gewinnt das jüngste `gueltig_ab`.
+- Staffelpreis = Preis der höchsten Staffel mit `ab_menge ≤ Menge` (in Bestelleinheit), sonst `einkaufspreis`.
+  Preis je Lagereinheit für die Bestellposition = Staffelpreis ÷ `preiseinheit` ÷ `umrechnungsfaktor` (4 NK).
+- Keine Verknüpfung zu `einkauf_bestellposition`: Positionen speichern die übernommenen Werte als Kopie. Änderungen
+  oder Löschungen im Katalog wirken nicht auf bestehende Bestellungen (freigegebene Bestellungen sind ohnehin
+  unveränderlich). Änderungen am Katalog stehen im Audit-Log.
+- Index `einkauf_la_artikel_haupt` (`artikel`, `hauptlieferant`) für Bestellvorschlag und Suche.
+- Migrationen `einkauf 0003_lieferantenkatalog` (Tabellen) und
+  `einkauf 0004_lieferantenkatalog_uebernahme` (verlustfreie, idempotente Übernahme: bevorzugte Lieferanten aus
+  `lager_artikellager` als Hauptlieferant mit EK des Artikels und WBZ als Lieferzeit, Lieferant/Artikel-Paare aus
+  nicht stornierten Bestellungen mit letztem Preis und letzter Lieferanten-Art.-Nr.).
+
 ## Beleg-Status
 
 ```mermaid
@@ -395,6 +428,9 @@ erDiagram
     INVENTUR ||--o{ INVENTURPOSITION : "Zählliste"
 
     GESCHAEFTSPARTNER ||--o{ BESTELLUNG : "Lieferant"
+    GESCHAEFTSPARTNER ||--o{ LIEFERANTENARTIKEL : "Katalog"
+    ARTIKEL ||--o{ LIEFERANTENARTIKEL : "Konditionen"
+    LIEFERANTENARTIKEL ||--o{ LIEFERANTENPREISSTAFFEL : "Staffeln"
     BESTELLUNG ||--o{ BESTELLPOSITION : "enthält"
     ARTIKEL ||--o{ BESTELLPOSITION : ""
     BESTELLUNG |o--o{ BESTELLUNG : "Anfrage → Folgebestellung"

@@ -219,8 +219,10 @@ Layout, Zurücksetzen, Anordnen, Query-Budget, Cache/Signal, Nachladen, Fehleris
 Hilfe & Einführung (P0 / Punkt 16) ergänzen Tests für Markdown-Sicherheit, gültige Artikel und Links,
 Seitenzuordnung, Suche, Rechtefilter, Feldhilfen, Einführung je Profil, Fortschritt, Überspringen/Neustart,
 Admin-Reset, Command und Query-Budget (`apps/core/tests_hilfe.py`). Feature 19 ergänzt 17 Tests zu Seiten, Filtern,
-Sortierung und OpenAPI der REST-API (`apps/core/tests_api_standard.py`).
-**Aktueller Stand: 470 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Sortierung und OpenAPI der REST-API (`apps/core/tests_api_standard.py`). Der Lieferantenkatalog (Feature 6) ergänzt
+25 Tests zu Staffelpreis, Gültigkeit, Import inkl. Fehlerfällen, Übernahme in die Bestellmaske, API und Rechten
+(`apps/einkauf/tests_katalog.py`).
+**Aktueller Stand: 495 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---
@@ -423,6 +425,40 @@ Steuersätze, Einheiten, Zahlungsbedingungen.
   „Bestellen“ erzeugt je bevorzugtem Lieferanten einen Bestellentwurf.
 - Bestellungen sind bewusst ein eigenes Modell (nicht `belege.Beleg`): Sie sind keine buchungsrelevanten
   Belege, werden aber vollständig im Audit-Log protokolliert. Die GoBD-Logik der `belege` bleibt unberührt.
+
+### Lieferantenkatalog (Feature 6, Menü **Einkauf → Lieferantenkatalog**)
+- **Lieferanten-Artikelstamm** je Lieferant und Artikel: Lieferanten-Art.-Nr., Lieferanten-Bezeichnung,
+  Einkaufspreis mit **Preisstaffeln** nach Menge, Währung, Preiseinheit, Bestelleinheit mit Umrechnungsfaktor
+  (Lagereinheiten je Bestelleinheit), Mindestbestellmenge, Verpackungseinheit/Bestellintervall, Lieferzeit in Tagen,
+  gültig ab/bis, Hauptlieferant (höchstens einer je Artikel), aktiv. Mehrere Einträge je Lieferant/Artikel für
+  verschiedene, nicht überlappende Zeiträume; gilt am Stichtag mehr als einer, gewinnt das jüngste „gültig ab“.
+- **Verwaltung**: Liste mit Suche (`q`), Filtern (Lieferant, Artikel, Gültigkeit, Hauptlieferant) und Seiten zu
+  50 Einträgen, Anlage/Bearbeitung mit Staffeln, Löschen mit Bestätigung. Erreichbar auch vom Artikel und vom
+  Lieferanten aus. Löschen ändert keine bestehenden Bestellungen.
+- **CSV-Import** der Preisliste eines Lieferanten mit Vorschau und deutschem Fehlerbericht: Trennzeichen
+  `;`/`,`/Tab, UTF-8 oder Windows-1252, deutsche Zahlen, Datum `TT.MM.JJJJ` oder ISO, mehrere Zeilen je Artikel mit
+  `ab_menge` = Staffeln. Ein neues „gültig ab“ beendet den offenen Vorgängereintrag am Vortag. Artikel mit
+  fehlerhaften Zeilen werden vollständig übersprungen. Ab 2.000 Zeilen (oder per Häkchen) läuft der Import als
+  Hintergrundauftrag `einkauf.katalogimport`; der Fehlerbericht liegt dann als CSV am Auftrag. Grenzen: 10 MB,
+  50.000 Zeilen.
+- **Bestellmaske**: Suchfeld „Aus Katalog übernehmen“ (Katalog des gewählten Lieferanten) füllt die nächste freie
+  Zeile mit Artikel, Lief.-Art.-Nr., Bezeichnung, Einheit, Staffelpreis zur Menge und Liefertermin-Vorschlag
+  (heute + Lieferzeit, nur ohne Kopftermin). Beim Speichern werden leere Felder auch ohne Suche aus dem Katalog
+  ergänzt; Mindestmenge und Verpackungseinheit erscheinen als Hinweis (kein Blockieren). Ändert sich die Menge im
+  Entwurf, wird der Staffelpreis neu ermittelt, sofern der bisherige Preis der Katalogpreis war. Manuell gesetzte
+  Werte werden nie überschrieben; freigegebene Bestellungen bleiben unverändert (GoBD).
+- Positionen bleiben in der Lagereinheit: Preis je Lagereinheit = Staffelpreis ÷ Preiseinheit ÷ Umrechnungsfaktor.
+  Nur EUR-Preise werden übernommen, sonst gilt der EK aus dem Artikelstamm (mit Hinweis).
+- Der **Bestellvorschlag** nutzt den bevorzugten Lieferanten aus den Lagerdaten, sonst den Hauptlieferanten aus
+  dem Katalog, und rundet auf Mindestmenge/Verpackungseinheit.
+- REST-API `/api/v1/einkauf/lieferantenartikel/` (CRUD mit Staffeln, Filter `lieferant`, `artikel`,
+  `artikelnummer`, `lieferanten_artikelnummer`, `hauptlieferant`, `aktiv`, `waehrung`, `gueltig_am`, Suche `q`,
+  Sortierung) und `GET …/{id}/preis/?menge=&datum=` für die Preisermittlung.
+- Rechte (Modul `einkauf`): lesen = Liste, Suche, API lesen; anlegen = neue Einträge, Import; ändern = bearbeiten;
+  löschen = löschen. Hilfe: Hilfeseite „Lieferantenkatalog“.
+- Die Migration übernimmt vorhandene Daten verlustfrei: bevorzugte Lieferanten aus den Lagerdaten (als
+  Hauptlieferant, Preis = EK des Artikels, Lieferzeit = Wiederbeschaffungszeit) und Lieferant/Artikel-Paare aus
+  nicht stornierten Bestellungen (letzter Preis, letzte Lieferanten-Art.-Nr.).
 
 ### Wareneingang (`apps/wareneingang`, Menü **Wareneingang**)
 - **Buchung gegen eine offene Bestellung** (Nummernkreis `WARENEINGANG`, `WEB-`) mit Lieferschein-Nr. des
@@ -1073,6 +1109,7 @@ Modulrechte des Benutzers.
 | `GET /api/v1/belege/{id}/pdf/` | PDF herunterladen |
 | `/api/v1/bestellungen/` (Filter `?status=`, `?typ=`, `?lieferant=`) | Anfragen/Bestellungen inkl. Positionen (CRUD für Entwürfe) |
 | `POST /api/v1/bestellungen/{id}/freigeben/` · `/stornieren/` (`grund`) · `GET …/pdf/` · `GET /api/v1/bestellungen/offen/` | Einkaufs-Workflow, PDF, offene Positionen |
+| `/api/v1/einkauf/lieferantenartikel/` (inkl. `staffeln`) · `GET …/{id}/preis/?menge=&datum=` | Lieferantenkatalog (CRUD), Staffelpreis zur Menge |
 | `GET /api/v1/wareneingaenge/` · `POST /api/v1/wareneingaenge/` | Wareneingänge lesen / gegen Bestellung buchen |
 | `POST /api/v1/wareneingaenge/{id}/qs/` (`position`, `entscheid` FREIGEGEBEN/GESPERRT, `bemerkung`, `ruecksenden`) · `GET …/pdf/` | QS-Entscheid, WE-PDF |
 | `GET /api/v1/bestaende/` (Filter `?artikel=`, `?lagerort=`, `?charge=`, `?bestandsart=`) | Bestände (nur lesen) |
@@ -1165,7 +1202,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 ## Weitere Dokumentation
 - [docs/DATENMODELL.md](docs/DATENMODELL.md) – Datenmodell als Mermaid-ERD
 - [docs/ROADMAP.md](docs/ROADMAP.md) – Phasen 2–6 und DMS (erledigt), nächste Schritte für den Produktivbetrieb
-- [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17)
+- [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)
 
 ## Bekannte Grenzen (Stand Phase 6 + DMS + E-Mail)
 - Reporting: keine geplanten Berichte per E-Mail, kein freier Berichtsdesigner; Diagramme laden Chart.js per CDN

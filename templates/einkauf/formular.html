@@ -3,11 +3,125 @@
 {% block content %}
 <div class="d-flex align-items-center mb-3"><h1 class="h4 m-0">{% if bestellung.pk %}{{ bestellung }} bearbeiten{% else %}Neue {{ bestellung.get_typ_display }}{% endif %}</h1>
   <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% if bestellung.pk %}{% url 'einkauf:detail' bestellung.pk %}{% else %}{% url 'einkauf:liste' %}{% endif %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
-<form method="post">{% csrf_token %}
+<form method="post" id="bestellformular">{% csrf_token %}
   <div class="card mb-3"><div class="card-header bg-white fw-semibold">Kopfdaten</div><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
   <div class="card mb-3"><div class="card-header bg-white fw-semibold">Positionen</div><div class="card-body">
-    <div class="form-text mb-2">Leere Felder (Bezeichnung, Einheit, Einkaufspreis, USt) werden aus dem Artikelstamm übernommen. Ohne Positions-Liefertermin gilt der Termin aus dem Kopf.</div>
-    {% include "generic/_formset.html" %}</div></div>
+    {% if darf_katalog %}
+    <div class="border rounded p-2 mb-3 bg-light" id="katalogsuche">
+      <label class="form-label small fw-semibold mb-1" for="katalog-q"><i class="bi bi-journal-bookmark"></i> Aus dem Lieferantenkatalog übernehmen</label>
+      <input type="search" id="katalog-q" class="form-control form-control-sm" placeholder="Artikelnummer, Lief.-Art.-Nr. oder Bezeichnung" autocomplete="off"
+             title="Sucht im gültigen Katalog des gewählten Lieferanten. Ein Klick auf einen Treffer füllt die nächste freie Positionszeile.">
+      <div id="katalog-treffer" class="list-group mt-1 small" style="max-height:260px;overflow-y:auto"></div>
+      <div id="katalog-meldung" class="form-text"></div>
+    </div>
+    {% endif %}
+    <div class="form-text mb-2">Leere Felder werden aus dem Lieferantenkatalog des gewählten Lieferanten (Lief.-Art.-Nr., Bezeichnung, Staffelpreis zur Menge, Liefertermin = heute + Lieferzeit) bzw. aus dem Artikelstamm übernommen. Ohne Positions-Liefertermin gilt der Termin aus dem Kopf.</div>
+    {% include "generic/_formset.html" %}
+    <div id="katalog-hinweise" class="mt-2"></div></div></div>
   <button class="btn btn-primary"><i class="bi bi-save"></i> Speichern</button>
 </form>
+{% if darf_katalog %}
+<script>
+(function () {
+  "use strict";
+  const URL_SUCHE = "{% url 'einkauf:katalog_suche' %}", URL_VORSCHLAG = "{% url 'einkauf:katalog_vorschlag' %}";
+  const formular = document.getElementById("bestellformular");
+  const feld = (name) => formular.querySelector("[name='" + name + "']");
+  const lieferant = () => (feld("lieferant") || {}).value || "";
+  const zeilen = () => Array.from(formular.querySelectorAll("select[name^='pos-'][name$='-artikel']"))
+    .map((s) => s.name.slice(0, -"artikel".length));
+  const hinweise = {};
+
+  function hinweiseZeigen() {
+    const box = document.getElementById("katalog-hinweise");
+    box.replaceChildren();
+    Object.values(hinweise).flat().forEach((t) => {
+      const d = document.createElement("div");
+      d.className = "alert alert-warning py-1 px-2 mb-1 small";
+      d.textContent = t;
+      box.appendChild(d);
+    });
+  }
+
+  async function vorschlagHolen(praefix, mitMenge) {
+    const artikel = feld(praefix + "artikel").value;
+    if (!artikel || !lieferant()) return null;
+    const p = new URLSearchParams({lieferant: lieferant(), artikel: artikel, datum: (feld("datum") || {}).value || ""});
+    if (mitMenge) p.set("menge", feld(praefix + "menge").value);
+    const r = await fetch(URL_VORSCHLAG + "?" + p, {headers: {"Accept": "application/json"}});
+    if (!r.ok) return null;
+    const v = await r.json();
+    return v.gefunden ? v : null;
+  }
+
+  function setzeLeer(f, wert) { if (f && !f.value && wert) f.value = wert; }
+
+  // Werte übernehmen: Texte nur in leere Felder; Preis, wenn leer oder bereits aus dem Katalog
+  function uebernehmen(praefix, v, menge) {
+    const preis = feld(praefix + "einzelpreis");
+    if (menge && !feld(praefix + "menge").value) feld(praefix + "menge").value = v.vorschlagsmenge;
+    setzeLeer(feld(praefix + "lieferanten_artikelnummer"), v.lieferanten_artikelnummer);
+    setzeLeer(feld(praefix + "bezeichnung"), v.bezeichnung);
+    setzeLeer(feld(praefix + "einheit"), v.einheit);
+    if (!(feld("liefertermin") || {}).value) setzeLeer(feld(praefix + "liefertermin"), v.liefertermin);
+    if (v.katalogpreis && (!preis.value || preis.dataset.katalog === "1")) {
+      preis.value = v.einzelpreis;
+      preis.dataset.katalog = "1";
+      preis.title = "Staffelpreis aus dem Lieferantenkatalog – wird bei Mengenänderung neu ermittelt.";
+    }
+    hinweise[praefix] = v.hinweise.map((h) => v.artikelnummer + ": " + h);
+    hinweiseZeigen();
+  }
+
+  zeilen().forEach((praefix) => {
+    feld(praefix + "artikel").addEventListener("change", async () => {
+      const v = await vorschlagHolen(praefix, true);
+      if (v) uebernehmen(praefix, v, true); else { delete hinweise[praefix]; hinweiseZeigen(); }
+    });
+    feld(praefix + "menge").addEventListener("change", async () => {
+      const v = await vorschlagHolen(praefix, true);
+      if (v) uebernehmen(praefix, v, false);
+    });
+    feld(praefix + "einzelpreis").addEventListener("input", (e) => { e.target.dataset.katalog = "0"; });
+  });
+
+  const q = document.getElementById("katalog-q"), liste = document.getElementById("katalog-treffer"),
+        meldung = document.getElementById("katalog-meldung");
+  let timer = null;
+  async function suchen() {
+    liste.replaceChildren();
+    meldung.textContent = "";
+    if (!lieferant()) { meldung.textContent = "Bitte zuerst einen Lieferanten wählen."; return; }
+    const r = await fetch(URL_SUCHE + "?" + new URLSearchParams({lieferant: lieferant(), q: q.value}));
+    if (!r.ok) return;
+    const daten = await r.json();
+    meldung.textContent = daten.meldung || "";
+    daten.treffer.forEach((t) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "list-group-item list-group-item-action py-1 text-break";
+      b.textContent = t.artikelnummer + (t.lieferanten_artikelnummer ? " / " + t.lieferanten_artikelnummer : "")
+        + " – " + t.bezeichnung + " · " + t.preis + " " + t.waehrung + " je " + t.einheit
+        + (t.staffeln ? " · " + t.staffeln + " Staffel(n)" : "") + (t.hauptlieferant ? " · Hauptlieferant" : "");
+      b.addEventListener("click", () => auswaehlen(t));
+      liste.appendChild(b);
+    });
+  }
+  async function auswaehlen(t) {
+    const frei = zeilen().find((p) => !feld(p + "artikel").value && !feld(p + "menge").value);
+    if (!frei) { meldung.textContent = "Keine freie Positionszeile – bitte speichern und erneut bearbeiten."; return; }
+    const sel = feld(frei + "artikel");
+    sel.value = String(t.artikel);
+    if (sel.value !== String(t.artikel)) { meldung.textContent = "Artikel " + t.artikelnummer + " ist nicht aktiv."; return; }
+    const v = await vorschlagHolen(frei, false);
+    if (v) uebernehmen(frei, v, true);
+    meldung.textContent = t.artikelnummer + " in die Positionen übernommen.";
+    feld(frei + "menge").focus();
+  }
+  q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(suchen, 250); });
+  q.addEventListener("focus", () => { if (!liste.children.length) suchen(); });
+  if (feld("lieferant")) feld("lieferant").addEventListener("change", () => { liste.replaceChildren(); meldung.textContent = ""; });
+})();
+</script>
+{% endif %}
 {% endblock %}

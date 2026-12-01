@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Lieferantenkatalog{% endblock %}
+{% block content %}
+{% hat_recht "einkauf" "anlegen" as darf_anlegen %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 m-0"><i class="bi bi-journal-bookmark"></i> Lieferantenkatalog{% if lieferant %} · {{ lieferant.name }}{% endif %}{% if artikel %} · {{ artikel.artikelnummer }}{% endif %}</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'einkauf:index' %}"><i class="bi bi-arrow-left"></i> Einkauf</a>
+  {% if darf_anlegen %}<a class="btn btn-sm btn-outline-primary" href="{% url 'einkauf:katalog_import' %}{% if lieferant %}?lieferant={{ lieferant.pk }}{% endif %}"><i class="bi bi-upload"></i> Preisliste importieren</a>
+  <a class="btn btn-sm btn-primary" href="{% url 'einkauf:katalog_neu' %}?{% if lieferant %}lieferant={{ lieferant.pk }}&{% endif %}{% if artikel %}artikel={{ artikel.pk }}{% endif %}"><i class="bi bi-plus"></i> Neuer Eintrag</a>{% endif %}</div></div>
+<form class="row g-2 mb-3" method="get">
+  {% if artikel %}<input type="hidden" name="artikel" value="{{ artikel.pk }}">{% endif %}
+  <div class="col-12 col-sm-6 col-lg-3"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Artikel, Lief.-Art.-Nr., Lieferant …" aria-label="Suche"></div>
+  <div class="col-6 col-sm-6 col-lg-3"><select class="form-select form-select-sm" name="lieferant" aria-label="Lieferant"><option value="">alle Lieferanten</option>{% for l in lieferanten %}<option value="{{ l.pk }}" {% if lieferant.pk == l.pk %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-sm-4 col-lg-2"><select class="form-select form-select-sm" name="status" aria-label="Gültigkeit"><option value="">alle</option>{% for k, v in stati %}<option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-sm-4 col-lg-2 d-flex align-items-center"><div class="form-check"><input class="form-check-input" type="checkbox" name="haupt" value="1" id="f-haupt" {% if request.GET.haupt == "1" %}checked{% endif %}><label class="form-check-label small" for="f-haupt">nur Hauptlieferant</label></div></div>
+  <div class="col-6 col-sm-4 col-lg-2"><button class="btn btn-sm btn-outline-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover mb-0">
+  <thead class="table-light"><tr><th>Artikel</th><th class="d-none d-md-table-cell">Lieferant</th><th class="d-none d-lg-table-cell">Lief.-Art.-Nr.</th><th class="text-end">Preis</th><th class="d-none d-lg-table-cell text-end">Mindestm.</th><th class="d-none d-md-table-cell text-end">Lieferzeit</th><th>Gültig</th></tr></thead>
+  <tbody>{% for e in page_obj %}<tr>
+    <td><a href="{% url 'einkauf:katalog_bearbeiten' e.pk %}">{{ e.artikel.artikelnummer }}</a>{% if e.hauptlieferant %} <i class="bi bi-star-fill text-warning" title="Hauptlieferant"></i>{% endif %}
+      <div class="small text-muted text-break">{{ e.lieferanten_bezeichnung|default:e.artikel.bezeichnung }}</div><div class="small d-md-none">{{ e.lieferant.name }}</div></td>
+    <td class="d-none d-md-table-cell">{{ e.lieferant.name }}</td>
+    <td class="d-none d-lg-table-cell">{{ e.lieferanten_artikelnummer }}</td>
+    <td class="text-end text-nowrap">{{ e.einkaufspreis|zahl:4 }} {{ e.waehrung }}<div class="small text-muted">je {{ e.preiseinheit|menge }} {{ e.einheit_text }}{% if e.n_staffeln %} · {{ e.n_staffeln }} Staffel{{ e.n_staffeln|pluralize:"n" }}{% endif %}</div></td>
+    <td class="d-none d-lg-table-cell text-end">{% if e.mindestmenge %}{{ e.mindestmenge|menge }} {{ e.einheit_text }}{% endif %}</td>
+    <td class="d-none d-md-table-cell text-end">{% if e.lieferzeit_tage %}{{ e.lieferzeit_tage }} T.{% endif %}</td>
+    <td>{% with t=e.gueltigkeit_text %}<span class="badge {% if t == 'gültig' %}text-bg-success{% elif t == 'künftig' %}text-bg-info{% else %}text-bg-secondary{% endif %}">{{ t }}</span>{% endwith %}
+      {% if e.gueltig_ab or e.gueltig_bis %}<div class="small text-muted text-nowrap">{{ e.gueltig_ab|date:"d.m.y"|default:"…" }}–{{ e.gueltig_bis|date:"d.m.y"|default:"…" }}</div>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Einträge.{% if darf_anlegen %} Legen Sie Konditionen an oder importieren Sie eine Preisliste.{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<div class="mt-2">{% include "generic/_seiten.html" %}</div>
+{% endblock %}
