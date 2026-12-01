@@ -1,4 +1,5 @@
 import re
+from datetime import time
 from decimal import Decimal
 
 from django.conf import settings
@@ -343,12 +344,58 @@ class Lohnart(models.TextChoices):
     ZEITLOHN = "ZEITLOHN", "Zeitlohn"
 
 
+WOCHENTAGE = ["mo", "di", "mi", "do", "fr", "sa", "so"]
+
+
+class Schichtmodell(models.Model):
+    """Arbeitszeit je Wochentag (Kapazitätsplanung, Feature 8). Stunden = Summe aller Schichten des Tages;
+    die Schicht(en) beginnen um ``beginn`` und laufen rechnerisch ohne Pause durch."""
+
+    code = models.CharField("Code", max_length=20, unique=True)
+    bezeichnung = models.CharField("Bezeichnung", max_length=100)
+    beginn = models.TimeField("Schichtbeginn", default=time(6, 0),
+                              help_text="Beginn der ersten Schicht; daraus ergeben sich die Uhrzeiten der Planung")
+    mo = models.DecimalField("Mo (h)", max_digits=4, decimal_places=2, default=8)
+    di = models.DecimalField("Di (h)", max_digits=4, decimal_places=2, default=8)
+    mi = models.DecimalField("Mi (h)", max_digits=4, decimal_places=2, default=8)
+    do = models.DecimalField("Do (h)", max_digits=4, decimal_places=2, default=8)
+    fr = models.DecimalField("Fr (h)", max_digits=4, decimal_places=2, default=8)
+    sa = models.DecimalField("Sa (h)", max_digits=4, decimal_places=2, default=0)
+    so = models.DecimalField("So (h)", max_digits=4, decimal_places=2, default=0)
+    standard = models.BooleanField("Standardmodell", default=False,
+                                   help_text="Gilt für Arbeitsplätze ohne eigenes Schichtmodell (nur eines möglich)")
+
+    class Meta:
+        verbose_name = "Schichtmodell"
+        verbose_name_plural = "Schichtmodelle"
+        ordering = ["code"]
+        constraints = [
+            models.UniqueConstraint(fields=["standard"], condition=models.Q(standard=True),
+                                    name="stammdaten_schichtmodell_ein_standard"),
+            *[models.CheckConstraint(condition=models.Q(**{f"{t}__gte": 0, f"{t}__lte": 24}),
+                                     name=f"stammdaten_schichtmodell_{t}_0_24") for t in WOCHENTAGE],
+        ]
+
+    def __str__(self):
+        return f"{self.code} {self.bezeichnung}"
+
+    def stunden(self, wochentag):
+        """Stunden am Wochentag (0 = Montag)."""
+        return getattr(self, WOCHENTAGE[wochentag])
+
+    @property
+    def wochenstunden(self):
+        return sum((self.stunden(i) for i in range(7)), Decimal(0))
+
+
 class Arbeitsplatz(models.Model):
-    """Arbeitsplatz / Kostenstelle (Maschine oder Handarbeitsplatz) mit Platzkostensatz je Stunde."""
+    """Arbeitsplatz / Kostenstelle (Maschine, Handarbeitsplatz oder Personalgruppe) mit Platzkostensatz je Stunde
+    und Kapazität (Schichtmodell × Anzahl × Effizienz, Feature 8)."""
 
     class Art(models.TextChoices):
         MASCHINE = "MASCHINE", "Maschine / Anlage"
         HAND = "HAND", "Handarbeitsplatz"
+        PERSONAL = "PERSONAL", "Personalgruppe"
 
     code = models.CharField("Code", max_length=20, unique=True)
     bezeichnung = models.CharField("Bezeichnung", max_length=100)
@@ -356,12 +403,22 @@ class Arbeitsplatz(models.Model):
     kostenstelle = models.CharField("Kostenstelle", max_length=20, blank=True)
     stundensatz = models.DecimalField("Platzkostensatz (€/h)", max_digits=10, decimal_places=2, default=0,
                                       help_text="Maschinen-/Platzkosten je Stunde ohne Lohn (für die Herstellkosten)")
+    schichtmodell = models.ForeignKey(Schichtmodell, null=True, blank=True, on_delete=models.PROTECT,
+                                      related_name="arbeitsplaetze", verbose_name="Schichtmodell")
+    anzahl = models.PositiveSmallIntegerField("Anzahl (parallel)", default=1,
+                                              help_text="Gleichartige Maschinen bzw. Personen dieser Gruppe")
+    effizienz = models.DecimalField("Effizienz (%)", max_digits=5, decimal_places=1, default=100,
+                                    help_text="Nutzungsgrad der Schichtzeit (z. B. 85 % wegen Störungen)")
+    kapazitaet_begrenzt = models.BooleanField("Kapazität begrenzt", default=True,
+                                              help_text="Aus: Terminierung ignoriert Überlast (Engpass-freie Plätze)")
     aktiv = models.BooleanField("Aktiv", default=True)
 
     class Meta:
         verbose_name = "Arbeitsplatz"
         verbose_name_plural = "Arbeitsplätze"
         ordering = ["code"]
+        constraints = [models.CheckConstraint(condition=models.Q(effizienz__gt=0, effizienz__lte=200),
+                                              name="stammdaten_arbeitsplatz_effizienz")]
 
     def __str__(self):
         return f"{self.code} {self.bezeichnung}"

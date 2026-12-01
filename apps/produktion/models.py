@@ -54,6 +54,11 @@ class Fertigungsauftrag(models.Model):
                                         related_name="+", verbose_name="Freigegeben von")
     abgeschlossen_am = models.DateTimeField("Abgeschlossen am", null=True, blank=True)
     storno_grund = models.CharField("Stornogrund", max_length=300, blank=True)
+    # Kapazitätsplanung (Feature 8): Ergebnis der letzten Terminierung (Spanne der Arbeitsgänge)
+    plan_start = models.DateTimeField("Geplanter Start", null=True, blank=True)
+    plan_ende = models.DateTimeField("Geplantes Ende", null=True, blank=True)
+    terminiert_am = models.DateTimeField("Terminiert am", null=True, blank=True)
+    terminierung = models.CharField("Terminierungsart", max_length=40, blank=True)
 
     class Meta:
         verbose_name = "Fertigungsauftrag"
@@ -78,6 +83,12 @@ class Fertigungsauftrag(models.Model):
     @property
     def fortschritt_prozent(self):
         return int(min(self.gut_menge / self.menge * 100, 100)) if self.menge else 0
+
+    @property
+    def termin_gefaehrdet(self):
+        """Geplantes Ende liegt nach dem Endtermin."""
+        return bool(self.ist_offen and self.termin and self.plan_ende
+                    and timezone.localtime(self.plan_ende).date() > self.termin)
 
 
 class FAMaterial(models.Model):
@@ -126,12 +137,18 @@ class FAArbeitsgang(models.Model):
     gut_menge = models.DecimalField("Gutmenge", max_digits=12, decimal_places=3, default=0)
     ausschuss_menge = models.DecimalField("Ausschuss", max_digits=12, decimal_places=3, default=0)
     nacharbeit_menge = models.DecimalField("Nacharbeit", max_digits=12, decimal_places=3, default=0)
+    plan_start = models.DateTimeField("Geplanter Start", null=True, blank=True)
+    plan_ende = models.DateTimeField("Geplantes Ende", null=True, blank=True)
+    plan_minuten = models.DecimalField("Geplante Belastung (min)", max_digits=12, decimal_places=2, default=0)
+    plan_fixiert = models.BooleanField("Fixiert", default=False,
+                                       help_text="Fixierte Arbeitsgänge werden von der Neuplanung nicht verschoben")
 
     class Meta:
         verbose_name = "Auftragsarbeitsgang"
         verbose_name_plural = "Auftragsarbeitsgänge"
         ordering = ["auftrag", "position"]
         constraints = [models.UniqueConstraint(fields=["auftrag", "position"], name="produktion_ag_eindeutig")]
+        indexes = [models.Index(fields=["arbeitsplatz", "plan_start"], name="produktion_ag_plan_idx")]
 
     def __str__(self):
         return f"{self.code} {self.bezeichnung}"
@@ -148,6 +165,119 @@ class FAArbeitsgang(models.Model):
         """Vorgabezeit in Minuten = Rüstzeit + Menge × te (Standard: Auftragsmenge)."""
         menge = self.auftrag.menge if menge is None else menge
         return self.ruestzeit_min + self.stueckzeit_min * Decimal(menge)
+
+    def rest_min(self):
+        """Noch zu planende Belastung: Rüstzeit (falls noch nicht begonnen) + offene Menge × te."""
+        if self.status == self.Status.ERLEDIGT:
+            return NULL
+        offen = max(self.auftrag.menge - self.gut_menge - self.ausschuss_menge, NULL)
+        ruesten = self.ruestzeit_min if self.status == self.Status.OFFEN else NULL
+        return ruesten + self.stueckzeit_min * offen
+
+
+# ---------------------------------------------------------------- Kapazitätsplanung (Feature 8)
+
+class Betriebskalender(models.Model):
+    """Arbeitsfreie Tage für alle Arbeitsplätze (Feiertage, Betriebsruhe) bzw. Sonderschichten."""
+
+    class Art(models.TextChoices):
+        FEIERTAG = "FEIERTAG", "Feiertag"
+        BETRIEBSRUHE = "BETRIEBSRUHE", "Betriebsruhe / Betriebsurlaub"
+        ARBEITSTAG = "ARBEITSTAG", "Zusätzlicher Arbeitstag (Sonderschicht)"
+
+    datum = models.DateField("Datum", unique=True)
+    art = models.CharField("Art", max_length=15, choices=Art.choices, default=Art.FEIERTAG)
+    bezeichnung = models.CharField("Bezeichnung", max_length=100)
+    stunden = models.DecimalField("Stunden je Arbeitsplatz", max_digits=4, decimal_places=2, null=True, blank=True,
+                                  help_text="Nur bei zusätzlichem Arbeitstag: Schichtstunden (leer = 8 h)")
+
+    class Meta:
+        verbose_name = "Betriebskalender-Eintrag"
+        verbose_name_plural = "Betriebskalender"
+        ordering = ["datum"]
+
+    def __str__(self):
+        return f"{self.datum:%d.%m.%Y} {self.bezeichnung}"
+
+
+class Ausfallzeit(models.Model):
+    """Geplante Nicht-Verfügbarkeit eines Arbeitsplatzes (Wartung, Reparatur, Urlaub der Personalgruppe)."""
+
+    class Grund(models.TextChoices):
+        WARTUNG = "WARTUNG", "Wartung / Instandhaltung"
+        STOERUNG = "STOERUNG", "Störung / Reparatur"
+        PERSONAL = "PERSONAL", "Personalausfall / Urlaub"
+        SONSTIGES = "SONSTIGES", "Sonstiges"
+
+    arbeitsplatz = models.ForeignKey(Arbeitsplatz, on_delete=models.CASCADE, related_name="ausfallzeiten",
+                                     verbose_name="Arbeitsplatz")
+    von = models.DateField("Von")
+    bis = models.DateField("Bis")
+    stunden_je_tag = models.DecimalField("Ausfall je Tag (h)", max_digits=4, decimal_places=2, null=True, blank=True,
+                                         help_text="Leer = ganztägig nicht verfügbar")
+    grund = models.CharField("Grund", max_length=10, choices=Grund.choices, default=Grund.WARTUNG)
+    bemerkung = models.CharField("Bemerkung", max_length=200, blank=True)
+
+    class Meta:
+        verbose_name = "Ausfallzeit"
+        verbose_name_plural = "Ausfallzeiten"
+        ordering = ["-von"]
+        constraints = [models.CheckConstraint(condition=Q(bis__gte=models.F("von")),
+                                              name="produktion_ausfallzeit_zeitfolge")]
+
+    def __str__(self):
+        return f"{self.arbeitsplatz.code} {self.von:%d.%m.%Y}–{self.bis:%d.%m.%Y} {self.get_grund_display()}"
+
+
+class Belegung(models.Model):
+    """Planergebnis: Belastung eines Arbeitsgangs je Arbeitsplatz und Tag (Minuten). Wird bei jeder Terminierung
+    des Arbeitsgangs neu geschrieben – reine Planungsdaten, keine Buchung."""
+
+    arbeitsgang = models.ForeignKey(FAArbeitsgang, on_delete=models.CASCADE, related_name="belegungen")
+    arbeitsplatz = models.ForeignKey(Arbeitsplatz, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    datum = models.DateField("Datum")
+    minuten = models.DecimalField("Minuten", max_digits=10, decimal_places=2)
+
+    class Meta:
+        verbose_name = "Kapazitätsbelegung"
+        verbose_name_plural = "Kapazitätsbelegungen"
+        ordering = ["datum"]
+        indexes = [models.Index(fields=["datum", "arbeitsplatz"], name="produktion_belegung_tag_idx")]
+
+    def __str__(self):
+        return f"{self.arbeitsgang_id} {self.datum:%d.%m.%Y} {self.minuten} min"
+
+
+class Umplanung(models.Model):
+    """Protokoll manueller Umplanungen (Verschieben/Umsetzen) – nur Anlage, keine Änderung (GoBD-Nachvollzug)."""
+
+    arbeitsgang = models.ForeignKey(FAArbeitsgang, on_delete=models.PROTECT, related_name="umplanungen")
+    zeitpunkt = models.DateTimeField("Zeitpunkt", auto_now_add=True)
+    benutzer = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                 related_name="+")
+    alt_start = models.DateTimeField("Bisheriger Start", null=True, blank=True)
+    neu_start = models.DateTimeField("Neuer Start", null=True, blank=True)
+    alt_arbeitsplatz = models.ForeignKey(Arbeitsplatz, null=True, blank=True, on_delete=models.PROTECT,
+                                         related_name="+", verbose_name="Bisheriger Arbeitsplatz")
+    neu_arbeitsplatz = models.ForeignKey(Arbeitsplatz, null=True, blank=True, on_delete=models.PROTECT,
+                                         related_name="+", verbose_name="Neuer Arbeitsplatz")
+    grund = models.CharField("Grund", max_length=300)
+
+    class Meta:
+        verbose_name = "Umplanung"
+        verbose_name_plural = "Umplanungen"
+        ordering = ["-zeitpunkt", "-pk"]
+
+    def __str__(self):
+        return f"{self.arbeitsgang_id} {timezone.localtime(self.zeitpunkt):%d.%m.%Y %H:%M}"
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ProduktionFehler("Umplanungsprotokolle können nicht geändert werden.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ProduktionFehler("Umplanungsprotokolle können nicht gelöscht werden.")
 
 
 class Anwesenheit(models.Model):
