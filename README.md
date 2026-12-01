@@ -218,8 +218,9 @@ Layout, Zurücksetzen, Anordnen, Query-Budget, Cache/Signal, Nachladen, Fehleris
 (`apps/core/tests_dashboard.py`).
 Hilfe & Einführung (P0 / Punkt 16) ergänzen Tests für Markdown-Sicherheit, gültige Artikel und Links,
 Seitenzuordnung, Suche, Rechtefilter, Feldhilfen, Einführung je Profil, Fortschritt, Überspringen/Neustart,
-Admin-Reset, Command und Query-Budget (`apps/core/tests_hilfe.py`).
-**Aktueller Stand: 415 Tests, alle grün** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Admin-Reset, Command und Query-Budget (`apps/core/tests_hilfe.py`). Feature 19 ergänzt 17 Tests zu Seiten, Filtern,
+Sortierung und OpenAPI der REST-API (`apps/core/tests_api_standard.py`).
+**Aktueller Stand: 470 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---
@@ -758,6 +759,43 @@ curl -X POST -H "Authorization: Token $TOKEN" -H "Content-Type: application/json
    "charge": "FC-…", "packstueck": "PAL-1"}]}]}'
 ```
 OpenAPI-Schema: `/api/v1/schema/`, Swagger-UI: `/api/v1/docs/`, ReDoc: `/api/v1/redoc/`.
+
+### REST-API-Konventionen: Seiten, Filter, Suche, Sortierung (Feature 19)
+Alle Listen der internen API (`/api/v1/...`) verhalten sich gleich (Umsetzung: `apps/core/api_standard.py`):
+
+| Parameter | Bedeutung | Beispiel |
+|---|---|---|
+| `seite` (Alias `page`) | Seitennummer ab 1, `letzte` für die letzte Seite | `?seite=3` |
+| `seitengroesse` (Alias `page_size`) | Einträge je Seite, Standard 50, höchstens 500 (größere Werte werden gekappt) | `?seitengroesse=200` |
+| Filter je Endpunkt | z. B. `status`, `partner`, `datum_von`, `datum_bis`; Auswahlfelder und IDs auch mehrfach mit Komma | `?status=ENTWURF,FREIGEGEBEN` |
+| `q` | Suche (enthält, ohne Groß-/Kleinschreibung) über die Hauptfelder; im DMS Volltextsuche | `?q=müller` |
+| `sortierung` (Alias `ordering`) | Komma-getrennt, `-` für absteigend, nur freigegebene Felder | `?sortierung=-belegdatum,nummer` |
+
+Antwort (bisherige Felder unverändert, neu `seite`, `seiten`, `seitengroesse`):
+```json
+{"count": 125, "next": "…/api/v1/belege/?seite=2", "previous": null,
+ "seite": 1, "seiten": 3, "seitengroesse": 50, "results": [ … ]}
+```
+- **Werte werden geprüft.** Ungültige Parameter liefern HTTP 400 mit einer deutschen Meldung je Parameter, z. B.
+  `{"datum_von": ["Ungültiges Datum „31.12.2026“ – erwartet JJJJ-MM-TT."], "status": ["Ungültiger Wert „FOO“ – zulässig: …"]}`.
+  Eine Seite außerhalb des Bereichs liefert 404 (`{"detail": "Seite „9“ gibt es nicht."}`).
+- Datumswerte immer `JJJJ-MM-TT`; Ja/Nein-Filter akzeptieren `ja/nein`, `1/0`, `true/false`.
+- Unbekannte Parameter werden ignoriert. Filter und Sortierung gelten nur für Listen, nicht für Detailabrufe.
+- Die Reihenfolge ist stabil: Der Primärschlüssel wird immer als letztes Sortierkriterium angehängt, damit beim
+  Blättern keine Einträge doppelt erscheinen oder fehlen.
+- Welche Filter und Sortierfelder ein Endpunkt kennt, steht in Swagger-UI (`/api/v1/docs/`) bei jedem List-Aufruf.
+- **Rückwärtskompatibel:** Alle bisherigen Parameter (`belegart`, `status`, `lieferant`, `art`, `offen=1`, `von`/`bis`
+  im Buchungsjournal, `datum_von`/`datum_bis` im DMS usw.) gelten weiter. Strenger als vorher: Ungültige Werte
+  (z. B. `?status=foo`) ergeben jetzt 400 statt einer leeren Liste; `offen=0` bei offenen Posten filtert jetzt auf
+  ausgeglichene Posten (vorher ohne Wirkung).
+- **Ausnahmen:** Die Shop-API `GET /api/v1/shop/bestellungen/` (höchstens 200 Einträge) und `/api/v1/shop/bestaende/`
+  bleiben unverändert als einfache Liste, damit angebundene Shops nicht angepasst werden müssen. `/api/v1/shop/artikel/`
+  ist wie bisher seitenweise. Berichte (`/api/v1/berichte/<code>/`) haben eigene Parameter.
+
+```bash
+curl -H "Authorization: Token $TOKEN" "localhost:3000/api/v1/belege/?belegart=RECHNUNG&datum_von=2026-11-01&sortierung=-nummer&seitengroesse=100"
+curl -H "Authorization: Token $TOKEN" "localhost:3000/api/v1/offene-posten/?art=D&offen=ja&faellig_bis=2026-12-31"
+```
 
 ### EDI-Hinweise
 - Unterstützt: EDIFACT **D.96A**, UNA/UNB-Syntax UNOC, Segmente u. a. BGM, DTM, NAD (GLN), LIN (EAN), PIA

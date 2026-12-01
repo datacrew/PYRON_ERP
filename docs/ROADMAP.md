@@ -278,6 +278,24 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
   langsam gemessen wurde (Laufzeiten im Cache, nach Neustart ohne Redis vergessen); keine Benachrichtigung per
   E-Mail bei Fertigstellung; die Timer werden nicht automatisch abgeschaltet
 
+### P1 / Punkt 19 – API-Pagination & Filter, standardisiert (**erledigt** auf Branch `feature/api-pagination`)
+- ✅ Modul `apps/core/api_standard.py` ohne neue Abhängigkeit (django-filter nicht nötig): `StandardPagination`
+  (`seite`, `seitengroesse` Standard 50/max. 500, Aliase `page`/`page_size`, Antwort zusätzlich `seite`, `seiten`,
+  `seitengroesse`), `StandardFilterBackend` mit deklarativen `filter_felder` (Typen text, ganzzahl, datum, bool,
+  auswahl; Mehrfachwerte mit Komma; Sonderlogik per Methode), Suche `q` über `suche_felder`, Sortierung
+  `sortierung` über eine Whitelist `sortier_felder` mit stabilem Primärschlüssel als Abschluss
+- ✅ Prüfung aller Werte mit HTTP 400 und deutscher Meldung je Parameter; ungültige Seite 404 mit deutscher Meldung
+- ✅ Alle List-Endpunkte (Stammdaten, Belege, Einkauf, Wareneingang, Lager, Produktion/BDE, Fibu, Vertrieb, EDI,
+  Versand, DMS, Jobs) umgestellt; Ad-hoc-Filter aus `get_queryset` entfernt, bisherige Parameternamen bleiben gültig
+- ✅ OpenAPI: Filter, Suche, Sortierung und Seitenparameter erscheinen automatisch je Endpunkt (Schema-Version 1.1)
+- ✅ 17 Tests (`apps/core/tests_api_standard.py`): Antwortformat, Seitengröße/Aliase/Maximum, ungültige Werte,
+  stabile Seiten ohne Doppelte, Filtertypen, alte Parameternamen, Sortierung inkl. Whitelist, alle Listen
+  paginiert, OpenAPI-Parameter, Query-Budget mit Filter und Sortierung
+- offen/Grenzen: Shop-API `shop/bestellungen` und `shop/bestaende` bewusst unverändert (Kompatibilität angebundener
+  Shops); keine Cursor-Paginierung (bei sehr großen Tabellen und hohen Seitennummern langsamer, `count` kostet eine
+  Zählabfrage); keine Oder-Verknüpfung zwischen verschiedenen Filtern; Suche `q` ist eine einfache Enthält-Suche
+  (außer DMS-Volltext)
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

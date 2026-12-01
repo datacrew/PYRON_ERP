@@ -860,3 +860,7 @@ Regeln:
   Protokoll abgeleitet (`{% versandstatus %}`).
 - Belegempfang: keine eigene Tabelle – `dms.MailEingang` (Dublettenschutz per Message-ID) und `dms.Stapel`;
   `MailEingang.postfach` enthält „Postfachname: Ordner“ bzw. bei `ERP_DMS_IMAP_*` den Ordner.
+
+## REST-API-Konventionen (Feature 19)
+Keine neuen Tabellen oder Felder. Filter, Suche und Sortierung der API arbeiten direkt auf den hier beschriebenen
+Feldern (z. B. `belegdatum`, `status`, `partner_id`); als letztes Sortierkriterium dient immer der Primärschlüssel.
