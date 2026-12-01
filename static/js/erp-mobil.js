@@ -20,7 +20,7 @@
   }
 
   function einrahmen(tabelle) {
-    if (tabelle.classList.contains("tabelle-karten")) return;
+    // Auch Kartentabellen erhalten den Rahmen: ab 768 px sind sie normale Tabellen und dürfen dann nur innen scrollen
     var eltern = tabelle.parentElement;
     if (!eltern || eltern.classList.contains("table-responsive") || eltern.closest(".table-responsive")) return;
     var rahmen = document.createElement("div");

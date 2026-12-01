@@ -37,7 +37,7 @@
 <script>
   const D = {{ diagramme_json|safe }};
   const euro = v => new Intl.NumberFormat("de-DE", {style: "currency", currency: "EUR", maximumFractionDigits: 0}).format(v);
-  // Mobil (Feature 15): auf schmalen Bildschirmen kompakte Achsenwerte („12 Tsd. €“) und gekürzte Kundennamen;
+  // Mobil (Feature 15): auf schmalen Bildschirmen weniger Teilstriche, kompakte Achsenwerte (z. B. „1,2 Mio. €“) und gekürzte Kundennamen;
   // der Tooltip zeigt immer den vollen Namen und Betrag.
   const schmal = () => window.innerWidth < 576;
   const euroKurz = v => new Intl.NumberFormat("de-DE", {style: "currency", currency: "EUR", notation: "compact",
