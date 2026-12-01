@@ -4,7 +4,8 @@ from django.forms import inlineformset_factory
 from apps.core.forms import ErpForm, ErpModelForm
 from apps.stammdaten.models import Artikel, Geschaeftspartner
 
-from .models import Bestellanforderung, Bestellung, BestellPosition
+from . import katalog
+from .models import Bestellanforderung, Bestellung, BestellPosition, Lieferantenartikel, Lieferantenpreisstaffel
 
 
 class BestellungForm(ErpModelForm):
@@ -108,3 +109,104 @@ class BanfForm(ErpModelForm):
 class BanfUebernahmeForm(ErpForm):
     lieferant = forms.ModelChoiceField(label="Lieferant",
                                        queryset=Geschaeftspartner.objects.filter(ist_lieferant=True, aktiv=True))
+
+
+# ---------------------------------------------------------------- Lieferantenkatalog (Feature 6)
+
+class LieferantenartikelForm(ErpModelForm):
+    feldhilfen = {
+        "lieferanten_artikelnummer": "Artikelnummer beim Lieferanten; wird in Bestellungen übernommen.",
+        "lieferanten_bezeichnung": "Bezeichnung des Lieferanten; leer = Artikelbezeichnung.",
+        "einkaufspreis": "Grundpreis netto je Preiseinheit (gilt, solange keine Staffel greift).",
+        "waehrung": "ISO-Code, z. B. EUR. Nur EUR-Preise werden automatisch in Bestellungen übernommen.",
+        "preiseinheit": "Preis gilt je dieser Anzahl Bestelleinheiten, z. B. 100 bei „je 100 Stück“.",
+        "bestelleinheit": "Einheit beim Lieferanten, z. B. Karton; leer = Lagereinheit des Artikels.",
+        "umrechnungsfaktor": "Lagereinheiten je Bestelleinheit, z. B. 1 Karton = 50 Stk → 50.",
+        "mindestmenge": "In Bestelleinheit; die Bestellmaske weist auf Unterschreitungen hin.",
+        "verpackungseinheit": "In Bestelleinheit; Bestellmengen sollten ein Vielfaches sein (0 = beliebig).",
+        "lieferzeit_tage": "Kalendertage; Liefertermin-Vorschlag = heute + Lieferzeit.",
+        "gueltig_ab": "Leer = unbegrenzt gültig seit jeher. Zeiträume eines Lieferanten/Artikels dürfen sich "
+                      "nicht überschneiden.",
+        "gueltig_bis": "Leer = unbegrenzt gültig.",
+        "hauptlieferant": "Höchstens ein Hauptlieferant je Artikel – setzt das Kennzeichen bei anderen zurück. "
+                          "Wird im Bestellvorschlag verwendet, wenn kein bevorzugter Lieferant gepflegt ist.",
+        "aktiv": "Inaktive Einträge werden in Bestellungen nicht mehr vorgeschlagen.",
+    }
+
+    class Meta:
+        model = Lieferantenartikel
+        fields = ["lieferant", "artikel", "lieferanten_artikelnummer", "lieferanten_bezeichnung", "einkaufspreis",
+                  "waehrung", "preiseinheit", "bestelleinheit", "umrechnungsfaktor", "mindestmenge",
+                  "verpackungseinheit", "lieferzeit_tage", "gueltig_ab", "gueltig_bis", "hauptlieferant", "aktiv",
+                  "bemerkung"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["lieferant"].queryset = Geschaeftspartner.objects.filter(ist_lieferant=True).order_by("name")
+        self.fields["artikel"].queryset = Artikel.objects.order_by("artikelnummer")
+
+    def clean_waehrung(self):
+        w = (self.cleaned_data.get("waehrung") or "").strip().upper()
+        if len(w) != 3 or not w.isalpha():
+            raise forms.ValidationError("Bitte einen dreistelligen Währungscode angeben, z. B. EUR.")
+        return w
+
+    def clean(self):
+        daten = super().clean()
+        for feld in ("preiseinheit", "umrechnungsfaktor"):
+            if daten.get(feld) is not None and daten[feld] <= 0:
+                self.add_error(feld, "Wert größer 0 angeben.")
+        for feld in ("einkaufspreis", "mindestmenge", "verpackungseinheit"):
+            if daten.get(feld) is not None and daten[feld] < 0:
+                self.add_error(feld, "Negative Werte sind nicht zulässig.")
+        ab, bis = daten.get("gueltig_ab"), daten.get("gueltig_bis")
+        if ab and bis and bis < ab:
+            self.add_error("gueltig_bis", "„Gültig bis“ liegt vor „Gültig ab“.")
+        if daten.get("lieferant") and daten.get("artikel") and not self.errors:
+            probe = Lieferantenartikel(pk=self.instance.pk, lieferant=daten["lieferant"], artikel=daten["artikel"],
+                                       gueltig_ab=ab, gueltig_bis=bis)
+            andere = katalog.ueberschneidung(probe)
+            if andere:
+                von = andere.gueltig_ab.strftime("%d.%m.%Y") if andere.gueltig_ab else "unbegrenzt"
+                bis_t = andere.gueltig_bis.strftime("%d.%m.%Y") if andere.gueltig_bis else "unbegrenzt"
+                raise forms.ValidationError(
+                    f"Für diesen Lieferanten und Artikel gibt es bereits einen Eintrag im Zeitraum {von} bis "
+                    f"{bis_t}. Bitte den Zeitraum anpassen oder den vorhandenen Eintrag bearbeiten.")
+        return daten
+
+    def save(self, commit=True):
+        eintrag = super().save(commit)
+        if commit:
+            katalog.hauptlieferant_setzen(eintrag)
+        return eintrag
+
+
+class StaffelForm(ErpModelForm):
+    class Meta:
+        model = Lieferantenpreisstaffel
+        fields = ["ab_menge", "preis"]
+
+    def clean(self):
+        daten = super().clean()
+        if daten.get("ab_menge") is not None and daten["ab_menge"] <= 0:
+            self.add_error("ab_menge", "Menge größer 0 angeben.")
+        if daten.get("preis") is not None and daten["preis"] < 0:
+            self.add_error("preis", "Negative Preise sind nicht zulässig.")
+        return daten
+
+
+class _StaffelBasisFormSet(forms.BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        gesehen = set()
+        for f in self.forms:
+            if not hasattr(f, "cleaned_data") or f.cleaned_data.get("DELETE") or not f.cleaned_data:
+                continue
+            ab = f.cleaned_data.get("ab_menge")
+            if ab in gesehen:
+                raise forms.ValidationError(f"Die Staffel „ab {ab}“ ist doppelt.")
+            gesehen.add(ab)
+
+
+StaffelFormSet = inlineformset_factory(Lieferantenartikel, Lieferantenpreisstaffel, form=StaffelForm,
+                                       formset=_StaffelBasisFormSet, extra=3, can_delete=True)

@@ -16,4 +16,8 @@ urlpatterns = [
     path("termine/", views.termine, name="termine"),
     path("bestellvorschlag/", views.vorschlag, name="vorschlag"),
     path("anforderungen/", views.banf_liste, name="banf_liste"),
+    path("katalog/", views.katalog_liste, name="katalog_liste"),
+    path("katalog/neu/", views.katalog_neu, name="katalog_neu"),
+    path("katalog/<int:pk>/", views.katalog_bearbeiten, name="katalog_bearbeiten"),
+    path("katalog/<int:pk>/loeschen/", views.katalog_loeschen, name="katalog_loeschen"),
 ]

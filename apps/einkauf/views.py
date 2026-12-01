@@ -1,16 +1,22 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q
+from django.core.exceptions import PermissionDenied
+from django.db.models import Count, Q
 from django.http import HttpResponse
+from django.utils import timezone
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.core.permissions import hat_recht, recht_erforderlich
 
-from . import services
-from .forms import BanfForm, BanfUebernahmeForm, BestellungForm, PositionFormSet, StornoForm
-from .models import Bestellanforderung, Bestellung, BestellPosition, EinkaufFehler
+from apps.stammdaten.models import Artikel, Geschaeftspartner
+
+from . import katalog, services
+from .forms import (
+    BanfForm, BanfUebernahmeForm, BestellungForm, LieferantenartikelForm, PositionFormSet, StaffelFormSet, StornoForm,
+)
+from .models import Bestellanforderung, Bestellung, BestellPosition, EinkaufFehler, Lieferantenartikel
 from .pdf import bestellung_pdf
 
 M = "einkauf"
@@ -29,6 +35,8 @@ def index(request):
         ("Bestellvorschlag", "einkauf:vorschlag", "bi-lightbulb",
          f"{len(services.bestellvorschlaege())} Artikel unter Meldebestand"),
         ("Bestellanforderungen", "einkauf:banf_liste", "bi-card-checklist", f"{n_banf} offen"),
+        ("Lieferantenkatalog", "einkauf:katalog_liste", "bi-journal-bookmark",
+         f"{Lieferantenartikel.objects.filter(katalog.gueltig_filter()).count()} gültige Konditionen"),
     ]
     return render(request, "einkauf/index.html", {
         "kacheln": kacheln, "naechste": sorted(offen, key=lambda p: (p.termin is None, p.termin))[:10],
@@ -203,3 +211,94 @@ def banf_liste(request):
                                                            "bestellposition__bestellung")[:200],
         "form": form, "uebernahme_form": BanfUebernahmeForm() if darf else None,
     })
+
+
+# ---------------------------------------------------------------- Lieferantenkatalog (Feature 6)
+
+KATALOG_STATUS = [("gueltig", "gültig"), ("kuenftig", "künftig"), ("abgelaufen", "abgelaufen"),
+                  ("inaktiv", "inaktiv")]
+
+
+def _ganzzahl(wert):
+    return int(wert) if wert and str(wert).isdigit() else None
+
+
+@recht_erforderlich(M)
+def katalog_liste(request):
+    heute = timezone.localdate()
+    qs = (Lieferantenartikel.objects.select_related("lieferant", "artikel", "artikel__einheit")
+          .annotate(n_staffeln=Count("staffeln"))
+          .order_by("lieferant__name", "artikel__artikelnummer", "gueltig_ab", "pk"))
+    g = request.GET
+    lieferant = Geschaeftspartner.objects.filter(pk=_ganzzahl(g.get("lieferant"))).first()
+    artikel = Artikel.objects.filter(pk=_ganzzahl(g.get("artikel"))).first()
+    if lieferant:
+        qs = qs.filter(lieferant=lieferant)
+    if artikel:
+        qs = qs.filter(artikel=artikel)
+    status = g.get("status", "")
+    if status == "gueltig":
+        qs = qs.filter(katalog.gueltig_filter(heute))
+    elif status == "kuenftig":
+        qs = qs.filter(aktiv=True, gueltig_ab__gt=heute)
+    elif status == "abgelaufen":
+        qs = qs.filter(aktiv=True, gueltig_bis__lt=heute)
+    elif status == "inaktiv":
+        qs = qs.filter(aktiv=False)
+    if g.get("haupt") == "1":
+        qs = qs.filter(hauptlieferant=True)
+    q = g.get("q", "").strip()
+    if q:
+        qs = qs.filter(Q(artikel__artikelnummer__icontains=q) | Q(artikel__bezeichnung__icontains=q)
+                       | Q(lieferanten_artikelnummer__icontains=q) | Q(lieferanten_bezeichnung__icontains=q)
+                       | Q(lieferant__name__icontains=q))
+    seite = Paginator(qs, 50).get_page(g.get("page"))
+    return render(request, "einkauf/katalog_liste.html", {
+        "page_obj": seite, "q": q, "status": status, "stati": KATALOG_STATUS, "lieferant": lieferant,
+        "artikel": artikel, "lieferanten": Geschaeftspartner.objects.filter(ist_lieferant=True).order_by("name")
+        .only("pk", "name"),
+    })
+
+
+def _katalog_speichern(request, eintrag, darf_aendern=True):
+    daten = request.POST if request.method == "POST" else None
+    initial = {}
+    if not eintrag.pk:
+        initial = {k: _ganzzahl(request.GET.get(k)) for k in ("lieferant", "artikel") if request.GET.get(k)}
+    form = LieferantenartikelForm(daten, instance=eintrag, initial=initial)
+    formset = StaffelFormSet(daten, instance=eintrag, prefix="staffel")
+    if daten is not None and form.is_valid() and formset.is_valid():
+        with transaction.atomic():
+            e = form.save()
+            formset.instance = e
+            formset.save()
+        messages.success(request, f"Lieferantenartikel {e} wurde gespeichert.")
+        return redirect("einkauf:katalog_liste")
+    return render(request, "einkauf/katalog_formular.html", {
+        "form": form, "formset": formset, "eintrag": eintrag, "darf_aendern": darf_aendern,
+        "darf_loeschen": bool(eintrag.pk) and hat_recht(request.user, M, "loeschen"),
+    })
+
+
+@recht_erforderlich(M, "anlegen")
+def katalog_neu(request):
+    return _katalog_speichern(request, Lieferantenartikel())
+
+
+@recht_erforderlich(M)
+def katalog_bearbeiten(request, pk):
+    eintrag = get_object_or_404(Lieferantenartikel.objects.select_related("lieferant", "artikel"), pk=pk)
+    darf = hat_recht(request.user, M, "aendern")
+    if request.method == "POST" and not darf:
+        raise PermissionDenied("Kein Recht „aendern“ im Modul „einkauf“.")
+    return _katalog_speichern(request, eintrag, darf)
+
+
+@require_POST
+@recht_erforderlich(M, "loeschen")
+def katalog_loeschen(request, pk):
+    eintrag = get_object_or_404(Lieferantenartikel, pk=pk)
+    text = str(eintrag)
+    eintrag.delete()
+    messages.success(request, f"Lieferantenartikel {text} gelöscht. Bestehende Bestellungen bleiben unverändert.")
+    return redirect("einkauf:katalog_liste")

@@ -1,0 +1,2 @@
+{% hat_recht "einkauf" as darf_einkauf %}{% if darf_einkauf %}<div class="mb-3"><a class="btn btn-sm btn-outline-primary" href="{% url 'einkauf:katalog_liste' %}?artikel={{ object.pk }}">
+  <i class="bi bi-journal-bookmark"></i> Lieferantenkatalog dieses Artikels</a></div>{% endif %}

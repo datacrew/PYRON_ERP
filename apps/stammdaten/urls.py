@@ -50,6 +50,7 @@ urlpatterns += crud_urls(
              ("Einheit", "einheit"), ("VK netto", "verkaufspreis"), ("Charge", "chargenpflicht"), ("Aktiv", "aktiv")],
     suchfelder=["artikelnummer", "bezeichnung", "ean"], widgets=TEXT2, feldhilfen=HILFE_ARTIKEL,
     queryset=Artikel.objects.select_related("einheit"),
+    zusatz_template="stammdaten/_katalog_link_artikel.html",
 )
 urlpatterns += crud_urls(
     "partner", Geschaeftspartner, M,
@@ -62,6 +63,7 @@ urlpatterns += crud_urls(
     inlines=[("Adressen", Adresse, ["typ", "zusatz", "strasse", "plz", "ort", "land"]),
              ("Ansprechpartner", Ansprechpartner, ["anrede", "vorname", "nachname", "funktion", "email", "telefon"])],
     queryset=Geschaeftspartner.objects.prefetch_related("adressen"),
+    zusatz_template="stammdaten/_katalog_link_partner.html",
 )
 urlpatterns += crud_urls(
     "stueckliste", Stueckliste, M,
