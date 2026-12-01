@@ -38,10 +38,13 @@ class BestellungForm(ErpModelForm):
 
 
 class PositionForm(ErpModelForm):
+    """Bestellposition; leere Felder kommen aus dem Lieferantenkatalog des Bestell-Lieferanten, sonst aus dem
+    Artikelstamm. ``lieferant``/``datum``/``kopf_termin`` setzt die View über ``form_kwargs``."""
     feldhilfen = {
-        'lieferanten_artikelnummer': 'Artikelnummer beim Lieferanten; erscheint auf der Bestellung.',
-        'einzelpreis': 'Netto je Einheit; leer = Einkaufspreis aus dem Artikelstamm.',
-        'liefertermin': 'Leer = Liefertermin aus dem Bestellkopf.',
+        'lieferanten_artikelnummer': 'Artikelnummer beim Lieferanten; leer = aus dem Lieferantenkatalog.',
+        'einzelpreis': 'Netto je Einheit; leer = Staffelpreis aus dem Lieferantenkatalog zur Menge, sonst '
+                       'Einkaufspreis aus dem Artikelstamm.',
+        'liefertermin': 'Leer = Liefertermin aus dem Bestellkopf bzw. heute + Lieferzeit laut Katalog.',
     }
 
     class Meta:
@@ -49,8 +52,15 @@ class PositionForm(ErpModelForm):
         fields = ["artikel", "bezeichnung", "lieferanten_artikelnummer", "menge", "einheit", "einzelpreis",
                   "rabatt_prozent", "steuersatz", "liefertermin"]
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, lieferant=None, datum=None, kopf_termin=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.lieferant, self.datum, self.kopf_termin = lieferant, datum, kopf_termin
+        self.hinweise = []
+        if not self.instance.pk:
+            # Neue Zeilen: Preis/USt leer anzeigen (Modell-Default 0 bzw. 19), damit Katalog/Artikelstamm greifen
+            for f in ("einzelpreis", "steuersatz"):
+                self.initial.pop(f, None)
+                self.fields[f].initial = None
         for f in ("einzelpreis", "steuersatz", "rabatt_prozent", "einheit", "menge"):
             self.fields[f].required = False
         self.fields["artikel"].queryset = Artikel.objects.filter(aktiv=True).select_related("einheit", "steuersatz")
@@ -60,6 +70,28 @@ class PositionForm(ErpModelForm):
         if not self.instance.pk and not any(self.data.get(self.add_prefix(f)) for f in ("artikel", "menge")):
             return False
         return super().has_changed()
+
+    def _katalog(self, daten, artikel):
+        """Übernahme aus dem Lieferantenkatalog (nur leere Felder; Staffelpreis bei Mengenänderung neu)."""
+        eintrag = katalog.eintrag_fuer(self.lieferant, artikel, self.datum) if self.lieferant else None
+        if eintrag is None:
+            return
+        menge = daten.get("menge") or 0
+        daten["lieferanten_artikelnummer"] = (daten.get("lieferanten_artikelnummer")
+                                              or eintrag.lieferanten_artikelnummer)
+        daten["bezeichnung"] = daten.get("bezeichnung") or eintrag.lieferanten_bezeichnung
+        if eintrag.waehrung == katalog.BESTELLWAEHRUNG:
+            if daten.get("einzelpreis") is None:
+                daten["einzelpreis"] = eintrag.preis_je_lagereinheit(menge)
+            elif (self.instance.pk and "menge" in self.changed_data and "einzelpreis" not in self.changed_data
+                  and self.initial.get("einzelpreis") is not None and self.initial.get("menge") is not None
+                  and self.initial["einzelpreis"] == eintrag.preis_je_lagereinheit(self.initial["menge"])):
+                # Preis stammte aus dem Katalog → Staffelpreis zur neuen Menge
+                daten["einzelpreis"] = eintrag.preis_je_lagereinheit(menge)
+        if not daten.get("liefertermin") and not self.kopf_termin and eintrag.lieferzeit_tage:
+            daten["liefertermin"] = katalog.vorschlag(eintrag, menge or None)["liefertermin"]
+        if menge:
+            self.hinweise += [f"{artikel.artikelnummer}: {h}" for h in katalog.vorschlag(eintrag, menge)["hinweise"]]
 
     def clean(self):
         daten = super().clean()
@@ -71,6 +103,7 @@ class PositionForm(ErpModelForm):
             return daten
         if not daten.get("menge") or daten["menge"] <= 0:
             self.add_error("menge", "Menge größer 0 angeben.")
+        self._katalog(daten, artikel)
         daten["bezeichnung"] = daten.get("bezeichnung") or artikel.bezeichnung
         daten["einheit"] = daten.get("einheit") or artikel.einheit.code
         if daten.get("einzelpreis") is None:
@@ -79,8 +112,9 @@ class PositionForm(ErpModelForm):
             daten["steuersatz"] = artikel.steuersatz.satz
         if daten.get("rabatt_prozent") is None:
             daten["rabatt_prozent"] = 0
-        for feld in ("bezeichnung", "einheit", "einzelpreis", "steuersatz", "rabatt_prozent"):
-            setattr(self.instance, feld, daten[feld])
+        for feld in ("bezeichnung", "einheit", "einzelpreis", "steuersatz", "rabatt_prozent",
+                     "lieferanten_artikelnummer", "liefertermin"):
+            setattr(self.instance, feld, daten.get(feld))
         return daten
 
 

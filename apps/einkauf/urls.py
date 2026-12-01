@@ -19,6 +19,8 @@ urlpatterns = [
     path("katalog/", views.katalog_liste, name="katalog_liste"),
     path("katalog/neu/", views.katalog_neu, name="katalog_neu"),
     path("katalog/import/", views.katalog_import, name="katalog_import"),
+    path("katalog/suche/", views.katalog_suche, name="katalog_suche"),
+    path("katalog/vorschlag/", views.katalog_vorschlag, name="katalog_vorschlag"),
     path("katalog/<int:pk>/", views.katalog_bearbeiten, name="katalog_bearbeiten"),
     path("katalog/<int:pk>/loeschen/", views.katalog_loeschen, name="katalog_loeschen"),
 ]

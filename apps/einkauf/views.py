@@ -1,10 +1,13 @@
+from datetime import date
+
+from django import forms as djforms
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count, Q
-from django.http import HttpResponse
-from django.utils import timezone
+from django.http import HttpResponse, JsonResponse
+from django.utils import formats, timezone
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -61,8 +64,16 @@ def liste(request):
 
 def _speichern(request, bestellung):
     form = BestellungForm(request.POST or None, instance=bestellung)
-    formset = PositionFormSet(request.POST or None, instance=bestellung, prefix="pos")
-    if request.method == "POST" and form.is_valid() and formset.is_valid():
+    kopf_ok = request.method == "POST" and form.is_valid()
+    kopf = form.cleaned_data if kopf_ok else {}
+    # Lieferant/Datum/Kopftermin für die Katalogübernahme in den Positionen
+    form_kwargs = {
+        "lieferant": kopf.get("lieferant") or (bestellung.lieferant if bestellung.lieferant_id else None),
+        "datum": kopf.get("datum") or bestellung.datum,
+        "kopf_termin": kopf.get("liefertermin") if kopf_ok else bestellung.liefertermin,
+    }
+    formset = PositionFormSet(request.POST or None, instance=bestellung, prefix="pos", form_kwargs=form_kwargs)
+    if kopf_ok and formset.is_valid():
         with transaction.atomic():
             b = form.save(commit=False)
             if not b.pk:
@@ -74,8 +85,82 @@ def _speichern(request, bestellung):
             b.berechne_summen()
             b.save()
         messages.success(request, f"{b} wurde gespeichert.")
+        for f in formset.forms:
+            for hinweis in getattr(f, "hinweise", []):
+                messages.warning(request, hinweis)
         return redirect("einkauf:detail", b.pk)
-    return render(request, "einkauf/formular.html", {"form": form, "formset": formset, "bestellung": bestellung})
+    return render(request, "einkauf/formular.html", {
+        "form": form, "formset": formset, "bestellung": bestellung,
+        "darf_katalog": hat_recht(request.user, M),
+    })
+
+
+def _menge(text):
+    """Menge aus einem Formularfeld (deutsches Format wie im Formular) → Decimal oder None."""
+    try:
+        return djforms.DecimalField(localize=True, required=False).clean(text or "")
+    except ValidationError:
+        return None
+
+
+def _json_vorschlag(v):
+    zahl = formats.localize_input
+    return {
+        **{k: v[k] for k in ("eintrag", "artikel", "artikelnummer", "artikel_bezeichnung",
+                             "lieferanten_artikelnummer", "bezeichnung", "einheit", "waehrung",
+                             "lieferzeit_tage", "hauptlieferant", "hinweise")},
+        "menge": zahl(v["menge"]), "vorschlagsmenge": zahl(v["vorschlagsmenge"]),
+        "einzelpreis": zahl(v["einzelpreis"]), "steuersatz": zahl(v["steuersatz"]),
+        "mindestmenge": katalog._zahl(v["mindestmenge"]) if v["mindestmenge"] else "",
+        "liefertermin": v["liefertermin"].isoformat() if v["liefertermin"] else "",
+        "katalogpreis": v["waehrung"] == katalog.BESTELLWAEHRUNG,
+    }
+
+
+@recht_erforderlich(M)
+def katalog_suche(request):
+    """JSON für die Bestellmaske: gültige Katalogeinträge des Lieferanten (Suche über Nummern/Bezeichnungen)."""
+    lieferant = Geschaeftspartner.objects.filter(pk=_ganzzahl(request.GET.get("lieferant")),
+                                                 ist_lieferant=True).first()
+    if lieferant is None:
+        return JsonResponse({"treffer": [], "meldung": "Bitte zuerst einen Lieferanten wählen."})
+    qs = katalog.gueltige_eintraege(lieferant).order_by("artikel__artikelnummer", "-gueltig_ab")
+    q = request.GET.get("q", "").strip()
+    if q:
+        qs = qs.filter(Q(artikel__artikelnummer__icontains=q) | Q(artikel__bezeichnung__icontains=q)
+                       | Q(lieferanten_artikelnummer__icontains=q) | Q(lieferanten_bezeichnung__icontains=q))
+    treffer, gesehen = [], set()
+    for e in qs[:60]:
+        if e.artikel_id in gesehen:      # je Artikel nur der jüngste gültige Eintrag
+            continue
+        gesehen.add(e.artikel_id)
+        treffer.append({"artikel": e.artikel_id, "artikelnummer": e.artikel.artikelnummer,
+                        "bezeichnung": e.lieferanten_bezeichnung or e.artikel.bezeichnung,
+                        "lieferanten_artikelnummer": e.lieferanten_artikelnummer,
+                        "preis": formats.number_format(e.einkaufspreis, max(2, -e.einkaufspreis.normalize().as_tuple().exponent)), "waehrung": e.waehrung,
+                        "einheit": e.einheit_text, "staffeln": e.staffeln.count(),
+                        "hauptlieferant": e.hauptlieferant})
+        if len(treffer) >= 20:
+            break
+    meldung = "" if treffer else f"Keine gültigen Katalogeinträge für {lieferant.name} gefunden."
+    return JsonResponse({"treffer": treffer, "meldung": meldung})
+
+
+@recht_erforderlich(M)
+def katalog_vorschlag(request):
+    """JSON für die Bestellmaske: Positionswerte (Staffelpreis zur Menge, Termin, Hinweise) für Lieferant+Artikel."""
+    lieferant = Geschaeftspartner.objects.filter(pk=_ganzzahl(request.GET.get("lieferant")),
+                                                 ist_lieferant=True).first()
+    artikel = Artikel.objects.filter(pk=_ganzzahl(request.GET.get("artikel"))).first()
+    try:
+        datum = date.fromisoformat(request.GET.get("datum", "")) if request.GET.get("datum") else None
+    except ValueError:
+        datum = None
+    eintrag = katalog.eintrag_fuer(lieferant, artikel, datum)
+    if eintrag is None:
+        return JsonResponse({"gefunden": False})
+    menge = _menge(request.GET.get("menge"))
+    return JsonResponse({"gefunden": True, **_json_vorschlag(katalog.vorschlag(eintrag, menge, datum))})
 
 
 @recht_erforderlich(M, "anlegen")

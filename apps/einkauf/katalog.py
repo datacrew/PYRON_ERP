@@ -114,7 +114,8 @@ def vorschlag(eintrag, menge=None, datum=None):
     if eintrag.bestelleinheit and eintrag.umrechnungsfaktor != 1:
         hinweise.append(f"Lieferant liefert in {eintrag.bestelleinheit} "
                         f"(1 {eintrag.bestelleinheit} = {_zahl(eintrag.umrechnungsfaktor)} {einheit}).")
-    termin = _datum(datum) + timedelta(days=eintrag.lieferzeit_tage) if eintrag.lieferzeit_tage else None
+    # Liefertermin-Vorschlag immer ab heute (nicht ab Bestelldatum), da erst jetzt bestellt wird
+    termin = timezone.localdate() + timedelta(days=eintrag.lieferzeit_tage) if eintrag.lieferzeit_tage else None
     return {
         "eintrag": eintrag.pk, "artikel": a.pk, "artikelnummer": a.artikelnummer,
         "artikel_bezeichnung": a.bezeichnung,
