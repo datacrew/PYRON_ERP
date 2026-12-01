@@ -72,6 +72,7 @@ class Command(BaseCommand):
         self._produktion(artikel)
         self._fibu_nach(partner)
         self._vertrieb(artikel, partner)
+        self._lieferantenkatalog(artikel)
         self.stdout.write(self.style.SUCCESS(
             f"Demodaten bereit. Logins: admin / {ADMIN_PASSWORT}; einkauf, vertrieb, produktion, meister, terminal, lager, "
             f"buchhaltung, leitung, gast / {DEMO_PASSWORT}"))
@@ -458,6 +459,29 @@ class Command(BaseCommand):
                          einkauf)
             ek.banf_anlegen(a["B-3100"], Decimal("50"), heute + timedelta(days=10),
                             "Mehrbedarf Schweißerei Auftrag Weber", User.objects.get(username="produktion"))
+
+    def _lieferantenkatalog(self, a):
+        """Lieferantenkatalog aus Lagerdaten/Bestellungen plus Beispielkonditionen (nur wenn noch leer)."""
+        from apps.einkauf.katalog import aus_bestand_uebernehmen, staffeln_setzen
+        from apps.einkauf.models import BestellPosition, Lieferantenartikel
+        from apps.lager.models import ArtikelLager
+
+        if Lieferantenartikel.objects.exists():
+            return
+        with transaction.atomic():
+            aus_bestand_uebernehmen(Lieferantenartikel, ArtikelLager, BestellPosition)
+            beispiele = {
+                # Nr: (Lief.-Art.-Nr., Mindestmenge, VE, Staffeln [(ab, Preis)])
+                "R-1000": ("SH-DC01-15", "500", "0", [("5000", "1.05")]),
+                "R-1010": ("SH-C45-20", "50", "0", [("1000", "4.50"), ("2000", "4.35")]),
+                "R-1020": ("NB-933-M8X20", "1000", "500", [("20000", "0.05")]),
+            }
+            for nr, (lief_nr, mindest, ve, staffeln) in beispiele.items():
+                for e in Lieferantenartikel.objects.filter(artikel=a[nr], hauptlieferant=True):
+                    e.lieferanten_artikelnummer = e.lieferanten_artikelnummer or lief_nr
+                    e.mindestmenge, e.verpackungseinheit = Decimal(mindest), Decimal(ve)
+                    e.save()
+                    staffeln_setzen(e, [(Decimal(ab), Decimal(p)) for ab, p in staffeln])
 
     def _produktion(self, a):
         """Mitarbeiter, Fertigungsaufträge mit Stempelungen/Rückmeldungen der letzten Werktage (nur einmalig)."""
