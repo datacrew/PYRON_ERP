@@ -328,7 +328,9 @@ REST_FRAMEWORK = {
         "rest_framework.authentication.BasicAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    # Standard für alle Listen: ?seite, ?seitengroesse (max. 500), Filter, ?q, ?sortierung – apps/core/api_standard.py
+    "DEFAULT_PAGINATION_CLASS": "apps.core.api_standard.StandardPagination",
+    "DEFAULT_FILTER_BACKENDS": ["apps.core.api_standard.StandardFilterBackend"],
     "PAGE_SIZE": 50,
     "COERCE_DECIMAL_TO_STRING": True,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
@@ -338,7 +340,7 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "ERP Mittelstand – REST-API",
     "DESCRIPTION": "Interne API (Token/Session, Rechte je Modul) und Onlineshop-API (/api/v1/shop/, "
                    "Header „Authorization: Shop <token>“).",
-    "VERSION": "1.0",
+    "VERSION": "1.1",
     "SERVE_INCLUDE_SCHEMA": False,
 }
 
