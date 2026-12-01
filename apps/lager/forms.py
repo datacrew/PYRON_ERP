@@ -31,8 +31,8 @@ class BuchungForm(ErpForm):
     lagerplatz = forms.ModelChoiceField(label="Lagerplatz", required=False,
                                         queryset=Lagerplatz.objects.filter(aktiv=True).select_related("lagerort"))
     bestandsart = forms.ChoiceField(label="Bestandsart", choices=Bestandsart.choices, initial=Bestandsart.FREI)
-    chargennummer = forms.CharField(label="Charge", required=False, max_length=50,
-                                    help_text="Pflicht bei chargenpflichtigen Artikeln.")
+    chargennummer = forms.CharField(label="Charge / Seriennummer", required=False, max_length=50,
+                                    help_text="Pflicht bei chargen- und seriennummernpflichtigen Artikeln.")
     menge = forms.DecimalField(label="Menge", max_digits=14, decimal_places=3, min_value=0.001)
     preis = forms.DecimalField(label="Einstandspreis je Einheit", max_digits=14, decimal_places=4, required=False,
                                min_value=0, help_text="Leer = aktueller Durchschnitts- bzw. Einkaufspreis.")
@@ -51,7 +51,13 @@ class BuchungForm(ErpForm):
         artikel = daten.get("artikel")
         if artikel and artikel.chargenpflicht and not daten.get("chargennummer"):
             self.add_error("chargennummer", "Artikel ist chargenpflichtig.")
+        _seriennummer_pruefen(self, artikel, daten.get("menge"))
         return daten
+
+
+def _seriennummer_pruefen(form, artikel, menge):
+    if artikel and artikel.seriennummernpflicht and menge is not None and menge != 1:
+        form.add_error("menge", "Seriennummernpflichtiger Artikel – je Seriennummer genau 1 Einheit buchen.")
 
 
 class UmbuchungForm(ErpForm):
@@ -61,7 +67,7 @@ class UmbuchungForm(ErpForm):
     }
 
     artikel = forms.ModelChoiceField(label="Artikel", queryset=Artikel.objects.none())
-    chargennummer = forms.CharField(label="Charge", required=False, max_length=50)
+    chargennummer = forms.CharField(label="Charge / Seriennummer", required=False, max_length=50)
     bestandsart = forms.ChoiceField(label="Bestandsart", choices=Bestandsart.choices, initial=Bestandsart.FREI,
                                     help_text="Statuswechsel gesperrt → frei nur über die Qualitätsprüfung.")
     von_lagerort = forms.ModelChoiceField(label="Von Lagerort", queryset=Lagerort.objects.filter(aktiv=True))
@@ -84,6 +90,7 @@ class UmbuchungForm(ErpForm):
         if (daten.get("von_lagerort"), daten.get("von_lagerplatz")) == (daten.get("nach_lagerort"),
                                                                           daten.get("nach_lagerplatz")):
             raise forms.ValidationError("Quelle und Ziel sind identisch.")
+        _seriennummer_pruefen(self, daten.get("artikel"), daten.get("menge"))
         return daten
 
 

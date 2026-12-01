@@ -126,7 +126,7 @@ class Artikel(models.Model):
         return f"{self.artikelnummer} {self.bezeichnung}"
 
     def save(self, *args, **kwargs):
-        if self.seriennummernpflicht:  # Seriennummernpflicht schließt die Chargenpflicht ein
+        if self.seriennummernpflicht or self.mhd_pflicht:  # beides wird an der Charge geführt → Chargenpflicht
             self.chargenpflicht = True
             if kwargs.get("update_fields") is not None:
                 kwargs["update_fields"] = set(kwargs["update_fields"]) | {"chargenpflicht"}

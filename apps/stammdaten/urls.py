@@ -24,7 +24,7 @@ HILFE_ARTIKEL = {
     "chargenpflicht": "Jede Lagerbewegung erfordert dann eine Chargennummer (Rückverfolgbarkeit).",
     "seriennummernpflicht": "Jede Einheit bekommt eine eigene Seriennummer (Bestand je Nummer höchstens 1); "
                             "schließt die Chargenpflicht ein.",
-    "mhd_pflicht": "Beim Wareneingang muss für neue Chargen ein Mindesthaltbarkeits-/Verfalldatum erfasst werden.",
+    "mhd_pflicht": "Beim Wareneingang muss für neue Chargen ein Mindesthaltbarkeits-/Verfalldatum erfasst werden; schließt die Chargenpflicht ein.",
     "mindestrestlaufzeit_tage": "Bei der Auslieferung werden nur Chargen vorgeschlagen, deren MHD noch mindestens "
                                 "so viele Tage entfernt ist (0 = nur abgelaufene ausschließen).",
     "ean": "EAN/GTIN für Scanner und EDI.",
