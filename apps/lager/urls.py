@@ -38,9 +38,10 @@ urlpatterns += crud_urls(
 )
 urlpatterns += crud_urls(
     "charge", Charge, M,
-    felder=["artikel", "chargennummer", "lieferant", "lieferantencharge", "herstelldatum", "mhd", "bemerkung"],
+    felder=["artikel", "chargennummer", "art", "lieferant", "lieferantencharge", "herstelldatum", "mhd", "bemerkung"],
     spalten=[("Charge", "chargennummer"), ("Artikel", "artikel.artikelnummer"), ("Lieferant", "lieferant"),
-             ("Lieferantencharge", "lieferantencharge"), ("MHD", "mhd")],
+             ("Lieferantencharge", "lieferantencharge"), ("MHD", "mhd"),
+             ("Art", "art"), ("Gesperrt", "gesperrt")],
     suchfelder=["chargennummer", "lieferantencharge", "artikel__artikelnummer"],
     queryset=Charge.objects.select_related("artikel", "lieferant"),
 )

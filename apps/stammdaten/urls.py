@@ -22,6 +22,11 @@ HILFE_ARTIKEL = {
     "einkaufspreis": "Netto je Einheit; Vorschlag in Bestellungen und Bewertungsbasis.",
     "verkaufspreis": "Netto-Listenpreis je Einheit; Kundenpreise haben Vorrang.",
     "chargenpflicht": "Jede Lagerbewegung erfordert dann eine Chargennummer (Rückverfolgbarkeit).",
+    "seriennummernpflicht": "Jede Einheit bekommt eine eigene Seriennummer (Bestand je Nummer höchstens 1); "
+                            "schließt die Chargenpflicht ein.",
+    "mhd_pflicht": "Beim Wareneingang muss für neue Chargen ein Mindesthaltbarkeits-/Verfalldatum erfasst werden.",
+    "mindestrestlaufzeit_tage": "Bei der Auslieferung werden nur Chargen vorgeschlagen, deren MHD noch mindestens "
+                                "so viele Tage entfernt ist (0 = nur abgelaufene ausschließen).",
     "ean": "EAN/GTIN für Scanner und EDI.",
     "zolltarifnummer": "Warennummer für Exporte und Zollpapiere.",
     "aktiv": "Inaktive Artikel können nicht mehr in neuen Belegen gewählt werden.",
@@ -45,7 +50,7 @@ urlpatterns = [
 urlpatterns += crud_urls(
     "artikel", Artikel, M,
     felder=["artikelnummer", "bezeichnung", "art", "einheit", "steuersatz", "einkaufspreis", "verkaufspreis",
-            "chargenpflicht", "gewicht_kg", "ean", "zolltarifnummer", "aktiv", "beschreibung"],
+            "chargenpflicht", "seriennummernpflicht", "mhd_pflicht", "mindestrestlaufzeit_tage", "gewicht_kg", "ean", "zolltarifnummer", "aktiv", "beschreibung"],
     spalten=[("Artikelnr.", "artikelnummer"), ("Bezeichnung", "bezeichnung"), ("Art", "art"),
              ("Einheit", "einheit"), ("VK netto", "verkaufspreis"), ("Charge", "chargenpflicht"), ("Aktiv", "aktiv")],
     suchfelder=["artikelnummer", "bezeichnung", "ean"], widgets=TEXT2, feldhilfen=HILFE_ARTIKEL,
