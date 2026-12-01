@@ -308,14 +308,24 @@ class DemoFibuTests(TestCase):
         guv = A.guv_daten(date(2026, 1, 1), date(2026, 12, 31))
         self.assertEqual(bil["ergebnis"], guv["ergebnis"])
         self.assertNotEqual(guv["ergebnis"], 0)
-        u = A.ustva_daten(date(2026, 11, 1), date(2026, 11, 30))
-        # 7.710,00 aus Phase 4 + Netto der drei November-Rechnungen aus dem Vertrieb (Phase 5)
+        # Die Phase-4-Rechnungen haben feste Daten (RE-2026-00005 über 7.710,00 netto am 16.11.2026). Die drei
+        # Rechnungen aus dem Vertrieb (Phase 5) entstehen dagegen mit dem Tagesdatum der Demodaten-Erzeugung.
+        # Die Erwartung wird deshalb aus dem tatsächlichen Monat dieser Rechnungen abgeleitet (datumsunabhängig).
         from apps.belege.models import Beleg
-        netto_vertrieb = sum(b.summe_netto for b in Beleg.objects.filter(
-            nummer__in=["RE-2026-00006", "RE-2026-00007", "RE-2026-00008"]))
-        self.assertEqual(u["bemessung"]["81"], D("7710.00") + netto_vertrieb)
-        self.assertEqual(u["bemessung"]["81"], D("15620.00"))
-        self.assertEqual(u["zahllast"], u["summe_ust"] - u["summe_vst"])
+        import calendar
+
+        phase4 = [f"RE-2026-0000{i}" for i in range(1, 6)]
+        vertrieb = list(Beleg.objects.filter(belegart="RECHNUNG", status="FESTGESCHRIEBEN").exclude(nummer__in=phase4))
+        self.assertEqual(len(vertrieb), 3)
+        self.assertEqual(sum(b.summe_netto for b in vertrieb), D("7910.00"))  # 7.710,00 + 7.910,00 = 15.620,00
+        erwartet = {date(2026, 11, 1): D("7710.00")}
+        for b in vertrieb:
+            monat = b.belegdatum.replace(day=1)
+            erwartet[monat] = erwartet.get(monat, D("0")) + b.summe_netto
+        for monat, betrag in erwartet.items():
+            u = A.ustva_daten(monat, monat.replace(day=calendar.monthrange(monat.year, monat.month)[1]))
+            self.assertEqual(u["bemessung"]["81"], betrag, monat)
+            self.assertEqual(u["zahllast"], u["summe_ust"] - u["summe_vst"])
 
     def test_datev_export(self):
         daten, n = A.datev_csv(date(2026, 1, 1), date(2026, 12, 31))
