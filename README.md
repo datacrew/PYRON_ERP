@@ -253,7 +253,9 @@ Sortierung und OpenAPI der REST-API (`apps/core/tests_api_standard.py`). Der Lie
 (`apps/einkauf/tests_katalog.py`). Die Marktplatz-Anbindung (Feature 1) ergänzt 50 Tests mit gemockten
 HTTP-Antworten zu allen Adaptern, Bestellimport/Idempotenz, Zuordnung, Klärfällen, Bestandsabgleich,
 Versandmeldung, Fehlern/Backoff, Webhook-Signatur, Rechten, API und Oberfläche (`apps/shopapi/tests.py`).
-**Aktueller Stand: 545 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Die Mobile-Optimierung (Feature 15) ergänzt 23 Tests zu mobilem Layout, Leiste nach Rechten, Scan-Sprung der Suche,
+Freigaben-Übersicht, kritischen Seiten und PWA-Basis (`apps/core/tests_mobil.py`).
+**Aktueller Stand: 568 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---
