@@ -19,5 +19,6 @@ Fertigungsaufträge (FA) steuern die Herstellung eines Artikels anhand seiner St
 ## Übersichten
 - [Rückmeldungen](url:produktion:rueckmeldungen) zeigt gemeldete Mengen und Zeiten je Arbeitsgang.
 - [Mitarbeiter](url:produktion:mitarbeiter_liste) pflegt Personalnummern und Ausweise für das Terminal.
+- [Kapazitätsplanung](hilfe:kapazitaet): Auslastung der Arbeitsplätze, Terminierung, Plantafel und Umplanung.
 
 > Ein freigegebener FA kann nur noch storniert, nicht gelöscht werden.

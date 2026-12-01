@@ -1,0 +1,21 @@
+<div class="card mb-3"><div class="card-header bg-white fw-semibold d-flex flex-wrap align-items-center gap-2">
+  <span><i class="bi bi-bar-chart-steps"></i> Kapazitätsplanung und Plan/Ist</span>
+  {% if fa.plan_ende %}<span class="small fw-normal text-muted">geplant {{ fa.plan_start|date:"d.m.Y H:i" }} – <span class="{% if fa.termin_gefaehrdet %}text-danger fw-semibold{% endif %}">{{ fa.plan_ende|date:"d.m.Y H:i" }}</span>
+    · {{ fa.terminierung }} am {{ fa.terminiert_am|date:"d.m.Y H:i" }}</span>{% elif offen %}<span class="small fw-normal text-warning">noch nicht terminiert</span>{% endif %}
+  {% if darf_planen %}<form method="post" action="{% url 'produktion:terminieren' fa.pk %}" class="ms-auto d-flex flex-wrap gap-2"
+      onsubmit="return confirm('Auftrag terminieren? Nicht fixierte Plantermine werden neu berechnet.')">{% csrf_token %}
+    <select class="form-select form-select-sm w-auto" name="richtung" aria-label="Richtung"><option value="vorwaerts">vorwärts</option><option value="rueckwaerts" {% if fa.termin %}selected{% endif %}>rückwärts (Endtermin)</option></select>
+    <select class="form-select form-select-sm w-auto" name="begrenzt" aria-label="Kapazität"><option value="1">begrenzt</option><option value="0">unbegrenzt</option></select>
+    <button class="btn btn-sm btn-outline-primary"><i class="bi bi-calendar-range"></i> Terminieren</button></form>{% endif %}</div>
+{% if fa.termin_gefaehrdet %}<div class="alert alert-danger small m-2 py-2"><i class="bi bi-exclamation-triangle"></i> Das geplante Ende liegt nach dem Endtermin {{ fa.termin|date:"d.m.Y" }}.</div>{% endif %}
+<table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>AG</th><th>Arbeitsplatz</th><th>Plan-Start</th><th>Plan-Ende</th><th class="text-end">Soll</th><th class="text-end">Ist</th><th class="text-end">Ist/Soll</th><th>Verzug</th><th></th></tr></thead>
+<tbody>{% for z in plan_ist.zeilen %}<tr><td>{{ z.arbeitsgang.position }} {{ z.arbeitsgang.bezeichnung }}{% if z.arbeitsgang.plan_fixiert %} <i class="bi bi-pin-angle-fill" title="fixiert"></i>{% endif %}</td>
+  <td>{{ z.arbeitsgang.arbeitsplatz.code|default:"–" }}</td>
+  <td>{{ z.plan_start|date:"d.m. H:i"|default:"–" }}{% if z.ist_beginn %}<div class="small text-muted">Ist {{ z.ist_beginn|date:"d.m. H:i" }}</div>{% endif %}</td>
+  <td>{{ z.plan_ende|date:"d.m. H:i"|default:"–" }}{% if z.ist_ende %}<div class="small text-muted">Ist {{ z.ist_ende|date:"d.m. H:i" }}</div>{% elif z.laeuft %}<div class="small text-success">läuft</div>{% endif %}</td>
+  <td class="text-end">{{ z.soll|floatformat:0 }} min</td><td class="text-end">{{ z.ist|floatformat:0 }} min</td>
+  <td class="text-end {% if z.prozent and z.prozent > 110 %}text-danger{% endif %}">{% if z.prozent is not None %}{{ z.prozent|floatformat:0 }} %{% else %}–{% endif %}</td>
+  <td>{% if z.verzug_tage is None %}–{% elif z.verzug_tage > 0 %}<span class="text-danger">+{{ z.verzug_tage }} Tag(e)</span>{% else %}<span class="text-success">im Plan</span>{% endif %}</td>
+  <td>{% if darf_planen and z.arbeitsgang.status != "ERLEDIGT" %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'produktion:umplanen' z.arbeitsgang.pk %}"><i class="bi bi-arrow-left-right"></i> Umplanen</a>{% endif %}</td></tr>{% endfor %}</tbody>
+<tfoot><tr class="fw-semibold"><td colspan="4">Summe</td><td class="text-end">{{ plan_ist.soll|floatformat:0 }} min</td><td class="text-end">{{ plan_ist.ist|floatformat:0 }} min</td><td class="text-end">{% if plan_ist.prozent is not None %}{{ plan_ist.prozent|floatformat:0 }} %{% else %}–{% endif %}</td><td colspan="2"></td></tr></tfoot></table>
+<div class="card-footer bg-white small text-muted">Soll = Vorgabezeit (Rüsten + Auftragsmenge × te), Ist = gestempelte Zeit am Terminal. Verzug: Ist-Ende (bzw. heute) gegenüber Plan-Ende.</div></div>

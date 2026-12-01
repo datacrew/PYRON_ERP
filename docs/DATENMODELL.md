@@ -745,6 +745,83 @@ stateDiagram-v2
     ENTWURF --> [*]: löschen
 ```
 
+### Kapazitäts- & Ressourcenplanung (Feature 8)
+
+Erweitert Arbeitsplatz, Fertigungsauftrag und Arbeitsgang um Kapazitäts- und Planfelder; neue Tabellen nur für
+Schichtmodelle, Betriebskalender, Ausfallzeiten, Belegungen (Plan je Tag) und das Umplanungsprotokoll.
+
+```mermaid
+erDiagram
+    Schichtmodell ||--o{ Arbeitsplatz : "Kapazität (leer = Standard)"
+    Arbeitsplatz ||--o{ Ausfallzeit : "mindert Kapazität"
+    Arbeitsplatz ||--o{ FAArbeitsgang : "ausführender Platz"
+    Fertigungsauftrag ||--o{ FAArbeitsgang : "plan_start/plan_ende"
+    FAArbeitsgang ||--o{ Belegung : "Minuten je Tag"
+    Arbeitsplatz ||--o{ Belegung : "belastet"
+    FAArbeitsgang ||--o{ Umplanung : "Protokoll (unveränderlich)"
+    Betriebskalender }o..o{ Arbeitsplatz : "Feiertag / Betriebsruhe / Arbeitstag gilt für alle"
+
+    Schichtmodell {
+        string code UK
+        time beginn
+        decimal mo_bis_so "Stunden je Wochentag 0-24"
+        bool standard "genau eines (Partial-Unique)"
+    }
+    Arbeitsplatz {
+        string art "MASCHINE / HAND / PERSONAL"
+        int anzahl "parallel"
+        decimal effizienz "Prozent 0-200"
+        bool kapazitaet_begrenzt
+    }
+    Betriebskalender {
+        date datum UK
+        string art "FEIERTAG / BETRIEBSRUHE / ARBEITSTAG"
+        decimal stunden "nur ARBEITSTAG"
+    }
+    Ausfallzeit {
+        date von
+        date bis "bis >= von (Check)"
+        decimal stunden_je_tag "leer = ganztägig"
+        string grund
+    }
+    Fertigungsauftrag {
+        datetime plan_start
+        datetime plan_ende
+        datetime terminiert_am
+        string terminierung "z. B. vorwärts, begrenzt"
+    }
+    FAArbeitsgang {
+        datetime plan_start
+        datetime plan_ende
+        decimal plan_minuten
+        bool plan_fixiert
+    }
+    Belegung {
+        date datum
+        decimal minuten
+    }
+    Umplanung {
+        datetime zeitpunkt
+        datetime alt_start
+        datetime neu_start
+        string grund "Pflicht"
+    }
+```
+
+| Bereich | Regel | Umsetzung |
+|---|---|---|
+| Kapazität | Minuten/Tag = Schichtstunden(Wochentag) × 60 × Anzahl × Effizienz/100; Feiertag/Betriebsruhe → 0, Arbeitstag → Stunden des Eintrags; Ausfall ganztägig → 0, sonst − Stunden je Tag | `kalender.Kalender.minuten()` |
+| Feiertage | Osterformel ohne Zusatzpaket, Vorlage je Bundesland (`ERP_FEIERTAGE_LAND`, Standard BY); Übernahme legt nur fehlende Tage an | `kalender.feiertage()`, `feiertage_uebernehmen()`, `erp_feiertage` |
+| Terminierung | nur offene Aufträge (freigegeben, in Arbeit, teilgefertigt); Arbeitsgänge nacheinander; Last = Rüstzeit (falls nicht begonnen) + offene Menge × te; erledigte und fixierte Arbeitsgänge bleiben stehen | `planung.terminieren()` |
+| Begrenzt/unbegrenzt | begrenzt nur bei Arbeitsplätzen mit `kapazitaet_begrenzt`; belegte Minuten anderer offener Aufträge werden berücksichtigt | `planung._Planer` |
+| Rückwärts | vom Endtermin 23:59; Start vor jetzt → Ausweich vorwärts mit Hinweis | `planung.terminieren()` |
+| Termin gefährdet | geplantes Ende (Datum) nach Endtermin | `Fertigungsauftrag.termin_gefaehrdet` |
+| Neuplanung | Reihenfolge Endtermin → Starttermin → Nummer; ab `ERP_KAPAZITAET_JOB_AB` als Job | `planung.neuplanung()`, Job `produktion.neuplanung` |
+| Umplanung | Grund Pflicht; nicht in die Vergangenheit; Arbeitsplatzwechsel nur bei Status OFFEN und aktivem Platz; Arbeitsgang wird unbegrenzt ab neuem Start geplant und (standardmäßig) fixiert, Folgegänge begrenzt nachgezogen | `planung.umplanen()` |
+| Protokoll (GoBD) | `Umplanung` kann weder geändert noch gelöscht werden; Arbeitsgang mit Protokoll ist geschützt (`PROTECT`) | `Umplanung.save()/delete()` |
+| Auslastung | Belastung nur aus offenen Arbeitsgängen offener Aufträge; Stufe „hoch“ > 85 %, „über“ > 100 % oder Last ohne Kapazität; konstante Abfragenzahl | `planung.auslastung()` |
+| Plan/Ist | Soll = Vorgabezeit, Ist = Summe Stempelzeiten, Verzug = Ist-Ende bzw. heute gegen Planende | `planung.plan_ist()` |
+
 ## Phase 4 – Finanzbuchhaltung (`apps/fibu`)
 
 ```mermaid

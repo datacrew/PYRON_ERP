@@ -1211,3 +1211,62 @@ Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
   Integrationen, die Chargen anlegen oder ändern, laufen unverändert weiter.
 - **Hintergrund:** Gesperrte Chargen werden bei Auslieferung und Materialentnahme nicht mehr automatisch gezogen;
   LVS-Rückmeldungen mit einer gesperrten Charge schlagen beim Warenausgang mit einer deutschen Fehlermeldung fehl.
+
+
+## 23. Kapazitäts- & Ressourcenplanung (Feature 8)
+
+Keine neuen Pakete. Das Update bringt zwei Migrationen:
+
+- `stammdaten 0007`: Tabelle `stammdaten_schichtmodell` mit einem Standardmodell (Mo–Fr, Stunden je Tag aus
+  `ERP_KAPAZITAET_STUNDEN_TAG`, Standard 8 h ab 06:00) sowie die Arbeitsplatzfelder `anzahl` (Standard 1),
+  `effizienz` (Standard 100 %), `kapazitaet_begrenzt` (Standard „ja“) und `schichtmodell`; neue Arbeitsplatzart
+  `PERSONAL` (Personalgruppe).
+- `produktion 0002`: Planfelder an Fertigungsaufträgen und Arbeitsgängen (Plan-Beginn/-Ende, fixiert) sowie die
+  Tabellen Betriebskalender, Ausfallzeit, Belegung und Umplanung (Protokoll).
+
+Bestehende Arbeitsplätze, Fertigungsaufträge, Arbeitsgänge, Stempelzeiten, Akkord- und Buchungsdaten bleiben
+unverändert; Planfelder sind anfangs leer, bis ein Auftrag terminiert wird.
+
+Neue optionale Einstellungen (in `deploy/.env.example` dokumentiert, `ERP_FEIERTAGE_LAND` auch in `.env.example`):
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_FEIERTAGE_LAND` | `BY` | Bundesland für die Feiertagsvorlage des Betriebskalenders |
+| `ERP_KAPAZITAET_HORIZONT_TAGE` | `730` | Maximaler Planungshorizont der Terminierung in Tagen |
+| `ERP_KAPAZITAET_JOB_AB` | `30` | Ab dieser Anzahl offener Aufträge läuft die Neuplanung als Hintergrund-Job |
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+
+# Feiertage in den Betriebskalender übernehmen (alternativ Knopf im Betriebskalender)
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_feiertage --jahr 2026 --jahr 2027 --land BY
+
+# Docker Compose (migrate und collectstatic laufen beim Start des Containers)
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+```
+
+`erp_grunddaten` legt die Feiertage für das laufende und das nächste Jahr automatisch an, sofern für das Jahr noch
+keine Kalendereinträge existieren. Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration
+und Neustart in einem Schritt. Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Hinweise
+
+- **Rechte:** Alles läuft über das vorhandene Modul Produktion. Kapazitätsübersicht, Plantafel und Plan/Ist brauchen
+  Leserecht; Terminieren, Umplanen sowie Pflege von Schichtmodellen, Betriebskalender und Ausfallzeiten erfordern
+  „ändern“. Keine Profiländerungen nötig; das Widget „Kapazitätsauslastung“ ist im Profil Fertigungsleitung
+  vorgesehen.
+- **Worker:** Die Neuplanung ab 30 offenen Aufträgen (bzw. mit Option „im Hintergrund“) läuft über die Job-Queue
+  (`produktion.neuplanung`) – der Dienst `erp-worker` muss laufen.
+- **Nach dem Update einrichten:** Schichtmodelle anlegen bzw. anpassen, Arbeitsplätzen Schichtmodell, Anzahl und
+  Effizienz zuordnen und die Feiertage prüfen (regionale Feiertage wie Mariä Himmelfahrt oder Friedensfest Augsburg
+  ggf. manuell ergänzen bzw. entfernen).
+- **API:** Neue Endpunkte `/api/v1/arbeitsgaenge/` (inkl. `umplanen`, `umplanungen`),
+  `/api/v1/kapazitaet/schichtmodelle/`, `/api/v1/kapazitaet/kalender/`, `/api/v1/kapazitaet/ausfallzeiten/`,
+  `/api/v1/kapazitaet/auslastung/` sowie die Auftragsaktionen `terminieren`, `plan-ist` und `neuplanung`. Die
+  Planfelder sind in den bestehenden Serializern nur lesbar – vorhandene Integrationen laufen unverändert weiter.
+- **Berichte:** Der Produktions-Auslastungsbericht zeigt jetzt Plan gegen Ist; Titel und Spalten wurden erweitert.

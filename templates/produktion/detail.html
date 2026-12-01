@@ -59,6 +59,7 @@
     <td class="text-end">{{ ag.ruestzeit_min|zahl }}</td><td class="text-end">{{ ag.stueckzeit_min|zahl:3 }}</td><td class="text-end">{{ ag.vorgabe_min|zahl }} min</td>
     <td class="text-end">{{ ag.gut_menge|menge }}</td><td class="text-end">{{ ag.ausschuss_menge|menge }}</td><td class="text-end">{{ ag.nacharbeit_menge|menge }}</td>
     <td>{% include "produktion/_status.html" with s=ag.status text=ag.get_status_display %}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+{% if plan_ist %}{% include "produktion/kapazitaet/_auftrag_planung.html" %}{% endif %}
 
 <div class="row g-3">
   <div class="col-xl-6"><div class="card mb-3"><div class="card-header bg-white fw-semibold">Stempelungen {% if darf_bde %}<a class="small fw-normal float-end" href="{% url 'produktion:stempelungen' %}">alle</a>{% endif %}</div>

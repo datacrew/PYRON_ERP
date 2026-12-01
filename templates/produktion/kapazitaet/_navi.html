@@ -1,0 +1,8 @@
+<nav class="nav nav-pills flex-wrap gap-1 mb-3 small" aria-label="Kapazitätsplanung">
+  <a class="nav-link py-1 px-2 {% if navi == 'uebersicht' %}active{% endif %}" href="{% url 'produktion:kapazitaet' %}"><i class="bi bi-bar-chart-steps"></i> Auslastung</a>
+  <a class="nav-link py-1 px-2 {% if navi == 'plantafel' %}active{% endif %}" href="{% url 'produktion:plantafel' %}"><i class="bi bi-kanban"></i> Plantafel</a>
+  <a class="nav-link py-1 px-2 {% if navi == 'kalender' %}active{% endif %}" href="{% url 'produktion:betriebskalender' %}"><i class="bi bi-calendar3"></i> Betriebskalender</a>
+  <a class="nav-link py-1 px-2" href="{% url 'produktion:schichtmodell_liste' %}"><i class="bi bi-clock"></i> Schichtmodelle</a>
+  <a class="nav-link py-1 px-2" href="{% url 'produktion:ausfallzeit_liste' %}"><i class="bi bi-wrench-adjustable"></i> Ausfallzeiten</a>
+  <a class="nav-link py-1 px-2" href="{% url 'stammdaten:arbeitsplatz_liste' %}"><i class="bi bi-hdd-rack"></i> Arbeitsplätze</a>
+</nav>

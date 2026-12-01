@@ -11,7 +11,9 @@ from apps.fibu.api import BankumsatzViewSet, BuchungViewSet, OPViewSet, Sachkont
 from apps.shopapi.api import (KanalArtikelViewSet, KanalBestellungViewSet, KanalViewSet, KlaerfallViewSet,
                               SyncLaufViewSet, VersandmeldungViewSet)
 from apps.reporting.api import BerichtAbrufView, BerichtListeView
-from apps.produktion.api import FertigungsauftragViewSet, RueckmeldungViewSet, StempelungViewSet
+from apps.produktion.api import (ArbeitsgangViewSet, AusfallzeitViewSet, BetriebskalenderViewSet,
+                                 FertigungsauftragViewSet, KapazitaetAuslastungView, RueckmeldungViewSet,
+                                 SchichtmodellViewSet, StempelungViewSet)
 from apps.lager.api import BestandViewSet, ChargeViewSet, LagerbewegungViewSet, LagerortViewSet
 from apps.stammdaten.api import (
     ArtikelViewSet,
@@ -43,6 +45,10 @@ router.register("chargen", ChargeViewSet, basename="charge")
 router.register("fertigungsauftraege", FertigungsauftragViewSet, basename="fertigungsauftrag")
 router.register("stempelungen", StempelungViewSet, basename="stempelung")
 router.register("rueckmeldungen", RueckmeldungViewSet, basename="rueckmeldung")
+router.register("arbeitsgaenge", ArbeitsgangViewSet, basename="arbeitsgang")
+router.register("kapazitaet/schichtmodelle", SchichtmodellViewSet, basename="schichtmodell")
+router.register("kapazitaet/kalender", BetriebskalenderViewSet, basename="betriebskalender")
+router.register("kapazitaet/ausfallzeiten", AusfallzeitViewSet, basename="ausfallzeit")
 router.register("fibu/konten", SachkontoViewSet, basename="fibu-konto")
 router.register("buchungen", BuchungViewSet, basename="buchung")
 router.register("offene-posten", OPViewSet, basename="offener-posten")
@@ -70,6 +76,7 @@ router.register("marktplaetze/versandmeldungen", VersandmeldungViewSet, basename
 urlpatterns = [
     path("token/", obtain_auth_token, name="api-token"),
     path("shop/bestaende/", ShopBestaendeView.as_view(), name="shop-bestaende"),
+    path("kapazitaet/auslastung/", KapazitaetAuslastungView.as_view(), name="kapazitaet-auslastung"),
     path("berichte/", BerichtListeView.as_view(), name="berichte"),
     path("berichte/<str:code>/", BerichtAbrufView.as_view(), name="bericht-abruf"),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),

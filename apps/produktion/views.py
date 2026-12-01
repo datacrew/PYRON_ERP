@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 from apps.core.permissions import hat_recht, recht_erforderlich
 from apps.lager.models import Bestand
 
-from . import services
+from . import planung, services
 from .forms import (
     AkkordFilterForm, EntnahmeForm, FAForm, FertigmeldungForm, KorrekturForm, NachtragForm, RueckmeldungForm,
     StornoForm,
@@ -58,6 +58,8 @@ def index(request):
          f"{offen.count()} offen · {n_ueberfaellig} überfällig"),
         ("Rückmeldungen", "produktion:rueckmeldungen", "bi-clipboard-check",
          f"{Rueckmeldung.objects.filter(zeitpunkt__date=heute).count()} heute"),
+        ("Kapazitätsplanung", "produktion:kapazitaet", "bi-bar-chart-steps",
+         "Auslastung, Plantafel, Betriebskalender"),
     ]
     u = request.user
     if hat_recht(u, BDE):
@@ -128,6 +130,8 @@ def detail(request, pk):
         "darf_rueckmelden": offen and fa.status != S.ENTWURF and hat_recht(u, M, "anlegen"),
         "darf_loeschen": fa.status == S.ENTWURF and hat_recht(u, M, "loeschen"),
         "darf_bde": hat_recht(u, BDE),
+        "plan_ist": planung.plan_ist(fa) if fa.status != S.ENTWURF else None,
+        "darf_planen": offen and hat_recht(u, M, "aendern"),
     })
 
 

@@ -1,9 +1,8 @@
 """Standardberichte Produktion (nur lesend). Personenbezogene Leistungsgrade erfordern das Recht `akkord`."""
 from collections import defaultdict
-from datetime import timedelta
 from decimal import Decimal
 
-from django.conf import settings
+from django.db.models import Sum
 
 from apps.reporting.registry import Spalte, bericht
 
@@ -161,35 +160,49 @@ def nachkalkulation(f):
     return {"zeilen": zeilen, "summen_extra": {"prozent": (abw / soll * 100).quantize(EIN) if soll else NULL}}
 
 
-@bericht("produktion.auslastung", "Auslastung der Arbeitsplätze", modul="produktion",
+@bericht("produktion.auslastung", "Auslastung der Arbeitsplätze (Plan/Ist)", modul="produktion",
          filter=["von", "bis", "kostenstelle"],
          spalten=[Spalte("arbeitsplatz", "Arbeitsplatz"), Spalte("kostenstelle", "Kostenstelle"),
                   Spalte("ruesten", "Rüsten", "stunden", summe=True), Spalte("fertigen", "Fertigen", "stunden", summe=True),
-                  Spalte("belegt", "Belegt gesamt", "stunden", summe=True),
-                  Spalte("kapazitaet", "Kapazität", "stunden", summe=True), Spalte("auslastung", "Auslastung", "prozent")],
-         beschreibung="Gestempelte Zeit je Arbeitsplatz gegen Kapazität (Arbeitstage Mo–Fr × Stunden je Tag)")
+                  Spalte("belegt", "Belegt gesamt (Ist)", "stunden", summe=True),
+                  Spalte("geplant", "Geplant (Plan)", "stunden", summe=True),
+                  Spalte("kapazitaet", "Kapazität", "stunden", summe=True), Spalte("auslastung", "Auslastung", "prozent"),
+                  Spalte("plan_ist", "Ist / Plan", "prozent")],
+         beschreibung="Gestempelte Zeit (Ist) und geplante Belastung (Plan) je Arbeitsplatz gegen die Kapazität aus "
+                      "Schichtmodell, Betriebskalender und Ausfallzeiten",
+         diagramm={"typ": "bar", "label": "arbeitsplatz", "wert": "auslastung"})
 def auslastung(f):
     from apps.stammdaten.models import Arbeitsplatz
 
-    std_tag = Decimal(str(getattr(settings, "ERP_KAPAZITAET_STUNDEN_TAG", 8)))
-    tage = sum(1 for i in range((f["bis"] - f["von"]).days + 1) if (f["von"] + timedelta(days=i)).weekday() < 5)
-    kapazitaet = std_tag * tage
+    from .kalender import Kalender
+    from .models import Belegung
+
     belegt = defaultdict(lambda: [NULL, NULL])
     for st in _stempelungen(f["von"], f["bis"]).select_related("arbeitsgang"):
         belegt[st.arbeitsgang.arbeitsplatz_id][0 if st.taetigkeit == Stempelung.Taetigkeit.RUESTEN else 1] += st.dauer_min
-    qs = Arbeitsplatz.objects.filter(aktiv=True).order_by("code")
+    geplant = dict(Belegung.objects.filter(datum__range=(f["von"], f["bis"]), arbeitsplatz__isnull=False)
+                   .exclude(arbeitsgang__auftrag__status=Fertigungsauftrag.Status.STORNIERT)
+                   .values_list("arbeitsplatz_id").annotate(m=Sum("minuten")))
+    qs = Arbeitsplatz.objects.filter(aktiv=True).select_related("schichtmodell").order_by("code")
     if f.get("kostenstelle"):
         qs = qs.filter(kostenstelle=f["kostenstelle"])
+    aps = list(qs)
+    kal = Kalender(aps)
     zeilen = []
-    for ap in qs:
+    for ap in aps:
         r, fe = belegt.get(ap.pk, (NULL, NULL))
         summe = ((r + fe) / 60).quantize(EIN)
+        plan = (geplant.get(ap.pk, NULL) / 60).quantize(EIN)
+        kapazitaet = (kal.summe(ap, f["von"], f["bis"]) / 60).quantize(EIN)
         zeilen.append({"arbeitsplatz": str(ap), "kostenstelle": ap.kostenstelle, "ruesten": (r / 60).quantize(EIN),
-                       "fertigen": (fe / 60).quantize(EIN), "belegt": summe, "kapazitaet": kapazitaet,
-                       "auslastung": (summe / kapazitaet * 100).quantize(EIN) if kapazitaet else None})
+                       "fertigen": (fe / 60).quantize(EIN), "belegt": summe, "geplant": plan, "kapazitaet": kapazitaet,
+                       "auslastung": (summe / kapazitaet * 100).quantize(EIN) if kapazitaet else None,
+                       "plan_ist": (summe / plan * 100).quantize(EIN) if plan else None})
     gesamt_b = sum((z["belegt"] for z in zeilen), NULL)
-    gesamt_k = kapazitaet * len(zeilen)
+    gesamt_k = sum((z["kapazitaet"] for z in zeilen), NULL)
+    gesamt_p = sum((z["geplant"] for z in zeilen), NULL)
     return {"zeilen": zeilen,
-            "summen_extra": {"auslastung": (gesamt_b / gesamt_k * 100).quantize(EIN) if gesamt_k else NULL},
-            "hinweise": [f"Kapazität: {tage} Arbeitstage × {std_tag} h (Einstellung ERP_KAPAZITAET_STUNDEN_TAG), "
-                         "ohne Schichtmodell/Feiertage."]}
+            "summen_extra": {"auslastung": (gesamt_b / gesamt_k * 100).quantize(EIN) if gesamt_k else NULL,
+                             "plan_ist": (gesamt_b / gesamt_p * 100).quantize(EIN) if gesamt_p else NULL},
+            "hinweise": ["Kapazität je Arbeitsplatz aus Schichtmodell × Anzahl × Effizienz abzüglich Feiertagen, "
+                         "Betriebsruhe und Ausfallzeiten (Kapazitätsplanung). Plan = letzte Terminierung."]}

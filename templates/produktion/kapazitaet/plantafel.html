@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Plantafel{% endblock %}
+{% block content %}
+<style>
+  .gantt { position: relative; height: 1.1rem; background: repeating-linear-gradient(90deg, #f2f4f7 0, #f2f4f7 1px, transparent 1px, transparent var(--raster, 7.14%)); border-radius: .25rem; min-width: 8rem; width: 100%; }
+  .gantt .balken { position: absolute; top: 0; bottom: 0; background: #6172f3; border-radius: .25rem; }
+  .gantt .balken.fix { background: #344054; }
+  .gantt .balken.spaet { background: #f04438; }
+  .gantt-skala { display: flex; font-size: .7rem; color: #667085; min-width: 8rem; }
+  .gantt-skala span { flex: 1 1 0; overflow: hidden; white-space: nowrap; border-left: 1px solid #e4e7ec; padding-left: 2px; }
+  .plantafel td.zeitachse { width: 40%; }
+</style>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-kanban"></i> Plantafel</h1>
+  <span class="text-muted small">{{ von|date:"d.m.Y" }} – {{ bis|date:"d.m.Y" }}</span>
+  <div class="ms-auto d-flex gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="?{{ qs }}&von={{ zurueck|date:'Y-m-d' }}" aria-label="Zurück"><i class="bi bi-chevron-left"></i></a>
+    <a class="btn btn-sm btn-outline-secondary" href="?{{ qs }}&von={{ heute|date:'Y-m-d' }}">Heute</a>
+    <a class="btn btn-sm btn-outline-secondary" href="?{{ qs }}&von={{ vor|date:'Y-m-d' }}" aria-label="Vor"><i class="bi bi-chevron-right"></i></a>
+  </div></div>
+{% include "produktion/kapazitaet/_navi.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="von">Ab</label>
+    <input class="form-control form-control-sm" type="date" name="von" id="von" value="{{ von|date:'Y-m-d' }}"></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="anzahl">Tage</label>
+    <input class="form-control form-control-sm" type="number" min="1" max="62" name="anzahl" id="anzahl" value="{{ anzahl }}"></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="arbeitsplatz">Arbeitsplatz</label>
+    <select class="form-select form-select-sm" name="arbeitsplatz" id="arbeitsplatz"><option value="">alle</option>{% for a in arbeitsplatz_auswahl %}<option value="{{ a.pk }}" {% if filter.arbeitsplatz == a.pk %}selected{% endif %}>{{ a.code }} {{ a.bezeichnung }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="q">FA-Nummer</label>
+    <input class="form-control form-control-sm" type="search" name="q" id="q" value="{{ filter.q }}" placeholder="z. B. FA-2026"></div>
+  <div class="col-12 col-md-2"><button class="btn btn-sm btn-primary w-100">Anzeigen</button></div>
+</form>
+{% if n_ungeplant %}<div class="alert alert-warning small py-2"><i class="bi bi-exclamation-triangle"></i> {{ n_ungeplant }} offene(r) Auftrag/Aufträge noch nicht terminiert:
+  {% for fa in ungeplant %}<a href="{% url 'produktion:detail' fa.pk %}">{{ fa.nummer }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% if n_ungeplant > ungeplant|length %} …{% endif %}
+  {% if darf_aendern %}– im Auftrag „Terminieren“ wählen oder in der <a href="{% url 'produktion:kapazitaet' %}">Auslastung</a> neu planen.{% endif %}</div>{% endif %}
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten plantafel"><thead class="table-light"><tr>
+  <th>Arbeitsplatz</th><th>Arbeitsgang</th><th>Artikel</th><th>Start</th><th>Ende</th><th class="text-end">Belastung</th>
+  <th class="zeitachse"><div class="gantt-skala">{% for s in skala %}<span title="{{ s.label }}">{{ s.label }}</span>{% endfor %}</div></th><th></th></tr></thead>
+<tbody>{% for ag in page_obj %}<tr>
+  <td>{{ ag.arbeitsplatz.code|default:"(ohne)" }}</td>
+  <td><a href="{% url 'produktion:detail' ag.auftrag_id %}">{{ ag.auftrag.nummer }}-{{ ag.position }}</a> {{ ag.bezeichnung }}{% if ag.plan_fixiert %} <i class="bi bi-pin-angle-fill" title="fixiert"></i>{% endif %}</td>
+  <td>{{ ag.auftrag.artikel.artikelnummer }}</td>
+  <td>{{ ag.plan_start|date:"D d.m. H:i" }}</td>
+  <td class="{% if ag.zu_spaet %}text-danger fw-semibold{% endif %}" {% if ag.zu_spaet %}title="nach Endtermin {{ ag.auftrag.termin|date:'d.m.Y' }}"{% endif %}>{{ ag.plan_ende|date:"D d.m. H:i" }}</td>
+  <td class="text-end">{{ ag.plan_minuten|floatformat:0 }} min</td>
+  <td class="zeitachse"><div class="gantt" style="--raster: {% widthratio 1 skala|length 100 %}%" role="img" aria-label="Zeitraum {{ ag.plan_start|date:'d.m. H:i' }} bis {{ ag.plan_ende|date:'d.m. H:i' }}">
+    <div class="balken {% if ag.zu_spaet %}spaet{% elif ag.plan_fixiert %}fix{% endif %}" style="left: {{ ag.balken_links|stringformat:'.2f' }}%; width: {{ ag.balken_breite|stringformat:'.2f' }}%"></div></div></td>
+  <td>{% if darf_aendern %}<a class="btn btn-sm btn-outline-primary" href="{% url 'produktion:umplanen' ag.pk %}?weiter={{ request.get_full_path|urlencode }}"><i class="bi bi-arrow-left-right"></i> Umplanen</a>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="8" class="text-muted text-center">Keine geplanten Arbeitsgänge im Zeitraum.</td></tr>{% endfor %}</tbody></table></div>
+<div class="small text-muted mt-2"><span class="badge" style="background:#6172f3">geplant</span> <span class="badge" style="background:#344054">fixiert</span> <span class="badge" style="background:#f04438">Ende nach Endtermin</span></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

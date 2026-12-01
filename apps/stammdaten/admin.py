@@ -2,7 +2,7 @@ from django.contrib import admin
 
 from .models import (
     Adresse, Ansprechpartner, Arbeitsgang, Arbeitsplan, Arbeitsplatz, Artikel, Einheit, Geschaeftspartner, Konto,
-    Mitarbeiter, Steuersatz, Stueckliste, StuecklistenPosition, Zahlungsbedingung,
+    Mitarbeiter, Schichtmodell, Steuersatz, Stueckliste, StuecklistenPosition, Zahlungsbedingung,
 )
 
 
@@ -63,7 +63,13 @@ class KontoAdmin(admin.ModelAdmin):
 
 @admin.register(Arbeitsplatz)
 class ArbeitsplatzAdmin(admin.ModelAdmin):
-    list_display = ["code", "bezeichnung", "art", "kostenstelle", "stundensatz", "aktiv"]
+    list_display = ["code", "bezeichnung", "art", "kostenstelle", "stundensatz", "schichtmodell", "anzahl",
+                    "effizienz", "aktiv"]
+
+
+@admin.register(Schichtmodell)
+class SchichtmodellAdmin(admin.ModelAdmin):
+    list_display = ["code", "bezeichnung", "beginn", "mo", "di", "mi", "do", "fr", "sa", "so", "standard"]
 
 
 @admin.register(Mitarbeiter)

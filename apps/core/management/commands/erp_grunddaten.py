@@ -5,6 +5,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 
 from apps.core.models import Mandant, Modul, Nummernkreis, Rolle
 from apps.core.profile import profile_anlegen
@@ -90,6 +91,15 @@ class Command(BaseCommand):
         from apps.jobs.queue import standard_zeitplaene_anlegen
 
         standard_zeitplaene_anlegen()
+        # Kapazitätsplanung: Feiertagsvorlage (ERP_FEIERTAGE_LAND) für Jahre ohne jeden Kalendereintrag –
+        # bewusst gelöschte Feiertage werden so bei späteren Läufen nicht wieder angelegt.
+        from apps.produktion.kalender import feiertage_uebernehmen
+        from apps.produktion.models import Betriebskalender
+
+        heute = timezone.localdate()
+        for jahr in (heute.year, heute.year + 1):
+            if not Betriebskalender.objects.filter(datum__year=jahr).exists():
+                feiertage_uebernehmen(jahr)
         if not BelegVorlage.objects.exists():
             html = (settings.BASE_DIR / "templates/belege/pdf/standard.html").read_text(encoding="utf-8")
             BelegVorlage.objects.create(name="Standard DIN 5008", belegart="", html=html)

@@ -220,6 +220,48 @@ Qualitätssperre und Rückverfolgung über alle Module.
   (`?als=csv`).
 - Hilfeartikel `hilfe/chargen.md`. Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 22.
 
+### Kapazitäts- & Ressourcenplanung (Feature 8)
+
+Erweitert die vorhandenen Arbeitsplätze, Arbeitspläne und Fertigungsaufträge (keine zweite Ressourcen- oder
+Arbeitsgangtabelle) um Kapazitäten, Terminierung, Plantafel und Plan/Ist-Abgleich. Menü **Produktion →
+Kapazitätsplanung** (`/produktion/kapazitaet/`), Rechte über das Modul Produktion (lesen; Terminieren,
+Umplanen und Pflege mit „ändern").
+
+- **Ressourcen:** Arbeitsplatz-Art neu *Personalgruppe* (neben Maschine und Handarbeitsplatz); je Arbeitsplatz
+  **Schichtmodell** (Stunden je Wochentag, Schichtbeginn; leer = Standardmodell), **Anzahl** parallel, **Effizienz**
+  (%) und **Kapazität begrenzt**. Kapazität je Tag = Schichtstunden × Anzahl × Effizienz, abzüglich Feiertag/
+  Betriebsruhe und **Ausfallzeiten** (Wartung, Störung, Urlaub …; ganztägig oder Stunden je Tag). Rüst- und
+  Stückzeit sowie Arbeitsplatz kommen wie bisher aus dem Arbeitsplan bzw. Arbeitsgang.
+- **Betriebskalender** (`/produktion/kapazitaet/kalender/`): Feiertage je Bundesland ohne Zusatzpaket
+  (Standard Bayern, `ERP_FEIERTAGE_LAND`, auch `BY-EV`/`BY-A`), Übernahme je Jahr per Knopf oder
+  `python manage.py erp_feiertage --jahr 2027 --land BY`; Betriebsruhe und zusätzliche Arbeitstage
+  (Sonderschicht mit Stunden). `erp_grunddaten` legt die Feiertage des laufenden und nächsten Jahres an.
+- **Terminierung** im Auftrag: vorwärts (ab jetzt/Starttermin) oder rückwärts (vom Endtermin), gegen begrenzte oder
+  unbegrenzte Kapazität, im Tagesraster. Rückwärts nicht haltbar → automatisch vorwärts mit Hinweis. Liegt das
+  geplante Ende nach dem Endtermin, gilt der Auftrag als **Termin gefährdet**. **Neuplanung** aller offenen Aufträge
+  nach Endtermin; ab `ERP_KAPAZITAET_JOB_AB` (30) Aufträgen als Hintergrundauftrag `produktion.neuplanung`.
+- **Kapazitätsübersicht:** Heatmap je Arbeitsplatz und Tag (14 Tage) oder KW (8 Wochen), > 85 % gelb,
+  > 100 % rot, Chart.js-Diagramm Belastung/Kapazität (lokal ausgeliefert), Filter Arbeitsplatz/Art.
+- **Plantafel** (`/produktion/kapazitaet/plantafel/`): geplante Arbeitsgänge je Arbeitsplatz mit Gantt-Balken,
+  paginiert (50), auf dem Handy als Karten; **Umplanen** per Formular (neuer Start, optional anderer Arbeitsplatz,
+  Pflichtgrund, Fixierung). Folgearbeitsgänge werden nachgezogen; fixierte Arbeitsgänge bleiben bei Neuplanungen
+  stehen. Jede Umplanung steht im unveränderlichen **Umplanungsprotokoll**; Events `produktion.terminiert`,
+  `produktion.umgeplant`.
+- **Plan/Ist:** im Auftrag je Arbeitsgang Vorgabezeit gegen gestempelte Zeit, Planspanne und Verzug; der Bericht
+  `produktion.auslastung` heißt jetzt „Auslastung der Arbeitsplätze (Plan/Ist)" und rechnet die Kapazität aus
+  Schichtmodell, Kalender und Ausfallzeiten (statt Pauschale) mit zusätzlichen Spalten *Geplant* und *Ist/Plan*.
+- **Dashboard-Widget** „Kapazitätsauslastung" (nächste 14 Tage, Überlast hervorgehoben), Standard im Profil
+  Fertigungsleitung.
+- **REST-API:** `/api/v1/kapazitaet/schichtmodelle/`, `/kalender/` (Filter `jahr`, `art`, `datum_von/bis`),
+  `/ausfallzeiten/` (Filter `arbeitsplatz`, `grund`, `datum_von/bis`), `GET /api/v1/kapazitaet/auslastung/`
+  (`?von=&bis=&raster=tag|kw&arbeitsplatz=&art=`), `/api/v1/arbeitsgaenge/` (Planfelder, Filter `auftrag`,
+  `arbeitsplatz`, `geplant`, `fixiert`, `plan_von/bis`) mit `POST …/umplanen/` und `GET …/umplanungen/`;
+  am Fertigungsauftrag `POST …/terminieren/`, `GET …/plan-ist/`, `POST /api/v1/fertigungsauftraege/neuplanung/`
+  (202 + Job-ID im Hintergrund). Fachliche Konflikte → 409.
+- Einstellungen: `ERP_KAPAZITAET_STUNDEN_TAG` (8, Standardschicht bei der Migration),
+  `ERP_FEIERTAGE_LAND` (BY), `ERP_KAPAZITAET_HORIZONT_TAGE` (730), `ERP_KAPAZITAET_JOB_AB` (30).
+- Hilfeartikel `hilfe/kapazitaet.md`. Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 23.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -291,7 +333,12 @@ Die Chargen- und Seriennummernverfolgung (Feature 7) ergänzt 10 Tests zu Artike
 Seriennummernregeln, Sperre mit unveränderlichem Protokoll, FEFO mit Mindestrestlaufzeit, Erfassung im Wareneingang
 und in der Fertigmeldung, Rückverfolgung über die Fertigung, Rückrufliste (CSV/PDF), Seiten/Rechten/Scan, Bericht
 und API (`apps/lager/tests_chargen.py`).
-**Aktueller Stand: 578 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Die Kapazitäts- & Ressourcenplanung (Feature 8) ergänzt 31 Tests zu Feiertagen je Bundesland, Kalender (Feiertag,
+Sonderschicht, Ausfall, Anzahl/Effizienz), Terminierung vorwärts/rückwärts gegen begrenzte und unbegrenzte
+Kapazität inkl. Ausweich und Horizont, Neuplanung, Umplanung mit Fixierung und unveränderlichem Protokoll,
+Auslastung, Plan/Ist, Seiten, Rechten, Query-Budget, REST-API, Job, Widget, Bericht und Befehl
+(`apps/produktion/tests_kapazitaet.py`).
+**Aktueller Stand: 609 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---
@@ -978,7 +1025,7 @@ liest ausschließlich über Querysets/Services der Module und schreibt nur in di
 | Vertrieb | Umsatz nach Monat/Kunde/Artikel/Vertriebsmitarbeiter (`vertrieb.umsatz_*`), Auftragsbestand, Lieferrückstand, Angebotserfolgsquote, ABC-Analyse Kunden |
 | Einkauf | Einkaufsvolumen nach Lieferant/Artikelart, offene Bestellungen, Liefertreue Lieferanten (termin-/mengengerecht) |
 | Lager | Bestandswert nach Artikelart/Lagerort, Meldebestands-Unterschreitungen, Lagerumschlag/Reichweite, Ladenhüter (keine Bewegung seit X Tagen), Chargen mit MHD-Ablauf, gesperrte Chargen/Seriennummern |
-| Produktion / Akkord | Leistungsgrad je Mitarbeiter (Recht `akkord`) und je Arbeitsplatz, Ausschussquote nach Artikel/Grund, Nachkalkulation Soll/Ist je Auftrag, Auslastung der Arbeitsplätze (Kapazität `ERP_KAPAZITAET_STUNDEN_TAG`, Standard 8 h/Arbeitstag) |
+| Produktion / Akkord | Leistungsgrad je Mitarbeiter (Recht `akkord`) und je Arbeitsplatz, Ausschussquote nach Artikel/Grund, Nachkalkulation Soll/Ist je Auftrag, Auslastung der Arbeitsplätze Plan/Ist (Kapazität aus Schichtmodell, Betriebskalender und Ausfallzeiten) |
 | Fibu | Offene Posten Debitoren/Kreditoren mit Altersstruktur (nicht fällig/0–30/31–60/61–90/>90 Tage), Liquiditätsübersicht (Bank + erwartete Ein-/Auszahlungen aus OPs), GuV-Monatsvergleich, Deckungsbeitrag einfach (Umsatz − Durchschnitts-EK) |
 | Versand | Touren je Region, Fahrzeugauslastung, Liefertreue gegenüber Kunden |
 

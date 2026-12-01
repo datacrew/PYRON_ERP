@@ -1,8 +1,8 @@
 from django.contrib import admin
 
 from .models import (
-    Anwesenheit, FAArbeitsgang, FAMaterial, Fertigmeldung, Fertigungsauftrag, Materialentnahme, Rueckmeldung,
-    Stempelung,
+    Anwesenheit, Ausfallzeit, Betriebskalender, FAArbeitsgang, FAMaterial, Fertigmeldung, Fertigungsauftrag, Materialentnahme, Rueckmeldung,
+    Stempelung, Umplanung,
 )
 
 
@@ -52,3 +52,18 @@ class NurLesenAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+@admin.register(Betriebskalender)
+class BetriebskalenderAdmin(admin.ModelAdmin):
+    list_display = ("datum", "art", "bezeichnung", "stunden")
+    list_filter = ("art",)
+
+
+@admin.register(Ausfallzeit)
+class AusfallzeitAdmin(admin.ModelAdmin):
+    list_display = ("arbeitsplatz", "von", "bis", "stunden_je_tag", "grund")
+
+
+# Umplanungsprotokoll: nur lesen (GoBD-Nachvollzug)
+admin.site.register(Umplanung, NurLesenAdmin)
