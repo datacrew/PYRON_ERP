@@ -1,0 +1,25 @@
+{% load static %}<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#212529">
+  <title>Keine Verbindung · PYRON ERP</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f4f6f9; color: #344054;
+      display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box; }
+    .karte { background: #fff; border: 1px solid #e3e6ea; border-radius: .75rem; padding: 1.5rem; max-width: 26rem; text-align: center; }
+    h1 { font-size: 1.25rem; margin: .75rem 0 .5rem; } p { line-height: 1.45; margin: .5rem 0; }
+    button { min-height: 44px; padding: .5rem 1.25rem; font-size: 1rem; border: 0; border-radius: .5rem; background: #3538cd; color: #fff; margin-top: .75rem; }
+  </style>
+</head>
+<body>
+  <div class="karte offline-hinweis">
+    <img src="{% static 'pwa/icon-192.png' %}" width="64" height="64" alt="">
+    <h1>Keine Verbindung zum ERP</h1>
+    <p>Die Seite kann gerade nicht geladen werden. Bitte prüfen Sie WLAN bzw. Mobilfunk.</p>
+    <p><strong>Eingaben werden nicht offline gespeichert.</strong> Buchungen, Stempelungen und Freigaben sind erst wieder möglich, wenn die Verbindung besteht.</p>
+    <button type="button" onclick="location.reload()">Erneut versuchen</button>
+  </div>
+</body>
+</html>

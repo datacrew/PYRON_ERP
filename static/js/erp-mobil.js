@@ -34,7 +34,16 @@
     (bereich || document).querySelectorAll("main table.table").forEach(einrahmen);
   }
 
+  // PWA-Basis: Service Worker nur in sicherer Umgebung (HTTPS bzw. localhost) – er speichert ausschließlich
+  // statische Dateien, nie Seiten oder Eingaben (siehe apps/core/views_pwa.py).
+  function swRegistrieren() {
+    var url = document.documentElement.dataset.sw;
+    if (!url || !("serviceWorker" in navigator) || !window.isSecureContext) return;
+    navigator.serviceWorker.register(url, {scope: "/"}).catch(function () { /* ohne Service Worker voll nutzbar */ });
+  }
+
   window.erpMobil = {anwenden: anwenden};
+  window.addEventListener("load", swRegistrieren);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { anwenden(); });
   else anwenden();
 })();
