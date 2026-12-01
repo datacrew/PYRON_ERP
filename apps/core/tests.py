@@ -228,7 +228,9 @@ class BetriebTests(TestCase):
         self.assertEqual(daten["status"], "ok")
         self.assertEqual(daten["datenbank"], "ok")
         # keine sensiblen Angaben (Version, Hostnamen, Datenbankname, Benutzer)
-        self.assertEqual(set(daten), {"status", "datenbank", "zeit"})
+        self.assertEqual(set(daten), {"status", "datenbank", "zeit", "worker"})
+        # Worker-Zustand nur als fester Statustext (Feature 18), ohne Namen/Rechner/PID
+        self.assertIn(daten["worker"], {"ok", "kein Worker aktiv", "nicht eingerichtet", "unbekannt"})
         self.assertEqual(reverse("gesundheit"), "/gesundheit/")
 
     def test_gesundheit_db_fehler_503(self):

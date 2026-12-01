@@ -92,6 +92,7 @@ ERP_APPS = [
     "apps.reporting",
     "apps.dms",
     "apps.postfach",
+    "apps.jobs",
 ]
 
 INSTALLED_APPS = [
@@ -293,6 +294,17 @@ ERP_MAIL_SCHLUESSEL = _env_oder_datei("ERP_MAIL_SCHLUESSEL")
 # Microsoft Graph (für nationale Clouds anpassbar)
 ERP_MAIL_GRAPH_BASIS = os.environ.get("ERP_MAIL_GRAPH_BASIS", "https://graph.microsoft.com/v1.0")
 ERP_MAIL_GRAPH_LOGIN = os.environ.get("ERP_MAIL_GRAPH_LOGIN", "https://login.microsoftonline.com")
+
+# Hintergrundaufträge (Modul „jobs“): Warteschlange in PostgreSQL, abgearbeitet von „manage.py erp_worker“.
+# Ein laufender Auftrag ohne Lebenszeichen gilt nach ERP_JOBS_VERWAIST_MINUTEN als verwaist und wird erneut
+# eingereiht; ein Worker gilt als aktiv, solange sein Herzschlag jünger als ERP_JOBS_WORKER_TOLERANZ_SEKUNDEN ist.
+ERP_JOBS_VERWAIST_MINUTEN = int(os.environ.get("ERP_JOBS_VERWAIST_MINUTEN") or 15)
+ERP_JOBS_WORKER_TOLERANZ_SEKUNDEN = int(os.environ.get("ERP_JOBS_WORKER_TOLERANZ_SEKUNDEN") or 120)
+# Aufbewahrung: erledigte Aufträge samt Exportdateien nach N Tagen löschen, fehlgeschlagene nach M Tagen.
+ERP_JOBS_AUFBEWAHRUNG_TAGE = int(os.environ.get("ERP_JOBS_AUFBEWAHRUNG_TAGE") or 30)
+ERP_JOBS_AUFBEWAHRUNG_FEHLER_TAGE = int(os.environ.get("ERP_JOBS_AUFBEWAHRUNG_FEHLER_TAGE") or 90)
+# Berichtsexporte, deren letzter Lauf länger als N Sekunden dauerte, laufen automatisch im Hintergrund.
+ERP_REPORTING_ASYNC_SEKUNDEN = float(os.environ.get("ERP_REPORTING_ASYNC_SEKUNDEN") or 2)
 
 # Dreifach-Abgleich Bestellung/Wareneingang/Rechnung: Toleranzen je Position. Eine Preisabweichung gilt erst als
 # Abweichung, wenn sie die Prozent- UND die Betragsgrenze überschreitet (Kleinstbeträge/Rundung).

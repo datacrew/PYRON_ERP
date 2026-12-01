@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Meine Aufträge{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-cpu"></i> Meine Aufträge</h1></div>
+{% if darf_jobs %}{% include "jobs/_nav.html" with aktiv="meine" %}{% endif %}
+<p class="small text-muted">Hier finden Sie Berichte und Exporte, die im Hintergrund für Sie erstellt werden. Fertige Dateien laden Sie über „Datei“ herunter; sie werden nach {{ aufbewahrung }} Tagen automatisch gelöscht.</p>
+{% include "jobs/_tabelle.html" with mit_benutzer=False %}
+{% endblock %}

@@ -2,7 +2,7 @@
 # =====================================================================================
 # ERP Mittelstand – Gesundheitsprüfung für Betrieb und Monitoring
 #
-# Prüft: Anwendung (/gesundheit/), Datenbank, freien Speicherplatz, Alter der letzten Sicherung.
+# Prüft: Anwendung (/gesundheit/), Job-Worker, Datenbank, freien Speicherplatz, Alter der letzten Sicherung.
 # Exit-Code: 0 = alles in Ordnung, 1 = Warnung, 2 = Fehler (kompatibel mit Nagios/Icinga/Checkmk).
 #
 # Umgebung (optional, sonst aus .env):
@@ -39,6 +39,14 @@ melde_fehler()  { fehler "$*"; STATUS=2; }
 if antwort=$(curl -fsS -m 10 "$ERP_URL" 2>&1); then
     if [[ "$antwort" == *'"status": "ok"'* || "$antwort" == *'"status":"ok"'* ]]; then
         ok "Anwendung antwortet ($ERP_URL)"
+        # 1a) Worker der Hintergrundaufträge (Dienst erp-worker bzw. Docker-Dienst „worker")
+        if [[ "$antwort" == *'"worker": "ok"'* || "$antwort" == *'"worker":"ok"'* ]]; then
+            ok "Job-Worker aktiv"
+        elif [[ "$antwort" == *'nicht eingerichtet'* ]]; then
+            info "Job-Worker noch nie gestartet – Hintergrundaufträge (z. B. Berichtsexporte) bleiben wartend"
+        elif [[ "$antwort" == *'"worker"'* ]]; then
+            melde_warnung "Job-Worker ohne Lebenszeichen – Dienst erp-worker prüfen (systemctl status erp-worker)"
+        fi
     else
         melde_fehler "Anwendung meldet Problem: $antwort"
     fi

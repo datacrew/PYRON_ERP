@@ -904,3 +904,89 @@ und protokolliert: `journalctl -u erp | grep erp.hilfe`.
 
 **Grenzen:** Das Panel nutzt das Offcanvas von Bootstrap, das weiter per CDN geladen wird. Die Hilfe-Übersicht und
 die Artikel funktionieren auch ohne JavaScript. Hilfetexte gibt es nur auf Deutsch.
+
+
+## 17. Hintergrundaufträge / Job-Worker (Feature 18)
+
+Langlaufende Arbeiten (Berichtsexporte, Postfachabruf, DMS-Texterkennung, Aufräumen) laufen als Aufträge in einer
+Warteschlange in PostgreSQL. Ein eigener Dienst arbeitet sie ab. **Redis oder Celery sind nicht nötig.**
+Ein Wechsel lohnt sich erst bei sehr hohem Volumen (dauerhaft viele Aufträge pro Sekunde).
+
+### 17.1 Update auf diese Version
+
+1. Code holen und migrieren (neue Tabellen `jobs_job`, `jobs_zeitplan`, `jobs_worker`, Migration `jobs 0001_initial`):
+   ```bash
+   git pull
+   sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+   sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten   # legt die Standard-Zeitpläne an
+   ```
+2. Worker-Dienst einrichten:
+   - **nativ:** `deploy/scripts/update.sh` installiert `erp-worker.service` automatisch und startet ihn neu. Von Hand:
+     ```bash
+     sudo cp deploy/systemd/erp-worker.service /etc/systemd/system/
+     sudo systemctl daemon-reload && sudo systemctl enable --now erp-worker
+     systemctl status erp-worker; journalctl -u erp-worker -n 50
+     ```
+   - **Docker:** `docker compose -f deploy/docker-compose.prod.yml up -d --build worker` (Dienst `worker`).
+3. Kontrolle: Der Menüpunkt **Hintergrundaufträge** zeigt bei „Worker“ die Zahl der aktiven Worker. `/gesundheit/` liefert das Feld
+   `"worker": "ok"`, und `deploy/scripts/gesundheit.sh` prüft den Worker mit. Fehlt der Worker, bleiben Aufträge
+   im Status „Wartend“. Der HTTP-Status der Gesundheitsprüfung bleibt trotzdem 200, damit die Anwendung nicht als
+   ausgefallen gilt.
+
+Neue Python-Pakete und `collectstatic` sind nicht nötig.
+
+### 17.2 Timer auf Zeitpläne umstellen (optional)
+
+Die bisherigen systemd-Timer bzw. der Docker-Dienst `dms-mailabruf` **laufen unverändert weiter**. Die gleichwertigen
+Zeitpläne werden deshalb **inaktiv** angelegt. Nur „Erledigte Aufträge aufräumen“ ist sofort aktiv. Umstellung je
+Ablauf:
+
+| Ablauf | Timer (abschalten) | Zeitplan (aktivieren) |
+|---|---|---|
+| Postfachabruf ins DMS | `erp-dms-mailabruf.timer` | „Belegempfang per E-Mail“ (5 Minuten) |
+| Versand wiederholen | `erp-mail-wiederholen.timer` | „E-Mail-Versand wiederholen“ (15 Minuten) |
+| DMS-Eingangsordner und OCR | `erp-dms-eingang.timer` | „DMS-Eingangsordner und Texterkennung“ (5 Minuten) |
+
+```bash
+sudo systemctl disable --now erp-dms-mailabruf.timer
+# danach unter Hintergrundaufträge → Zeitpläne den passenden Zeitplan aktivieren
+```
+
+Timer und Worker schließen sich über PostgreSQL-Advisory-Locks gegenseitig aus. Laufen beide eine Zeit lang
+parallel, wird also nichts doppelt verarbeitet, der zweite Lauf meldet nur „läuft bereits“. Unter Docker bleibt
+der Dienst `dms-mailabruf` bestehen, bis alle drei Zeitpläne aktiv sind, und kann dann entfernt werden.
+`backup.timer` bleibt in jedem Fall ein Timer, denn die Datensicherung soll nicht vom ERP selbst abhängen.
+
+### 17.3 Einstellungen (`.env`)
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_JOBS_VERWAIST_MINUTEN` | 15 | laufender Auftrag ohne Lebenszeichen gilt danach als verwaist und wird erneut eingereiht |
+| `ERP_JOBS_WORKER_TOLERANZ_SEKUNDEN` | 120 | Worker gilt als aktiv, solange sein letztes Lebenszeichen jünger ist |
+| `ERP_JOBS_AUFBEWAHRUNG_TAGE` | 30 | erledigte und abgebrochene Aufträge (samt Datei) danach löschen |
+| `ERP_JOBS_AUFBEWAHRUNG_FEHLER_TAGE` | 90 | fehlgeschlagene Aufträge danach löschen |
+| `ERP_REPORTING_ASYNC_SEKUNDEN` | 2 | Berichte, die zuletzt länger liefen, werden automatisch im Hintergrund exportiert |
+
+Ergebnisdateien liegen unter `MEDIA_ROOT/jobs/` und werden damit von der normalen Datensicherung erfasst.
+Die gemessenen Berichtslaufzeiten liegen im Cache (siehe 13.3). Ohne Redis gehen sie bei einem Neustart verloren.
+
+### 17.4 Befehle und Fehlersuche
+
+```bash
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_worker --einmal     # fällige Aufträge abarbeiten, dann beenden
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_worker --job 123    # einen wartenden Auftrag sofort ausführen
+journalctl -u erp-worker -f
+```
+
+Mehrere Worker (auch auf mehreren Servern) dürfen parallel laufen, etwa als zweite Instanz mit
+`--name worker2`. Beim Stoppen (SIGTERM) führt der Worker den laufenden Auftrag noch zu Ende.
+`TimeoutStopSec` in der Unit begrenzt die Wartezeit.
+
+**Rechte:** Jeder Benutzer sieht seine eigenen Aufträge unter „Meine Aufträge“. Für die Übersicht aller Aufträge
+und die Zeitpläne braucht es das Modul „Hintergrundaufträge“ (`jobs`) im Berechtigungsprofil: Lesen für die
+Übersicht, Ändern zum Steuern fremder Aufträge, Freigeben für Zeitpläne und fremde Ergebnisdateien. Standardmäßig
+hat nur das Administrator-Profil diese Rechte.
+
+**Grenzen:** Zeitpläne kennen nur Intervalle in Minuten, keine festen Uhrzeiten und keine Cron-Ausdrücke.
+Verpasste Läufe, etwa bei gestopptem Worker, werden nicht einzeln nachgeholt, sondern einmal ausgeführt.
+Bei Fertigstellung gibt es keine Benachrichtigung per E-Mail.

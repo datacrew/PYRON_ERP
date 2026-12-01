@@ -313,6 +313,42 @@ Regeln:
 - Hilfeartikel sind keine Tabelle, sie liegen als Dateien unter `hilfe/*.md`.
 - Migration `core 0007_einfuehrung`.
 
+### Hintergrundaufträge (P1 / Punkt 18, `apps/jobs`)
+
+| Tabelle | Feld | Typ | Bedeutung |
+|---|---|---|---|
+| `jobs_job` | `typ`, `titel` | Text | registrierte Auftragsart (z. B. `reporting.export`), Anzeige |
+| | `parameter`, `ergebnis` | JSON | Eingaben bzw. Ergebnis (z. B. Befehlsausgabe, Zeilenzahl) |
+| | `status` | Text | `WARTEND`, `LAEUFT`, `ERLEDIGT`, `FEHLER`, `ABGEBROCHEN` |
+| | `prioritaet`, `geplant_fuer` | Zahl, Zeitstempel | Reihenfolge (kleiner = früher), frühester Start |
+| | `versuche`, `max_versuche` | Zahl | Wiederholversuche mit wachsendem Abstand |
+| | `eindeutig` | Text | Eindeutigkeitsschlüssel; höchstens ein wartender/laufender Auftrag je Schlüssel |
+| | `fortschritt`, `fortschritt_text` | Zahl (0–100), Text | Fortschritt für die Anzeige |
+| | `fehler` | Text | Fehlermeldung (bei Wiederholung die letzte) |
+| | `datei`, `dateiname` | Datei, Text | Ergebnisdatei unter `MEDIA_ROOT/jobs/JJJJ/MM/` |
+| | `abbruch_angefordert` | Boolean | vom Benutzer angeforderter Abbruch |
+| | `erstellt_von_id`, `zeitplan_id`, `erneut_von_id` | FK → `auth_user`, `jobs_zeitplan`, `jobs_job`, NULL | Herkunft |
+| | `erstellt_am`, `gestartet_am`, `beendet_am`, `heartbeat_am`, `worker` | Zeitstempel, Text | Verlauf, Lebenszeichen, bearbeitender Worker |
+| `jobs_zeitplan` | `name`, `typ`, `parameter`, `beschreibung` | Text, JSON | wiederkehrender Auftrag |
+| | `intervall_minuten`, `aktiv` | Zahl, Boolean | Abstand (1 Minute bis 31 Tage), nur aktive laufen |
+| | `naechster_lauf`, `letzter_lauf`, `letzter_job_id` | Zeitstempel, FK → `jobs_job` | Planung |
+| `jobs_worker` | `name`, `rechner`, `pid` | Text, Zahl | Worker-Prozess (Standardname `Rechner:PID`) |
+| | `gestartet_am`, `heartbeat_am`, `beendet` | Zeitstempel, Boolean | Lebenszeichen; aktiv, solange jünger als `ERP_JOBS_WORKER_TOLERANZ_SEKUNDEN` |
+| | `aktueller_job_id`, `verarbeitet` | FK → `jobs_job`, Zahl | aktueller Auftrag, Zähler |
+
+Regeln:
+- Abholen per `SELECT … FOR UPDATE SKIP LOCKED` über den Teilindex `jobs_wartend_idx` (nur `WARTEND`), dadurch
+  bekommen mehrere Worker nie denselben Auftrag.
+- Eindeutigkeit über einen bedingten Unique-Index `jobs_eindeutig_aktiv` (nur wartend/laufend, Schlüssel nicht leer).
+- Betriebsdaten ohne GoBD-Bezug: `jobs_job` und `jobs_worker` stehen nicht im Audit-Log (sonst schreibt jeder
+  Herzschlag einen Eintrag); Änderungen an Zeitplänen werden protokolliert. Fachliche Buchungen und Belege, die ein
+  Auftrag erzeugt, laufen über die üblichen Wege und werden wie gewohnt protokolliert.
+- Aufbewahrung: erledigte/abgebrochene Aufträge nach `ERP_JOBS_AUFBEWAHRUNG_TAGE` (30), fehlgeschlagene nach
+  `ERP_JOBS_AUFBEWAHRUNG_FEHLER_TAGE` (90) löschen, samt Ergebnisdatei (Zeitplan „Erledigte Aufträge aufräumen“).
+  Exportdateien sind Kopien von Auswertungen und keine aufbewahrungspflichtigen Originalbelege.
+- Auftragsarten sind keine Tabelle, sie sind im Code registriert (`apps/jobs/registry.py`, `jobtypen.py` je App).
+- Migration `jobs 0001_initial`.
+
 ## Beleg-Status
 
 ```mermaid

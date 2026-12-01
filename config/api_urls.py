@@ -6,6 +6,7 @@ from rest_framework.routers import DefaultRouter
 from apps.belege.api import BelegViewSet
 from apps.dms.api import DokumentViewSet, StapelViewSet, TagViewSet
 from apps.einkauf.api import BestellungViewSet
+from apps.jobs.api import JobViewSet
 from apps.fibu.api import BankumsatzViewSet, BuchungViewSet, OPViewSet, SachkontoViewSet
 from apps.reporting.api import BerichtAbrufView, BerichtListeView
 from apps.produktion.api import FertigungsauftragViewSet, RueckmeldungViewSet, StempelungViewSet
@@ -51,6 +52,7 @@ router.register("versand/lvs", LvsViewSet, basename="lvs")
 router.register("dms/dokumente", DokumentViewSet, basename="dms-dokument")
 router.register("dms/stapel", StapelViewSet, basename="dms-stapel")
 router.register("dms/tags", TagViewSet, basename="dms-tag")
+router.register("jobs", JobViewSet, basename="job")
 # Shop-API: Authentifizierung per Shop-Token (Header „Authorization: Shop <token>“)
 router.register("shop/artikel", ShopArtikelViewSet, basename="shop-artikel")
 router.register("shop/bestellungen", ShopBestellungViewSet, basename="shop-bestellung")

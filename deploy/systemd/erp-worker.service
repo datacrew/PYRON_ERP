@@ -1,0 +1,32 @@
+# ERP Mittelstand – Worker für Hintergrundaufträge (Job-Queue in PostgreSQL; Vorlage, install.sh setzt den Pfad ein)
+# Arbeitet Berichtsexporte und Zeitpläne ab. Mehrere Worker sind möglich (z. B. erp-worker@2 als Kopie);
+# SKIP LOCKED und Advisory-Locks verhindern Doppelausführungen. SIGTERM beendet den laufenden Auftrag sauber.
+[Unit]
+Description=ERP Mittelstand – Worker für Hintergrundaufträge
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=erp
+Group=erp
+WorkingDirectory=__BASIS__/app
+Environment=PYTHONUNBUFFERED=1
+ExecStart=__BASIS__/venv/bin/python manage.py erp_worker
+Restart=always
+RestartSec=10
+# Laufenden Auftrag zu Ende führen lassen (OCR, große Exporte) – danach hart beenden
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=1h
+Nice=5
+# Härtung
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/erp /var/log/erp
+
+[Install]
+WantedBy=multi-user.target

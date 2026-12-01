@@ -1091,10 +1091,43 @@ curl -X POST -H "Authorization: Token $TOKEN" localhost:8000/api/v1/belege/<id>/
 
 ---
 
+## Hintergrundaufträge (`apps/jobs`, Menü **Hintergrundaufträge**, Feature 18)
+
+Langlaufende Arbeiten laufen als Aufträge in einer Warteschlange in PostgreSQL. Ein eigener Dienst arbeitet sie ab
+(`python manage.py erp_worker`, systemd `erp-worker.service` bzw. Docker-Dienst `worker`). Redis und Celery sind nicht
+nötig: Der Worker holt Aufträge per `SELECT … FOR UPDATE SKIP LOCKED`, sodass mehrere Worker parallel laufen können.
+
+- **Meine Aufträge** (Seitenmenü, für alle Benutzer): eigene Aufträge mit Status, Live-Fortschritt, Abbrechen,
+  Erneut ausführen und Download der Ergebnisdatei.
+- **Berichtsexport im Hintergrund**: Schaltfläche „Im Hintergrund“ in jedem Bericht. Berichte, deren gemessene
+  Laufzeit über `ERP_REPORTING_ASYNC_SEKUNDEN` (Standard 2 s) liegt, werden automatisch asynchron exportiert.
+- **Zeitpläne** (Intervall in Minuten): Belegempfang per E-Mail, Versandwiederholung, DMS-Eingang/OCR (anfangs
+  inaktiv, ersetzen die systemd-Timer) sowie das tägliche Aufräumen (aktiv). Timer und Worker schließen sich über
+  Advisory-Locks gegenseitig aus, deshalb ist ein paralleler Betrieb während der Umstellung unschädlich.
+- **Übersicht** aller Aufträge mit Worker-Status, REST-API `GET /api/v1/jobs/` (nur lesend, eigene Aufträge bzw. alle
+  mit Leserecht), Dashboard-Widget „Hintergrundaufträge“, Feld `worker` in `/gesundheit/`.
+- Rechte (Modul `jobs`): Lesen = alle Aufträge sehen, Ändern = fremde Aufträge steuern, Freigeben = Zeitpläne
+  pflegen und fremde Ergebnisdateien laden. Eigene Aufträge brauchen kein Recht.
+- Eigene Auftragsarten (Entwickler): in `apps/<app>/jobtypen.py`
+
+  ```python
+  from apps.jobs.registry import jobtyp
+  from apps.jobs import queue
+
+  @jobtyp("lager.inventurliste", "Inventurliste erstellen", max_versuche=1)
+  def inventurliste(k):            # k: parameter, benutzer, fortschritt(), datei_speichern(), abbruch_pruefen()
+      k.fortschritt(50, "Bestände lesen")
+      return {"zeilen": 123}
+
+  queue.einreihen("lager.inventurliste", {"lager": 1}, benutzer=request.user)
+  ```
+
+Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 17.
+
 ## Weitere Dokumentation
 - [docs/DATENMODELL.md](docs/DATENMODELL.md) – Datenmodell als Mermaid-ERD
 - [docs/ROADMAP.md](docs/ROADMAP.md) – Phasen 2–6 und DMS (erledigt), nächste Schritte für den Produktivbetrieb
-- [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11)
+- [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17)
 
 ## Bekannte Grenzen (Stand Phase 6 + DMS + E-Mail)
 - Reporting: keine geplanten Berichte per E-Mail, kein freier Berichtsdesigner; Diagramme laden Chart.js per CDN
@@ -1122,6 +1155,9 @@ curl -X POST -H "Authorization: Token $TOKEN" localhost:8000/api/v1/belege/<id>/
   einen echten Microsoft-365-Tenant; Mails nur als Text (kein HTML-Layout), keine Zustellungs-/Lesebestätigung,
   keine Bounce-Auswertung, kein delegierter OAuth2-Flow (nur App-Berechtigungen), kein Gmail-API-Provider.
 - Kontenrahmen SKR03/SKR04 als erweiterter Grundbestand (kein vollständiger DATEV-Kontenrahmen).
+- Hintergrundaufträge: Zeitpläne nur als Intervall (keine festen Uhrzeiten/Cron-Ausdrücke), verpasste Läufe werden
+  nicht einzeln nachgeholt; die automatische Asynchronität von Exporten greift erst nach einer gemessenen langsamen
+  Ausführung; keine E-Mail-Benachrichtigung bei Fertigstellung; die systemd-Timer werden nicht automatisch abgeschaltet.
 - Docker-Weg und `install.sh` nicht auf einem frischen Server ausgeführt (siehe „Produktivbetrieb“ oben).
 
 ## Oberflächentest (Playwright)

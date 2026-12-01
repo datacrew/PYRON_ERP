@@ -64,6 +64,7 @@
            href="{% if m.url_name %}{% url m.url_name %}{% else %}{% url 'core:platzhalter' m.code %}{% endif %}">
           <i class="bi {{ m.icon }} me-2"></i>{{ m.name }}</a>
       {% endfor %}
+      <a class="nav-link {% if request.resolver_match.namespace == 'jobs' and request.resolver_match.url_name == 'meine' %}active{% endif %}" href="{% url 'jobs:meine' %}"><i class="bi bi-inboxes me-2"></i>Meine Aufträge</a>
       <a class="nav-link {% if request.resolver_match.url_name == 'hilfe' or request.resolver_match.url_name == 'hilfe_artikel' %}active{% endif %}" href="{% url 'core:hilfe' %}"><i class="bi bi-question-circle me-2"></i>Hilfe</a>
       {% if user.is_staff %}<hr class="my-2"><a class="nav-link" href="{% url 'admin:index' %}"><i class="bi bi-wrench me-2"></i>Django-Admin</a>{% endif %}
     </nav>

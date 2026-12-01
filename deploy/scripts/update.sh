@@ -100,6 +100,14 @@ als_erp "$VENV/bin/python" manage.py check --deploy --fail-level ERROR
 
 info "Dienst wird neu gestartet …"
 systemctl restart erp
+# Worker der Hintergrundaufträge (Feature 18): Unit bei Bestandsinstallationen nachrüsten und neu starten
+if [[ ! -f /etc/systemd/system/erp-worker.service ]]; then
+    sed -e "s|__BASIS__|$(dirname "$APP_DIR")|g" "$APP_DIR/deploy/systemd/erp-worker.service" \
+        > /etc/systemd/system/erp-worker.service
+    systemctl daemon-reload
+    systemctl enable erp-worker.service
+fi
+systemctl restart erp-worker.service || warnung "Worker startet nicht – journalctl -u erp-worker -n 100"
 for _ in $(seq 1 30); do
     curl -fsS -m 5 http://127.0.0.1:8000/gesundheit/ >/dev/null 2>&1 && break
     sleep 2

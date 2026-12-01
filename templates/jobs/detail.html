@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Auftrag #{{ job.pk }}{% endblock %}
+{% block content %}
+<nav class="small mb-1">{% if admin %}<a href="{% url 'jobs:liste' %}">Hintergrundaufträge</a>{% else %}<a href="{% url 'jobs:meine' %}">Meine Aufträge</a>{% endif %} / #{{ job.pk }}</nav>
+<div class="d-flex align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h4 m-0">{{ job.titel }}</h1>
+  <span id="job-status">{% include "jobs/_status_badge.html" with j=job %}</span>
+  <div class="ms-auto d-flex gap-2">
+    {% if darf_datei and job.status == 'ERLEDIGT' %}<a class="btn btn-sm btn-success" href="{% url 'jobs:datei' job.pk %}"><i class="bi bi-download me-1"></i>{{ job.dateiname|default:"Datei herunterladen" }}</a>{% endif %}
+    {% if darf_steuern %}
+      {% if job.aktiv %}<form method="post" action="{% url 'jobs:abbrechen' job.pk %}" class="m-0" onsubmit="return confirm('Auftrag #{{ job.pk }} wirklich abbrechen?');">{% csrf_token %}<button class="btn btn-sm btn-outline-danger"{% if job.abbruch_angefordert %} disabled{% endif %}><i class="bi bi-x-circle me-1"></i>{% if job.abbruch_angefordert %}Abbruch angefordert{% else %}Abbrechen{% endif %}</button></form>
+      {% else %}<form method="post" action="{% url 'jobs:erneut' job.pk %}" class="m-0" onsubmit="return confirm('Auftrag #{{ job.pk }} erneut ausführen? Es wird ein neuer Auftrag mit denselben Angaben angelegt.');">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat me-1"></i>Erneut ausführen</button></form>{% endif %}
+    {% endif %}
+  </div>
+</div>
+{% if job.aktiv %}
+<div class="card card-body mb-3" id="job-laufend" data-api="{% url 'job-detail' job.pk %}">
+  <div class="small mb-1" id="job-fortschritt-text">{% if job.status == 'WARTEND' %}Wartet auf einen freien Worker{% if job.geplant_fuer > now %} (frühestens {{ job.geplant_fuer|date:"d.m.Y H:i" }}){% endif %} …{% else %}{{ job.fortschritt_text|default:"Wird ausgeführt …" }}{% endif %}</div>
+  <div class="progress" role="progressbar" aria-label="Fortschritt" aria-valuenow="{{ job.fortschritt }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar progress-bar-striped progress-bar-animated" id="job-balken" style="width:{{ job.fortschritt }}%">{{ job.fortschritt }} %</div></div>
+  <div class="small text-muted mt-1">Die Seite aktualisiert sich automatisch. Sie können sie auch schließen – das Ergebnis finden Sie später unter „Meine Aufträge“.</div>
+</div>
+{% endif %}
+{% if job.status == 'FEHLER' or job.status == 'ABGEBROCHEN' or job.fehler %}
+<div class="alert {% if job.status == 'FEHLER' %}alert-danger{% else %}alert-secondary{% endif %} small">
+  <div class="fw-semibold mb-1">{% if job.status == 'WARTEND' %}Letzter Versuch fehlgeschlagen – neuer Versuch geplant{% elif job.status == 'ABGEBROCHEN' %}Abgebrochen{% else %}Fehler{% endif %}</div>
+  {% if admin %}<pre class="mb-0 small text-wrap" style="white-space:pre-wrap;max-height:320px;overflow:auto">{{ job.fehler }}</pre>{% else %}<div>{{ job.fehler|truncatechars:300 }}</div>{% endif %}
+</div>
+{% endif %}
+{% if job.ergebnis.meldung %}<div class="alert alert-info small py-2">{{ job.ergebnis.meldung }}</div>{% endif %}
+<div class="card mb-3"><div class="card-body small">
+<dl class="row mb-0">
+  <dt class="col-sm-4 col-lg-3">Auftragsart</dt><dd class="col-sm-8 col-lg-9">{{ typ_name }}</dd>
+  <dt class="col-sm-4 col-lg-3">Erstellt</dt><dd class="col-sm-8 col-lg-9">{{ job.erstellt_am|date:"d.m.Y H:i:s" }} von {{ job.erstellt_von.get_full_name|default:job.erstellt_von.username|default:"System (Zeitplan)" }}</dd>
+  {% if job.zeitplan %}<dt class="col-sm-4 col-lg-3">Zeitplan</dt><dd class="col-sm-8 col-lg-9">{{ job.zeitplan.name }}</dd>{% endif %}
+  {% if job.erneut_von %}<dt class="col-sm-4 col-lg-3">Wiederholung von</dt><dd class="col-sm-8 col-lg-9"><a href="{% url 'jobs:detail' job.erneut_von.pk %}">#{{ job.erneut_von.pk }}</a></dd>{% endif %}
+  <dt class="col-sm-4 col-lg-3">Gestartet / beendet</dt><dd class="col-sm-8 col-lg-9">{{ job.gestartet_am|date:"d.m.Y H:i:s"|default:"–" }} / {{ job.beendet_am|date:"d.m.Y H:i:s"|default:"–" }}{% if job.laufzeit %} ({{ job.laufzeit.total_seconds|floatformat:1 }} s){% endif %}</dd>
+  <dt class="col-sm-4 col-lg-3">Versuche</dt><dd class="col-sm-8 col-lg-9">{{ job.versuche }} von {{ job.max_versuche }}</dd>
+  {% if admin %}
+  <dt class="col-sm-4 col-lg-3">Priorität</dt><dd class="col-sm-8 col-lg-9">{{ job.prioritaet }}</dd>
+  {% if job.worker %}<dt class="col-sm-4 col-lg-3">Worker</dt><dd class="col-sm-8 col-lg-9 text-break">{{ job.worker }}</dd>{% endif %}
+  {% if job.parameter %}<dt class="col-sm-4 col-lg-3">Parameter</dt><dd class="col-sm-8 col-lg-9"><code class="text-break">{{ job.parameter }}</code></dd>{% endif %}
+  {% endif %}
+</dl></div></div>
+{% if job.ergebnis and job.status == 'ERLEDIGT' %}
+<details class="card card-body small"{% if not job.ergebnis.ausgabe %} open{% endif %}><summary class="fw-semibold">Ergebnis</summary>
+  {% if job.ergebnis.ausgabe %}<pre class="small mb-0 mt-2" style="white-space:pre-wrap;max-height:400px;overflow:auto">{{ job.ergebnis.ausgabe }}</pre>
+  {% else %}<dl class="row mb-0 mt-2">{% for k, v in job.ergebnis.items %}<dt class="col-sm-4 col-lg-3">{{ k }}</dt><dd class="col-sm-8 col-lg-9">{{ v }}</dd>{% endfor %}</dl>{% endif %}
+</details>
+{% endif %}
+{% if job.aktiv %}
+<script>
+(function () {
+  const box = document.getElementById("job-laufend");
+  let wartezeit = 2000;
+  async function abfragen() {
+    try {
+      const r = await fetch(box.dataset.api, {headers: {"Accept": "application/json"}, credentials: "same-origin"});
+      if (!r.ok) return;
+      const j = await r.json();
+      if (!j.aktiv) { window.location.reload(); return; }
+      const balken = document.getElementById("job-balken");
+      balken.style.width = j.fortschritt + "%"; balken.textContent = j.fortschritt + " %";
+      if (j.status === "LAEUFT") document.getElementById("job-fortschritt-text").textContent = j.fortschritt_text || "Wird ausgeführt …";
+    } finally {
+      wartezeit = Math.min(wartezeit * 1.3, 15000);
+      setTimeout(abfragen, wartezeit);
+    }
+  }
+  setTimeout(abfragen, wartezeit);
+})();
+</script>
+{% endif %}
+{% endblock %}

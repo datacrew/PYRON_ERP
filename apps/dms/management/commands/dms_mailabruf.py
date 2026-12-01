@@ -8,6 +8,7 @@ Fehler eines Postfachs halten die übrigen nicht auf; der Befehl endet dann mit 
 """
 from django.core.management.base import BaseCommand, CommandError
 
+from apps.core.sperre import advisory_sperre
 from apps.dms import mailabruf as M
 from apps.dms.models import Dokumentart
 
@@ -27,6 +28,14 @@ class Command(BaseCommand):
         parser.add_argument("--ohne-verarbeitung", action="store_true", help="OCR/Erkennung später ausführen")
 
     def handle(self, *args, **o):
+        # Nie parallel zum gleichen Ablauf im Job-Worker bzw. einem zweiten Timer-Lauf (Advisory-Lock)
+        with advisory_sperre("dms_mailabruf") as erhalten:
+            if not erhalten:
+                self.stdout.write("Mailabruf läuft bereits (Timer oder Hintergrundauftrag) – übersprungen.")
+                return
+            self._abrufen(o)
+
+    def _abrufen(self, o):
         abw = {"ordner": o["ordner"], "zielordner": o["zielordner"], "art": o["art"], "max_mails": o["limit"]}
         try:
             quellen = M.konfigurationen(o["postfach"], **abw)

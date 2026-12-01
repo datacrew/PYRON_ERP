@@ -86,6 +86,10 @@ class Command(BaseCommand):
                 "bezeichnung": bez, "praefix": praefix, "jahresbezogen": jahr, "stellen": stellen})
         # Standard-Berechtigungsprofile (Django-Gruppen) – siehe apps/core/profile.py
         profile_anlegen()
+        # Mitgelieferte Zeitpläne der Hintergrundaufträge (Timer-Ersatz zunächst inaktiv) – apps/jobs/queue.py
+        from apps.jobs.queue import standard_zeitplaene_anlegen
+
+        standard_zeitplaene_anlegen()
         if not BelegVorlage.objects.exists():
             html = (settings.BASE_DIR / "templates/belege/pdf/standard.html").read_text(encoding="utf-8")
             BelegVorlage.objects.create(name="Standard DIN 5008", belegart="", html=html)

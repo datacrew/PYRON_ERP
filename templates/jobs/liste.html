@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Hintergrundaufträge{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-cpu"></i> Hintergrundaufträge</h1></div>
+{% include "jobs/_nav.html" with aktiv="liste" %}
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><a class="card card-body py-2 text-decoration-none" href="?status=WARTEND"><div class="small text-muted">Wartend</div><div class="fs-5 fw-semibold">{{ zaehler.wartend }}</div></a></div>
+  <div class="col-6 col-md-3"><a class="card card-body py-2 text-decoration-none" href="?status=LAEUFT"><div class="small text-muted">Laufend</div><div class="fs-5 fw-semibold">{{ zaehler.laeuft }}</div></a></div>
+  <div class="col-6 col-md-3"><a class="card card-body py-2 text-decoration-none {% if zaehler.fehler %}border-danger{% endif %}" href="?status=FEHLER"><div class="small text-muted">Fehlgeschlagen (7 Tage)</div><div class="fs-5 fw-semibold {% if zaehler.fehler %}text-danger{% endif %}">{{ zaehler.fehler }}</div></a></div>
+  <div class="col-6 col-md-3"><div class="card card-body py-2 {% if not worker_status.ok %}border-warning{% endif %}"><div class="small text-muted">Worker</div>
+    <div class="fs-5 fw-semibold">{% if worker_status.ok %}<span class="text-success">{{ worker_status.aktiv }} aktiv</span>{% else %}<span class="text-warning">keiner aktiv</span>{% endif %}</div></div></div>
+</div>
+{% if not worker_status.ok %}<div class="alert alert-warning small py-2"><i class="bi bi-exclamation-triangle me-1"></i>Derzeit läuft kein Worker – eingereihte Aufträge bleiben wartend. Auf dem Server den Dienst <code>erp-worker</code> starten (siehe Hilfe „Hintergrundaufträge“).{% if worker_status.letztes %} Letztes Lebenszeichen: {{ worker_status.letztes|date:"d.m.Y H:i" }}.{% endif %}</div>{% endif %}
+{% if worker %}<details class="mb-3 small"><summary>Laufende Worker ({{ worker|length }})</summary>
+<div class="table-responsive"><table class="table table-sm small mb-0"><thead><tr><th>Name</th><th>Gestartet</th><th>Lebenszeichen</th><th>Aktueller Auftrag</th><th class="text-end">Verarbeitet</th></tr></thead><tbody>
+{% for w in worker %}<tr><td class="text-break">{{ w.name }}</td><td class="text-nowrap">{{ w.gestartet_am|date:"d.m.Y H:i" }}</td><td class="text-nowrap">{{ w.heartbeat_am|date:"d.m.Y H:i:s" }}</td><td>{% if w.aktueller_job %}<a href="{% url 'jobs:detail' w.aktueller_job.pk %}">#{{ w.aktueller_job.pk }}</a>{% else %}–{% endif %}</td><td class="text-end">{{ w.verarbeitet }}</td></tr>{% endfor %}
+</tbody></table></div></details>{% endif %}
+{% include "jobs/_tabelle.html" with mit_benutzer=True %}
+{% endblock %}

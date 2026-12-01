@@ -1,0 +1,1 @@
+<span class="badge text-bg-{% if j.status == 'ERLEDIGT' %}success{% elif j.status == 'FEHLER' %}danger{% elif j.status == 'LAEUFT' %}primary{% elif j.status == 'WARTEND' %}warning{% else %}secondary{% endif %}">{{ j.get_status_display }}</span>
