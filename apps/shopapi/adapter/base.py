@@ -93,10 +93,10 @@ class KanalAdapter:
     typ = ""
     name = ""
 
-    def __init__(self, kanal, session=None, schlafen=time.sleep):
+    def __init__(self, kanal, session=None, schlafen=None):
         self.kanal = kanal
         self.session = session or requests.Session()
-        self.schlafen = schlafen
+        self.schlafen = schlafen or time.sleep
 
     # ------------------------------------------------------------ Schnittstelle
     def verbindung_testen(self):
