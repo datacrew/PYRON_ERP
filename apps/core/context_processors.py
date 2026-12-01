@@ -15,4 +15,7 @@ def erp_kontext(request):
     rechte = rechte_fuer(user)
     sichtbar = [m for m in aktive_module() if "lesen" in rechte.get(m.code, set())]
     return {"erp_module": sichtbar, "rechte": rechte, "mandant": mandant_kopfzeile(),
-            "kennzahlen_minuten": max(1, kennzahlen_sekunden() // 60)}
+            "kennzahlen_minuten": max(1, kennzahlen_sekunden() // 60),
+            # Mobile Leiste (Feature 15): Einträge nur bei passendem Recht, ohne zusätzliche Abfragen
+            "darf_freigaben": any("freigeben" in a for a in rechte.values()),
+            "darf_terminal": "lesen" in rechte.get("bde", set())}
