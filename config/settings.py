@@ -315,6 +315,15 @@ ERP_FEIERTAGE_LAND = os.environ.get("ERP_FEIERTAGE_LAND", "BY")
 ERP_KAPAZITAET_HORIZONT_TAGE = int(os.environ.get("ERP_KAPAZITAET_HORIZONT_TAGE") or 730)
 ERP_KAPAZITAET_JOB_AB = int(os.environ.get("ERP_KAPAZITAET_JOB_AB") or 30)
 
+# Forecasting & Bestellvorschläge (Feature 12): ausgewertete Verbrauchshistorie und Prognosehorizont in Monaten,
+# Bestellreichweite (Überdeckung über die Wiederbeschaffungszeit hinaus) in Tagen, Sperrfrist nach dem Verwerfen
+# eines Vorschlags in Tagen und ab wie vielen Artikeln ein Prognoselauf aus der Oberfläche im Hintergrund läuft.
+ERP_FORECAST_HISTORIE_MONATE = int(os.environ.get("ERP_FORECAST_HISTORIE_MONATE") or 24)
+ERP_FORECAST_HORIZONT_MONATE = int(os.environ.get("ERP_FORECAST_HORIZONT_MONATE") or 6)
+ERP_FORECAST_REICHWEITE_TAGE = int(os.environ.get("ERP_FORECAST_REICHWEITE_TAGE") or 30)
+ERP_FORECAST_VERWERFEN_TAGE = int(os.environ.get("ERP_FORECAST_VERWERFEN_TAGE") or 7)
+ERP_FORECAST_JOB_AB = int(os.environ.get("ERP_FORECAST_JOB_AB") or 200)
+
 # Dreifach-Abgleich Bestellung/Wareneingang/Rechnung: Toleranzen je Position. Eine Preisabweichung gilt erst als
 # Abweichung, wenn sie die Prozent- UND die Betragsgrenze überschreitet (Kleinstbeträge/Rundung).
 ERP_DMS_TOLERANZ_MENGE_PROZENT = os.environ.get("ERP_DMS_TOLERANZ_MENGE_PROZENT", "0")

@@ -6,6 +6,7 @@ Nummern werden erst bei Freigabe über `apps.core.nummernkreise.naechste_nummer(
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
@@ -289,3 +290,181 @@ class Lieferantenpreisstaffel(models.Model):
 
     def __str__(self):
         return f"ab {self.ab_menge}: {self.preis}"
+
+
+# ---------------------------------------------------------------- Forecasting & Bestellvorschläge (Feature 12)
+
+class Prognoseeinstellung(models.Model):
+    """Prognoseverfahren je Artikel. Ohne Eintrag gilt die Automatik (Verfahren mit der besten Prognosegüte)."""
+
+    class Methode(models.TextChoices):
+        AUTO = "AUTO", "Automatisch (beste Prognosegüte)"
+        GD = "GD", "Gleitender Durchschnitt"
+        ES = "ES", "Exponentielle Glättung"
+        SAISON = "SAISON", "Exponentielle Glättung mit Saisonfaktor"
+
+    artikel = models.OneToOneField(Artikel, on_delete=models.CASCADE, related_name="prognoseeinstellung",
+                                   verbose_name="Artikel")
+    methode = models.CharField("Verfahren", max_length=6, choices=Methode.choices, default=Methode.AUTO)
+    perioden = models.PositiveSmallIntegerField(
+        "Perioden (gleitender Durchschnitt)", default=3,
+        validators=[MinValueValidator(1), MaxValueValidator(24)],
+        help_text="Anzahl der Monate, über die der gleitende Durchschnitt gebildet wird (1–24).")
+    alpha = models.DecimalField(
+        "Glättungsfaktor α", max_digits=4, decimal_places=3, default=Decimal("0.300"),
+        validators=[MinValueValidator(Decimal("0.01")), MaxValueValidator(Decimal("1"))],
+        help_text="Gewicht des jüngsten Monats bei der exponentiellen Glättung (0,01–1). Hoch = reagiert schnell.")
+    aktiv = models.BooleanField("In der Disposition berücksichtigen", default=True,
+                                help_text="Aus: Für den Artikel werden weder Prognose noch Bestellvorschläge erzeugt.")
+    geaendert_von = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                      related_name="+", verbose_name="Geändert von")
+    geaendert_am = models.DateTimeField("Geändert am", auto_now=True)
+
+    class Meta:
+        verbose_name = "Prognoseeinstellung"
+        verbose_name_plural = "Prognoseeinstellungen"
+
+    def __str__(self):
+        return f"{self.artikel.artikelnummer}: {self.get_methode_display()}"
+
+
+class Prognoselauf(models.Model):
+    class Quelle(models.TextChoices):
+        OBERFLAECHE = "OBERFLAECHE", "Oberfläche"
+        JOB = "JOB", "Hintergrundauftrag"
+        BEFEHL = "BEFEHL", "Kommando erp_forecast"
+        API = "API", "REST-API"
+
+    gestartet_am = models.DateTimeField("Gestartet am", auto_now_add=True)
+    beendet_am = models.DateTimeField("Beendet am", null=True, blank=True)
+    gestartet_von = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                      related_name="+", verbose_name="Gestartet von")
+    quelle = models.CharField("Quelle", max_length=12, choices=Quelle.choices, default=Quelle.OBERFLAECHE)
+    artikel_anzahl = models.PositiveIntegerField("Artikel", default=0)
+    vorschlaege_anzahl = models.PositiveIntegerField("Bestellvorschläge", default=0)
+    dauer_sekunden = models.DecimalField("Dauer (s)", max_digits=10, decimal_places=2, default=0)
+    meldung = models.CharField("Meldung", max_length=300, blank=True)
+
+    class Meta:
+        verbose_name = "Prognoselauf"
+        verbose_name_plural = "Prognoseläufe"
+        ordering = ["-gestartet_am", "-pk"]
+
+    def __str__(self):
+        return f"Prognoselauf {timezone.localtime(self.gestartet_am):%d.%m.%Y %H:%M}"
+
+
+class Prognose(models.Model):
+    """Aktueller Prognosestand je Artikel (wird bei jedem Lauf überschrieben)."""
+
+    artikel = models.OneToOneField(Artikel, on_delete=models.CASCADE, related_name="prognose", verbose_name="Artikel")
+    lauf = models.ForeignKey(Prognoselauf, null=True, blank=True, on_delete=models.SET_NULL, related_name="prognosen",
+                             verbose_name="Lauf")
+    methode = models.CharField("Verwendetes Verfahren", max_length=6, choices=Prognoseeinstellung.Methode.choices)
+    mape = models.DecimalField("Prognosegüte MAPE %", max_digits=8, decimal_places=1, null=True, blank=True,
+                               help_text="Mittlerer absoluter prozentualer Fehler der Ex-post-Prognosen (kleiner = besser).")
+    vergleich = models.JSONField("MAPE je Verfahren", default=dict, blank=True)
+    historie = models.JSONField("Verbrauch je Monat", default=list, blank=True)
+    werte = models.JSONField("Prognose je Monat", default=list, blank=True)
+    monatsbedarf = models.DecimalField("Bedarf nächster Monat", max_digits=14, decimal_places=3, default=0)
+    tagesbedarf = models.DecimalField("Tagesbedarf", max_digits=14, decimal_places=4, default=0)
+    berechnet_am = models.DateTimeField("Berechnet am", default=timezone.now)
+
+    class Meta:
+        verbose_name = "Prognose"
+        verbose_name_plural = "Prognosen"
+        ordering = ["artikel__artikelnummer"]
+
+    def __str__(self):
+        return f"Prognose {self.artikel.artikelnummer}"
+
+
+class Bestellvorschlag(models.Model):
+    """Ergebnis der Disposition: Vorschlag, einen Artikel bei einem Lieferanten zu bestellen."""
+
+    class Status(models.TextChoices):
+        OFFEN = "OFFEN", "Offen"
+        GEAENDERT = "GEAENDERT", "Geändert"
+        UEBERNOMMEN = "UEBERNOMMEN", "Übernommen"
+        VERWORFEN = "VERWORFEN", "Verworfen"
+
+    BEARBEITBAR = (Status.OFFEN, Status.GEAENDERT)
+
+    lauf = models.ForeignKey(Prognoselauf, null=True, blank=True, on_delete=models.SET_NULL,
+                             related_name="vorschlaege", verbose_name="Lauf")
+    artikel = models.ForeignKey(Artikel, on_delete=models.PROTECT, related_name="dispo_vorschlaege",
+                                verbose_name="Artikel")
+    lieferant = models.ForeignKey(Geschaeftspartner, null=True, blank=True, on_delete=models.PROTECT,
+                                  related_name="+", verbose_name="Lieferant", limit_choices_to={"ist_lieferant": True})
+    menge = models.DecimalField("Menge", max_digits=14, decimal_places=3)
+    menge_berechnet = models.DecimalField("Berechnete Menge", max_digits=14, decimal_places=3)
+    einzelpreis = models.DecimalField("Einzelpreis", max_digits=14, decimal_places=4, null=True, blank=True)
+    bedarfstermin = models.DateField("Bedarfstermin", null=True, blank=True)
+    liefertermin = models.DateField("Liefertermin", null=True, blank=True)
+    kritisch = models.BooleanField("Kritisch", default=False,
+                                   help_text="Verfügbarer Bestand liegt bereits unter dem Sicherheitsbestand.")
+    begruendung = models.TextField("Begründung", blank=True)
+    details = models.JSONField("Rechenwerte", default=dict, blank=True)
+    status = models.CharField("Status", max_length=12, choices=Status.choices, default=Status.OFFEN, db_index=True)
+    erstellt_am = models.DateTimeField("Erstellt am", auto_now_add=True)
+    bearbeitet_von = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                       related_name="+", verbose_name="Bearbeitet von")
+    bearbeitet_am = models.DateTimeField("Bearbeitet am", null=True, blank=True)
+    verwerfgrund = models.CharField("Grund für Verwerfen", max_length=300, blank=True)
+    bestellposition = models.ForeignKey(BestellPosition, null=True, blank=True, on_delete=models.SET_NULL,
+                                        related_name="+", verbose_name="Bestellposition")
+
+    class Meta:
+        verbose_name = "Bestellvorschlag"
+        verbose_name_plural = "Bestellvorschläge"
+        ordering = ["-kritisch", "bedarfstermin", "artikel__artikelnummer", "pk"]
+        constraints = [models.CheckConstraint(condition=Q(menge__gt=0), name="einkauf_vorschlag_menge_positiv")]
+        indexes = [models.Index(fields=["status", "lieferant"], name="einkauf_vorschlag_status_lief")]
+
+    def __str__(self):
+        return f"Bestellvorschlag {self.artikel.artikelnummer} ({self.menge})"
+
+    @property
+    def ist_bearbeitbar(self):
+        return self.status in self.BEARBEITBAR
+
+    @property
+    def betrag(self):
+        if self.einzelpreis is None:
+            return None
+        return (self.menge * self.einzelpreis).quantize(ZWEI, ROUND_HALF_UP)
+
+
+class BestellvorschlagProtokoll(models.Model):
+    """Unveränderliches Audit-Protokoll der Benutzeraktionen an Bestellvorschlägen."""
+
+    class Aktion(models.TextChoices):
+        GEAENDERT = "GEAENDERT", "Geändert"
+        VERWORFEN = "VERWORFEN", "Verworfen"
+        UEBERNOMMEN = "UEBERNOMMEN", "In Bestellentwurf übernommen"
+
+    vorschlag = models.ForeignKey(Bestellvorschlag, on_delete=models.PROTECT, related_name="protokoll",
+                                  verbose_name="Bestellvorschlag")
+    zeitpunkt = models.DateTimeField("Zeitpunkt", auto_now_add=True)
+    benutzer = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                 related_name="+", verbose_name="Benutzer")
+    aktion = models.CharField("Aktion", max_length=12, choices=Aktion.choices)
+    vorher = models.JSONField("Vorher", default=dict, blank=True)
+    nachher = models.JSONField("Nachher", default=dict, blank=True)
+    text = models.CharField("Text", max_length=300, blank=True)
+
+    class Meta:
+        verbose_name = "Protokoll Bestellvorschlag"
+        verbose_name_plural = "Protokoll Bestellvorschläge"
+        ordering = ["-zeitpunkt", "-pk"]
+
+    def __str__(self):
+        return f"{self.get_aktion_display()} – {self.vorschlag}"
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise EinkaufFehler("Protokolleinträge sind unveränderlich.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise EinkaufFehler("Protokolleinträge können nicht gelöscht werden.")
