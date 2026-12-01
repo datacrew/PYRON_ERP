@@ -4,6 +4,7 @@ from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from apps.core.api_standard import Filter
 from apps.core.permissions import ModulRecht
 from apps.vertrieb.models import Lieferung
 
@@ -47,11 +48,11 @@ class TourViewSet(viewsets.ReadOnlyModelViewSet):
     modul_code = "versand"
     recht_aktionen = {"bilden": "anlegen"}
 
-    def get_queryset(self):
-        qs = Tour.objects.select_related("region", "fahrzeug").prefetch_related("stopps__lieferung__auftrag__partner")
-        if self.request.query_params.get("datum"):
-            qs = qs.filter(datum=self.request.query_params["datum"])
-        return qs
+    queryset = Tour.objects.select_related("region", "fahrzeug").prefetch_related(
+        "stopps__lieferung__auftrag__partner")
+    filter_felder = {"datum": Filter("datum", "datum"), "datum_von": Filter("datum", "datum", "gte"),
+                     "datum_bis": Filter("datum", "datum", "lte"), "status": Filter("status", "auswahl")}
+    sortier_felder = ("datum", "nummer")
 
     @extend_schema(request=inline_serializer("TourenBilden", {"datum": serializers.DateField(required=False)}),
                    responses=TourSerializer(many=True))

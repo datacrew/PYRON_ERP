@@ -5,6 +5,7 @@ from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from apps.core.api_standard import Filter
 from apps.core.permissions import ModulRecht
 from apps.stammdaten.models import Artikel
 
@@ -74,12 +75,11 @@ class FertigungsauftragViewSet(_ProduktionFehlerMixin, viewsets.ModelViewSet):
                       "laufkarte": "lesen", "nachkalkulation": "lesen"}
     serializer_class = FertigungsauftragSerializer
 
-    def get_queryset(self):
-        qs = Fertigungsauftrag.objects.select_related("artikel").prefetch_related("materialien", "arbeitsgaenge")
-        for feld in ("status", "artikel"):
-            if self.request.query_params.get(feld):
-                qs = qs.filter(**{feld: self.request.query_params[feld]})
-        return qs
+    queryset = Fertigungsauftrag.objects.select_related("artikel").prefetch_related("materialien", "arbeitsgaenge")
+    filter_felder = {"status": Filter("status", "auswahl"), "artikel": Filter("artikel", "ganzzahl"),
+                     "termin_von": Filter("termin", "datum", "gte"), "termin_bis": Filter("termin", "datum", "lte")}
+    suche_felder = ("nummer", "artikel__artikelnummer", "artikel__bezeichnung")
+    sortier_felder = ("erstellt_am", "nummer", "starttermin", "termin", "status")
 
     def perform_destroy(self, fa):
         if fa.status != Fertigungsauftrag.Status.ENTWURF:
@@ -148,14 +148,13 @@ class StempelungViewSet(_ProduktionFehlerMixin, mixins.ListModelMixin, mixins.Re
     recht_aktionen = {"create": "anlegen", "korrektur": "aendern", "laufend": "lesen"}
     serializer_class = StempelungSerializer
 
-    def get_queryset(self):
-        qs = Stempelung.objects.select_related("mitarbeiter", "arbeitsgang__auftrag").order_by("-beginn")
-        p = self.request.query_params
-        if p.get("mitarbeiter"):
-            qs = qs.filter(mitarbeiter_id=p["mitarbeiter"])
-        if p.get("auftrag"):
-            qs = qs.filter(arbeitsgang__auftrag_id=p["auftrag"])
-        return qs
+    queryset = Stempelung.objects.select_related("mitarbeiter", "arbeitsgang__auftrag").order_by("-beginn")
+    filter_felder = {"mitarbeiter": Filter("mitarbeiter", "ganzzahl"),
+                     "auftrag": Filter("arbeitsgang__auftrag", "ganzzahl"),
+                     "taetigkeit": Filter("taetigkeit", "auswahl"), "korrigiert": Filter("korrigiert", "bool"),
+                     "datum_von": Filter("beginn__date", "datum", "gte"),
+                     "datum_bis": Filter("beginn__date", "datum", "lte")}
+    sortier_felder = ("beginn", "ende")
 
     def get_serializer_class(self):
         return TerminalBuchungSerializer if self.action == "create" else StempelungSerializer
@@ -216,8 +215,7 @@ class RueckmeldungViewSet(_ProduktionFehlerMixin, mixins.ListModelMixin, mixins.
     modul_code = "produktion"
     serializer_class = RueckmeldungSerializer
 
-    def get_queryset(self):
-        qs = Rueckmeldung.objects.select_related("arbeitsgang__auftrag")
-        if self.request.query_params.get("auftrag"):
-            qs = qs.filter(arbeitsgang__auftrag_id=self.request.query_params["auftrag"])
-        return qs
+    queryset = Rueckmeldung.objects.select_related("arbeitsgang__auftrag")
+    filter_felder = {"auftrag": Filter("arbeitsgang__auftrag", "ganzzahl"),
+                     "mitarbeiter": Filter("mitarbeiter", "ganzzahl")}
+    sortier_felder = ("zeitpunkt",)

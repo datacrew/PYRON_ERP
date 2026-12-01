@@ -5,6 +5,7 @@ from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from apps.core.api_standard import Filter
 from apps.core.permissions import ModulRecht
 
 from . import services
@@ -69,12 +70,12 @@ class BelegViewSet(viewsets.ModelViewSet):
                       "pdf": "lesen"}
     serializer_class = BelegSerializer
 
-    def get_queryset(self):
-        qs = Beleg.objects.select_related("partner").prefetch_related("positionen")
-        for feld in ("belegart", "status"):
-            if self.request.query_params.get(feld):
-                qs = qs.filter(**{feld: self.request.query_params[feld]})
-        return qs
+    queryset = Beleg.objects.select_related("partner").prefetch_related("positionen")
+    filter_felder = {"belegart": Filter("belegart", "auswahl"), "status": Filter("status", "auswahl"),
+                     "partner": Filter("partner", "ganzzahl"), "nummer": Filter("nummer"),
+                     "datum_von": Filter("belegdatum", "datum", "gte"), "datum_bis": Filter("belegdatum", "datum", "lte")}
+    suche_felder = ("nummer", "betreff", "ihre_referenz", "partner__name")
+    sortier_felder = ("belegdatum", "nummer", "summe_brutto", "status")
 
     def handle_exception(self, exc):
         if isinstance(exc, (BelegGesperrt, services.WorkflowFehler)):

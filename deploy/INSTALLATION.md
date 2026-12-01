@@ -990,3 +990,19 @@ hat nur das Administrator-Profil diese Rechte.
 **Grenzen:** Zeitpläne kennen nur Intervalle in Minuten, keine festen Uhrzeiten und keine Cron-Ausdrücke.
 Verpasste Läufe, etwa bei gestopptem Worker, werden nicht einzeln nachgeholt, sondern einmal ausgeführt.
 Bei Fertigstellung gibt es keine Benachrichtigung per E-Mail.
+
+
+## 18. REST-API: einheitliche Seiten, Filter und Sortierung (Feature 19)
+
+Keine neue Abhängigkeit, keine Migration, keine neuen Einstellungen. Nach dem Update genügt ein Neustart:
+
+```bash
+git pull
+sudo systemctl restart erp erp-worker
+# bzw. docker compose -f deploy/docker-compose.prod.yml up -d --build
+```
+
+Angebundene Programme prüfen: Listen liefern weiterhin `count`, `next`, `previous`, `results` und zusätzlich
+`seite`, `seiten`, `seitengroesse`. Ungültige Filterwerte (z. B. ein falsch geschriebener Status oder ein Datum
+im Format `TT.MM.JJJJ`) führen jetzt zu HTTP 400 statt zu einer leeren Liste. Die Shop-API für Bestellungen und
+Bestände ist unverändert. Details: README, Abschnitt „REST-API-Konventionen".

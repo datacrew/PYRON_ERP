@@ -1,5 +1,6 @@
 from rest_framework import serializers, viewsets
 
+from apps.core.api_standard import Filter
 from apps.core.permissions import ModulRecht
 
 from .models import Adresse, Artikel, Geschaeftspartner, Konto, Steuersatz, Stueckliste, StuecklistenPosition
@@ -61,28 +62,39 @@ class _Basis(viewsets.ModelViewSet):
 class ArtikelViewSet(_Basis):
     queryset = Artikel.objects.select_related("einheit")
     serializer_class = ArtikelSerializer
-    filterset_fields = None
-
-    def get_queryset(self):
-        qs = super().get_queryset()
-        art = self.request.query_params.get("art")
-        return qs.filter(art=art) if art else qs
+    filter_felder = {"art": Filter("art", "auswahl"), "aktiv": Filter("aktiv", "bool"),
+                     "chargenpflicht": Filter("chargenpflicht", "bool"), "ean": Filter("ean"),
+                     "artikelnummer": Filter("artikelnummer", lookup="startswith")}
+    suche_felder = ("artikelnummer", "bezeichnung", "ean")
+    sortier_felder = ("artikelnummer", "bezeichnung", "art", "verkaufspreis", "einkaufspreis")
 
 
 class GeschaeftspartnerViewSet(_Basis):
     queryset = Geschaeftspartner.objects.prefetch_related("adressen")
     serializer_class = GeschaeftspartnerSerializer
+    filter_felder = {"ist_kunde": Filter("ist_kunde", "bool"), "ist_lieferant": Filter("ist_lieferant", "bool"),
+                     "aktiv": Filter("aktiv", "bool"), "nummer": Filter("nummer", lookup="startswith"),
+                     "ust_id": Filter("ust_id"), "gln": Filter("gln")}
+    suche_felder = ("nummer", "name", "name2", "email")
+    sortier_felder = ("nummer", "name")
 
 
 class StuecklisteViewSet(_Basis):
     queryset = Stueckliste.objects.prefetch_related("positionen__komponente")
     serializer_class = StuecklisteSerializer
+    filter_felder = {"artikel": Filter("artikel", "ganzzahl"), "aktiv": Filter("aktiv", "bool")}
+    sortier_felder = {"artikel": "artikel__artikelnummer", "version": "version"}
 
 
 class KontoViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [ModulRecht]
     modul_code = "stammdaten"
     queryset = Konto.objects.all()
+    filter_felder = {"nummer": Filter("nummer", lookup="startswith"),
+                     "kontenrahmen": Filter("kontenrahmen", "auswahl"), "kontoart": Filter("kontoart", "auswahl"),
+                     "aktiv": Filter("aktiv", "bool")}
+    suche_felder = ("nummer", "bezeichnung")
+    sortier_felder = ("nummer",)
     serializer_class = type("KontoSerializer", (serializers.ModelSerializer,),
                             {"Meta": type("Meta", (), {"model": Konto, "fields": "__all__"})})
 
@@ -91,5 +103,7 @@ class SteuersatzViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [ModulRecht]
     modul_code = "stammdaten"
     queryset = Steuersatz.objects.all()
+    filter_felder = {"aktiv": Filter("aktiv", "bool")}
+    sortier_felder = ("satz", "code")
     serializer_class = type("SteuersatzSerializer", (serializers.ModelSerializer,),
                             {"Meta": type("Meta", (), {"model": Steuersatz, "fields": "__all__"})})

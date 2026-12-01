@@ -5,6 +5,7 @@ from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from apps.core.api_standard import Filter
 from apps.core.permissions import ModulRecht
 from apps.stammdaten.models import Konto
 
@@ -51,11 +52,13 @@ class SachkontoViewSet(viewsets.ReadOnlyModelViewSet):
     modul_code = "fibu"
     serializer_class = SachkontoSerializer
 
+    filter_felder = {"nummer": Filter("nummer", lookup="startswith"), "kontoart": Filter("kontoart", "auswahl"),
+                     "aktiv": Filter("aktiv", "bool")}
+    suche_felder = ("nummer", "bezeichnung")
+    sortier_felder = ("nummer", "bezeichnung")
+
     def get_queryset(self):
-        qs = Konto.objects.filter(kontenrahmen=S.rahmen()).order_by("nummer")
-        if self.request.query_params.get("nummer"):
-            qs = qs.filter(nummer__startswith=self.request.query_params["nummer"])
-        return qs
+        return Konto.objects.filter(kontenrahmen=S.rahmen()).order_by("nummer")
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()
@@ -116,18 +119,14 @@ class BuchungViewSet(_FibuFehlerMixin, mixins.CreateModelMixin, viewsets.ReadOnl
     recht_aktionen = {"festschreiben": "freigeben", "stornieren": "anlegen"}
     serializer_class = BuchungSerializer
 
-    def get_queryset(self):
-        qs = Buchung.objects.prefetch_related("zeilen__konto", "zeilen__steuerschluessel").order_by("-belegdatum",
-                                                                                                    "-pk")
-        p = self.request.query_params
-        if p.get("von"):
-            qs = qs.filter(belegdatum__gte=p["von"])
-        if p.get("bis"):
-            qs = qs.filter(belegdatum__lte=p["bis"])
-        for feld in ("status", "quelle", "belegnr"):
-            if p.get(feld):
-                qs = qs.filter(**{feld: p[feld]})
-        return qs
+    queryset = Buchung.objects.prefetch_related("zeilen__konto", "zeilen__steuerschluessel").order_by(
+        "-belegdatum", "-pk")
+    filter_felder = {"von": Filter("belegdatum", "datum", "gte"), "bis": Filter("belegdatum", "datum", "lte"),
+                     "datum_von": Filter("belegdatum", "datum", "gte"),
+                     "datum_bis": Filter("belegdatum", "datum", "lte"),
+                     "status": Filter("status", "auswahl"), "quelle": Filter("quelle"), "belegnr": Filter("belegnr")}
+    suche_felder = ("nummer", "belegnr", "text")
+    sortier_felder = ("belegdatum", "nummer", "erfasst_am")
 
     @action(detail=True, methods=["post"])
     def festschreiben(self, request, pk=None):
@@ -154,21 +153,23 @@ class OPSerializer(serializers.ModelSerializer):
 
 
 class OPViewSet(viewsets.ReadOnlyModelViewSet):
-    """Offene Posten; Filter art=D|K, offen=1, partner."""
+    """Offene Posten; Filter art=D|K, offen=ja|nein, partner, faellig_bis."""
     permission_classes = [ModulRecht]
     modul_code = "fibu"
     serializer_class = OPSerializer
 
-    def get_queryset(self):
-        qs = OffenerPosten.objects.select_related("partner", "konto")
-        p = self.request.query_params
-        if p.get("art") in ("D", "K"):
-            qs = qs.filter(art=p["art"])
-        if p.get("offen") == "1":
-            qs = qs.exclude(offen=0)
-        if p.get("partner"):
-            qs = qs.filter(partner_id=p["partner"])
-        return qs
+    queryset = OffenerPosten.objects.select_related("partner", "konto")
+    filter_felder = {"art": Filter("art", "auswahl"), "partner": Filter("partner", "ganzzahl"),
+                     "offen": Filter(typ="bool", methode="filter_offen",
+                                     beschreibung="ja = nur Posten mit Restbetrag, nein = nur ausgeglichene."),
+                     "mahnstufe": Filter("mahnstufe", "ganzzahl"),
+                     "faellig_bis": Filter("faellig_am", "datum", "lte", beschreibung="Fällig bis (JJJJ-MM-TT).")}
+    suche_felder = ("belegnr", "fremdbelegnr", "partner__name")
+    sortier_felder = ("faellig_am", "belegdatum", "betrag", "offen", "mahnstufe")
+
+    @staticmethod
+    def filter_offen(qs, wert):
+        return qs.exclude(offen=0) if wert else qs.filter(offen=0)
 
 
 class BankumsatzSerializer(serializers.ModelSerializer):
@@ -184,8 +185,9 @@ class BankumsatzViewSet(viewsets.ReadOnlyModelViewSet):
     modul_code = "fibu_bank"
     serializer_class = BankumsatzSerializer
 
-    def get_queryset(self):
-        qs = Bankumsatz.objects.all()
-        if self.request.query_params.get("status"):
-            qs = qs.filter(status=self.request.query_params["status"])
-        return qs
+    queryset = Bankumsatz.objects.all()
+    filter_felder = {"status": Filter("status", "auswahl"), "bankkonto": Filter("bankkonto", "ganzzahl"),
+                     "datum_von": Filter("buchungsdatum", "datum", "gte"),
+                     "datum_bis": Filter("buchungsdatum", "datum", "lte")}
+    suche_felder = ("name", "verwendungszweck", "referenz", "iban")
+    sortier_felder = ("buchungsdatum", "valuta", "betrag")

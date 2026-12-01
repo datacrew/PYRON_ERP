@@ -5,6 +5,7 @@ from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from apps.core.api_standard import Filter
 from apps.core.permissions import ModulRecht
 from apps.einkauf.models import Bestellung, BestellPosition
 from apps.lager.models import LagerFehler, Lagerort, Lagerplatz
@@ -69,12 +70,12 @@ class WareneingangViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet
     def get_serializer_class(self):
         return BuchungSerializer if self.action == "create" else WareneingangSerializer
 
-    def get_queryset(self):
-        qs = Wareneingang.objects.select_related("bestellung").prefetch_related("positionen__artikel",
-                                                                                 "positionen__charge")
-        if self.request.query_params.get("bestellung"):
-            qs = qs.filter(bestellung_id=self.request.query_params["bestellung"])
-        return qs
+    queryset = Wareneingang.objects.select_related("bestellung").prefetch_related("positionen__artikel",
+                                                                                   "positionen__charge")
+    filter_felder = {"bestellung": Filter("bestellung", "ganzzahl"), "lieferant": Filter("lieferant", "ganzzahl"),
+                     "datum_von": Filter("datum", "datum", "gte"), "datum_bis": Filter("datum", "datum", "lte")}
+    suche_felder = ("nummer", "lieferschein_nr")
+    sortier_felder = ("datum", "nummer")
 
     def handle_exception(self, exc):
         if isinstance(exc, (WareneingangFehler, LagerFehler)):
