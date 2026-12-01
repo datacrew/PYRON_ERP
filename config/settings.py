@@ -306,6 +306,15 @@ ERP_JOBS_AUFBEWAHRUNG_FEHLER_TAGE = int(os.environ.get("ERP_JOBS_AUFBEWAHRUNG_FE
 # Berichtsexporte, deren letzter Lauf länger als N Sekunden dauerte, laufen automatisch im Hintergrund.
 ERP_REPORTING_ASYNC_SEKUNDEN = float(os.environ.get("ERP_REPORTING_ASYNC_SEKUNDEN") or 2)
 
+# Kapazitäts- und Ressourcenplanung (Feature 8): Bundesland für die Feiertagsvorlage (BW, BY, BY-EV = Bayern ohne
+# Mariä Himmelfahrt, BY-A = Augsburg mit Friedensfest, BE, BB, HB, HH, HE, MV, NI, NW, RP, SL, SN, ST, SH, TH),
+# Planungshorizont in Tagen und ab wie vielen Aufträgen eine Neuplanung als Hintergrundauftrag läuft.
+# ERP_KAPAZITAET_STUNDEN_TAG bleibt als Vorgabe für das Standard-Schichtmodell (Migration) erhalten.
+ERP_KAPAZITAET_STUNDEN_TAG = float(os.environ.get("ERP_KAPAZITAET_STUNDEN_TAG") or 8)
+ERP_FEIERTAGE_LAND = os.environ.get("ERP_FEIERTAGE_LAND", "BY")
+ERP_KAPAZITAET_HORIZONT_TAGE = int(os.environ.get("ERP_KAPAZITAET_HORIZONT_TAGE") or 730)
+ERP_KAPAZITAET_JOB_AB = int(os.environ.get("ERP_KAPAZITAET_JOB_AB") or 30)
+
 # Dreifach-Abgleich Bestellung/Wareneingang/Rechnung: Toleranzen je Position. Eine Preisabweichung gilt erst als
 # Abweichung, wenn sie die Prozent- UND die Betragsgrenze überschreitet (Kleinstbeträge/Rundung).
 ERP_DMS_TOLERANZ_MENGE_PROZENT = os.environ.get("ERP_DMS_TOLERANZ_MENGE_PROZENT", "0")

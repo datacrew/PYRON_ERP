@@ -91,10 +91,23 @@ urlpatterns += crud_urls(
 )
 urlpatterns += crud_urls(
     "arbeitsplatz", Arbeitsplatz, M,
-    felder=["code", "bezeichnung", "art", "kostenstelle", "stundensatz", "aktiv"],
+    felder=["code", "bezeichnung", "art", "kostenstelle", "stundensatz", "schichtmodell", "anzahl", "effizienz",
+            "kapazitaet_begrenzt", "aktiv"],
     spalten=[("Code", "code"), ("Bezeichnung", "bezeichnung"), ("Art", "art"),
-             ("Kostenstelle", "kostenstelle"), ("€/h", "stundensatz"), ("Aktiv", "aktiv")],
+             ("Kostenstelle", "kostenstelle"), ("€/h", "stundensatz"), ("Schichtmodell", "schichtmodell"),
+             ("Anzahl", "anzahl"), ("Effizienz %", "effizienz"), ("Aktiv", "aktiv")],
     suchfelder=["code", "bezeichnung", "kostenstelle"],
+    queryset=Arbeitsplatz.objects.select_related("schichtmodell"),
+    feldhilfen={
+        "art": "Maschine/Anlage, Handarbeitsplatz oder Personalgruppe (z. B. „Montage-Team“) – alle sind planbare "
+               "Ressourcen der Kapazitätsplanung.",
+        "schichtmodell": "Arbeitszeit je Wochentag; leer = Standard-Schichtmodell (Produktion → Kapazität → "
+                         "Schichtmodelle).",
+        "anzahl": "Gleichartige Maschinen bzw. Personen; die Tageskapazität wird damit multipliziert.",
+        "effizienz": "Nutzbarer Anteil der Schichtzeit in % (Störungen, Nebenzeiten). 100 = volle Schichtzeit.",
+        "kapazitaet_begrenzt": "Ein: Terminierung plant nur in freie Kapazität. Aus: Belastung wird ohne Rücksicht "
+                               "auf Überlast eingeplant (z. B. Fremdvergabe).",
+    },
 )
 urlpatterns += crud_urls(
     "konto", Konto, M, felder=["kontenrahmen", "nummer", "bezeichnung", "kontoart", "aktiv"],

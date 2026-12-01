@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Betriebskalender {{ jahr }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-calendar3"></i> Betriebskalender {{ jahr }}</h1>
+  <div class="ms-auto d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="?jahr={{ jahr|add:'-1' }}" aria-label="Vorjahr"><i class="bi bi-chevron-left"></i> {{ jahr|add:"-1" }}</a>
+    <a class="btn btn-sm btn-outline-secondary" href="?jahr={{ jahr|add:'1' }}" aria-label="Folgejahr">{{ jahr|add:"1" }} <i class="bi bi-chevron-right"></i></a>
+    {% if darf_anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'produktion:kalendereintrag_neu' %}"><i class="bi bi-plus"></i> Eintrag</a>{% endif %}</div></div>
+{% with navi="kalender" %}{% include "produktion/kapazitaet/_navi.html" %}{% endwith %}
+{% if darf_anlegen %}
+<form method="post" action="{% url 'produktion:feiertage_uebernehmen' %}" class="card card-body row g-2 flex-row align-items-end mb-3 mx-0">{% csrf_token %}
+  <input type="hidden" name="jahr" value="{{ jahr }}">
+  <div class="col-12 col-md-6"><label class="form-label small mb-1" for="land">Gesetzliche Feiertage übernehmen für</label>
+    <select class="form-select form-select-sm" name="land" id="land">{% for code, name in laender %}<option value="{{ code }}" {% if code == land %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+    <div class="form-text">Vorgabe aus der Einstellung ERP_FEIERTAGE_LAND. Vorhandene Tage bleiben unverändert.</div></div>
+  <div class="col-12 col-md-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-calendar-plus"></i> Feiertage {{ jahr }} übernehmen</button></div>
+</form>
+{% endif %}
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card"><div class="card-header bg-white fw-semibold">Arbeitsfreie Tage und Sonderschichten ({{ eintraege|length }})</div>
+    <table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Datum</th><th>Tag</th><th>Bezeichnung</th><th>Art</th><th>Stunden</th></tr></thead>
+    <tbody>{% for e in eintraege %}<tr><td>{% if darf_aendern %}<a href="{% url 'produktion:kalendereintrag_bearbeiten' e.pk %}">{{ e.datum|date:"d.m.Y" }}</a>{% else %}{{ e.datum|date:"d.m.Y" }}{% endif %}</td>
+      <td>{{ e.datum|date:"D" }}</td><td>{{ e.bezeichnung }}</td>
+      <td><span class="badge {% if e.art == 'ARBEITSTAG' %}text-bg-success{% elif e.art == 'BETRIEBSRUHE' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ e.get_art_display }}</span></td>
+      <td>{{ e.stunden|default_if_none:"–" }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted text-center">Keine Einträge – Feiertage oben übernehmen.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="col-lg-5"><div class="card"><div class="card-header bg-white fw-semibold d-flex">Ausfallzeiten {{ jahr }}
+    {% if darf_anlegen %}<a class="ms-auto small" href="{% url 'produktion:ausfallzeit_neu' %}"><i class="bi bi-plus"></i> Neu</a>{% endif %}</div>
+    <table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Arbeitsplatz</th><th>Zeitraum</th><th>Ausfall</th><th>Grund</th></tr></thead>
+    <tbody>{% for a in ausfallzeiten %}<tr><td>{% if darf_aendern %}<a href="{% url 'produktion:ausfallzeit_bearbeiten' a.pk %}">{{ a.arbeitsplatz.code }}</a>{% else %}{{ a.arbeitsplatz.code }}{% endif %}</td>
+      <td>{{ a.von|date:"d.m." }}–{{ a.bis|date:"d.m.Y" }}</td><td>{% if a.stunden_je_tag is None %}ganztägig{% else %}{{ a.stunden_je_tag }} h/Tag{% endif %}</td><td>{{ a.get_grund_display }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="text-muted text-center">Keine Ausfallzeiten.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}
