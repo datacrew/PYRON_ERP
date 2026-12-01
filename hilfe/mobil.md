@@ -14,7 +14,7 @@ Das ERP lässt sich auf Smartphone und Tablet im Browser bedienen. Unter 768 px 
 - Beim Wareneingang bleibt der Knopf **Wareneingang buchen** unten sichtbar.
 
 ## Scannen
-Über **Scannen** in der unteren Leiste (oder [Suche im Scan-Modus](url:core:suche)) einen Code scannen oder eintippen. Gefunden werden Artikel, Chargen, Belege, Bestellungen, Wareneingänge, Lieferscheine, Touren und Fertigungsaufträge. Ist der Code eindeutig, öffnet sich der Datensatz direkt, sonst erscheint eine Trefferliste.
+Über **Scannen** in der unteren Leiste (oder [Suche im Scan-Modus](url:core:suche)) einen Code scannen oder eintippen. Gefunden werden Artikel, Chargen und Seriennummern, Belege, Bestellungen, Wareneingänge, Lieferscheine, Touren und Fertigungsaufträge. Ist der Code eindeutig, öffnet sich der Datensatz direkt, sonst erscheint eine Trefferliste. Ein Chargen- oder Seriennummern-Code führt direkt auf die [Chargen-Detailseite](hilfe:chargen).
 
 - **Handscanner** (USB/Bluetooth) arbeiten wie eine Tastatur: Feld antippen, scannen, fertig.
 - **Kamera**: Neben dem Feld erscheint ein Kamera-Knopf, wenn Browser und Verbindung es erlauben (HTTPS, z. B. Chrome oder Edge unter Android). Auf Geräten ohne Kamera-Scan, etwa iPhone/iPad mit Safari, bleibt der Knopf ausgeblendet. Dann Handscanner oder Tastatur verwenden.

@@ -9,7 +9,7 @@ reihenfolge: 40
 Das Lager zeigt Bestände je Artikel und Lagerort und protokolliert jede Bewegung im Journal.
 
 ## Bestände ansehen
-- Die [Bestandsübersicht](url:lager:uebersicht) zeigt den aktuellen Bestand. Ein Klick auf den Artikel öffnet alle Lagerorte und Chargen.
+- Die [Bestandsübersicht](url:lager:uebersicht) zeigt den aktuellen Bestand. Ein Klick auf den Artikel öffnet alle Lagerorte und Chargen. Ein Klick auf die Charge öffnet deren Detailseite mit Sperre, Rückverfolgung und Rückrufliste (siehe [Chargen, Seriennummern und Rückverfolgung](hilfe:chargen)).
 - Das [Lagerjournal](url:lager:journal) listet alle Zu- und Abgänge mit Herkunftsbeleg.
 
 ## Buchen
