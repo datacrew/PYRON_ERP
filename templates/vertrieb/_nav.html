@@ -11,4 +11,5 @@
   <li class="nav-item"><a class="nav-link {% if aktiv == 'kundenpreise' %}active{% endif %}" href="{% url 'vertrieb:kundenpreise_liste' %}">Kundenpreise</a></li>
   {% if nav_edi %}<li class="nav-item"><a class="nav-link {% if aktiv == 'edi' %}active{% endif %}" href="{% url 'vertrieb:edi' %}">EDI</a></li>{% endif %}
   {% if nav_shop %}<li class="nav-item"><a class="nav-link {% if aktiv == 'shops' %}active{% endif %}" href="{% url 'vertrieb:shops' %}">Onlineshops</a></li>{% endif %}
+  {% if nav_shop %}<li class="nav-item"><a class="nav-link" href="{% url 'shopapi:index' %}">Marktplätze</a></li>{% endif %}
 </ul>

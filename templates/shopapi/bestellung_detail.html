@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Bestellung {{ kb.externe_nummer }}{% endblock %}
+{% block content %}
+{% hat_recht "shopapi" "aendern" as darf_aendern %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 m-0">Bestellung {{ kb.externe_nummer|default:kb.externe_id }} <span class="small text-muted">{{ kb.kanal.name }}</span></h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'shopapi:bestellungen' %}?kanal={{ kb.kanal_id }}"><i class="bi bi-arrow-left"></i> Bestellungen</a></div>
+{% if kb.meldung %}<div class="alert {% if kb.status == 'KLAERUNG' %}alert-warning{% else %}alert-info{% endif %} py-2 small">{{ kb.meldung }}</div>{% endif %}
+<div class="row g-3">
+ <div class="col-lg-5"><div class="card mb-3"><div class="card-body small"><dl class="row mb-0">
+  <dt class="col-5">Status</dt><dd class="col-7">{{ kb.get_status_display }}</dd>
+  <dt class="col-5">Auftrag</dt><dd class="col-7">{% if kb.auftrag %}<a href="{% url 'vertrieb:auftrag' kb.auftrag.pk %}">{{ kb.auftrag.nummer }}</a> ({{ kb.auftrag.partner }}){% else %}–{% endif %}</dd>
+  <dt class="col-5">Bestellt am</dt><dd class="col-7">{{ kb.bestellt_am|date:"d.m.Y H:i"|default:"–" }}</dd>
+  <dt class="col-5">Käufer</dt><dd class="col-7 text-break">{{ kb.kunde_name|default:"–" }}</dd>
+  <dt class="col-5">Summe</dt><dd class="col-7">{% if kb.summe_brutto is not None %}{{ kb.summe_brutto|zahl }} {{ kb.waehrung }}{% else %}–{% endif %}</dd>
+  <dt class="col-5">Versandkosten</dt><dd class="col-7">{{ kb.versandkosten|zahl }} {{ kb.waehrung }}</dd>
+  <dt class="col-5">Rabatte</dt><dd class="col-7">{{ kb.rabatt|zahl }} {{ kb.waehrung }}</dd>
+  <dt class="col-5">Marktplatzgebühren</dt><dd class="col-7">{% if kb.gebuehren is not None %}{{ kb.gebuehren|zahl }} {{ kb.waehrung }} <span class="text-muted">(nur dokumentiert)</span>{% else %}–{% endif %}</dd>
+  <dt class="col-5">Externe ID</dt><dd class="col-7 text-break">{{ kb.externe_id }}</dd>
+ </dl>
+ {% if darf_aendern and kb.status == "KLAERUNG" and not kb.auftrag %}<form method="post" action="{% url 'shopapi:bestellung_wiederholen' kb.pk %}" class="mt-2">{% csrf_token %}<button class="btn btn-sm btn-primary"><i class="bi bi-arrow-repeat"></i> Erneut verarbeiten</button></form>{% endif %}
+ </div></div></div>
+ <div class="col-lg-7">
+  <div class="card mb-3"><div class="card-header bg-white fw-semibold">Positionen (wie vom Kanal geliefert)</div><table class="table table-sm mb-0">
+   <thead class="table-light"><tr><th>SKU</th><th class="text-end">Menge</th><th class="text-end">Preis</th><th class="text-end d-none d-sm-table-cell">Rabatt</th></tr></thead>
+   <tbody>{% for p in positionen %}<tr><td class="text-break">{{ p.sku|default:"–" }}<div class="small text-muted">{{ p.bezeichnung }}</div></td><td class="text-end">{{ p.menge }}</td><td class="text-end text-nowrap">{{ p.preis }}</td><td class="text-end d-none d-sm-table-cell">{{ p.rabatt|default:"" }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted small">Keine Positionen.</td></tr>{% endfor %}</tbody></table></div>
+  {% if klaerfaelle %}<div class="card mb-3"><div class="card-header bg-white fw-semibold">Klärfälle</div><ul class="list-group list-group-flush small">{% for k in klaerfaelle %}<li class="list-group-item">{% if k.status == "OFFEN" %}<span class="badge text-bg-warning">offen</span>{% else %}<span class="badge text-bg-secondary">erledigt</span>{% endif %} {{ k.text }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if versandmeldungen %}<div class="card mb-3"><div class="card-header bg-white fw-semibold">Versandmeldungen</div><ul class="list-group list-group-flush small">{% for v in versandmeldungen %}<li class="list-group-item">Lieferschein {{ v.lieferung.nummer }}: {{ v.get_status_display }}{% if v.trackingnummer %} · {{ v.versanddienstleister }} {{ v.trackingnummer }}{% endif %}{% if v.fehler %}<div class="text-danger">{{ v.fehler }}</div>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+  <details class="card"><summary class="card-header bg-white small">Normierte Rohdaten</summary><pre class="small p-2 mb-0" style="max-height:24rem;overflow:auto">{{ daten_json }}</pre></details>
+ </div>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}SKU zuordnen{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 m-0">SKU „{{ kf.sku }}“ zuordnen <span class="small text-muted">{{ kf.kanal.name }}</span></h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'shopapi:klaerfaelle' %}"><i class="bi bi-arrow-left"></i> Klärfälle</a></div>
+<div class="alert alert-warning py-2 small">{{ kf.text }}</div>
+<form method="post">{% csrf_token %}<div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  <button class="btn btn-primary"><i class="bi bi-link-45deg"></i> Zuordnen und Bestellungen verarbeiten</button></form>
+{% endblock %}

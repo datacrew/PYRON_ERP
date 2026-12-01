@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Sync-Lauf{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 m-0">{{ lauf.get_art_display }} · {{ lauf.kanal.name }}</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'shopapi:laeufe' %}?kanal={{ lauf.kanal_id }}"><i class="bi bi-arrow-left"></i> Protokoll</a></div>
+<div class="card mb-3"><div class="card-body small"><dl class="row mb-0">
+  <dt class="col-sm-3">Status</dt><dd class="col-sm-9">{% include "shopapi/_laufstatus.html" with s=lauf.status text=lauf.get_status_display %}</dd>
+  <dt class="col-sm-3">Zeitraum</dt><dd class="col-sm-9">{{ lauf.gestartet_am|date:"d.m.Y H:i:s" }}{% if lauf.beendet_am %} – {{ lauf.beendet_am|date:"H:i:s" }} ({{ lauf.dauer_sekunden }} s){% endif %}</dd>
+  <dt class="col-sm-3">Ergebnis</dt><dd class="col-sm-9">{{ lauf.anzahl_ok }} verarbeitet · {{ lauf.anzahl_fehler }} Fehler · {{ lauf.anzahl_klaerfaelle }} Klärfälle</dd>
+  <dt class="col-sm-3">Ausgelöst</dt><dd class="col-sm-9">{{ lauf.ausgeloest_von|default:"automatisch" }}{% if lauf.job_id %} · <a href="{% url 'jobs:detail' lauf.job_id %}">Auftrag #{{ lauf.job_id }}</a>{% endif %}</dd>
+  {% if lauf.fehler %}<dt class="col-sm-3">Fehler</dt><dd class="col-sm-9 text-danger text-break">{{ lauf.fehler }}</dd>{% endif %}
+</dl></div></div>
+<div class="card"><div class="card-header bg-white fw-semibold">Meldungen</div><ul class="list-group list-group-flush small">
+  {% for m in lauf.meldungen %}<li class="list-group-item text-break {% if m.fehler %}text-danger{% endif %}">{% if m.fehler %}<i class="bi bi-exclamation-triangle"></i> {% endif %}{{ m.text }}</li>{% empty %}<li class="list-group-item text-muted">Keine Meldungen.</li>{% endfor %}
+</ul></div>
+{% endblock %}

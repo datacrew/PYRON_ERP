@@ -260,6 +260,9 @@ STANDARD_ZEITPLAENE = [
      "Ersetzt den Timer erp-dms-eingang (Eingangsordner einlesen, OCR-Warteschlange abarbeiten)."),
     ("Erledigte Aufträge aufräumen", "jobs.aufraeumen", 1440, True,
      "Löscht erledigte Aufträge nach 30 Tagen, fehlgeschlagene nach 90 Tagen (inkl. Ergebnisdateien)."),
+    ("Marktplätze & Shops synchronisieren", "shopapi.planer", 5, True,
+     "Reiht je aktivem Verkaufskanal fällige Bestellabrufe, Bestandsabgleiche und Versandmeldungen ein "
+     "(Intervalle je Kanal). Ohne aktive Kanäle ohne Wirkung."),
 ]
 
 

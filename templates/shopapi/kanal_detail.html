@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ kanal.name }}{% endblock %}
+{% block content %}
+{% hat_recht "shopapi" "aendern" as darf_aendern %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 m-0"><i class="bi bi-shop"></i> {{ kanal.name }}{% if not kanal.aktiv %} <span class="badge text-bg-secondary">inaktiv</span>{% endif %}</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'shopapi:index' %}"><i class="bi bi-arrow-left"></i> Kanäle</a>
+  {% if darf_aendern %}<a class="btn btn-sm btn-outline-primary" href="{% url 'shopapi:kanal_bearbeiten' kanal.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}</div></div>
+<div class="row g-3">
+ <div class="col-lg-6">
+  <div class="card mb-3"><div class="card-header bg-white fw-semibold">Verbindung</div><div class="card-body small">
+   <dl class="row mb-0">
+    <dt class="col-5">Typ</dt><dd class="col-7">{{ kanal.get_typ_display }}</dd>
+    {% if kanal.basis_url %}<dt class="col-5">Basis-URL</dt><dd class="col-7 text-break">{{ kanal.basis_url }}</dd>{% endif %}
+    {% if kanal.marktplatz_id %}<dt class="col-5">Marktplatz-ID</dt><dd class="col-7">{{ kanal.marktplatz_id }}</dd>{% endif %}
+    <dt class="col-5">Zugangstoken</dt><dd class="col-7">{% if token_gesetzt %}•••••• (gesetzt){% else %}<span class="text-danger">fehlt</span>{% endif %}</dd>
+    {% if kanal.typ == "AMAZON" or kanal.typ == "EBAY" %}<dt class="col-5">Client-Secret</dt><dd class="col-7">{% if secret_gesetzt %}•••••• (gesetzt){% else %}<span class="text-danger">fehlt</span>{% endif %}</dd>{% endif %}
+    {% if kanal.env_praefix %}<dt class="col-5">Umgebungsvariablen</dt><dd class="col-7"><code>{{ kanal.env_praefix }}_…</code></dd>{% endif %}
+    {% if kanal.typ == "SHOPIFY" %}<dt class="col-5">Webhook</dt><dd class="col-7">{% if webhook_gesetzt %}<code class="text-break">{{ request.scheme }}://{{ request.get_host }}{% url 'shopapi:webhook_shopify' kanal.pk %}</code>{% else %}nicht eingerichtet (Webhook-Geheimnis fehlt){% endif %}</dd>{% endif %}
+    <dt class="col-5">Letzter Test</dt><dd class="col-7">{% if kanal.letzter_test_am %}{% if kanal.letzter_test_ok %}<span class="badge text-bg-success">OK</span>{% else %}<span class="badge text-bg-danger">Fehler</span>{% endif %} {{ kanal.letzter_test_am|date:"d.m.y H:i" }}<div class="text-muted text-break">{{ kanal.letzter_test_meldung }}</div>{% else %}noch nie{% endif %}</dd>
+   </dl>
+   {% if darf_aendern %}<form method="post" action="{% url 'shopapi:kanal_testen' kanal.pk %}" class="mt-2">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-plug"></i> Verbindung testen</button></form>{% endif %}
+  </div></div>
+  <div class="card mb-3"><div class="card-header bg-white fw-semibold">Abbildung &amp; Abgleich</div><div class="card-body small">
+   <dl class="row mb-0">
+    <dt class="col-5">Kunde</dt><dd class="col-7">{{ kanal.standard_kunde|default:"je Käufer eigener Kunde" }}</dd>
+    <dt class="col-5">Versandkosten-Artikel</dt><dd class="col-7">{{ kanal.versandartikel|default:"–" }}</dd>
+    <dt class="col-5">Preise</dt><dd class="col-7">{% if kanal.preise_brutto %}brutto (inkl. USt){% else %}netto{% endif %}{% if kanal.auto_bestaetigen %} · Aufträge werden automatisch bestätigt{% endif %}</dd>
+    <dt class="col-5">Bestellabruf</dt><dd class="col-7">alle {{ kanal.intervall_bestellungen }} min · zuletzt {{ kanal.letzter_bestellabruf|date:"d.m.y H:i"|default:"nie" }}</dd>
+    <dt class="col-5">Bestand</dt><dd class="col-7">{% if kanal.bestand_sync_aktiv %}{% if kanal.intervall_bestand %}alle {{ kanal.intervall_bestand }} min{% else %}nur manuell{% endif %} · {{ kanal.lagerort|default:"alle Lagerorte" }} · Puffer {{ kanal.bestand_puffer|menge }}{% else %}wird nicht gemeldet{% endif %} · zuletzt {{ kanal.letzter_bestandsabgleich|date:"d.m.y H:i"|default:"nie" }}</dd>
+    <dt class="col-5">Versand</dt><dd class="col-7">{% if kanal.versand_melden %}wird gemeldet{% if not kanal.versand_ohne_tracking %} (mit Trackingnummer){% endif %} · {{ kanal.versanddienstleister }}{% else %}wird nicht gemeldet{% endif %}</dd>
+   </dl></div></div>
+ </div>
+ <div class="col-lg-6">
+  <div class="card mb-3"><div class="card-header bg-white fw-semibold">Synchronisieren</div><div class="card-body">
+   <div class="d-flex flex-wrap gap-2 small mb-2">
+    <a href="{% url 'shopapi:zuordnungen' %}?kanal={{ kanal.pk }}">{{ n_zuordnungen }} Zuordnung{{ n_zuordnungen|pluralize:"en" }}</a> ·
+    <a href="{% url 'shopapi:bestellungen' %}?kanal={{ kanal.pk }}&status=KLAERUNG">{{ n_klaerung }} Bestellung{{ n_klaerung|pluralize:"en" }} in Klärung</a> ·
+    <a href="{% url 'shopapi:klaerfaelle' %}?kanal={{ kanal.pk }}">{{ n_klaerfaelle }} offene Klärfäll{{ n_klaerfaelle|pluralize:"e" }}</a> ·
+    <a href="{% url 'shopapi:versandmeldungen' %}?kanal={{ kanal.pk }}">{{ n_versand }} offene Versandmeldung{{ n_versand|pluralize:"en" }}</a></div>
+   {% if darf_aendern and kanal.aktiv %}<form method="post" action="{% url 'shopapi:kanal_synchronisieren' kanal.pk %}" class="d-flex flex-wrap gap-2">{% csrf_token %}
+    <button class="btn btn-sm btn-outline-primary" name="art" value="bestellungen"><i class="bi bi-cloud-download"></i> Bestellungen abrufen</button>
+    {% if kanal.bestand_sync_aktiv %}<button class="btn btn-sm btn-outline-primary" name="art" value="bestand"><i class="bi bi-cloud-upload"></i> Bestand melden</button>
+    <button class="btn btn-sm btn-outline-secondary" name="art" value="bestand_voll" onclick="return confirm('Bestand aller zugeordneten Artikel neu an den Kanal melden?')"><i class="bi bi-arrow-repeat"></i> Vollabgleich</button>{% endif %}
+    {% if kanal.versand_melden %}<button class="btn btn-sm btn-outline-primary" name="art" value="versand"><i class="bi bi-truck"></i> Versand melden</button>{% endif %}
+   </form><div class="form-text">Läuft im Hintergrund über die Auftragswarteschlange; das Ergebnis erscheint unten im Protokoll.</div>{% endif %}
+  </div></div>
+  <div class="card mb-3"><div class="card-header bg-white fw-semibold d-flex">Letzte Läufe <a class="ms-auto small fw-normal" href="{% url 'shopapi:laeufe' %}?kanal={{ kanal.pk }}">alle</a></div>
+   <table class="table table-sm mb-0"><tbody>{% for l in laeufe %}<tr>
+    <td class="text-nowrap small"><a href="{% url 'shopapi:lauf_detail' l.pk %}">{{ l.gestartet_am|date:"d.m.y H:i" }}</a></td>
+    <td class="small">{{ l.get_art_display }}</td>
+    <td>{% include "shopapi/_laufstatus.html" with s=l.status text=l.get_status_display %}</td>
+    <td class="small text-end text-nowrap d-none d-sm-table-cell">{{ l.anzahl_ok }} ok{% if l.anzahl_fehler %} · {{ l.anzahl_fehler }} Fehler{% endif %}</td></tr>
+   {% empty %}<tr><td class="text-muted small text-center">Noch keine Läufe.</td></tr>{% endfor %}</tbody></table></div>
+ </div>
+</div>
+{% endblock %}

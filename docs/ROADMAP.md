@@ -319,6 +319,30 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
   aufgeräumt; Bestellmaske weiterhin mit festen Leerzeilen (kein dynamisches Hinzufügen), Katalogsuche ohne
   Tastaturnavigation; die schmale Darstellung (768 px) ist nicht per Browsertest abgesichert
 
+### P1 / Punkt 1 – Externe Shops (Shopify, Amazon, eBay …) (**erledigt** auf Branch `feature/shop-anbindung`)
+- ✅ Modelle `Verkaufskanal`, `KanalArtikel`, `KanalBestellung`, `Versandmeldung`, `SyncLauf`, `Klaerfall`
+  (Migration `shopapi 0001`), Auftragsquelle `MARKTPLATZ` (`vertrieb 0002`); Zugangsdaten verschlüsselt oder per
+  Umgebungsvariable, überall maskiert
+- ✅ Adapter-Framework mit einheitlicher Schnittstelle (Bestellungen abrufen, Bestand melden, Versand melden,
+  Verbindung testen), Wiederholung bei 429/5xx mit Retry-After, deutsche Fehlermeldungen; Adapter für Shopify
+  (Admin-REST 2024-10 + GraphQL), Amazon SP-API (LWA), eBay (Sell Fulfillment/Inventory) und generisch REST
+- ✅ Artikel-Zuordnung je Kanal mit automatischer Zuordnung über die Artikelnummer, Klärfall-Liste mit
+  Zuordnen/Erledigen und erneuter Verarbeitung
+- ✅ Idempotenter Bestellimport → Kundenauftrag inkl. Kundenzuordnung/Gastkunde, Adressen, Brutto/Netto je
+  Steuersatz, Rabatte, Versandkosten, dokumentierten Marktplatzgebühren
+- ✅ Bestandsabgleich (verfügbar − Reservierungen − Puffer) und Versandmeldung mit Trackingnummer
+- ✅ Synchronisation über die Job-Queue (Zeitplan alle 5 min, Intervalle je Kanal, Backoff), Protokoll je Lauf,
+  manueller Anstoß; Shopify-Webhook mit HMAC-Prüfung
+- ✅ Verwaltungsoberfläche unter **Vertrieb → Marktplätze**, REST-API `/api/v1/marktplaetze/…`, Dashboard-Widget
+  „Shop-Sync-Status“, Hilfeseite `hilfe/marktplaetze.md`, Tests in `apps/shopapi/tests.py`
+- ✅ Bestehende Shop-API (`/api/v1/shop/…`) unverändert
+- offen/Grenzen: nicht gegen echte Marktplätze getestet (nur gemockte HTTP-Antworten); kein Preis-/Artikel-Upload;
+  Webhooks nur für Shopify; Stornos nach Import werden nicht automatisch storniert (Klärfall); Fremdwährungen
+  werden nicht umgerechnet (Klärfall); Gebühren werden nicht gebucht; Amazon ohne RDT/PII (Lieferadressen ggf.
+  unvollständig) und ohne FBA; eBay-Bestand nur für Angebote aus der Inventory-API; Shopify-REST gilt bei Shopify
+  als Legacy (spätere Umstellung auf GraphQL nötig); die schmale Darstellung (768 px) ist nicht per Browsertest
+  abgesichert
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

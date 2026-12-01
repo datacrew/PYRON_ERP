@@ -769,7 +769,7 @@ Regeln:
 | Aktivitaet | Anruf/Besuch/E-Mail/Notiz zu Lead oder Kunde, Wiedervorlage-Datum, erledigt |
 | Verkaufschance | Lead/Kunde, Wert, Wahrscheinlichkeit %, erwarteter Abschluss |
 | Kundenpreis | Artikel, Kunde (leer = alle), ab Menge, Preis oder Rabatt %, gültig von/bis |
-| Auftrag / AuftragPosition | Kundenauftrag (Nummernkreis), Quelle MANUELL/ANGEBOT/SHOP/EDI, Status, AB-Beleg; Positionen mit Menge, geliefert, berechnet, Liefertermin, optional Fertigungsauftrag |
+| Auftrag / AuftragPosition | Kundenauftrag (Nummernkreis), Quelle MANUELL/ANGEBOT/SHOP/EDI/MARKTPLATZ, Status, AB-Beleg; Positionen mit Menge, geliefert, berechnet, Liefertermin, optional Fertigungsauftrag |
 | Lieferung / LieferPosition | Lieferschein (Beleg) mit Status, Kommissionier-Referenz (LVS), Gewicht/Paletten; Positionen mit Menge, Charge, Packstück |
 | Shop / ShopBestellung | Shop mit Token-Hash; Bestellung mit externer Nummer (eindeutig je Shop → Idempotenz) → Auftrag |
 | EdiPartner / EdiArtikelZuordnung | GLN je Kunde, Kundenartikelnummer ↔ Artikel |
@@ -781,6 +781,23 @@ Regeln:
 
 Rechnungen, Gutschriften, Angebote und Auftragsbestätigungen bleiben Belege (`apps/belege`) – GoBD-Festschreibung,
 Hash-Kette und Fibu-Automatikbuchung gelten unverändert; Lagerabgänge laufen über das Lagerjournal.
+
+## Shops & Marktplätze (`apps/shopapi`, Feature 1)
+
+| Modell | Zweck / wichtige Felder |
+|---|---|
+| Verkaufskanal | Name (eindeutig), Typ SHOPIFY/AMAZON/EBAY/REST, aktiv, Basis-URL, Konto-/Verkäufer-ID, Client-ID, Marktplatz-ID, Standort-ID, API-Version; Geheimnisse `zugangstoken`, `client_secret`, `webhook_geheimnis` (verschlüsselt) oder `env_praefix` (Umgebungsvariablen haben Vorrang); Standardkunde, Lager, Versandartikel, Preise brutto, Auto-Bestätigung, Bestandspuffer, Versand melden/ohne Tracking, Versanddienstleister, Intervalle Bestellungen/Bestand, Bestellungen seit, letzte Abrufe und Testergebnis |
+| KanalArtikel | Zuordnung Kanal + SKU (eindeutig) ↔ Artikel, Listing-ID, aktiv, Bestand melden, zuletzt gemeldeter Bestand/Zeitpunkt/Fehler |
+| KanalBestellung | Kanal + externe ID (**eindeutig → Idempotenz**), externe Nummer, Status IMPORTIERT/KLAERUNG/IGNORIERT, → Auftrag (1:1), Käufer, Währung, Summe brutto, Versandkosten, Rabatte, Marktplatzgebühren (nur dokumentiert), normierte Bestelldaten (JSON), Hinweis |
+| Versandmeldung | Lieferung (1:1) → Kanalbestellung, Versanddienstleister, Trackingnummer, Status WARTET/BEREIT/GEMELDET/FEHLER, Versuche, letzter Fehler, gemeldet am |
+| SyncLauf | Protokoll je Lauf: Kanal, Art BESTELLUNGEN/BESTAND/VERSAND/TEST/WEBHOOK, Status LAEUFT/OK/TEILWEISE/FEHLER, Start/Ende, Zähler OK/Fehler/Klärfälle, Meldungen (JSON, deutsch), Fehlertext, Job-Bezug |
+| Klaerfall | Kanal, Art SKU/ARTIKEL/VERSAND/DATEN/STORNO/BESTAND/VERSANDMELDUNG, Status OFFEN/ERLEDIGT, Referenz, SKU, Beschreibung, Bezug Kanalbestellung, erledigt am/von |
+
+Regeln: Ein Auftrag entsteht je externer Bestellung genau einmal (unique `kanal, externe_id`); erneute Abrufe und
+Webhooks aktualisieren nur Status/Daten der Kanalbestellung, nie einen bestehenden Auftrag. Geheimnisse stehen nie im
+Code und werden im Änderungsprotokoll maskiert; `SyncLauf` ist als reines Betriebsprotokoll vom Audit-Log
+ausgenommen. Klärfälle werden beim erfolgreichen erneuten Import automatisch geschlossen. `Auftrag.quelle` kennt
+zusätzlich `MARKTPLATZ` (Migration `vertrieb 0002`).
 
 ## Phase 6 – Reporting (`apps/reporting`)
 

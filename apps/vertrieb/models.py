@@ -169,6 +169,7 @@ class Auftrag(models.Model):
         ANGEBOT = "ANGEBOT", "Aus Angebot"
         SHOP = "SHOP", "Onlineshop (REST-API)"
         EDI = "EDI", "EDI/EDIFACT"
+        MARKTPLATZ = "MARKTPLATZ", "Marktplatz/Shop-Anbindung"
 
     OFFENE_STATI = ["ERFASST", "BESTAETIGT", "TEILGELIEFERT"]
 
