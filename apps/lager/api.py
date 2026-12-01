@@ -1,13 +1,18 @@
-"""REST-API des Lagers: Bestände und Bewegungen (lesend), manuelle Buchung per POST, Lagerorte, Chargen."""
-from drf_spectacular.utils import extend_schema_serializer
+"""REST-API des Lagers: Bestände und Bewegungen (lesend), manuelle Buchung per POST, Lagerorte, Chargen
+(inkl. Sperre, Rückverfolgung und Rückrufliste – Feature 7)."""
+from django.http import HttpResponse
+from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_serializer, inline_serializer
 from rest_framework import mixins, serializers, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from apps.core.api_standard import Filter
 from apps.core.permissions import ModulRecht
 from apps.stammdaten.models import Artikel
 
-from . import services
+from . import chargen, services
 from .models import Bestand, Bestandsart, Charge, Lagerbewegung, Lagerort, LagerFehler, Lagerplatz
 
 
@@ -26,10 +31,29 @@ class LagerortSerializer(serializers.ModelSerializer):
 
 
 class ChargeSerializer(serializers.ModelSerializer):
+    """Sperrfelder sind schreibgeschützt – Sperren/Entsperren nur über die Aktionen mit Protokoll."""
+
+    artikelnummer = serializers.CharField(source="artikel.artikelnummer", read_only=True)
+    abgelaufen = serializers.BooleanField(read_only=True)
+    resttage = serializers.IntegerField(read_only=True, allow_null=True)
+
     class Meta:
         model = Charge
-        fields = ["id", "artikel", "chargennummer", "lieferant", "lieferantencharge", "herstelldatum", "mhd",
-                  "bemerkung"]
+        fields = ["id", "artikel", "artikelnummer", "chargennummer", "art", "lieferant", "lieferantencharge",
+                  "herstelldatum", "mhd", "resttage", "abgelaufen", "gesperrt", "sperrgrund", "gesperrt_am",
+                  "gesperrt_von", "bemerkung"]
+        read_only_fields = ["gesperrt", "sperrgrund", "gesperrt_am", "gesperrt_von"]
+
+
+class ChargenGrundSerializer(serializers.Serializer):
+    grund = serializers.CharField(max_length=300, help_text="Pflicht: Sperrgrund bzw. Grund der Freigabe.")
+
+
+def _zeilen_json(zeilen):
+    """Rückverfolgungszeilen ohne Modellobjekte (Charge als ID)."""
+    return [{"ebene": z["ebene"], "typ": z["typ"], "text": z["text"], "url": z["url"], "datum": z["datum"],
+             "menge": z["menge"], "einheit": z["einheit"], "charge": z["charge"].pk if z["charge"] else None,
+             "hinweis": z["hinweis"]} for z in zeilen]
 
 
 class BestandSerializer(serializers.ModelSerializer):
@@ -88,12 +112,74 @@ class ChargeViewSet(viewsets.ModelViewSet):
     modul_code = "lager"
     serializer_class = ChargeSerializer
 
-    queryset = Charge.objects.all()
+    recht_aktionen = {"sperren": "freigeben", "entsperren": "freigeben", "rueckverfolgung": "lesen",
+                      "rueckruf": "lesen"}
+
+    queryset = Charge.objects.select_related("artikel")
     filter_felder = {"artikel": Filter("artikel", "ganzzahl"), "lieferant": Filter("lieferant", "ganzzahl"),
+                     "art": Filter("art", "auswahl"), "gesperrt": Filter("gesperrt", "bool"),
+                     "abgelaufen": Filter(typ="bool", methode="filter_abgelaufen",
+                                          beschreibung="ja: MHD vor heute; nein: ohne MHD oder noch haltbar."),
                      "mhd_bis": Filter("mhd", "datum", "lte", beschreibung="MHD bis (JJJJ-MM-TT).")}
     suche_felder = ("chargennummer", "lieferantencharge")
     sortier_felder = {"artikel": "artikel__artikelnummer", "chargennummer": "chargennummer", "mhd": "mhd",
-                      "herstelldatum": "herstelldatum"}
+                      "herstelldatum": "herstelldatum", "gesperrt_am": "gesperrt_am"}
+
+    def filter_abgelaufen(self, qs, wert):
+        heute = timezone.localdate()
+        return qs.filter(mhd__lt=heute) if wert else qs.exclude(mhd__lt=heute)
+
+    def _sperre(self, funktion):
+        s = ChargenGrundSerializer(data=self.request.data)
+        s.is_valid(raise_exception=True)
+        try:
+            c = funktion(self.get_object(), s.validated_data["grund"], self.request.user)
+        except LagerFehler as exc:
+            return Response({"fehler": str(exc)}, status=status.HTTP_409_CONFLICT)
+        return Response(ChargeSerializer(c).data)
+
+    @extend_schema(request=ChargenGrundSerializer, responses=ChargeSerializer,
+                   description="Charge/Seriennummer sperren (Qualität, Recht lager „freigeben“). Bestand bleibt, "
+                               "Entnahmen aus dem freien Bestand werden blockiert; Eintrag im Chargenprotokoll.")
+    @action(detail=True, methods=["post"])
+    def sperren(self, request, pk=None):
+        return self._sperre(chargen.sperren)
+
+    @extend_schema(request=ChargenGrundSerializer, responses=ChargeSerializer,
+                   description="Sperre aufheben (Recht lager „freigeben“); Eintrag im Chargenprotokoll.")
+    @action(detail=True, methods=["post"])
+    def entsperren(self, request, pk=None):
+        return self._sperre(chargen.entsperren)
+
+    @extend_schema(responses=inline_serializer("ChargenRueckverfolgung", {
+        "rueckwaerts": serializers.ListField(child=serializers.DictField()),
+        "vorwaerts": serializers.ListField(child=serializers.DictField())}),
+        description="Rückverfolgung: rückwärts bis Lieferant/Wareneingang (auch über Fertigung), vorwärts bis "
+                    "Kunde/Lieferschein und Restbestände.")
+    @action(detail=True, methods=["get"])
+    def rueckverfolgung(self, request, pk=None):
+        c = self.get_object()
+        return Response({"charge": c.pk, "rueckwaerts": _zeilen_json(chargen.rueckwaerts(c)),
+                         "vorwaerts": _zeilen_json(chargen.vorwaerts(c))})
+
+    @extend_schema(parameters=[OpenApiParameter("als", OpenApiTypes.STR, enum=["json", "csv"],
+                                                description="Ausgabe: json (Standard) oder csv.")],
+                   responses={200: OpenApiTypes.OBJECT},
+                   description="Rückrufliste: betroffene Kunden-Lieferungen und Restbestände der Charge und aller "
+                               "daraus gefertigten Chargen.")
+    @action(detail=True, methods=["get"])
+    def rueckruf(self, request, pk=None):
+        daten = chargen.rueckruf(self.get_object())
+        if request.query_params.get("als") == "csv":
+            antwort = HttpResponse(chargen.rueckruf_csv(daten), content_type="text/csv; charset=utf-8")
+            antwort["Content-Disposition"] = f'attachment; filename="Rueckruf-{daten["charge"].pk}.csv"'
+            return antwort
+        kunden = [{k: v for k, v in z.items() if k != "lieferung_pk"} | {"lieferung": z["lieferung_pk"]}
+                  for z in daten["kunden"]]
+        return Response({"charge": daten["charge"].pk, "chargennummer": daten["charge"].chargennummer,
+                         "betroffene_chargen": [c.pk for c in daten["chargen"]],
+                         "anzahl_kunden": daten["anzahl_kunden"], "kunden": kunden, "lager": daten["lager"],
+                         "erstellt": daten["erstellt"]})
 
 
 class BestandViewSet(viewsets.ReadOnlyModelViewSet):
