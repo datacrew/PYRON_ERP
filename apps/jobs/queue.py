@@ -263,6 +263,8 @@ STANDARD_ZEITPLAENE = [
     ("Marktplätze & Shops synchronisieren", "shopapi.planer", 5, True,
      "Reiht je aktivem Verkaufskanal fällige Bestellabrufe, Bestandsabgleiche und Versandmeldungen ein "
      "(Intervalle je Kanal). Ohne aktive Kanäle ohne Wirkung."),
+    ("Prognoselauf & Bestellvorschläge", "einkauf.prognoselauf", 1440, False,
+     "Berechnet nachts Verbrauchsprognosen und Bestellvorschläge (Feature 12). Bei Bedarf aktivieren."),
 ]
 
 
