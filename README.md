@@ -221,8 +221,10 @@ Seitenzuordnung, Suche, Rechtefilter, Feldhilfen, Einführung je Profil, Fortsch
 Admin-Reset, Command und Query-Budget (`apps/core/tests_hilfe.py`). Feature 19 ergänzt 17 Tests zu Seiten, Filtern,
 Sortierung und OpenAPI der REST-API (`apps/core/tests_api_standard.py`). Der Lieferantenkatalog (Feature 6) ergänzt
 25 Tests zu Staffelpreis, Gültigkeit, Import inkl. Fehlerfällen, Übernahme in die Bestellmaske, API und Rechten
-(`apps/einkauf/tests_katalog.py`).
-**Aktueller Stand: 495 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+(`apps/einkauf/tests_katalog.py`). Die Marktplatz-Anbindung (Feature 1) ergänzt 50 Tests mit gemockten
+HTTP-Antworten zu allen Adaptern, Bestellimport/Idempotenz, Zuordnung, Klärfällen, Bestandsabgleich,
+Versandmeldung, Fehlern/Backoff, Webhook-Signatur, Rechten, API und Oberfläche (`apps/shopapi/tests.py`).
+**Aktueller Stand: 545 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---
@@ -736,6 +738,40 @@ Rechnungen), **edi** (EDIFACT), **shopapi** (Onlineshop-Schnittstelle), **versan
   (kommissionierte Mengen, Chargen, Packstücke) per Datei oder REST, Protokoll je Import.
 - **Dashboards:** Vertrieb (Pipeline, offene Aufträge, Lieferrückstand, Umsatz Monat), Versand (Touren heute/
   morgen, Auslastung); Kacheln auf der Startseite.
+
+### Shops & Marktplätze (Feature 1, Menü **Vertrieb → Marktplätze**, `/marktplaetze/`)
+Aktive Anbindung externer Verkaufskanäle – das ERP holt Bestellungen ab und meldet Bestand und Versand zurück.
+Die bestehende Shop-API (`/api/v1/shop/…`, Push durch den Shop) bleibt unverändert.
+- **Verkaufskanäle** vom Typ **Shopify** (Admin-REST-API, Vorgabe 2024-10, GraphQL für die SKU-Suche),
+  **Amazon** (Selling Partner API, Login with Amazon), **eBay** (Sell Fulfillment/Inventory API, OAuth) und
+  **generisch REST** (eigene Schnittstelle, Bearer-Token). Je Kanal: Standardkunde (Sammelkunde), Lager,
+  Versandartikel, Preise brutto/netto, automatische Bestätigung, Bestandspuffer, Versanddienstleister und
+  Abrufintervalle (Vorgabe Bestellungen 15 min, Bestand 60 min). **Verbindung testen** und **Jetzt
+  synchronisieren** direkt in der Kanalmaske.
+- **Zugangsdaten** werden verschlüsselt gespeichert (wie Postfach-Passwörter, Schlüssel `ERP_MAIL_SCHLUESSEL`)
+  oder – empfohlen – aus Umgebungsvariablen `<PRÄFIX>_TOKEN`, `_CLIENT_SECRET`, `_WEBHOOK_SECRET` gelesen;
+  in Oberfläche, API und Änderungsprotokoll erscheinen sie nur maskiert.
+- **Artikel-Zuordnung** je Kanal (SKU/Listing-ID ↔ Artikel); eine SKU, die einer Artikelnummer entspricht, wird
+  automatisch zugeordnet. Unbekannte SKUs, inaktive Artikel, fehlender Versandartikel, Fremdwährung und
+  unvollständige Daten werden zu **Klärfällen**; nach Zuordnung wird die Bestellung erneut verarbeitet.
+- **Bestellimport** → Kundenauftrag (Quelle **Marktplatz**), **idempotent** über die externe Bestell-ID (keine
+  Dubletten, auch bei Webhook + Abruf). Kunde: Sammelkunde, sonst Suche per E-Mail bzw. Name+PLZ, sonst neuer
+  Gastkunde mit Adresse. Bruttopreise werden je Steuersatz in Netto umgerechnet, Rabatte als Positionsrabatt,
+  Versandkosten als Position mit dem Versandartikel, Marktplatzgebühren nur dokumentiert (nicht gebucht).
+  Unbezahlte Bestellungen und Amazon-FBA werden nicht importiert; Stornos nach dem Import werden Klärfälle.
+- **Bestandsabgleich:** gemeldet wird freier Bestand (verfügbar − Reservierungen − Puffer, nie negativ), nur bei
+  Änderung. **Versandmeldung:** beim Buchen eines Lieferscheins zu einem Marktplatz-Auftrag wird die Meldung
+  vorgemerkt und mit Trackingnummer an den Kanal übertragen (Trackingnummer in der Liste **Versand** nachtragbar).
+- **Synchronisation über die Job-Queue:** Zeitplan „Marktplätze & Shops synchronisieren“ (alle 5 min) stößt je
+  fälligem Kanal Abruf, Bestand und Versand an; 429/5xx werden mit Wartezeit bis zu 3-mal sofort und danach
+  über den Job-Backoff wiederholt, 401/403 brechen sofort ab. Jeder Lauf erscheint im **Protokoll** mit deutschen
+  Meldungen.
+- **Shopify-Webhook** `/marktplaetze/webhook/shopify/<kanal-id>/` mit HMAC-SHA256-Prüfung
+  (`X-Shopify-Hmac-Sha256`); ungültige Signaturen werden mit 401 abgewiesen.
+- **REST-API** `/api/v1/marktplaetze/{kanaele,zuordnungen,bestellungen,laeufe,klaerfaelle,versandmeldungen}/`
+  nach den Standardkonventionen (Seiten, Filter, Sortierung), Aktionen `testen`/`synchronisieren`.
+- Dashboard-Widget **„Shop-Sync-Status“**, Hilfeseite `hilfe/marktplaetze.md`, mobile Darstellung (Spalten unter
+  768 px ausgeblendet). Rechte über das Modul **shopapi** (siehe Tabelle).
 
 ### Rechte (Standardrollen)
 | Profil | vertrieb | edi | shopapi | versand |

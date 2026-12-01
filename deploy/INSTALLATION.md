@@ -1031,3 +1031,86 @@ damit große Preislisten (ab 2.000 Zeilen oder mit Häkchen „Im Hintergrund“
 für die Importvorschau liegen unter `MEDIA_ROOT/einkauf_import/`; nicht abgeschlossene Vorschauen können dort bei
 Bedarf gelöscht werden. Berechtigungen: Der Katalog nutzt die vorhandenen Rechte des Moduls Einkauf, es sind keine
 Profiländerungen nötig.
+
+## 20. Shops & Marktplätze (Feature 1)
+
+Keine neuen Pakete (`requests` ist bereits in `requirements.txt`). Das Update bringt die Migrationen `shopapi 0001`
+(Tabellen für Verkaufskanäle, Artikel-Zuordnungen, Kanalbestellungen, Versandmeldungen, Sync-Läufe und Klärfälle)
+und `vertrieb 0002` (neue Auftragsquelle „Marktplatz“, nur Auswahlliste). Bestehende Daten und die Shop-API
+(`/api/v1/shop/…`) bleiben unverändert.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten   # legt den Zeitplan an
+sudo systemctl restart erp erp-worker
+
+# Docker Compose (migrate und erp_grunddaten laufen beim Start des Containers)
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+```
+
+`erp_grunddaten` legt den Zeitplan **„Marktplätze & Shops synchronisieren“** (`shopapi.planer`, alle 5 Minuten,
+aktiv) an; ohne angelegte Kanäle tut er nichts. Der **Job-Worker (Abschnitt 17) ist Pflicht** – ohne ihn werden
+weder Bestellungen abgerufen noch Bestände oder Versandmeldungen übertragen. Der Server braucht ausgehenden
+HTTPS-Zugriff auf die Marktplatz-APIs (Shopify `*.myshopify.com`, Amazon `api.amazon.com` und
+`sellingpartnerapi-eu.amazon.com`, eBay `api.ebay.com`).
+
+### Zugangsdaten ablegen
+
+Zugangsdaten können in der Kanalmaske eingegeben werden; sie werden dann verschlüsselt gespeichert (Schlüssel
+`ERP_MAIL_SCHLUESSEL` wie beim Postfach, ohne diesen aus `DJANGO_SECRET_KEY` abgeleitet – ein Wechsel des Schlüssels
+macht gespeicherte Geheimnisse unlesbar). **Empfohlen** ist die Ablage in der `.env` (`/opt/erp/app/.env`, Rechte wie
+in Abschnitt 5): Im Kanal wird ein **Umgebungsvariablen-Präfix** eingetragen, z. B. `ERP_KANAL_SHOPIFY`; das ERP liest
+dann
+
+```bash
+ERP_KANAL_SHOPIFY_TOKEN=...           # Zugangstoken bzw. Refresh-Token
+ERP_KANAL_SHOPIFY_CLIENT_SECRET=...   # nur Amazon/eBay
+ERP_KANAL_SHOPIFY_WEBHOOK_SECRET=...  # nur Shopify-Webhook
+```
+
+Gesetzte Variablen haben Vorrang vor gespeicherten Werten. Nach Änderungen an der `.env`
+`sudo systemctl restart erp erp-worker` (bzw. `docker compose … up -d`). In Oberfläche, API und Änderungsprotokoll
+werden Geheimnisse nur maskiert angezeigt. Nach dem Speichern **Verbindung testen** in der Kanalmaske ausführen.
+
+### Einrichtung je Kanal
+
+- **Shopify:** Im Shopify-Admin unter *Einstellungen → Apps und Vertriebskanäle → Apps entwickeln* eine eigene App
+  anlegen, Admin-API-Berechtigungen `read_orders`, `read_products`, `read_inventory`, `write_inventory`,
+  `read_locations`, `read_merchant_managed_fulfillment_orders` und `write_merchant_managed_fulfillment_orders`
+  vergeben (bei Bestellungen älter als 60 Tage zusätzlich `read_all_orders`), App installieren. Im Kanal eintragen:
+  Shop-Adresse `https://<shop>.myshopify.com`, Location-ID des Lagerstandorts (*Einstellungen → Standorte*),
+  API-Version (leer = 2024-10). Admin-API-Access-Token → `<PRÄFIX>_TOKEN`, App-Secret (Signaturschlüssel) →
+  `<PRÄFIX>_WEBHOOK_SECRET`.
+  Optionaler Webhook: unter *Einstellungen → Benachrichtigungen → Webhooks* für `orders/create` und
+  `orders/updated` (Format JSON) die Adresse `https://<erp-server>/marktplaetze/webhook/shopify/<kanal-id>/`
+  eintragen (wird in der Kanalmaske angezeigt).
+- **Amazon (SP-API):** Im Seller Central als Entwickler registrieren (*Apps & Services → Apps entwickeln*), private
+  App mit den Rollen *Bestandsverwaltung und Produktlisten*, *Bestellungen/Inventory and Order Tracking* und
+  *Direct-to-Consumer Shipping* (Versandbestätigung) anlegen, per Self-Authorization einen Refresh-Token erzeugen.
+  Im Kanal eintragen: Verkäufer-ID (Merchant Token), LWA-Client-ID, Marktplatz-ID (Deutschland
+  `A1PA6795UKMFR9`), Basis-URL leer (EU-Endpunkt `sellingpartnerapi-eu.amazon.com`). Refresh-Token →
+  `<PRÄFIX>_TOKEN`, LWA-Client-Secret → `<PRÄFIX>_CLIENT_SECRET`. Ohne PII-Rolle liefert Amazon Käuferadressen
+  ggf. unvollständig.
+- **eBay:** Im eBay Developers Program einen Produktiv-Schlüsselsatz anlegen (App-ID = Client-ID, Cert-ID = Client-
+  Secret) und über den *User Token*-Ablauf (OAuth) einen Refresh-Token mit den Scopes `sell.fulfillment` und
+  `sell.inventory` erzeugen (gültig 18 Monate, danach erneuern). Im Kanal eintragen: App-ID, Marktplatz
+  `EBAY_DE`, Basis-URL leer. Refresh-Token → `<PRÄFIX>_TOKEN`, Cert-ID → `<PRÄFIX>_CLIENT_SECRET`. Bestand kann nur
+  für Angebote gemeldet werden, die über die eBay-Inventory-API angelegt sind.
+- **Generisch REST:** Basis-URL der eigenen Schnittstelle und API-Schlüssel (`<PRÄFIX>_TOKEN`, gesendet als
+  `Authorization: Bearer …`); Endpunkte und Datenformat siehe Hilfeseite „Shops & Marktplätze“.
+
+Je Kanal außerdem Lager, Versandartikel (für Versandkosten), ggf. Sammelkunde und die Abrufintervalle prüfen und
+unter **Zuordnungen** die SKUs pflegen (gleiche Artikelnummer wird automatisch zugeordnet).
+
+### Hinweise
+
+- Für den Shopify-Webhook muss Caddy (bzw. ein vorgeschalteter Reverse-Proxy) den Pfad `/marktplaetze/webhook/` öffentlich per
+  HTTPS erreichbar machen; ohne Webhook genügt der regelmäßige Abruf, dann ist kein eingehender Zugriff nötig.
+- Berechtigungen: Modul **shopapi** („Shops & Marktplätze“); das Standardprofil Vertrieb darf lesen, anlegen und
+  ändern, Löschen nur Administratoren. Keine Profiländerungen nötig.
+- Die Anbindung wurde nur mit nachgebildeten (gemockten) API-Antworten getestet. Vor dem Produktivbetrieb je Kanal
+  zunächst mit „Bestellungen seit“ in der jüngsten Vergangenheit und wenigen Artikeln einen Probelauf machen und das
+  **Protokoll** sowie die **Klärfälle** kontrollieren.
