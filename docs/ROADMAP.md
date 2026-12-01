@@ -296,6 +296,29 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
   Zählabfrage); keine Oder-Verknüpfung zwischen verschiedenen Filtern; Suche `q` ist eine einfache Enthält-Suche
   (außer DMS-Volltext)
 
+### P1 / Punkt 6 – Lieferanten-Artikelstamm mit Übernahme in Bestellmaske (**erledigt** auf Branch `feature/lieferantenkatalog`)
+- ✅ Modelle `Lieferantenartikel` (Lief.-Art.-Nr., Bezeichnung, Preis, Währung, Preiseinheit, Bestelleinheit mit
+  Umrechnungsfaktor, Mindestmenge, Verpackungseinheit, Lieferzeit, gültig ab/bis, Hauptlieferant, aktiv) und
+  `Lieferantenpreisstaffel`; Migrationen `einkauf 0003`/`0004` mit verlustfreier Übernahme aus Lagerdaten
+  (bevorzugter Lieferant) und bisherigen Bestellungen
+- ✅ Verwaltung im Einkauf: Liste mit Suche, Filtern und Seiten, Anlage/Bearbeitung mit Staffeln, Löschen mit
+  Bestätigung; Absprung vom Artikel und vom Lieferanten; mobile Darstellung (weniger wichtige Spalten unter 768 px
+  ausgeblendet, Tabellen scrollen innerhalb ihres Rahmens)
+- ✅ CSV-Import der Lieferantenpreisliste mit Vorschau und deutschem Fehlerbericht, große Dateien über die Job-Queue
+  (`einkauf.katalogimport`)
+- ✅ Bestellmaske: Katalogsuche des gewählten Lieferanten, Übernahme von Artikel, Lief.-Art.-Nr., Bezeichnung,
+  Einheit, Staffelpreis zur Menge, Liefertermin-Vorschlag (heute + Lieferzeit) und Mindestmengen-Hinweis;
+  Staffelpreis bei Mengenänderung neu; manuelle Werte und freigegebene Bestellungen bleiben unverändert (GoBD)
+- ✅ Bestellvorschlag nutzt den Hauptlieferanten, wenn in den Lagerdaten kein bevorzugter Lieferant gepflegt ist
+- ✅ REST-API `/api/v1/einkauf/lieferantenartikel/` nach den Standardkonventionen inkl. Aktion `preis`
+- ✅ Rechte über das Modul Einkauf, Hilfeseite `hilfe/lieferantenkatalog.md`, Tests in
+  `apps/einkauf/tests_katalog.py`
+- offen/Grenzen: keine Fremdwährungsumrechnung (nur EUR-Preise werden übernommen); Mindestmenge und
+  Verpackungseinheit nur als Hinweis; kein automatischer Preisabgleich bestehender Entwürfe bei Katalogänderung;
+  Import je Lieferant ohne Löschen fehlender Artikel; abgebrochene Importvorschauen werden nicht automatisch
+  aufgeräumt; Bestellmaske weiterhin mit festen Leerzeilen (kein dynamisches Hinzufügen), Katalogsuche ohne
+  Tastaturnavigation; die schmale Darstellung (768 px) ist nicht per Browsertest abgesichert
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

@@ -1006,3 +1006,28 @@ Angebundene Programme prüfen: Listen liefern weiterhin `count`, `next`, `previo
 `seite`, `seiten`, `seitengroesse`. Ungültige Filterwerte (z. B. ein falsch geschriebener Status oder ein Datum
 im Format `TT.MM.JJJJ`) führen jetzt zu HTTP 400 statt zu einer leeren Liste. Die Shop-API für Bestellungen und
 Bestände ist unverändert. Details: README, Abschnitt „REST-API-Konventionen".
+
+## 19. Lieferantenkatalog (Feature 6)
+
+Keine neuen Pakete und keine neuen Einstellungen. Das Update bringt die Migrationen `einkauf 0003` (Tabellen
+`einkauf_lieferantenartikel`, `einkauf_lieferantenpreisstaffel`) und `einkauf 0004` (verlustfreie Übernahme der
+bevorzugten Lieferanten aus den Lagerdaten und der Lieferant/Artikel-Paare aus nicht stornierten Bestellungen).
+Die Übernahme ist idempotent und ändert keine Bestellungen oder Belege.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo systemctl restart erp erp-worker
+
+# Docker Compose (migrate läuft beim Start des Containers)
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6). Der Job-Worker (Abschnitt 17) muss laufen,
+damit große Preislisten (ab 2.000 Zeilen oder mit Häkchen „Im Hintergrund“) importiert werden. Hochgeladene Dateien
+für die Importvorschau liegen unter `MEDIA_ROOT/einkauf_import/`; nicht abgeschlossene Vorschauen können dort bei
+Bedarf gelöscht werden. Berechtigungen: Der Katalog nutzt die vorhandenen Rechte des Moduls Einkauf, es sind keine
+Profiländerungen nötig.
