@@ -308,12 +308,13 @@ def lauf(benutzer=None, artikel_ids=None, quelle=Prognoselauf.Quelle.OBERFLAECHE
 # ---------------------------------------------------------------- Benutzeraktionen (mit Rechteprüfung und Protokoll)
 
 def _stand(v):
-    return {"menge": str(v.menge), "lieferant": v.lieferant_id, "einzelpreis": None if v.einzelpreis is None
-            else str(v.einzelpreis), "status": v.status}
+    # feste Nachkommastellen, damit 12 und 12,000 als gleich gelten (kein Scheinprotokoll ohne Änderung)
+    return {"menge": f"{Decimal(v.menge):.3f}", "lieferant": v.lieferant_id,
+            "einzelpreis": None if v.einzelpreis is None else f"{Decimal(v.einzelpreis):.4f}", "status": v.status}
 
 
 def _gesperrt(pk):
-    v = Bestellvorschlag.objects.select_for_update().select_related("artikel", "lieferant").get(pk=pk)
+    v = Bestellvorschlag.objects.select_for_update(of=("self",)).select_related("artikel", "lieferant").get(pk=pk)
     if not v.ist_bearbeitbar:
         raise EinkaufFehler(f"Der Vorschlag für {v.artikel.artikelnummer} ist bereits "
                             f"{v.get_status_display().lower()}.")
