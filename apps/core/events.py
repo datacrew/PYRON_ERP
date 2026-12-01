@@ -35,6 +35,8 @@ EREIGNISSE = {
     "produktion.rueckmeldung": "Rückmeldung Gut/Ausschuss/Nacharbeit zu einem Arbeitsgang (rueckmeldung)",
     "produktion.fertiggemeldet": "Fertigmeldung mit Lagerzugang zu Herstellkosten (auftrag, fertigmeldung, wert, "
                                  "benutzer)",
+    "charge.gesperrt": "Charge/Seriennummer gesperrt (Qualität) (charge, grund, benutzer)",
+    "charge.entsperrt": "Sperre einer Charge/Seriennummer aufgehoben (charge, grund, benutzer)",
     "wareneingang.qs_entschieden": "QS-Entscheid zu einer WE-Position (position, entscheid, ruecksendung, benutzer)",
     "vertrieb.lead_umgewandelt": "Lead in Kunde umgewandelt (lead, partner, benutzer)",
     "vertrieb.auftrag_angelegt": "Kundenauftrag angelegt (auftrag, benutzer)",

@@ -1,0 +1,7 @@
+<ul class="list-unstyled mb-0 rueckverfolgung">{% for z in zeilen %}
+  <li class="py-1 border-bottom d-flex flex-wrap gap-1 align-items-baseline" style="padding-left:{{ z.einzug|stringformat:'.2f' }}rem">
+    <i class="bi {{ z.symbol }} text-muted"></i>
+    <span class="flex-grow-1 text-break">{% if z.url %}<a href="{{ z.url }}">{{ z.text }}</a>{% else %}{{ z.text }}{% endif %}
+      {% if z.hinweis %}<span class="badge {% if 'GESPERRT' in z.hinweis %}bg-danger{% else %}bg-light text-dark border{% endif %}">{{ z.hinweis }}</span>{% endif %}</span>
+    <span class="small text-muted text-nowrap">{% if z.datum %}{{ z.datum|date:"d.m.Y" }}{% endif %}{% if z.menge is not None %} · {{ z.menge|menge }} {{ z.einheit }}{% endif %}</span>
+  </li>{% empty %}<li class="text-muted">Keine Einträge.</li>{% endfor %}</ul>
