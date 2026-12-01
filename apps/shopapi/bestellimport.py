@@ -191,8 +191,10 @@ def bestellung_verarbeiten(kanal, daten):
             faelle.append((Klaerfall.Art.DATEN, f"Währung {kb.waehrung} wird nicht automatisch übernommen "
                                                 f"(Aufträge werden in EUR geführt).", ""))
         if faelle:
-            for art, text, sku in faelle:
-                klaerfall(kanal, art, text, referenz=kb.externe_nummer, sku=sku, kanal_bestellung=kb)
+            aktuell = [klaerfall(kanal, art, text, referenz=kb.externe_nummer, sku=sku, kanal_bestellung=kb)[0].pk
+                       for art, text, sku in faelle]
+            # inzwischen behobene Klärfälle früherer Versuche schließen
+            klaerfaelle_erledigen(kb.klaerfaelle.exclude(pk__in=aktuell).exclude(art=Klaerfall.Art.STORNO))
             kb.meldung = " ".join(t for _, t, _ in faelle)[:2000]
             kb.save(update_fields=["meldung", "aktualisiert_am"])
             return kb, KLAERUNG, len(faelle)
