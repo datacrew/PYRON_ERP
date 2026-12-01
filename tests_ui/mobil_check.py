@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Mobile Sichtprüfung (Feature 15): kritische Seiten bei 360 px und 768 px Breite auf horizontales Überlaufen,
+Touch-Ziele unter 44 px und die mobile Navigationsleiste prüfen. Screenshots nach tests_ui/screenshots/mobil_*.png.
+
+Aufruf (Server läuft, Demodaten geladen):
+    python3 tests_ui/mobil_check.py [--basis http://127.0.0.1:8001] [--benutzer admin] [--passwort 'Admin!2026']
+Rückgabe 0 = keine Überläufe, 1 = mindestens eine Seite läuft über.
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+SCREENSHOTS = Path(__file__).resolve().parent / "screenshots"
+BREITEN = (360, 768)
+
+# Prüft Überlauf der Seite sowie sichtbare Bedienelemente unter 44 px (nur im Hauptbereich und in der Leiste)
+PRUEFUNG = """() => {
+  const doc = document.documentElement;
+  const zuKlein = [];
+  document.querySelectorAll("main a.btn, main button, main .form-control, main .form-select, .mobil-leiste a, .mobil-leiste button")
+    .forEach(el => {
+      const r = el.getBoundingClientRect(), st = getComputedStyle(el);
+      if (!r.width || !r.height || st.visibility === "hidden" || el.closest("[hidden], .d-none, .collapse:not(.show), .modal")) return;
+      if (r.height < 43.5) zuKlein.push((el.innerText || el.name || el.className).trim().slice(0, 40) + " (" + Math.round(r.height) + " px)");
+    });
+  const breit = [];
+  if (doc.scrollWidth > doc.clientWidth + 1) {
+    document.querySelectorAll("main *").forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.right > doc.clientWidth + 1 && !el.closest(".table-responsive, .tabelle-scroll")) breit.push(el.tagName.toLowerCase() + "." + [...el.classList].slice(0, 3).join("."));
+    });
+  }
+  const leiste = document.querySelector(".mobil-leiste");
+  return {scrollWidth: doc.scrollWidth, clientWidth: doc.clientWidth, ueberlauf: doc.scrollWidth > doc.clientWidth + 1,
+          breit: [...new Set(breit)].slice(0, 8), zuKlein: zuKlein.slice(0, 8),
+          leiste: leiste ? getComputedStyle(leiste).display !== "none" : false};
+}"""
+
+
+def seiten(page, basis):
+    """Kritische Pfade; IDs werden aus der Oberfläche gelesen, damit das Skript mit beliebigen Demodaten läuft."""
+    liste = ["/", "/suche/?scan=1", "/suche/?q=TO-2026", "/freigaben/", "/produktion/terminal/", "/produktion/",
+             "/produktion/rueckmeldungen/", "/produktion/akkord/", "/wareneingang/", "/versand/", "/versand/lvs/",
+             "/fibu/bank/", "/reporting/cockpit/", "/offline/"]
+    page.goto(basis + "/freigaben/")
+    for muster in ("/versand/touren/", "/einkauf/bestellungen/"):
+        link = page.locator(f'main a[href^="{muster}"]').first
+        if link.count():
+            liste.append(link.get_attribute("href"))
+    page.goto(basis + "/wareneingang/")
+    link = page.locator('main a[href*="/wareneingang/bestellung/"], main a[href*="/buchen/"]').first
+    if link.count():
+        liste.append(link.get_attribute("href"))
+    return liste
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--basis", default="http://127.0.0.1:8001")
+    ap.add_argument("--benutzer", default="admin")
+    ap.add_argument("--passwort", default="Admin!2026")
+    a = ap.parse_args()
+    SCREENSHOTS.mkdir(parents=True, exist_ok=True)
+    ergebnisse, fehler = [], 0
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        for breite in BREITEN:
+            ctx = browser.new_context(viewport={"width": breite, "height": 800}, is_mobile=breite < 768,
+                                      has_touch=True, device_scale_factor=1, locale="de-DE")
+            page = ctx.new_page()
+            page.goto(a.basis + "/anmelden/")
+            page.fill("#id_username", a.benutzer)
+            page.fill("#id_password", a.passwort)
+            page.click("main form button")
+            page.wait_for_load_state("load")
+            for pfad in seiten(page, a.basis):
+                antwort = page.goto(a.basis + pfad)
+                page.wait_for_timeout(400)  # Diagramme und erp-mobil.js
+                r = page.evaluate(PRUEFUNG)
+                r.update(pfad=pfad, breite=breite, status=antwort.status if antwort else None)
+                name = "mobil_%d_%s.png" % (breite, pfad.strip("/").replace("/", "_").replace("?", "_").replace("=", "-") or "dashboard")
+                page.screenshot(path=str(SCREENSHOTS / name), full_page=True)
+                if r["ueberlauf"] or (r["status"] or 500) >= 400:
+                    fehler += 1
+                ergebnisse.append(r)
+                print(f"{breite:>4} px {r['status']} {'ÜBERLAUF' if r['ueberlauf'] else 'ok':8} "
+                      f"Leiste={'ja' if r['leiste'] else 'nein'} {pfad}"
+                      + (f"  breit: {r['breit']}" if r["breit"] else "")
+                      + (f"  <44px: {r['zuKlein']}" if r["zuKlein"] else ""))
+            ctx.close()
+        browser.close()
+    (SCREENSHOTS / "mobil_ergebnis.json").write_text(json.dumps(ergebnisse, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"\n{len(ergebnisse)} Seitenaufrufe, {fehler} mit Überlauf oder Fehlerstatus")
+    return 1 if fehler else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

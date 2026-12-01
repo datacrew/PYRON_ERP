@@ -1,14 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Suche{% endblock %}
+{% block title %}{% if scan %}Scannen{% else %}Suche{% endif %}{% endblock %}
 {% block content %}
-<h1 class="h4 mb-3"><i class="bi bi-search me-2"></i>Suche{% if q %}: „{{ q }}“{% endif %}</h1>
-<form method="get" class="mb-3" style="max-width:480px">
-  <div class="input-group"><input class="form-control" name="q" value="{{ q }}" placeholder="Artikel, Partner, Belegnummer …" autofocus>
-    <button class="btn btn-primary">Suchen</button></div>
+<h1 class="h4 mb-3"><i class="bi {% if scan %}bi-upc-scan{% else %}bi-search{% endif %} me-2"></i>{% if scan %}Scannen{% else %}Suche{% endif %}{% if q %}: „{{ q }}“{% endif %}</h1>
+<form method="get" class="mb-2 scan-feld" style="max-width:520px" role="search">
+  {% if scan %}<input type="hidden" name="scan" value="1">{% endif %}
+  <div class="input-group"><input class="form-control" id="suchfeld" name="q" value="{{ q }}" type="search" enterkeyhint="search"
+      placeholder="{% if scan %}Code scannen oder eintippen …{% else %}Artikel, Partner, Belegnummer, Charge …{% endif %}" aria-label="Suchbegriff" autofocus{% if scan %} data-scan-absenden autocomplete="off"{% endif %}>
+    {% include "core/_scanknopf.html" with ziel="#suchfeld" %}
+    <button class="btn btn-primary">{% if scan %}Öffnen{% else %}Suchen{% endif %}</button></div>
 </form>
+<p class="small text-muted mb-3">{% if scan %}Gefunden werden Artikel, Chargen, Belege, Aufträge, Bestellungen, Wareneingänge, Lieferscheine, Touren und Fertigungsaufträge. Ist der Code eindeutig, öffnet sich der Datensatz direkt. {% endif %}<span data-scan-hinweis></span>
+  {% if not scan %}<a href="?scan=1" class="ms-1">Zum Scan-Modus</a>{% endif %}</p>
 {% if q|length < 2 %}
   <div class="text-muted">Bitte mindestens zwei Zeichen eingeben.</div>
 {% else %}
+  {% if scan and gruppen %}<div class="alert alert-info py-2">Der Code ist nicht eindeutig – bitte den passenden Treffer wählen.</div>{% endif %}
   {% for g in gruppen %}
   <div class="card mb-3"><div class="card-header py-2"><i class="bi {{ g.icon }} me-1"></i>{{ g.titel }}
     <span class="badge bg-secondary ms-1">{{ g.eintraege|length }}</span></div>

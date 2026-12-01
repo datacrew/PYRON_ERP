@@ -414,7 +414,101 @@ def suche(request):
             gruppe("Dokumente (DMS)", "bi-archive", [  # Nummer, Titel und Volltext (OCR-Text)
                 (f"{d.nummer} – {d.titel}", reverse("dms:detail", args=[d.pk]))
                 for d in dms.suchen(Dokument.objects.all(), q)[:15]])
-    return render(request, "core/suche.html", {"q": q, "gruppen": gruppen})
+        if hat_recht(u, "vertrieb"):
+            from apps.vertrieb.models import Lieferung
+
+            gruppe("Lieferscheine", "bi-box-seam", [
+                (f"{lf.nummer} – {lf.name}", reverse("vertrieb:lieferschein", args=[lf.pk]))
+                for lf in Lieferung.objects.select_related("beleg").filter(beleg__nummer__icontains=q)[:15]])
+        if hat_recht(u, "versand"):
+            from apps.versand.models import Tour
+
+            gruppe("Touren", "bi-truck-front", [
+                (f"{t.nummer} – {t.datum:%d.%m.%Y}", reverse("versand:tour", args=[t.pk]))
+                for t in Tour.objects.filter(nummer__icontains=q)[:15]])
+        if hat_recht(u, "wareneingang"):
+            from apps.wareneingang.models import Wareneingang
+
+            gruppe("Wareneingänge", "bi-box-arrow-in-down", [
+                (f"{w.nummer} – {w.lieferant.name} (LS {w.lieferschein_nr})", reverse("wareneingang:detail", args=[w.pk]))
+                for w in Wareneingang.objects.select_related("lieferant").filter(
+                    Q(nummer__icontains=q) | Q(lieferschein_nr__icontains=q))[:15]])
+        if hat_recht(u, "lager"):
+            from apps.lager.models import Charge
+
+            gruppe("Chargen", "bi-upc", [
+                (f"{c.chargennummer} – {c.artikel.artikelnummer} {c.artikel.bezeichnung}",
+                 reverse("lager:charge_bearbeiten", args=[c.pk]))
+                for c in Charge.objects.select_related("artikel").filter(
+                    Q(chargennummer__icontains=q) | Q(lieferantencharge__icontains=q))[:15]])
+        if request.GET.get("scan"):
+            ziel = _scan_ziel(q, gruppen)
+            if ziel:
+                return redirect(ziel)
+    return render(request, "core/suche.html", {"q": q, "gruppen": gruppen, "scan": bool(request.GET.get("scan"))})
+
+
+def _scan_ziel(q, gruppen):
+    """Scan-Sprung (Feature 15): Nach dem Scannen eines Codes direkt zum Datensatz springen, wenn er eindeutig ist –
+    zuerst ein exakter Treffer der Nummer (Text beginnt mit dem Code), sonst der einzige Treffer überhaupt."""
+    alle = [(text, url) for g in gruppen for text, url in g["eintraege"]]
+    code = q.lower()
+    exakt = {url for text, url in alle if text.lower() == code or text.lower().startswith(code + " ")}
+    if len(exakt) == 1:
+        return exakt.pop()
+    if len(alle) == 1:
+        return alle[0][1]
+    return None
+
+
+# Offene Freigaben (Feature 15): (Modul, Titel, Symbol, Modellpfad, Filter, Detail-URL, Listen-URL mit Query)
+# Nur eine Sprungliste – freigegeben, festgeschrieben oder geprüft wird ausschließlich auf den bestehenden
+# Detailseiten mit deren Rechte- und GoBD-Prüfungen.
+FREIGABE_QUELLEN = [
+    ("belege", "Belege im Entwurf", "bi-receipt", "belege.Beleg", {"status": "ENTWURF"},
+     "belege:detail", ("belege:liste", "?status=ENTWURF")),
+    ("einkauf", "Bestellungen im Entwurf", "bi-cart", "einkauf.Bestellung", {"status": "ENTWURF"},
+     "einkauf:detail", ("einkauf:liste", "?status=ENTWURF")),
+    ("produktion", "Fertigungsaufträge im Entwurf", "bi-gear", "produktion.Fertigungsauftrag", {"status": "ENTWURF"},
+     "produktion:detail", ("produktion:liste", "?status=ENTWURF")),
+    ("versand", "Touren zur Freigabe", "bi-truck", "versand.Tour", {"status": "GEPLANT"},
+     "versand:tour", ("versand:index", "")),
+    ("wareneingang", "Qualitätsprüfung offen", "bi-clipboard-check", "wareneingang.WEPosition", {"qs_status": "OFFEN"},
+     None, ("wareneingang:index", "")),
+    ("fibu", "Eingangsrechnungen erfasst", "bi-file-earmark-text", "fibu.Eingangsrechnung", {"status": "ERFASST"},
+     "fibu:er", ("fibu:er_liste", "?status=ERFASST")),
+    ("fibu", "Buchungen nicht festgeschrieben", "bi-journal-check", "fibu.Buchung", {"status": "ERFASST"},
+     "fibu:buchung", ("fibu:buchungen", "?status=ERFASST")),
+    ("fibu_sepa", "Zahlungsläufe im Entwurf", "bi-bank", "fibu_sepa.Zahlungslauf", {"status": "ENTWURF"},
+     "fibu_sepa:lauf", ("fibu_sepa:laeufe", "")),
+    ("dms", "Dokumente zu prüfen", "bi-file-earmark-check", "dms.Dokument", {"status": "PRUEFEN"},
+     "dms:pruefen", ("dms:liste", "?status=PRUEFEN")),
+]
+
+
+@login_required
+def freigaben(request):
+    """Offene Freigaben auf einen Blick – mobil als Karten, je Modul nur mit Freigaberecht sichtbar."""
+    from django.apps import apps as django_apps
+
+    gruppen = []
+    for modul, titel, icon, modell, filter_, detail, (liste, query) in FREIGABE_QUELLEN:
+        if not hat_recht(request.user, modul, "freigeben"):
+            continue
+        try:
+            Modell = django_apps.get_model(modell)
+            qs = Modell.objects.filter(**filter_)
+            if modell == "wareneingang.WEPosition":
+                qs = qs.select_related("wareneingang", "artikel")
+            anzahl = qs.count()
+            eintraege = [(str(o), reverse(detail, args=[o.pk]) if detail
+                          else reverse("wareneingang:detail", args=[o.wareneingang_id])) for o in qs[:10]]
+            liste_url = reverse(liste) + query
+        except (LookupError, NoReverseMatch):  # Modul nicht installiert
+            continue
+        gruppen.append({"titel": titel, "icon": icon, "anzahl": anzahl, "eintraege": eintraege, "liste": liste_url})
+    return render(request, "core/freigaben.html", {
+        "gruppen": gruppen, "summe": sum(g["anzahl"] for g in gruppen)})
 
 
 def gesundheit(request):

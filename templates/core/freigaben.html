@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Freigaben{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1"><i class="bi bi-check2-square me-2"></i>Offene Freigaben
+  {% if summe %}<span class="badge bg-primary align-middle">{{ summe }}</span>{% endif %}</h1>
+<p class="small text-muted mb-3">Sammelliste aller Vorgänge, die auf Ihre Freigabe warten. Freigegeben, festgeschrieben
+  oder geprüft wird auf der jeweiligen Detailseite – dort gelten alle bisherigen Prüfungen (GoBD).</p>
+<div class="row g-3 freigaben-karten">
+  {% for g in gruppen %}
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="card h-100">
+      <div class="card-header py-2 d-flex align-items-center"><i class="bi {{ g.icon }} me-2"></i>
+        <span class="me-auto">{{ g.titel }}</span>
+        <span class="badge {% if g.anzahl %}bg-warning text-dark{% else %}bg-success{% endif %}">{{ g.anzahl }}</span></div>
+      {% if g.eintraege %}
+      <div class="list-group list-group-flush">{% for text, url in g.eintraege %}
+        <a class="list-group-item list-group-item-action py-2 text-break" href="{{ url }}">{{ text }}</a>{% endfor %}</div>
+      {% if g.anzahl > g.eintraege|length %}<div class="card-footer py-2 small"><a href="{{ g.liste }}">Alle {{ g.anzahl }} anzeigen</a></div>{% endif %}
+      {% else %}
+      <div class="card-body py-2 small text-muted">Nichts offen.</div>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12"><div class="alert alert-light border">Sie haben in keinem Modul ein Freigaberecht.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

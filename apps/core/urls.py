@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_dashboard, views_hilfe
+from . import views, views_dashboard, views_hilfe, views_pwa
 from .generic import crud_urls
 from .models import Nummernkreis
 
@@ -11,6 +11,11 @@ urlpatterns = [
     path("dashboard/anpassen/", views_dashboard.dashboard_anpassen, name="dashboard_anpassen"),
     path("dashboard/widget/<slug:code>/", views_dashboard.dashboard_widget, name="dashboard_widget"),
     path("suche/", views.suche, name="suche"),
+    path("freigaben/", views.freigaben, name="freigaben"),
+    # PWA-Basis (Feature 15): Service Worker muss im Wurzelverzeichnis liegen, damit er für alle Seiten gilt
+    path("sw.js", views_pwa.service_worker, name="service_worker"),
+    path("manifest.webmanifest", views_pwa.manifest, name="manifest"),
+    path("offline/", views_pwa.offline, name="offline"),
     path("hilfe/", views_hilfe.hilfe_index, name="hilfe"),
     path("hilfe/panel/", views_hilfe.hilfe_panel, name="hilfe_panel"),
     path("hilfe/<slug:slug>/", views_hilfe.hilfe_artikel, name="hilfe_artikel"),

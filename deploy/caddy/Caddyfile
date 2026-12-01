@@ -15,7 +15,8 @@
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy same-origin
-		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# Kamera nur für die eigene Seite (Barcode-Scan, Feature 15); Mikrofon und Standort bleiben gesperrt
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
 		-Server
 	}
 

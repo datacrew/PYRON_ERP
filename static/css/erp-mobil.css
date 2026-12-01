@@ -1,0 +1,88 @@
+/* Mobile-Optimierung (Feature 15): Touch-Ziele, kein horizontaler Überlauf, responsive Tabellen,
+   mobile Navigationsleiste. Gilt für Smartphones und Tablets bis 768 px bzw. für Touch-Geräte. */
+
+/* Lange Wörter (IBAN, Verwendungszwecke, Nummern) dürfen umbrechen statt die Seite zu verbreitern */
+main { overflow-wrap: anywhere; }
+main img, main svg, main video, main canvas { max-width: 100%; }
+main code { word-break: break-all; }
+
+/* Touch-Ziele mindestens 44 × 44 px (WCAG 2.5.5) auf Touch-Geräten und schmalen Bildschirmen */
+@media (pointer: coarse), (max-width: 767.98px) {
+  main .btn, main .form-control, main .form-select, .navbar .btn, .sidebar .nav-link, .mobil-leiste a,
+  main .page-link, main .list-group-item-action, main .nav-link, .offcanvas .btn, .offcanvas .form-control {
+    min-height: 44px;
+  }
+  main .btn, .navbar .btn { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; }
+  main .btn.py-0, main .btn-sm { padding-top: .375rem !important; padding-bottom: .375rem !important; min-width: 44px; }
+  main .form-check-input { width: 1.4em; height: 1.4em; margin-top: .1em; }
+  main .form-check { min-height: 44px; display: flex; align-items: center; gap: .4rem; }
+  main .form-check .form-check-input { float: none; margin-left: 0; }
+  main .form-check-label { padding: .5rem 0; }
+  .btn-close { width: 1.5em; height: 1.5em; }
+  main a.badge { padding: .6em .8em; }
+  /* Eingaben mit 16 px verhindern das automatische Zoomen von iOS Safari */
+  main input.form-control, main select.form-select, main textarea.form-control,
+  .offcanvas input.form-control { font-size: 16px; }
+}
+
+@media (max-width: 767.98px) {
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  main .card-header.d-flex, main .btn-group, main .input-group { flex-wrap: wrap; }
+  main .btn-group > .btn { flex: 1 1 auto; }
+  main .row { --bs-gutter-x: .75rem; }
+  main h1 { overflow-wrap: anywhere; }
+  main .table-responsive { -webkit-overflow-scrolling: touch; }
+
+  /* Kartenlayout für Tabellen mit Klasse .tabelle-karten: jede Zeile wird eine Karte, die Spaltenköpfe stehen
+     als Beschriftung vor dem Wert (data-label wird per erp-mobil.js aus dem Tabellenkopf übernommen). */
+  main table.tabelle-karten { display: block; white-space: normal; border: 0; }
+  main table.tabelle-karten thead { display: none; }
+  main table.tabelle-karten tbody, main table.tabelle-karten tfoot { display: block; }
+  main table.tabelle-karten tr { display: block; background: #fff; border: 1px solid #e3e6ea; border-radius: .5rem;
+    margin: 0 0 .6rem; padding: .35rem .6rem; }
+  main table.tabelle-karten td, main table.tabelle-karten th { display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: .4rem; border: 0; padding: .3rem 0; text-align: right !important; min-width: 0 !important; }
+  main table.tabelle-karten td::before { content: attr(data-label); font-weight: 600; color: #667085; text-align: left;
+    flex: 0 0 auto; max-width: 45%; }
+  main table.tabelle-karten td[data-label=""]::before, main table.tabelle-karten td[colspan]::before { content: none; }
+  main table.tabelle-karten td[colspan] { justify-content: center; text-align: center !important; }
+  main table.tabelle-karten td > .form-control, main table.tabelle-karten td > .form-select,
+  main table.tabelle-karten td > input:not([type=checkbox]):not([type=radio]):not([type=hidden]), main table.tabelle-karten td > select {
+    flex: 1 1 55%; max-width: 100%; }
+  main table.tabelle-karten td:empty { display: none; }
+  main .card > table.tabelle-karten, main .card > .table-responsive > table.tabelle-karten { padding: .6rem .6rem 0; }
+
+  /* Aktionsleiste: wichtigste Schaltfläche eines Formulars bleibt über der Navigationsleiste sichtbar */
+  .aktionsleiste-mobil { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 1020;
+    background: rgba(244, 246, 249, .96); padding: .5rem 0; margin: 0 -.5rem; padding-left: .5rem; padding-right: .5rem;
+    border-top: 1px solid #e3e6ea; }
+  .aktionsleiste-mobil .btn { width: 100%; }
+}
+
+/* Untere Navigationsleiste (nur Smartphone/Tablet hochkant) */
+.mobil-leiste { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030; background: #fff;
+  border-top: 1px solid #e3e6ea; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -.25rem .75rem rgba(0,0,0,.06); }
+.mobil-leiste .nav { flex-wrap: nowrap; }
+.mobil-leiste a, .mobil-leiste button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; color: #475467; font-size: .7rem; line-height: 1.1;
+  text-decoration: none; background: none; border: 0; }
+.mobil-leiste a i, .mobil-leiste button i { font-size: 1.35rem; }
+.mobil-leiste a.active { color: #3538cd; font-weight: 600; }
+.mobil-leiste .zaehler { position: absolute; transform: translate(14px, -10px); font-size: .6rem; }
+.mobil-leiste .symbol { position: relative; display: inline-block; }
+
+/* Scan-Komponente (Kamera bzw. Handscanner) */
+.scan-dialog video { width: 100%; max-height: 60vh; background: #000; border-radius: .5rem; object-fit: cover; }
+.scan-dialog .scan-rahmen { position: relative; }
+.scan-dialog .scan-rahmen::after { content: ""; position: absolute; left: 10%; right: 10%; top: 40%; bottom: 40%;
+  border: 3px solid rgba(18, 183, 106, .9); border-radius: .5rem; pointer-events: none; }
+.scan-feld .btn-scan { min-width: 48px; }
+
+/* Breite Auswertungen (z. B. Akkord): erste Spalte bleibt beim seitlichen Wischen stehen */
+@media (max-width: 767.98px) {
+  main table.tabelle-spalte-fix > thead > tr > th:first-child,
+  main table.tabelle-spalte-fix > tbody > tr:not(.collapse) > td:first-child,
+  main table.tabelle-spalte-fix > tfoot > tr > td:first-child {
+    position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 #e3e6ea; max-width: 9rem; white-space: normal; }
+  main table.tabelle-spalte-fix > thead > tr > th:first-child { background: #f8f9fa; }
+}
