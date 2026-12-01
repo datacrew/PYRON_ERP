@@ -262,6 +262,47 @@ Umplanen und Pflege mit „ändern").
   `ERP_FEIERTAGE_LAND` (BY), `ERP_KAPAZITAET_HORIZONT_TAGE` (730), `ERP_KAPAZITAET_JOB_AB` (30).
 - Hilfeartikel `hilfe/kapazitaet.md`. Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 23.
 
+### Forecasting & Bestellvorschläge (Feature 12)
+
+Verbrauchsprognose je Artikel und prognosebasierte Disposition mit Bestellvorschlägen. Menü **Einkauf →
+Bestellvorschläge (Prognose)** (`/einkauf/disposition/`) und **Prognosen** (`/einkauf/prognosen/`). Der einfache
+Bestellvorschlag aus Melde-/Mindestbestand (`/einkauf/vorschlag/`) bleibt unverändert bestehen.
+
+- **Prognose** aus dem Monatsverbrauch der letzten 24 Monate (Lagerabgänge aus Lieferschein und Produktion,
+  abzüglich Lieferschein-Storno; der laufende Monat zählt nicht). Verfahren: **gleitender Durchschnitt** (3 Perioden),
+  **exponentielle Glättung** (α = 0,3), **Saison** (Glättung × Saisonfaktor des Kalendermonats, ab 24 Monaten
+  Historie) und **Automatisch** (kleinster MAPE, bei Gleichstand das einfachere Verfahren). Die **Prognosegüte MAPE**
+  wird je Verfahren über die letzten 12 Monate rückwirkend gemessen. Verfahren, Perioden, α und „in der Disposition
+  berücksichtigen" sind je Artikel einstellbar (`Prognoseeinstellung`); Detailseite mit Diagramm Ist/Prognose.
+- **Disposition** je Lagerartikel (ohne Eigenfertigung mit aktiver Stückliste und Arbeitsplan): freier Bestand
+  − Reservierungen aus Aufträgen − Materialbedarf offener Fertigungsaufträge (Entwürfe per Stücklistenauflösung)
+  − Rohstoffbedarf offener Auftragsmengen von Eigenfertigungsartikeln ohne Fertigungsauftrag (Stücklistenauflösung)
+  + offene Bestellmengen (inkl. Entwürfe) gegen Prognosebedarf über Wiederbeschaffungszeit + Reichweite (30 Tage)
+  + Sicherheitsbestand (`mindestbestand`), Meldebestand als Auslöser. Menge auf Mindestbestellmenge, Losgröße
+  (`bestellmenge`) und Verpackungseinheit aufgerundet. Lieferant = bevorzugter Lieferant, sonst Hauptlieferant aus
+  dem Katalog; Preis = Katalog-Staffelpreis, sonst Artikel-Einkaufspreis. Jeder Vorschlag trägt eine **Begründung**
+  in Klartext und die Rechenwerte; **kritisch**, wenn der verfügbare Bestand den Sicherheitsbestand bereits unterschreitet.
+- **Bestellvorschläge:** Liste (50 je Seite, auf dem Handy als Karten) mit Filtern Status, Lieferant, ohne
+  Lieferant, kritisch, Bedarfstermin und Suche. Aktionen **ändern** (Menge, Lieferant, Preis), **verwerfen** (Pflichtgrund,
+  Sperre 7 Tage) und **übernehmen**: je Lieferant ein **Bestellentwurf** (ohne Nummer – die Nummer vergibt erst die
+  Freigabe, GoBD). Jede Aktion steht im unveränderlichen `BestellvorschlagProtokoll` und im Audit-Log. Geänderte Vorschläge
+  bleiben bei neuen Läufen stehen und blockieren einen zweiten Vorschlag für denselben Artikel.
+- **Prognoselauf** über Oberfläche, Hintergrundauftrag `einkauf.prognoselauf` (ab 200 Artikeln automatisch im
+  Hintergrund; Zeitplan „Prognoselauf & Bestellvorschläge", täglich, standardmäßig inaktiv) oder
+  `python manage.py erp_forecast [--artikel NR …] [--hintergrund]`. Ein neuer Lauf ersetzt die offenen Vorschläge;
+  geänderte, übernommene und verworfene bleiben erhalten.
+- **Rechte** über das Modul Einkauf: lesen = sehen; anlegen = Prognoselauf und Übernahme; ändern = ändern,
+  verwerfen und Prognoseeinstellung.
+- **Dashboard-Widget** „Bestellvorschläge" (offene und kritische Vorschläge), Standard im Profil Sachbearbeiter Einkauf.
+- **REST-API:** `/api/v1/einkauf/bestellvorschlaege/` (Filter `status`, `lieferant`, `ohne_lieferant`, `kritisch`,
+  `artikel`, `lauf`, `bedarfstermin_bis`, Suche `q`; `PATCH` ändern, `POST …/uebernehmen/` und `…/verwerfen/` mit
+  `ids`), `/api/v1/einkauf/prognosen/` (lesen; Filter `artikel`, `methode`, `mape_ab`) und
+  `/api/v1/einkauf/prognoselaeufe/` (`POST` startet einen Lauf: 201 sofort bzw. 202 + Job-ID im Hintergrund).
+  Fachliche Konflikte → 409.
+- Einstellungen: `ERP_FORECAST_HISTORIE_MONATE` (24), `ERP_FORECAST_HORIZONT_MONATE` (6),
+  `ERP_FORECAST_REICHWEITE_TAGE` (30), `ERP_FORECAST_VERWERFEN_TAGE` (7), `ERP_FORECAST_JOB_AB` (200).
+- Hilfeartikel `hilfe/forecasting.md`. Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 24.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -338,7 +379,12 @@ Sonderschicht, Ausfall, Anzahl/Effizienz), Terminierung vorwärts/rückwärts ge
 Kapazität inkl. Ausweich und Horizont, Neuplanung, Umplanung mit Fixierung und unveränderlichem Protokoll,
 Auslastung, Plan/Ist, Seiten, Rechten, Query-Budget, REST-API, Job, Widget, Bericht und Befehl
 (`apps/produktion/tests_kapazitaet.py`).
-**Aktueller Stand: 609 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Forecasting & Bestellvorschläge (Feature 12) ergänzen 40 Tests zu den Prognoseverfahren (gleitender Durchschnitt,
+exponentielle Glättung, Saison, MAPE, automatische Wahl), Verbrauchshistorie, Dispositionsrechnung (Reservierungen,
+FA- und Stücklistenbedarf, offene Bestellungen, Losgröße/Mindestmenge, kritisch), Prognoselauf und Sperren,
+Übernahme in Bestellentwürfe je Lieferant ohne Nummer, Ändern/Verwerfen mit Protokoll, Rechten, Seiten, REST-API,
+Query-Budget, Job, Widget und Befehl (`apps/einkauf/tests_forecasting.py`).
+**Aktueller Stand: 649 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---
