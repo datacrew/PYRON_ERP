@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Freigabevorgänge{% endblock %}
+{% block content %}
+{% include "workflows/_nav.html" %}
+<form method="get" class="row g-2 mb-3 align-items-end">
+  <div class="col-12 col-sm-4 col-lg-3"><label class="form-label small mb-1" for="f-status">Status</label>
+    <select class="form-select" name="status" id="f-status"><option value="">Alle</option>{% for k, t in stati %}<option value="{{ k }}"{% if f.status == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-12 col-sm-4 col-lg-3"><label class="form-label small mb-1" for="f-prozess">Prozess</label>
+    <select class="form-select" name="prozess" id="f-prozess"><option value="">Alle</option>{% for k, t in prozesse %}<option value="{{ k }}"{% if f.prozess == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-12 col-sm-4 col-lg-3"><label class="form-label small mb-1" for="f-q">Suche</label>
+    <input class="form-control" name="q" id="f-q" value="{{ f.q }}" placeholder="Nummer oder Vorgang"></div>
+  <div class="col-12 col-lg-3 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Filtern</button><a class="btn btn-outline-secondary" href="{% url 'workflows:vorgaenge' %}">Zurücksetzen</a></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Nummer</th><th>Prozess</th><th>Vorgang</th><th class="text-end">Betrag</th><th>Status</th><th>Stand</th><th>Antragsteller</th><th>Gestartet</th></tr></thead>
+<tbody>{% for i in page_obj %}<tr>
+  <td data-label="Nummer" class="text-nowrap"><a href="{% url 'workflows:vorgang' i.pk %}">{{ i.nummer }}</a></td>
+  <td data-label="Prozess">{{ i.prozess_text }}</td>
+  <td data-label="Vorgang" class="text-break">{{ i.objekt_text }}</td>
+  <td data-label="Betrag" class="text-end">{{ i.betrag|euro }}</td>
+  <td data-label="Status">{% include "workflows/_instanzstatus.html" with s=i.status text=i.get_status_display %}{% if i.ausfuehrung_fehler and not i.ausgefuehrt_am %} <span class="badge bg-danger" title="{{ i.ausfuehrung_fehler }}">Ausführung offen</span>{% endif %}</td>
+  <td data-label="Stand" class="small">{% for s in i.schritte.all %}{% if s.status == "OFFEN" %}{{ s.name }}{% endif %}{% endfor %}{% if i.ausgefuehrt_am %}ausgeführt {{ i.ausgefuehrt_am|date:"d.m.Y" }}{% endif %}</td>
+  <td data-label="Antragsteller">{{ i.gestartet_von|default:"–" }}</td>
+  <td data-label="Gestartet" class="text-nowrap">{{ i.gestartet_am|date:"d.m.Y H:i" }}</td>
+</tr>{% empty %}<tr><td colspan="8" class="text-center text-muted">Keine Freigabevorgänge gefunden.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

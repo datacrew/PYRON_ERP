@@ -1,0 +1,14 @@
+{# Freigabestatus auf Detailseiten der Fachmodule (nur sichtbar, wenn eine Freigabekette greift oder ein Vorgang existiert) #}
+{% if wf %}<div class="alert {% if wf.laeuft %}alert-warning{% elif wf.instanz.status == 'GENEHMIGT' %}alert-success{% elif wf.instanz.status == 'ABGELEHNT' %}alert-danger{% else %}alert-info{% endif %} py-2 d-flex flex-wrap align-items-center gap-2 workflow-status">
+  <i class="bi bi-diagram-3"></i>
+  <div class="me-auto small">
+    {% if wf.laeuft %}<strong>Freigabe läuft</strong> (<a href="{% url 'workflows:vorgang' wf.instanz.pk %}">{{ wf.instanz.nummer }}</a>){% if wf.offener_schritt %} – wartet auf {{ wf.offener_schritt.name }} ({{ wf.offener_schritt.genehmiger_text }}){% endif %}.
+    {% elif wf.instanz and wf.instanz.status == 'GENEHMIGT' and not wf.instanz.ausgefuehrt_am %}<strong>Genehmigt</strong> (<a href="{% url 'workflows:vorgang' wf.instanz.pk %}">{{ wf.instanz.nummer }}</a>) – {{ wf.prozess.aktion_text }} ist jetzt möglich.{% if wf.instanz.ausfuehrung_fehler %} Automatische Ausführung fehlgeschlagen: {{ wf.instanz.ausfuehrung_fehler }}{% endif %}
+    {% elif wf.definition %}<strong>Freigabe erforderlich:</strong> {{ wf.definition.name }}{% if wf.instanz %} · letzter Vorgang <a href="{% url 'workflows:vorgang' wf.instanz.pk %}">{{ wf.instanz.nummer }}</a> {{ wf.instanz.get_status_display|lower }}{% endif %}{% if wf.grund %} – {{ wf.grund }}{% endif %}
+    {% else %}Freigabe <a href="{% url 'workflows:vorgang' wf.instanz.pk %}">{{ wf.instanz.nummer }}</a>: {{ wf.instanz.get_status_display }}{% endif %}
+  </div>
+  {% if wf.startbar and darf_starten %}<form method="post" action="{% url 'workflows:anfordern' %}" class="m-0 d-flex flex-wrap gap-2">{% csrf_token %}
+    <input type="hidden" name="prozess" value="{{ wf.prozess.code }}"><input type="hidden" name="pk" value="{{ objekt.pk }}">
+    <input class="form-control form-control-sm" name="kommentar" placeholder="Begründung (optional)" aria-label="Begründung" style="min-width:12rem">
+    <button class="btn btn-sm btn-warning text-nowrap"><i class="bi bi-send"></i> Freigabe anfordern</button></form>{% endif %}
+</div>{% endif %}

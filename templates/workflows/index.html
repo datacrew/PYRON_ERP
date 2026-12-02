@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Meine Freigaben{% endblock %}
+{% block content %}
+{% include "workflows/_nav.html" %}
+{% if vertretungen %}<div class="alert alert-info py-2 small"><i class="bi bi-people"></i> Sie vertreten heute: {% for v in vertretungen %}{{ v }}{% if not forloop.last %}, {% endif %}{% endfor %} – deren Freigaben erscheinen ebenfalls hier.</div>{% endif %}
+<h2 class="h6">Zur Entscheidung <span class="badge bg-primary">{{ page_obj.paginator.count }}</span></h2>
+{% for s in page_obj %}{% with i=s.instanz %}
+<div class="card mb-2{% if s.ueberfaellig %} border-danger{% endif %}"><div class="card-body py-2">
+  <div class="row g-2">
+    <div class="col-12 col-md-7">
+      <div class="d-flex flex-wrap align-items-center gap-2"><a class="fw-semibold" href="{% url 'workflows:vorgang' i.pk %}">{{ i.nummer }}</a>
+        <span class="badge bg-light text-dark border">{{ i.prozess_text }}</span>
+        {% if s.ueberfaellig %}<span class="badge bg-danger">überfällig</span>{% endif %}{% if s.eskaliert_am %}<span class="badge bg-dark">eskaliert</span>{% endif %}</div>
+      <div class="text-break">{% if i.objekt_url %}<a href="{{ i.objekt_url }}">{{ i.objekt_text }}</a>{% else %}{{ i.objekt_text }}{% endif %}</div>
+      <div class="small text-muted">Betrag netto {{ i.betrag|euro }} · Stufe {{ s.reihenfolge }}: {{ s.name }} · beantragt von {{ i.gestartet_von|default:"–" }} am {{ i.gestartet_am|date:"d.m.Y H:i" }}{% if s.faellig_am %} · fällig {{ s.faellig_am|date:"d.m.Y H:i" }}{% endif %}</div>
+      {% if i.kommentar %}<div class="small mt-1"><i class="bi bi-chat-left-text"></i> {{ i.kommentar }}</div>{% endif %}
+    </div>
+    <div class="col-12 col-md-5">{% include "workflows/_entscheiden.html" with schritt=s %}</div>
+  </div>
+</div></div>
+{% endwith %}{% empty %}
+<div class="alert alert-light border"><i class="bi bi-check2-circle text-success"></i> Keine offenen Freigaben – alles erledigt.</div>
+{% endfor %}
+{% include "generic/_seiten.html" %}
+{% if antraege %}
+<h2 class="h6 mt-4">Meine laufenden Anträge</h2>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Vorgang</th><th>Freigabekette</th><th class="text-end">Betrag</th><th>Gestartet</th></tr></thead><tbody>
+{% for i in antraege %}<tr><td data-label="Nummer"><a href="{% url 'workflows:vorgang' i.pk %}">{{ i.nummer }}</a></td><td data-label="Vorgang" class="text-break">{{ i.objekt_text }}</td><td data-label="Kette">{{ i.definition.name }}</td><td data-label="Betrag" class="text-end">{{ i.betrag|euro }}</td><td data-label="Gestartet">{{ i.gestartet_am|date:"d.m.Y H:i" }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% endblock %}

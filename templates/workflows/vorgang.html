@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ i.nummer }} · Freigabe{% endblock %}
+{% block content %}
+{% include "workflows/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{{ i.nummer }} <span class="text-muted fw-normal">· {{ i.prozess_text }}</span></h2>
+  {% include "workflows/_instanzstatus.html" with s=i.status text=i.get_status_display %}
+  <div class="ms-auto d-flex flex-wrap gap-2">
+  {% if darf_ausfuehren %}<form method="post" action="{% url 'workflows:vorgang_aktion' i.pk 'ausfuehren' %}" class="m-0" onsubmit="return confirm('Aktion jetzt ausführen?')">{% csrf_token %}<button class="btn btn-sm btn-primary"><i class="bi bi-play"></i> {{ i.prozess_obj.aktion_text|default:"Ausführen" }}</button></form>{% endif %}
+  {% if darf_abbrechen %}<form method="post" action="{% url 'workflows:vorgang_aktion' i.pk 'abbrechen' %}" class="m-0 d-flex gap-2" onsubmit="return confirm('Freigabe {{ i.nummer|escapejs }} abbrechen?')">{% csrf_token %}<input class="form-control form-control-sm" name="grund" placeholder="Grund (optional)" aria-label="Grund"><button class="btn btn-sm btn-outline-danger text-nowrap"><i class="bi bi-x-circle"></i> Abbrechen</button></form>{% endif %}
+  </div></div>
+{% if i.ausfuehrung_fehler and not i.ausgefuehrt_am %}<div class="alert alert-danger py-2"><strong>Ausführung fehlgeschlagen:</strong> {{ i.ausfuehrung_fehler }}{% if darf_ausfuehren %} – Ursache beheben und erneut ausführen.{% endif %}</div>{% endif %}
+<div class="row g-3">
+  <div class="col-12 col-lg-5"><div class="card h-100"><div class="card-body small">
+    <dl class="row mb-0">
+      <dt class="col-5">Vorgang</dt><dd class="col-7 text-break">{% if i.objekt_url %}<a href="{{ i.objekt_url }}">{{ i.objekt_text }}</a>{% else %}{{ i.objekt_text }}{% endif %}</dd>
+      <dt class="col-5">Betrag netto</dt><dd class="col-7">{{ i.betrag|euro }}</dd>
+      {% if i.kostenstelle %}<dt class="col-5">Kostenstelle</dt><dd class="col-7">{{ i.kostenstelle }}</dd>{% endif %}
+      <dt class="col-5">Freigabekette</dt><dd class="col-7">{% if r.lesen %}<a href="{% url 'workflows:definitionen' %}">{{ i.definition.name }}</a>{% else %}{{ i.definition.name }}{% endif %}</dd>
+      <dt class="col-5">Antragsteller</dt><dd class="col-7">{{ i.gestartet_von|default:"–" }} · {{ i.gestartet_am|date:"d.m.Y H:i" }}</dd>
+      {% if i.kommentar %}<dt class="col-5">Begründung</dt><dd class="col-7">{{ i.kommentar }}</dd>{% endif %}
+      {% if i.abgeschlossen_am %}<dt class="col-5">Abgeschlossen</dt><dd class="col-7">{{ i.abgeschlossen_am|date:"d.m.Y H:i" }}</dd>{% endif %}
+      <dt class="col-5">Ausführung</dt><dd class="col-7">{% if i.ausgefuehrt_am %}{{ i.ausgefuehrt_am|date:"d.m.Y H:i" }}{% elif i.status == "GENEHMIGT" %}offen{% else %}–{% endif %}</dd>
+    </dl></div></div></div>
+  <div class="col-12 col-lg-7"><div class="card h-100"><div class="card-header py-2">Freigabestufen</div>
+    <ol class="list-group list-group-flush list-group-numbered">{% for s in schritte %}
+      <li class="list-group-item"><div class="d-flex flex-wrap gap-2 align-items-center"><strong>{{ s.name }}</strong>{% include "workflows/_schrittstatus.html" with s=s.status text=s.get_status_display %}{% if s.ueberfaellig %}<span class="badge bg-danger">überfällig</span>{% endif %}{% if s.eskaliert_am %}<span class="badge bg-dark" title="{{ s.eskaliert_am|date:'d.m.Y H:i' }}">{% if s.eskalation_text %}eskaliert an {{ s.eskalation_text }}{% else %}erinnert{% endif %}</span>{% endif %}</div>
+        <div class="small text-muted">Genehmiger: {{ s.genehmiger_text }}{% if s.betrag_ab %} · ab {{ s.betrag_ab|euro }}{% endif %}{% if s.faellig_am and s.status == "OFFEN" %} · fällig {{ s.faellig_am|date:"d.m.Y H:i" }}{% endif %}</div>
+        {% if s.erledigt_von %}<div class="small">{{ s.get_status_display }} von {{ s.erledigt_von }}{% if s.vertretung_fuer %} (in Vertretung für {{ s.vertretung_fuer }}){% endif %} am {{ s.erledigt_am|date:"d.m.Y H:i" }}{% if s.kommentar %}: „{{ s.kommentar }}"{% endif %}</div>{% endif %}
+      </li>{% endfor %}</ol>
+    {% if offen %}<div class="card-body border-top">{% if darf_entscheiden %}{% url 'workflows:vorgang' i.pk as weiter %}{% include "workflows/_entscheiden.html" with schritt=offen weiter=weiter %}{% else %}<p class="small text-muted mb-0"><i class="bi bi-info-circle"></i> {{ grund }}</p>{% endif %}</div>{% endif %}
+  </div></div>
+</div>
+<div class="card mt-3"><div class="card-header py-2">Protokoll <span class="small text-muted">(unveränderlich)</span></div>
+<table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Aktion</th><th>Benutzer</th><th>Text</th></tr></thead><tbody>
+{% for p in protokoll %}<tr><td data-label="Zeitpunkt" class="text-nowrap">{{ p.zeitpunkt|date:"d.m.Y H:i:s" }}</td><td data-label="Aktion">{{ p.get_aktion_display }}</td><td data-label="Benutzer">{{ p.benutzer|default:"System" }}</td><td data-label="Text" class="text-break">{{ p.text }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

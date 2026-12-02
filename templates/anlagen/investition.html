@@ -8,6 +8,7 @@
     {% if inv.status in 'GEPLANT GENEHMIGT BESTELLT' and darf_aendern %}<a class="btn btn-sm btn-outline-primary" href="{% url 'anlagen:investition_bearbeiten' inv.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}
     {% if inv.status in 'GENEHMIGT BESTELLT AKTIVIERT' and darf_anlegen %}<a class="btn btn-sm btn-outline-success" href="{% url 'anlagen:anlage_neu' %}?investition={{ inv.pk }}"><i class="bi bi-plus"></i> Anlage aktivieren</a>{% endif %}
   </div></div>
+{% load workflows_tags %}{% workflow_status inv %}
 <div class="card mb-3"><div class="card-body"><dl class="row mb-0 small">
   <dt class="col-sm-3 col-lg-2">Planjahr / Monat</dt><dd class="col-sm-9 col-lg-4">{{ inv.jahr }}{% if inv.monat %} / {{ inv.monat|stringformat:"02d" }}{% endif %}</dd>
   <dt class="col-sm-3 col-lg-2">Kostenstelle</dt><dd class="col-sm-9 col-lg-4">{{ inv.kostenstelle|default:"–" }}</dd>
