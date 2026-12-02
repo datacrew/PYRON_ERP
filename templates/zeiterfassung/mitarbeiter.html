@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Arbeitszeiten {{ ma.name }}{% endblock %}
+{% block content %}
+{% include "zeiterfassung/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h2 class="h5 m-0">{{ ma.personalnummer }} {{ ma.name }}</h2>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+  {% if r.bde_aendern %}<a class="btn btn-sm btn-outline-primary" href="{% url 'zeiterfassung:anwesenheit_nachtragen' ma.pk %}"><i class="bi bi-plus"></i> Anwesenheit nachtragen</a>{% endif %}
+  {% if leistung_erlaubt %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'zeiterfassung:leistungsprofil' ma.pk %}"><i class="bi bi-graph-up"></i> Leistungsprofil</a>{% endif %}</div></div>
+<p class="small text-muted"><i class="bi bi-eye"></i> Zugriff protokolliert – Zweck: {{ zweck }}.</p>
+{% include "zeiterfassung/_zeitraum.html" %}
+{% include "zeiterfassung/_tage.html" %}
+<div class="card mb-3"><div class="card-header py-2">Anwesenheiten (Kommen/Gehen)</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Kommen</th><th>Gehen</th><th>Bemerkung</th><th></th></tr></thead><tbody>
+{% for a in anwesenheiten %}<tr><td data-label="Kommen">{{ a.kommen|date:"D d.m.Y H:i" }}</td><td data-label="Gehen">{{ a.gehen|date:"d.m.Y H:i"|default:"anwesend" }}</td><td data-label="Bemerkung">{{ a.bemerkung|default:"–" }}</td>
+  <td class="text-end">{% if r.bde_aendern %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'zeiterfassung:anwesenheit_korrigieren' a.pk %}"><i class="bi bi-pencil"></i> Korrigieren</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-center text-muted">Keine Anwesenheiten im Zeitraum.</td></tr>{% endfor %}</tbody></table></div>
+<div class="card"><div class="card-header py-2">Letzte Korrekturen</div>{% include "zeiterfassung/_korrekturen.html" with liste=korrekturen %}</div>
+{% endblock %}

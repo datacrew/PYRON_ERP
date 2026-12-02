@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Leistungsprofil {{ ma.name }}{% endblock %}
+{% block content %}
+{% include "zeiterfassung/_nav.html" %}
+<h2 class="h5">Leistungsprofil {{ ma.personalnummer }} {{ ma.name }}</h2>
+<p class="small text-muted"><i class="bi bi-eye"></i> Zugriff protokolliert – Zweck: Leistungsbeurteilung laut {{ bv }}.</p>
+<div class="card"><table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Monat</th><th class="text-end">Akkordzeit (min)</th><th class="text-end">Vorgabezeit (min)</th><th class="text-end">Leistungsgrad</th></tr></thead><tbody>
+{% for m in monate %}<tr><td data-label="Monat">{{ m.monat|date:"F Y" }}</td><td data-label="Akkordzeit (min)" class="text-end">{{ m.ist_akkord_min|zahl:0 }}</td><td data-label="Vorgabezeit (min)" class="text-end">{{ m.vorgabe_min|zahl:0 }}</td><td data-label="Leistungsgrad" class="text-end">{% if m.leistungsgrad is not None %}{{ m.leistungsgrad|zahl:1 }} %{% else %}–{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

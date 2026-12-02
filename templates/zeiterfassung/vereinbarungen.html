@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Betriebsvereinbarungen{% endblock %}
+{% block content %}
+{% include "zeiterfassung/_nav.html" %}
+<div class="d-flex flex-wrap gap-2 mb-2"><p class="small text-muted m-0">Die in Kraft gesetzte Betriebsvereinbarung legt fest, welche Auswertungen zulässig sind, ab welcher Gruppengröße anonymisiert ausgewertet wird und wie lange Zeitdaten aufbewahrt werden. In Kraft gesetzte Fassungen sind unveränderlich.</p>
+  {% if r.anlegen %}<a class="btn btn-sm btn-primary ms-auto" href="{% url 'zeiterfassung:vereinbarung_neu' %}"><i class="bi bi-plus"></i> Neue Fassung</a>{% endif %}</div>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Bezeichnung</th><th>Gültigkeit</th><th>Status</th><th>Funktionen</th><th class="text-end">Mindestgruppe</th></tr></thead><tbody>
+{% for b in page_obj %}<tr>
+  <td data-label="Bezeichnung"><a href="{% url 'zeiterfassung:vereinbarung' b.pk %}">{{ b }}</a></td>
+  <td data-label="Gültigkeit" class="text-nowrap">{{ b.gueltig_ab|date:"d.m.Y" }} – {{ b.gueltig_bis|date:"d.m.Y"|default:"unbefristet" }}</td>
+  <td data-label="Status">{% if b.status == "AKTIV" %}<span class="badge bg-success">{{ b.get_status_display }}</span>{% if b.abgelaufen %} <span class="badge bg-warning text-dark">abgelaufen</span>{% elif b.gueltig_ab > heute %} <span class="badge bg-info text-dark">ab {{ b.gueltig_ab|date:"d.m.Y" }}</span>{% endif %}{% elif b.status == "ENTWURF" %}<span class="badge bg-secondary">{{ b.get_status_display }}</span>{% else %}<span class="badge bg-light text-dark border">{{ b.get_status_display }}</span>{% endif %}</td>
+  <td data-label="Funktionen" class="small">{% if b.terminal_warnungen %}Terminal-Warnungen {% endif %}{% if b.pausen_pauschal %}· feste Pausen {% endif %}{% if b.leistungsprofile %}· Leistungsprofile{% endif %}</td>
+  <td data-label="Mindestgruppe" class="text-end">{{ b.mindestgruppe }}</td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Noch keine Betriebsvereinbarung hinterlegt.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

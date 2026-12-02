@@ -1,0 +1,6 @@
+<form method="get" class="row g-2 mb-3 align-items-end">
+  {% if zweck %}<input type="hidden" name="zweck" value="{{ zweck }}">{% endif %}
+  <div class="col-6 col-sm-4 col-lg-2"><label class="form-label small mb-1" for="f-von">Von</label><input class="form-control" type="date" name="von" id="f-von" value="{{ von|date:'Y-m-d' }}"></div>
+  <div class="col-6 col-sm-4 col-lg-2"><label class="form-label small mb-1" for="f-bis">Bis</label><input class="form-control" type="date" name="bis" id="f-bis" value="{{ bis|date:'Y-m-d' }}"></div>
+  <div class="col-12 col-sm-4 col-lg-3 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Anzeigen</button></div>
+</form>

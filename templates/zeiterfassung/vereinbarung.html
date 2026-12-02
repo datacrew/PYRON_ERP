@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{% if bv %}{{ bv }}{% else %}Neue Betriebsvereinbarung{% endif %}{% endblock %}
+{% block content %}
+{% include "zeiterfassung/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{% if bv %}{{ bv }} <span class="badge {% if bv.status == 'AKTIV' %}bg-success{% else %}bg-secondary{% endif %}">{{ bv.get_status_display }}</span>{% else %}Neue Betriebsvereinbarung (Entwurf){% endif %}</h2>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+  {% if bv and r.freigeben and bv.status == "ENTWURF" %}<form method="post" action="{% url 'zeiterfassung:vereinbarung_aktion' bv.pk 'in-kraft' %}" class="m-0" onsubmit="return confirm('„{{ bv|escapejs }}“ in Kraft setzen? Die Fassung ist danach unveränderlich; eine bisher gültige Vereinbarung wird beendet.')">{% csrf_token %}<button class="btn btn-sm btn-success"><i class="bi bi-check2-circle"></i> In Kraft setzen</button></form>{% endif %}
+  {% if bv and r.freigeben and bv.status == "AKTIV" %}<form method="post" action="{% url 'zeiterfassung:vereinbarung_aktion' bv.pk 'beenden' %}" class="m-0" onsubmit="return confirm('„{{ bv|escapejs }}“ beenden? Danach gelten die Standardwerte (keine Leistungsprofile, keine automatische Löschung).')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-stop-circle"></i> Beenden</button></form>{% endif %}
+  {% if bv and r.anlegen and bv.status != "ENTWURF" %}<a class="btn btn-sm btn-outline-primary" href="{% url 'zeiterfassung:vereinbarung_neu' %}?vorlage={{ bv.pk }}"><i class="bi bi-files"></i> Neue Fassung daraus</a>{% endif %}
+  {% if bv and r.loeschen and bv.status == "ENTWURF" %}<form method="post" action="{% url 'zeiterfassung:vereinbarung_loeschen' bv.pk %}" class="m-0" onsubmit="return confirm('Entwurf löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" aria-label="Entwurf löschen"><i class="bi bi-trash"></i></button></form>{% endif %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'zeiterfassung:vereinbarungen' %}"><i class="bi bi-arrow-left"></i> Zurück</a></div></div>
+{% if form %}
+<form method="post" novalidate>{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}
+  <ul class="small text-muted mt-3 mb-0">
+    <li><strong>Warnungen am Terminal:</strong> Hinweis beim Stempeln auf unterschrittene Ruhezeit bzw. lange Tagesarbeitszeit.</li>
+    <li><strong>Feste Pausenregelung:</strong> Pausen werden nicht gestempelt, sondern pauschal abgezogen; Pausenregeln gelten als eingehalten.</li>
+    <li><strong>Leistungsprofile zulässig:</strong> Leistungsgrad-Verlauf je Mitarbeiter darf mit Zweckangabe ausgewertet werden (§ 87 Abs. 1 Nr. 6 BetrVG).</li>
+    <li><strong>Fristen</strong> in Monaten, 0 = keine automatische Löschung. Anwesenheiten mindestens 24 Monate (§ 16 Abs. 2 ArbZG).</li>
+  </ul></div></div>
+  <button class="btn btn-primary"><i class="bi bi-check2"></i> Entwurf speichern</button>
+</form>
+{% else %}
+<div class="card"><div class="card-body"><dl class="row mb-0 small">
+  <dt class="col-sm-4">Aktenzeichen / Fassung</dt><dd class="col-sm-8">{{ bv.aktenzeichen|default:"–" }}</dd>
+  <dt class="col-sm-4">Gültigkeit</dt><dd class="col-sm-8">{{ bv.gueltig_ab|date:"d.m.Y" }} – {{ bv.gueltig_bis|date:"d.m.Y"|default:"unbefristet" }}</dd>
+  <dt class="col-sm-4">Warnungen am Terminal</dt><dd class="col-sm-8">{{ bv.terminal_warnungen|yesno:"ja,nein" }}</dd>
+  <dt class="col-sm-4">Feste Pausenregelung</dt><dd class="col-sm-8">{{ bv.pausen_pauschal|yesno:"ja,nein" }}</dd>
+  <dt class="col-sm-4">Leistungsprofile zulässig</dt><dd class="col-sm-8">{{ bv.leistungsprofile|yesno:"ja,nein" }}</dd>
+  <dt class="col-sm-4">Mindestgruppengröße</dt><dd class="col-sm-8">{{ bv.mindestgruppe }} Personen</dd>
+  <dt class="col-sm-4">Aufbewahrung</dt><dd class="col-sm-8">Anwesenheiten {{ bv.frist_anwesenheit }} · Befunde {{ bv.frist_verstoesse }} · Zugriffsprotokoll {{ bv.frist_zugriffe }} · Korrekturprotokoll {{ bv.frist_korrekturen }} Monate (0 = unbegrenzt)</dd>
+  {% if bv.status == "AKTIV" and stichtage %}<dt class="col-sm-4">Löschstichtage heute</dt><dd class="col-sm-8">{% for k, d in stichtage.items %}{{ k|cut:"frist_" }}: vor {{ d|date:"d.m.Y" }}{% if not forloop.last %} · {% endif %}{% endfor %}</dd>{% endif %}
+  <dt class="col-sm-4">In Kraft gesetzt</dt><dd class="col-sm-8">{% if bv.in_kraft_am %}{{ bv.in_kraft_am|date:"d.m.Y H:i" }} von {{ bv.in_kraft_von|default:"–" }}{% else %}–{% endif %}{% if bv.beendet_am %} · beendet {{ bv.beendet_am|date:"d.m.Y H:i" }}{% endif %}</dd>
+  <dt class="col-sm-4">Regelungsinhalt</dt><dd class="col-sm-8">{{ bv.bemerkung|linebreaksbr|default:"–" }}</dd>
+</dl></div></div>
+{% endif %}
+{% endblock %}

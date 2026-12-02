@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Löschfristen{% endblock %}
+{% block content %}
+{% include "zeiterfassung/_nav.html" %}
+{% if not bv %}<div class="alert alert-warning">Keine Betriebsvereinbarung in Kraft – Löschfristen werden nicht angewendet.</div>
+{% else %}<div class="card mb-3"><div class="card-body small">
+  <p class="mb-2">Grundlage: <a href="{% url 'zeiterfassung:vereinbarung' bv.pk %}">{{ bv }}</a>. Gelöscht werden Daten vor diesen Stichtagen: {% for k, d in stichtage.items %}<strong>{{ k|cut:"frist_" }}</strong> {{ d|date:"d.m.Y" }}{% if not forloop.last %} · {% endif %}{% empty %}keine Fristen hinterlegt{% endfor %}.</p>
+  <p class="mb-2 text-muted">Stempelungen (Auftragszeiten) bleiben als Kalkulations- und Lohngrundlage erhalten. Der Zeitplan „Löschfristen Zeitdaten“ führt den Löschlauf täglich aus.</p>
+  {% if r.loeschen %}<div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" href="?vorschau=1"><i class="bi bi-search"></i> Vorschau</a>
+    <form method="post" action="{% url 'zeiterfassung:loeschlauf' %}" class="m-0" onsubmit="return confirm('Löschlauf jetzt ausführen? Gelöschte Daten können nicht wiederhergestellt werden.')">{% csrf_token %}<button class="btn btn-danger"><i class="bi bi-trash"></i> Löschlauf jetzt ausführen</button></form></div>{% endif %}
+  {% if vorschau is not None %}<div class="alert alert-info mt-3 mb-0">Vorschau: {% for k, n in vorschau.items %}{{ k }} {{ n }}{% if not forloop.last %} · {% endif %}{% empty %}nichts zu löschen{% endfor %}</div>{% endif %}
+</div></div>{% endif %}
+<div class="card"><div class="card-header py-2">Durchgeführte Löschläufe</div><table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Ausgelöst von</th><th>Gelöscht</th><th>Grundlage</th></tr></thead><tbody>
+{% for l in page_obj %}<tr><td data-label="Zeitpunkt">{{ l.zeitpunkt|date:"d.m.Y H:i" }}</td><td data-label="Ausgelöst von">{{ l.benutzername }}</td><td data-label="Gelöscht" class="small">{% for k, n in l.anzahl.items %}{{ k }} {{ n }}{% if not forloop.last %} · {% endif %}{% endfor %}</td><td data-label="Grundlage" class="small">{{ l.betriebsvereinbarung }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-center text-muted">Noch kein Löschlauf.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

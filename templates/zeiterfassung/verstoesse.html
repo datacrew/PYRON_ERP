@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}ArbZG-Befunde{% endblock %}
+{% block content %}
+{% include "zeiterfassung/_nav.html" %}
+<p class="small text-muted"><i class="bi bi-eye"></i> Zugriff protokolliert – Zweck: {{ zweck }}.</p>
+<form method="get" class="row g-2 mb-3 align-items-end"><input type="hidden" name="zweck" value="{{ zweck }}">
+  <div class="col-6 col-sm-4 col-lg-2"><label class="form-label small mb-1" for="f-von">Von</label><input class="form-control" type="date" name="von" id="f-von" value="{{ von|date:'Y-m-d' }}"></div>
+  <div class="col-6 col-sm-4 col-lg-2"><label class="form-label small mb-1" for="f-bis">Bis</label><input class="form-control" type="date" name="bis" id="f-bis" value="{{ bis|date:'Y-m-d' }}"></div>
+  <div class="col-6 col-sm-4 col-lg-2"><label class="form-label small mb-1" for="f-regel">Regel</label><select class="form-select" name="regel" id="f-regel"><option value="">Alle</option>{% for k, t in regeln %}<option value="{{ k }}"{% if f.regel == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-sm-4 col-lg-2"><label class="form-label small mb-1" for="f-status">Status</label><select class="form-select" name="status" id="f-status"><option value="">Alle</option>{% for k, t in stati %}<option value="{{ k }}"{% if f.status == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-sm-4 col-lg-2"><label class="form-label small mb-1" for="f-q">Mitarbeiter</label><input class="form-control" name="q" id="f-q" value="{{ f.q }}" placeholder="Name oder Pers.-Nr."></div>
+  <div class="col-6 col-sm-4 col-lg-2 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Tag</th><th>Mitarbeiter</th><th>Regel</th><th>Befund</th><th>Status</th><th></th></tr></thead><tbody>
+{% for v in page_obj %}<tr>
+  <td data-label="Tag" class="text-nowrap">{{ v.datum|date:"D d.m.Y" }}</td>
+  <td data-label="Mitarbeiter"><a href="{% url 'zeiterfassung:mitarbeiter' v.mitarbeiter_id %}?zweck={{ zweck }}&amp;von={{ v.datum|date:'Y-m-d' }}&amp;bis={{ v.datum|date:'Y-m-d' }}">{{ v.mitarbeiter.personalnummer }} {{ v.mitarbeiter.name }}</a></td>
+  <td data-label="Regel"><span class="badge {% if v.schwere == 'VERSTOSS' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ v.get_schwere_display }}</span> {{ v.get_regel_display }} <span class="small text-muted">{{ v.paragraf }}</span></td>
+  <td data-label="Befund" class="small text-break">{{ v.text }}{% if v.stellungnahme %}<div class="text-muted"><i class="bi bi-chat-left-text"></i> {{ v.stellungnahme }} ({{ v.bearbeitet_von|default:"–" }}, {{ v.bearbeitet_am|date:"d.m.Y" }})</div>{% endif %}</td>
+  <td data-label="Status">{{ v.get_status_display }}</td>
+  <td data-label="Bewerten">{% if r.aendern %}<details><summary class="btn btn-sm btn-outline-secondary">Bewerten</summary>
+    <form method="post" action="{% url 'zeiterfassung:bewerten' v.pk %}" class="mt-2" style="min-width: 14rem">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}">
+      <select class="form-select form-select-sm mb-1" name="status" aria-label="Status">{% for k, t in stati %}<option value="{{ k }}"{% if v.status == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+      <input class="form-control form-control-sm mb-1" name="stellungnahme" value="{{ v.stellungnahme }}" placeholder="Stellungnahme (Pflicht)" aria-label="Stellungnahme" maxlength="500">
+      <button class="btn btn-sm btn-primary">Speichern</button></form></details>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine Befunde im Zeitraum.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

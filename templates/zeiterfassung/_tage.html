@@ -1,0 +1,9 @@
+<div class="card mb-3"><div class="card-header py-2">Arbeitstage <span class="small text-muted">– Summe {{ uebersicht.summe_h|zahl }} h{% if uebersicht.pauschal %}, Pausen laut Betriebsvereinbarung pauschal abgezogen{% endif %}</span></div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Tag</th><th>Beginn</th><th>Ende</th><th class="text-end">Arbeitszeit (h)</th><th class="text-end">Pausen (min)</th><th>Hinweise</th></tr></thead><tbody>
+{% for z in uebersicht.zeilen %}<tr>
+  <td data-label="Tag" class="text-nowrap">{{ z.datum|date:"D d.m.Y" }}</td>
+  <td data-label="Beginn">{{ z.beginn|date:"H:i" }}</td><td data-label="Ende">{{ z.ende|date:"d.m. H:i" }}</td>
+  <td data-label="Arbeitszeit (h)" class="text-end">{{ z.arbeit_h|zahl }}</td><td data-label="Pausen (min)" class="text-end">{{ z.pause_min }}</td>
+  <td data-label="Hinweise" class="small">{% for b in z.befunde %}<span class="badge {% if b.schwere == 'VERSTOSS' %}bg-danger{% else %}bg-warning text-dark{% endif %}" title="{{ b.text }}">{{ b.get_regel_display }}</span> {% empty %}–{% endfor %}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine abgeschlossenen Anwesenheiten im Zeitraum.</td></tr>{% endfor %}
+</tbody></table></div>

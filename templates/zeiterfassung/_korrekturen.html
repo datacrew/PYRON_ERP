@@ -1,0 +1,10 @@
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th>{% if mit_ma %}<th>Mitarbeiter</th>{% endif %}<th>Aktion</th><th>Vorher</th><th>Nachher</th><th>Grund</th><th>Von</th></tr></thead><tbody>
+{% for k in liste %}<tr>
+  <td data-label="Zeitpunkt" class="text-nowrap">{{ k.zeitpunkt|date:"d.m.Y H:i" }}</td>
+  {% if mit_ma %}<td data-label="Mitarbeiter">{{ k.mitarbeiter.personalnummer }} {{ k.mitarbeiter.name }}</td>{% endif %}
+  <td data-label="Aktion">{{ k.get_aktion_display }} {{ k.get_objekt_display }}</td>
+  <td data-label="Vorher" class="small text-break">{% for f, w in k.vorher.items %}{% if w %}<div>{{ f }}: {{ w }}</div>{% endif %}{% empty %}–{% endfor %}</td>
+  <td data-label="Nachher" class="small text-break">{% for f, w in k.nachher.items %}{% if w %}<div>{{ f }}: {{ w }}</div>{% endif %}{% endfor %}</td>
+  <td data-label="Grund" class="text-break">{{ k.grund }}</td><td data-label="Von">{{ k.benutzername }}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Korrekturen.</td></tr>{% endfor %}
+</tbody></table>
