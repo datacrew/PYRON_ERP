@@ -1334,3 +1334,72 @@ Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
   Reservierungen und Fertigungsbedarfen.
 - **API:** Neue Endpunkte `/api/v1/einkauf/bestellvorschlaege/` (inkl. `uebernehmen`, `verwerfen`, `PATCH`),
   `/api/v1/einkauf/prognosen/` und `/api/v1/einkauf/prognoselaeufe/`. Bestehende Endpunkte bleiben unverändert.
+
+## 25. Lieferantenqualität & Abweichungsmanagement (Feature 9)
+
+Keine neuen Pakete. Das Update bringt ein neues Modul mit zwei Migrationen:
+
+- `qualitaet 0001_initial`: neue Tabellen `qualitaet_lieferantenstatus`, `qualitaet_abweichung`,
+  `qualitaet_lieferantenbewertung` und `qualitaet_qualitaetsprotokoll`.
+- `qualitaet 0002_gobd_trigger`: Datenbank-Trigger `qualitaet_bewertung_unveraenderlich` und
+  `qualitaet_protokoll_unveraenderlich` (festgeschriebene Bewertungen und Protokoll sind unveränderlich).
+
+Bestehende Lieferanten, Bestellungen und Wareneingänge bleiben unverändert. Ohne Eintrag gilt jeder Lieferant als
+**freigegeben**; die Scorecard wertet die bereits gebuchten Wareneingänge sofort aus (live, ohne Datenübernahme).
+
+Neue optionale Einstellungen (in `deploy/.env.example` dokumentiert):
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_LQ_GEWICHTE` | `30,20,40,10` | Gewichte Termin, Menge, Qualität, Preis (werden normiert) |
+| `ERP_LQ_TERMIN_FRUEH_TAGE` | `5` | so viele Tage vor dem Solltermin gilt eine Lieferung noch als termingerecht |
+| `ERP_LQ_TERMIN_SPAET_TAGE` | `2` | so viele Tage nach dem Solltermin gilt eine Lieferung noch als termingerecht |
+| `ERP_LQ_MENGE_TOLERANZ_PROZENT` | `5` | zulässige Mengenabweichung gegenüber der offenen Bestellmenge |
+| `ERP_LQ_KLASSE_A` / `ERP_LQ_KLASSE_B` | `90` / `75` | Klassengrenzen in Punkten (darunter C) |
+| `ERP_LQ_ANTWORTFRIST_TAGE` | `14` | Antwortfrist des Lieferanten ab Meldung |
+| `ERP_LQ_AUTO_ABWEICHUNG` | `1` | QS-Sperre im Wareneingang legt automatisch eine Abweichung an |
+| `ERP_LQ_C_VERSCHAERFT` | `1` | Klasse C beim Festschreiben → bedingt freigegeben + verschärfte Eingangsprüfung |
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+
+# Nummernkreis „QS_ABWEICHUNG“ (QA-) anlegen und Modulrechte in den Standardprofilen ergänzen
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+# optional: Rollen-Standard-Dashboards neu setzen (überschreibt angepasste Rollen-Standards, nicht persönliche Layouts)
+# sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_dashboard_standards --zuruecksetzen
+# Prüfung: Pflicht-Trigger inkl. der zwei neuen Qualitäts-Trigger vorhanden?
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+
+# Docker Compose (migrate und collectstatic laufen beim Start des Containers)
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Hinweise
+
+- **Rechte:** Neues Modul `qualitaet`. `erp_grunddaten` ergänzt die Standardprofile (Sachbearbeiter Einkauf: alle
+  Rechte; Leitung: lesen + freigeben; Lagerist: lesen + anlegen; Fertigungsleitung und Buchhaltung: lesen).
+  Eigene Gruppen erhalten keine Rechte automatisch – bei Bedarf unter *Verwaltung → Benutzergruppen* vergeben.
+- **Dashboard:** Das Widget „Lieferantenqualität“ ist Standard bei Leitung, Sachbearbeiter Einkauf und Lagerist.
+  Bereits vorhandene Rollen-Standards und persönliche Layouts bleiben unverändert; das Widget kann jeder Benutzer
+  selbst hinzufügen, oder die Administration setzt die Rollen-Standards mit
+  `erp_dashboard_standards --zuruecksetzen` neu (eigene Anpassungen der Rollen-Standards gehen dabei verloren).
+- **Bestellsperre:** Ein auf *gesperrt* gesetzter Lieferant blockiert die Freigabe neuer **Bestellungen**;
+  Anfragen bleiben möglich, bereits freigegebene Bestellungen und Wareneingänge sind nicht betroffen.
+- **Verschärfte Prüfung:** Wareneingänge solcher Lieferanten landen vollständig im QS-Sperrbestand und müssen im
+  Wareneingang geprüft werden – das Lager darauf hinweisen.
+- **Automatik abschalten:** Wer keine automatische Abweichung bei QS-Sperre bzw. keine automatische Verschärfung
+  bei Klasse C möchte, setzt `ERP_LQ_AUTO_ABWEICHUNG=0` bzw. `ERP_LQ_C_VERSCHAERFT=0` und startet `erp` neu.
+- **GoBD:** Festgeschriebene Bewertungen und das Qualitätsprotokoll sind per Trigger gegen UPDATE/DELETE geschützt;
+  Abweichungen werden nie gelöscht, sondern storniert. `erp_pruefen` meldet fehlende Trigger.
+- **API:** Neue Endpunkte unter `/api/v1/qualitaet/` (`abweichungen`, `lieferantenkennzahlen`,
+  `lieferantenbewertungen`, `lieferantenstatus`). Bestehende Endpunkte bleiben unverändert.
