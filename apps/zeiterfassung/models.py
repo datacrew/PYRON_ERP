@@ -300,3 +300,8 @@ def monate_zurueck(tag: date, monate: int) -> date:
     import calendar
 
     return date(jahr, monat, min(tag.day, calendar.monthrange(jahr, monat)[1]))
+
+
+# Aliase für drf-spectacular (ENUM_NAME_OVERRIDES braucht modulweite Namen)
+BV_STATUS = Betriebsvereinbarung.Status
+BEFUND_STATUS = Verstoss.Status

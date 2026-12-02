@@ -418,7 +418,9 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     # Stabile Enum-Namen: der bestehende Name der Terminal-Stempelaktion bleibt erhalten, auch wenn weitere Module
     # (z. B. Projekte) Felder namens „aktion“ mit anderen Auswahlwerten mitbringen.
-    "ENUM_NAME_OVERRIDES": {"AktionEnum": "apps.produktion.services.AKTIONEN"},
+    "ENUM_NAME_OVERRIDES": {"AktionEnum": "apps.produktion.services.AKTIONEN",
+                            "BetriebsvereinbarungStatusEnum": "apps.zeiterfassung.models.BV_STATUS",
+                            "ArbzgBefundStatusEnum": "apps.zeiterfassung.models.BEFUND_STATUS"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)

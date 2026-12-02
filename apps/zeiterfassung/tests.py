@@ -98,3 +98,94 @@ class OberflaecheTests(Basis):
         antwort = self.client.get(reverse("zeiterfassung:meine_zeiten"))
         self.assertContains(antwort, "Arbeitstage")
         self.assertContains(antwort, "Meine Arbeitszeiten")
+
+
+
+class ApiTests(Basis):
+    def setUp(self):
+        from rest_framework.test import APIClient
+
+        self.api = APIClient()
+        self.tag = letzter_wochentag(2)
+        self.anwesenheit(self.ma[1], self.tag, 5, 17)  # 12 h ohne Pause
+        services.pruefung_ausfuehren(self.tag, self.tag, self.admin)
+
+    def test_befunde_nur_mit_recht_und_zweck(self):
+        url = "/api/v1/zeiterfassung/befunde/"
+        self.api.force_authenticate(self.betriebsrat)
+        self.assertEqual(self.api.get(url, {"zweck": "ARBZG"}).status_code, 403)
+        self.api.force_authenticate(self.admin)
+        antwort = self.api.get(url)
+        self.assertEqual(antwort.status_code, 400)
+        self.assertIn("zweck", antwort.json())
+        self.assertEqual(self.api.get(url, {"zweck": "LEISTUNG"}).status_code, 400)  # ohne BV unzulässig
+        self.assertEqual(self.api.get(url, {"zweck": "QUATSCH"}).status_code, 400)
+        self.assertEqual(Zugriff.objects.count(), 0)
+        antwort = self.api.get(url, {"zweck": "ARBZG", "mitarbeiter": self.ma[1].pk, "regel": "TAG_10"})
+        self.assertEqual(antwort.status_code, 200)
+        self.assertEqual(antwort.json()["count"], 1)
+        z = Zugriff.objects.get()
+        self.assertEqual((z.bereich, z.zweck, z.mitarbeiter_id), (Zugriff.Bereich.API, "ARBZG", self.ma[1].pk))
+        self.assertEqual(self.api.get(url, {"regel": "XYZ", "zweck": "ARBZG"}).status_code, 400)
+        v = Verstoss.objects.filter(regel=Regel.TAG_10).first()
+        self.assertEqual(self.api.get(f"{url}{v.pk}/", {"zweck": "KLAERUNG"}).status_code, 200)
+        self.assertEqual(Zugriff.objects.count(), 2)
+
+    def test_bewerten(self):
+        v = Verstoss.objects.filter(regel=Regel.TAG_10).first()
+        url = f"/api/v1/zeiterfassung/befunde/{v.pk}/bewerten/"
+        self.api.force_authenticate(self.admin)
+        self.assertEqual(self.api.post(url, {"status": "BEGRUENDET"}, format="json").status_code, 409)
+        antwort = self.api.post(url, {"status": "BEGRUENDET", "stellungnahme": "Notfall § 14"}, format="json")
+        self.assertEqual(antwort.status_code, 200, antwort.content)
+        self.assertEqual(antwort.json()["status"], "BEGRUENDET")
+        self.api.force_authenticate(self.betriebsrat)
+        self.assertEqual(self.api.post(url, {"status": "OFFEN"}, format="json").status_code, 403)
+
+    def test_vereinbarung_lebenszyklus(self):
+        url = "/api/v1/zeiterfassung/vereinbarungen/"
+        self.api.force_authenticate(self.admin)
+        antwort = self.api.post(url, {"bezeichnung": "BV 1", "gueltig_ab": "2026-01-01", "mindestgruppe": 1},
+                                format="json")
+        self.assertEqual(antwort.status_code, 400)
+        self.assertIn("mindestgruppe", antwort.json())
+        antwort = self.api.post(url, {"bezeichnung": "BV 1", "gueltig_ab": "2026-01-01", "mindestgruppe": 3,
+                                      "frist_anwesenheit": 12}, format="json")
+        self.assertEqual(antwort.status_code, 400)
+        antwort = self.api.post(url, {"bezeichnung": "BV 1", "gueltig_ab": "2026-01-01", "mindestgruppe": 3},
+                                format="json")
+        self.assertEqual(antwort.status_code, 201, antwort.content)
+        pk = antwort.json()["id"]
+        self.assertEqual(self.api.put(f"{url}{pk}/", {"bezeichnung": "X"}, format="json").status_code, 405)
+        self.assertEqual(self.api.patch(f"{url}{pk}/", {"bezeichnung": "BV 1a"}, format="json").status_code, 200)
+        self.api.force_authenticate(self.betriebsrat)
+        self.assertEqual(self.api.get(url).status_code, 200)
+        self.assertEqual(self.api.post(f"{url}{pk}/in-kraft/").status_code, 403)
+        self.api.force_authenticate(self.admin)
+        antwort = self.api.post(f"{url}{pk}/in-kraft/")
+        self.assertEqual(antwort.json()["status"], "AKTIV")
+        self.assertEqual(self.api.patch(f"{url}{pk}/", {"bezeichnung": "Y"}, format="json").status_code, 409)
+        self.assertEqual(self.api.delete(f"{url}{pk}/").status_code, 409)
+        self.assertEqual(self.api.post(f"{url}{pk}/in-kraft/").status_code, 409)
+        self.assertEqual(self.api.post(f"{url}{pk}/beenden/").json()["status"], "BEENDET")
+
+    def test_auswertung_pruefungslauf_zugriffe_meine_zeiten(self):
+        self.api.force_authenticate(self.betriebsrat)
+        antwort = self.api.get("/api/v1/zeiterfassung/auswertung/", {"von": "2026-01-01"})
+        self.assertEqual(antwort.status_code, 200)
+        self.assertNotIn("Name1", antwort.content.decode())
+        self.assertEqual(self.api.get("/api/v1/zeiterfassung/auswertung/", {"von": "01.01.2026"}).status_code, 400)
+        self.assertEqual(self.api.get("/api/v1/zeiterfassung/pruefungslaeufe/").status_code, 200)
+        self.assertEqual(self.api.post("/api/v1/zeiterfassung/pruefungslaeufe/", {}, format="json").status_code, 403)
+        self.assertEqual(self.api.get("/api/v1/zeiterfassung/zugriffe/").status_code, 200)
+        self.assertEqual(self.api.get("/api/v1/zeiterfassung/meine-zeiten/").status_code, 404)
+        self.api.force_authenticate(self.admin)
+        antwort = self.api.post("/api/v1/zeiterfassung/pruefungslaeufe/", {"von": str(self.tag), "bis": str(self.tag)},
+                                format="json")
+        self.assertEqual(antwort.status_code, 201, antwort.content)
+        self.api.force_authenticate(self.ohne)  # verknüpft mit Mitarbeiter Z0, ohne Modulrechte
+        antwort = self.api.get("/api/v1/zeiterfassung/meine-zeiten/")
+        self.assertEqual(antwort.status_code, 200)
+        self.assertEqual(antwort.json()["mitarbeiter"], "Z0")
+        self.assertEqual(self.api.get("/api/v1/zeiterfassung/zugriffe/").status_code, 403)
+        self.assertEqual(self.api.get("/api/v1/zeiterfassung/auswertung/").status_code, 403)
