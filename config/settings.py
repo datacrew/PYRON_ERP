@@ -400,6 +400,9 @@ SPECTACULAR_SETTINGS = {
                    "Header „Authorization: Shop <token>“).",
     "VERSION": "1.1",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Stabile Enum-Namen: der bestehende Name der Terminal-Stempelaktion bleibt erhalten, auch wenn weitere Module
+    # (z. B. Projekte) Felder namens „aktion“ mit anderen Auswahlwerten mitbringen.
+    "ENUM_NAME_OVERRIDES": {"AktionEnum": "apps.produktion.services.AKTIONEN"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)

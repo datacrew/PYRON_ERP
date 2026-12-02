@@ -7334,6 +7334,1079 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/projekte/buchungen/:
+    get:
+      operationId: projekte_buchungen_list
+      description: Manuelle Projektkosten/-stunden. Unveränderlich – Korrektur per
+        ``stornieren`` (Gegenbuchung).
+      parameters:
+      - name: datum_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: datum_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: kostenart
+        required: false
+        in: query
+        description: 'Zulässig: MATERIAL, FREMDLEISTUNG, PERSONAL, SONSTIGES. Mehrere
+          Werte mit Komma.'
+        schema:
+          type: string
+      - name: projekt
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: text.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: datum, betrag.'
+        schema:
+          type: string
+      tags:
+      - projekte
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProjektbuchungList'
+          description: ''
+    post:
+      operationId: projekte_buchungen_create
+      description: Manuelle Projektkosten/-stunden. Unveränderlich – Korrektur per
+        ``stornieren`` (Gegenbuchung).
+      tags:
+      - projekte
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Projektbuchung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Projektbuchung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Projektbuchung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Projektbuchung'
+          description: ''
+  /api/v1/projekte/buchungen/{id}/:
+    get:
+      operationId: projekte_buchungen_retrieve
+      description: Manuelle Projektkosten/-stunden. Unveränderlich – Korrektur per
+        ``stornieren`` (Gegenbuchung).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Projektbuchung identifiziert.
+        required: true
+      tags:
+      - projekte
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Projektbuchung'
+          description: ''
+  /api/v1/projekte/buchungen/{id}/stornieren/:
+    post:
+      operationId: projekte_buchungen_stornieren_create
+      description: Manuelle Projektkosten/-stunden. Unveränderlich – Korrektur per
+        ``stornieren`` (Gegenbuchung).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Projektbuchung identifiziert.
+        required: true
+      tags:
+      - projekte
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjektGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProjektGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProjektGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Projektbuchung'
+          description: ''
+  /api/v1/projekte/meilensteine/:
+    get:
+      operationId: projekte_meilensteine_list
+      description: Meilensteine. ``erreicht`` / ``zuruecksetzen`` (mit Grund) über
+        Aktionen.
+      parameters:
+      - name: offen
+        required: false
+        in: query
+        description: true = noch nicht erreicht
+        schema:
+          type: boolean
+      - name: phase
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: projekt
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: name.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: termin, name.'
+        schema:
+          type: string
+      - name: termin_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: termin_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      tags:
+      - projekte
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMeilensteinList'
+          description: ''
+    post:
+      operationId: projekte_meilensteine_create
+      description: Meilensteine. ``erreicht`` / ``zuruecksetzen`` (mit Grund) über
+        Aktionen.
+      tags:
+      - projekte
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Meilenstein'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Meilenstein'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Meilenstein'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meilenstein'
+          description: ''
+  /api/v1/projekte/meilensteine/{id}/:
+    get:
+      operationId: projekte_meilensteine_retrieve
+      description: Meilensteine. ``erreicht`` / ``zuruecksetzen`` (mit Grund) über
+        Aktionen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Meilenstein identifiziert.
+        required: true
+      tags:
+      - projekte
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meilenstein'
+          description: ''
+    patch:
+      operationId: projekte_meilensteine_partial_update
+      description: Meilensteine. ``erreicht`` / ``zuruecksetzen`` (mit Grund) über
+        Aktionen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Meilenstein identifiziert.
+        required: true
+      tags:
+      - projekte
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMeilenstein'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMeilenstein'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMeilenstein'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meilenstein'
+          description: ''
+    delete:
+      operationId: projekte_meilensteine_destroy
+      description: Meilensteine. ``erreicht`` / ``zuruecksetzen`` (mit Grund) über
+        Aktionen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Meilenstein identifiziert.
+        required: true
+      tags:
+      - projekte
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/projekte/meilensteine/{id}/erreicht/:
+    post:
+      operationId: projekte_meilensteine_erreicht_create
+      description: Meilensteine. ``erreicht`` / ``zuruecksetzen`` (mit Grund) über
+        Aktionen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Meilenstein identifiziert.
+        required: true
+      tags:
+      - projekte
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeilensteinErreicht'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MeilensteinErreicht'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MeilensteinErreicht'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meilenstein'
+          description: ''
+  /api/v1/projekte/meilensteine/{id}/zuruecksetzen/:
+    post:
+      operationId: projekte_meilensteine_zuruecksetzen_create
+      description: Meilensteine. ``erreicht`` / ``zuruecksetzen`` (mit Grund) über
+        Aktionen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Meilenstein identifiziert.
+        required: true
+      tags:
+      - projekte
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjektGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProjektGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProjektGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meilenstein'
+          description: ''
+  /api/v1/projekte/phasen/:
+    get:
+      operationId: projekte_phasen_list
+      description: Projektphasen (Arbeitspakete). Löschen nur in offenen Projekten
+        mit Löschrecht.
+      parameters:
+      - name: projekt
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: name.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: reihenfolge, start, ende, name.'
+        schema:
+          type: string
+      - name: verantwortlich
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      tags:
+      - projekte
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProjektphaseList'
+          description: ''
+    post:
+      operationId: projekte_phasen_create
+      description: Projektphasen (Arbeitspakete). Löschen nur in offenen Projekten
+        mit Löschrecht.
+      tags:
+      - projekte
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Projektphase'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Projektphase'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Projektphase'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Projektphase'
+          description: ''
+  /api/v1/projekte/phasen/{id}/:
+    get:
+      operationId: projekte_phasen_retrieve
+      description: Projektphasen (Arbeitspakete). Löschen nur in offenen Projekten
+        mit Löschrecht.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Projektphase identifiziert.
+        required: true
+      tags:
+      - projekte
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Projektphase'
+          description: ''
+    patch:
+      operationId: projekte_phasen_partial_update
+      description: Projektphasen (Arbeitspakete). Löschen nur in offenen Projekten
+        mit Löschrecht.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Projektphase identifiziert.
+        required: true
+      tags:
+      - projekte
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProjektphase'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProjektphase'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProjektphase'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Projektphase'
+          description: ''
+    delete:
+      operationId: projekte_phasen_destroy
+      description: Projektphasen (Arbeitspakete). Löschen nur in offenen Projekten
+        mit Löschrecht.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Projektphase identifiziert.
+        required: true
+      tags:
+      - projekte
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/projekte/projekte/:
+    get:
+      operationId: projekte_projekte_list
+      description: Projekte mit Termin- und Budgetkennzahlen (Budget, Ist, Obligo,
+        Rest, Verbrauch in %).
+      parameters:
+      - name: auftrag
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: ende_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: ende_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: kostenstelle
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: kunde
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, titel, kostenstelle.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: nummer, titel, start, ende, status.'
+        schema:
+          type: string
+      - name: start_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: start_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: GEPLANT, AKTIV, PAUSIERT, ABGESCHLOSSEN, ABGEBROCHEN.
+          Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: verantwortlich
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      tags:
+      - projekte
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProjektList'
+          description: ''
+    post:
+      operationId: projekte_projekte_create
+      description: Projekte mit Termin- und Budgetkennzahlen (Budget, Ist, Obligo,
+        Rest, Verbrauch in %).
+      tags:
+      - projekte
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjektSchreiben'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProjektSchreiben'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProjektSchreiben'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Projekt'
+          description: ''
+  /api/v1/projekte/projekte/{id}/:
+    get:
+      operationId: projekte_projekte_retrieve
+      description: Projekte mit Termin- und Budgetkennzahlen (Budget, Ist, Obligo,
+        Rest, Verbrauch in %).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Projekt identifiziert.
+        required: true
+      tags:
+      - projekte
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Projekt'
+          description: ''
+    patch:
+      operationId: projekte_projekte_partial_update
+      description: Projekte mit Termin- und Budgetkennzahlen (Budget, Ist, Obligo,
+        Rest, Verbrauch in %).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Projekt identifiziert.
+        required: true
+      tags:
+      - projekte
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProjektSchreiben'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProjektSchreiben'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProjektSchreiben'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Projekt'
+          description: ''
+  /api/v1/projekte/projekte/{id}/kosten/:
+    get:
+      operationId: projekte_projekte_kosten_retrieve
+      description: |-
+        Budget vs. Ist je Kostenart und die Kostenquellen der Belegzuordnungen (Bestellungen, Rechnungen,
+        Fertigungsaufträge); manuelle Buchungen liefert ``/projekte/buchungen/?projekt=``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Projekt identifiziert.
+        required: true
+      tags:
+      - projekte
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/projekte/projekte/{id}/protokoll/:
+    get:
+      operationId: projekte_projekte_protokoll_list
+      description: Unveränderliches Änderungsprotokoll (GoBD), neueste Einträge zuerst
+        (max. 500).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Projekt identifiziert.
+        required: true
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      tags:
+      - projekte
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProjektprotokollList'
+          description: ''
+  /api/v1/projekte/projekte/{id}/status/:
+    post:
+      operationId: projekte_projekte_status_create
+      description: |-
+        Statuswechsel: starten, pausieren, fortsetzen (Änderungsrecht); abschliessen, abbrechen,
+        wiederaufnehmen (Freigaberecht). Pausieren, Abbrechen und Wiederaufnehmen verlangen einen Grund.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Projekt identifiziert.
+        required: true
+      tags:
+      - projekte
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjektStatus'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProjektStatus'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProjektStatus'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Projekt'
+          description: ''
+  /api/v1/projekte/projekte/{id}/verschieben/:
+    post:
+      operationId: projekte_projekte_verschieben_create
+      description: Verschiebt Projekt, Phasen und offene Meilensteine um ``tage``
+        Kalendertage.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Projekt identifiziert.
+        required: true
+      tags:
+      - projekte
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjektVerschieben'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProjektVerschieben'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProjektVerschieben'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Projekt'
+          description: ''
+  /api/v1/projekte/zuordnungen/:
+    get:
+      operationId: projekte_zuordnungen_list
+      description: Zuordnung von Bestellungen, Eingangsrechnungen und Fertigungsaufträgen.
+        Lösen mit Grund (Löschrecht).
+      parameters:
+      - name: art
+        required: false
+        in: query
+        description: 'Zulässig: BESTELLUNG, EINGANGSRECHNUNG, FERTIGUNGSAUFTRAG. Mehrere
+          Werte mit Komma.'
+        schema:
+          type: string
+      - name: kostenart
+        required: false
+        in: query
+        description: 'Zulässig: MATERIAL, FREMDLEISTUNG, PERSONAL, SONSTIGES. Mehrere
+          Werte mit Komma.'
+        schema:
+          type: string
+      - name: projekt
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: erstellt_am.'
+        schema:
+          type: string
+      tags:
+      - projekte
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProjektzuordnungList'
+          description: ''
+    post:
+      operationId: projekte_zuordnungen_create
+      description: Zuordnung von Bestellungen, Eingangsrechnungen und Fertigungsaufträgen.
+        Lösen mit Grund (Löschrecht).
+      tags:
+      - projekte
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjektzuordnungAnlegen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProjektzuordnungAnlegen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProjektzuordnungAnlegen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Projektzuordnung'
+          description: ''
+  /api/v1/projekte/zuordnungen/{id}/:
+    get:
+      operationId: projekte_zuordnungen_retrieve
+      description: Zuordnung von Bestellungen, Eingangsrechnungen und Fertigungsaufträgen.
+        Lösen mit Grund (Löschrecht).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Projektzuordnung identifiziert.
+        required: true
+      tags:
+      - projekte
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Projektzuordnung'
+          description: ''
+  /api/v1/projekte/zuordnungen/{id}/loesen/:
+    post:
+      operationId: projekte_zuordnungen_loesen_create
+      description: Zuordnung von Bestellungen, Eingangsrechnungen und Fertigungsaufträgen.
+        Lösen mit Grund (Löschrecht).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Projektzuordnung identifiziert.
+        required: true
+      tags:
+      - projekte
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjektGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProjektGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProjektGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/qualitaet/abweichungen/:
     get:
       operationId: qualitaet_abweichungen_list
@@ -10504,6 +11577,16 @@ components:
         * `DOKUMENTE` - Papiere / Kennzeichnung
         * `VERPACKUNG` - Verpackung / Transportschaden
         * `SONSTIGE` - Sonstige Abweichung
+    Art5c3Enum:
+      enum:
+      - BESTELLUNG
+      - EINGANGSRECHNUNG
+      - FERTIGUNGSAUFTRAG
+      type: string
+      description: |-
+        * `BESTELLUNG` - Bestellung
+        * `EINGANGSRECHNUNG` - Eingangsrechnung
+        * `FERTIGUNGSAUFTRAG` - Fertigungsauftrag
     Artikel:
       type: object
       properties:
@@ -13326,6 +14409,18 @@ components:
         * `neutral` - Abschluss/Neutral
         * `debitor` - Debitor (Personenkonto)
         * `kreditor` - Kreditor (Personenkonto)
+    KostenartEnum:
+      enum:
+      - MATERIAL
+      - FREMDLEISTUNG
+      - PERSONAL
+      - SONSTIGES
+      type: string
+      description: |-
+        * `MATERIAL` - Material
+        * `FREMDLEISTUNG` - Fremdleistung
+        * `PERSONAL` - Personal / Stunden
+        * `SONSTIGES` - Sonstiges (Reisen, Gebühren …)
     LagerBuchung:
       type: object
       description: Eingabe für manuelle Buchungen (Zugang/Abgang/Umbuchung).
@@ -14079,6 +15174,49 @@ components:
       - artikelnummer
       - id
       - soll_menge
+    Meilenstein:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        projekt:
+          type: integer
+        phase:
+          type: integer
+          nullable: true
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 120
+        termin:
+          type: string
+          format: date
+        erreicht_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        zustand:
+          type: string
+          readOnly: true
+        beschreibung:
+          type: string
+          title: Beschreibung / Abnahmekriterium
+      required:
+      - erreicht_am
+      - id
+      - name
+      - projekt
+      - termin
+      - zustand
+    MeilensteinErreicht:
+      type: object
+      properties:
+        datum:
+          type: string
+          format: date
+          nullable: true
     Melden:
       type: object
       properties:
@@ -15531,6 +16669,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MarktplatzBestellung'
+    PaginatedMeilensteinList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Meilenstein'
     PaginatedOPList:
       type: object
       required:
@@ -15706,6 +16879,181 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Prognoselauf'
+    PaginatedProjektList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Projekt'
+    PaginatedProjektbuchungList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Projektbuchung'
+    PaginatedProjektphaseList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Projektphase'
+    PaginatedProjektprotokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Projektprotokoll'
+    PaginatedProjektzuordnungList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Projektzuordnung'
     PaginatedRueckmeldungList:
       type: object
       required:
@@ -17364,6 +18712,127 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Staffel'
+    PatchedMeilenstein:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        projekt:
+          type: integer
+        phase:
+          type: integer
+          nullable: true
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 120
+        termin:
+          type: string
+          format: date
+        erreicht_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        zustand:
+          type: string
+          readOnly: true
+        beschreibung:
+          type: string
+          title: Beschreibung / Abnahmekriterium
+    PatchedProjektSchreiben:
+      type: object
+      properties:
+        titel:
+          type: string
+          maxLength: 200
+        beschreibung:
+          type: string
+          title: Beschreibung / Ziel
+        kunde:
+          type: integer
+          nullable: true
+        auftrag:
+          type: integer
+          nullable: true
+          title: Kundenauftrag
+        kostenstelle:
+          type: string
+          maxLength: 20
+        verantwortlich:
+          type: integer
+          nullable: true
+          title: Projektleitung
+        start:
+          type: string
+          format: date
+        ende:
+          type: string
+          format: date
+          title: Geplantes Ende
+        stundensatz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+        budget_material:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        budget_fremdleistung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        budget_personal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        budget_sonstiges:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+    PatchedProjektphase:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        projekt:
+          type: integer
+        reihenfolge:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 120
+        beschreibung:
+          type: string
+        start:
+          type: string
+          format: date
+        ende:
+          type: string
+          format: date
+        fortschritt:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Fortschritt %
+        budget:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Phasenbudget
+        vorgaenger:
+          type: integer
+          nullable: true
+          title: Vorgänger
+        verantwortlich:
+          type: integer
+          nullable: true
     PatchedSchichtmodell:
       type: object
       properties:
@@ -17904,6 +19373,528 @@ components:
         * `JOB` - Hintergrundauftrag
         * `BEFEHL` - Kommando erp_forecast
         * `API` - REST-API
+    Projekt:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        titel:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ProjektStatusEnum'
+          readOnly: true
+        kunde:
+          type: integer
+          readOnly: true
+          nullable: true
+        kunde_name:
+          type: string
+          readOnly: true
+        auftrag:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Kundenauftrag
+        auftrag_nummer:
+          type: string
+          readOnly: true
+        kostenstelle:
+          type: string
+          readOnly: true
+        verantwortlich:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Projektleitung
+        start:
+          type: string
+          format: date
+          readOnly: true
+        ende:
+          type: string
+          format: date
+          readOnly: true
+          title: Geplantes Ende
+        budget_material:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        budget_fremdleistung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        budget_personal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        budget_sonstiges:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        stundensatz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        beschreibung:
+          type: string
+          readOnly: true
+          title: Beschreibung / Ziel
+        fortschritt:
+          type: integer
+          readOnly: true
+          default: 0
+        meilensteine_offen:
+          type: integer
+          readOnly: true
+          default: 0
+        meilensteine_ueberfaellig:
+          type: integer
+          readOnly: true
+          default: 0
+        naechster_meilenstein:
+          type: string
+          format: date
+          readOnly: true
+        kennzahlen:
+          allOf:
+          - $ref: '#/components/schemas/ProjektKennzahlen'
+          readOnly: true
+        abgeschlossen_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+      required:
+      - abgeschlossen_am
+      - auftrag
+      - auftrag_nummer
+      - beschreibung
+      - budget_fremdleistung
+      - budget_material
+      - budget_personal
+      - budget_sonstiges
+      - ende
+      - erstellt_am
+      - fortschritt
+      - geaendert_am
+      - id
+      - kennzahlen
+      - kostenstelle
+      - kunde
+      - kunde_name
+      - meilensteine_offen
+      - meilensteine_ueberfaellig
+      - naechster_meilenstein
+      - nummer
+      - start
+      - status
+      - stundensatz
+      - titel
+      - verantwortlich
+    ProjektGrund:
+      type: object
+      properties:
+        grund:
+          type: string
+          maxLength: 250
+      required:
+      - grund
+    ProjektKennzahlen:
+      type: object
+      properties:
+        budget:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        ist:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        obligo:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        rest:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        verbrauch:
+          type: integer
+          nullable: true
+        stunden:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        auftragswert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        je_kostenart:
+          type: object
+          additionalProperties: {}
+      required:
+      - auftragswert
+      - budget
+      - ist
+      - je_kostenart
+      - obligo
+      - rest
+      - stunden
+      - verbrauch
+    ProjektSchreiben:
+      type: object
+      properties:
+        titel:
+          type: string
+          maxLength: 200
+        beschreibung:
+          type: string
+          title: Beschreibung / Ziel
+        kunde:
+          type: integer
+          nullable: true
+        auftrag:
+          type: integer
+          nullable: true
+          title: Kundenauftrag
+        kostenstelle:
+          type: string
+          maxLength: 20
+        verantwortlich:
+          type: integer
+          nullable: true
+          title: Projektleitung
+        start:
+          type: string
+          format: date
+        ende:
+          type: string
+          format: date
+          title: Geplantes Ende
+        stundensatz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+        budget_material:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        budget_fremdleistung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        budget_personal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        budget_sonstiges:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - ende
+      - start
+      - titel
+    ProjektStatus:
+      type: object
+      properties:
+        aktion:
+          $ref: '#/components/schemas/ProjektStatusAktionEnum'
+        grund:
+          type: string
+          default: ''
+          maxLength: 250
+      required:
+      - aktion
+    ProjektStatusAktionEnum:
+      enum:
+      - abbrechen
+      - abschliessen
+      - fortsetzen
+      - pausieren
+      - starten
+      - wiederaufnehmen
+      type: string
+      description: |-
+        * `abbrechen` - abbrechen
+        * `abschliessen` - abschliessen
+        * `fortsetzen` - fortsetzen
+        * `pausieren` - pausieren
+        * `starten` - starten
+        * `wiederaufnehmen` - wiederaufnehmen
+    ProjektStatusEnum:
+      enum:
+      - GEPLANT
+      - AKTIV
+      - PAUSIERT
+      - ABGESCHLOSSEN
+      - ABGEBROCHEN
+      type: string
+      description: |-
+        * `GEPLANT` - Geplant
+        * `AKTIV` - Aktiv
+        * `PAUSIERT` - Pausiert
+        * `ABGESCHLOSSEN` - Abgeschlossen
+        * `ABGEBROCHEN` - Abgebrochen
+    ProjektVerschieben:
+      type: object
+      properties:
+        tage:
+          type: integer
+          maximum: 3650
+          minimum: -3650
+      required:
+      - tage
+    Projektbuchung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        projekt:
+          type: integer
+        phase:
+          type: integer
+          nullable: true
+        datum:
+          type: string
+          format: date
+        kostenart:
+          oneOf:
+          - $ref: '#/components/schemas/KostenartEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        text:
+          type: string
+          title: Buchungstext
+          maxLength: 200
+        stunden:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+        betrag:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Betrag netto
+        storno_zu:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Erfasst am
+      required:
+      - erstellt_am
+      - id
+      - projekt
+      - storno_zu
+      - text
+    Projektphase:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        projekt:
+          type: integer
+        reihenfolge:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 120
+        beschreibung:
+          type: string
+        start:
+          type: string
+          format: date
+        ende:
+          type: string
+          format: date
+        fortschritt:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Fortschritt %
+        budget:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Phasenbudget
+        vorgaenger:
+          type: integer
+          nullable: true
+          title: Vorgänger
+        verantwortlich:
+          type: integer
+          nullable: true
+      required:
+      - ende
+      - id
+      - name
+      - projekt
+      - start
+    Projektprotokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/ProjektprotokollAktionEnum'
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        benutzer_name:
+          type: string
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        daten:
+          readOnly: true
+      required:
+      - aktion
+      - benutzer
+      - benutzer_name
+      - daten
+      - id
+      - text
+      - zeitpunkt
+    ProjektprotokollAktionEnum:
+      enum:
+      - ANGELEGT
+      - GEAENDERT
+      - BUDGET
+      - STATUS
+      - PHASE
+      - MEILENSTEIN
+      - ZUORDNUNG
+      - BUCHUNG
+      - STORNO
+      - ABSCHLUSS
+      type: string
+      description: |-
+        * `ANGELEGT` - Angelegt
+        * `GEAENDERT` - Geändert
+        * `BUDGET` - Budget geändert
+        * `STATUS` - Status geändert
+        * `PHASE` - Phase
+        * `MEILENSTEIN` - Meilenstein
+        * `ZUORDNUNG` - Kostenzuordnung
+        * `BUCHUNG` - Kostenbuchung
+        * `STORNO` - Storno
+        * `ABSCHLUSS` - Abschluss (Kennzahlen festgeschrieben)
+    Projektzuordnung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        projekt:
+          type: integer
+          readOnly: true
+        phase:
+          type: integer
+          readOnly: true
+          nullable: true
+        art:
+          allOf:
+          - $ref: '#/components/schemas/Art5c3Enum'
+          readOnly: true
+        kostenart:
+          allOf:
+          - $ref: '#/components/schemas/KostenartEnum'
+          readOnly: true
+        bestellung:
+          type: integer
+          readOnly: true
+          nullable: true
+        eingangsrechnung:
+          type: integer
+          readOnly: true
+          nullable: true
+        fertigungsauftrag:
+          type: integer
+          readOnly: true
+          nullable: true
+        beleg_nummer:
+          type: string
+          readOnly: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Zugeordnet am
+      required:
+      - art
+      - beleg_nummer
+      - bestellung
+      - eingangsrechnung
+      - erstellt_am
+      - fertigungsauftrag
+      - id
+      - kostenart
+      - phase
+      - projekt
+    ProjektzuordnungAnlegen:
+      type: object
+      properties:
+        projekt:
+          type: integer
+        art:
+          $ref: '#/components/schemas/Art5c3Enum'
+        beleg:
+          type: integer
+          description: ID der Bestellung, Eingangsrechnung bzw. des Fertigungsauftrags.
+        kostenart:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/KostenartEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        phase:
+          type: integer
+          nullable: true
+      required:
+      - art
+      - beleg
+      - projekt
     QsStatusEnum:
       enum:
       - OFFEN

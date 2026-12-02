@@ -1477,3 +1477,63 @@ Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
   meldet fehlende Trigger.
 - **API:** Neue Endpunkte unter `/api/v1/anlagen/` (`anlagen`, `klassen`, `afa-laeufe`, `investitionen`).
   Bestehende Endpunkte bleiben unverändert.
+
+## 27. Projektplanung (P3 / Feature 3)
+
+Keine neuen Pakete. Das Update bringt ein neues Modul mit zwei Migrationen:
+
+- `projekte 0001_initial`: neue Tabellen `projekte_projekt`, `projekte_projektphase`, `projekte_meilenstein`,
+  `projekte_projektzuordnung`, `projekte_projektbuchung` und `projekte_projektprotokoll`.
+- `projekte 0002_gobd_trigger`: Datenbank-Trigger `projekte_buchung_unveraenderlich` und
+  `projekte_protokoll_unveraenderlich` (UPDATE/DELETE verboten, Funktion `projekte_unveraenderlich()`).
+
+Bestehende Daten bleiben unverändert. `erp_grunddaten` ergänzt den Nummernkreis `PROJEKT` (`PRJ-JJJJ-0001`) sowie
+die Modulrechte in den Standardprofilen.
+
+Neue optionale Einstellungen (in `deploy/.env.example` dokumentiert):
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_PROJEKTE_BUDGET_WARNUNG_PROZENT` | `90` | ab diesem Verbrauch (Ist + Obligo in % des Budgets) wird die Budgetampel gelb, ab 100 % rot |
+| `ERP_PROJEKTE_STUNDENSATZ` | `65` | Standard-Stundensatz (€) für manuell gebuchte Projektstunden, wenn am Projekt keiner hinterlegt ist |
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+
+# Nummernkreis PROJEKT und Modulrechte anlegen
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+# optional: Rollen-Standard-Dashboards neu setzen (überschreibt angepasste Rollen-Standards, nicht persönliche Layouts)
+# sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_dashboard_standards --zuruecksetzen
+# Prüfung: Pflicht-Trigger inkl. der zwei neuen Projekt-Trigger vorhanden?
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+
+# Docker Compose (migrate und collectstatic laufen beim Start des Containers)
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Hinweise
+
+- **Rechte:** Neues Modul `projekte`. `erp_grunddaten` ergänzt die Standardprofile (Leitung: alle Rechte;
+  Vertrieb: lesen, anlegen, ändern; Einkauf und Buchhaltung: lesen). Eigene Gruppen erhalten keine Rechte
+  automatisch – bei Bedarf unter *Verwaltung → Benutzergruppen* vergeben. Abschließen, Abbrechen, Wiederaufnehmen
+  und Budgetänderungen nach dem Start erfordern das Recht **Freigeben**, Stornos und das Lösen von Zuordnungen
+  das Recht **Löschen**.
+- **Kostenquellen:** Ist-Kosten entstehen aus zugeordneten Bestellungen (über deren Eingangsrechnungen; Rest =
+  Obligo), direkt zugeordneten Eingangsrechnungen, Fertigungsaufträgen (zugeordnet oder über den Kundenauftrag des
+  Projekts) und Projektbuchungen. Ein Beleg kann nur einem Projekt zugeordnet werden.
+- **Dashboard:** Das Widget „Projekte“ ist Standard bei Leitung und Vertrieb. Vorhandene Rollen-Standards und
+  persönliche Layouts bleiben unverändert (siehe Abschnitt 25).
+- **GoBD:** Projektbuchungen und Projektprotokoll sind per Trigger unveränderlich (Korrektur per Storno). Projekte
+  werden nie gelöscht. `erp_pruefen` meldet fehlende Trigger.
+- **API:** Neue Endpunkte unter `/api/v1/projekte/` (`projekte`, `phasen`, `meilensteine`, `zuordnungen`,
+  `buchungen`). Bestehende Endpunkte bleiben unverändert.
