@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Zugriffsprotokoll Zeitdaten{% endblock %}
+{% block content %}
+{% include "zeiterfassung/_nav.html" %}
+<p class="small text-muted">Jeder Aufruf einer personenbezogenen Auswertung (Befunde je Mitarbeiter, Tagesübersicht, Korrekturprotokoll, Leistungsprofil, REST-API) mit Zweck. Das Protokoll ist unveränderlich und wird nach der vereinbarten Frist gelöscht.</p>
+<form method="get" class="row g-2 mb-3 align-items-end">
+  <div class="col-6 col-sm-4 col-lg-3"><label class="form-label small mb-1" for="f-bereich">Bereich</label><select class="form-select" name="bereich" id="f-bereich"><option value="">Alle</option>{% for k, t in bereiche %}<option value="{{ k }}"{% if f.bereich == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-sm-4 col-lg-3"><label class="form-label small mb-1" for="f-zweck">Zweck</label><select class="form-select" name="zweck" id="f-zweck"><option value="">Alle</option>{% for k, t in zwecke %}<option value="{{ k }}"{% if f.zweck == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-sm-4 col-lg-3"><label class="form-label small mb-1" for="f-q">Benutzer</label><input class="form-control" name="q" id="f-q" value="{{ f.q }}"></div>
+  <div class="col-6 col-lg-3 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Benutzer</th><th>Bereich</th><th>Zweck</th><th>Betroffen</th></tr></thead><tbody>
+{% for z in page_obj %}<tr><td data-label="Zeitpunkt" class="text-nowrap">{{ z.zeitpunkt|date:"d.m.Y H:i" }}</td><td data-label="Benutzer">{{ z.benutzername }}</td><td data-label="Bereich">{{ z.get_bereich_display }}</td><td data-label="Zweck">{{ z.get_zweck_display }}</td><td data-label="Betroffen">{% if z.mitarbeiter %}{{ z.mitarbeiter.personalnummer }} {{ z.mitarbeiter.name }}{% else %}mehrere{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Zugriffe protokolliert.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

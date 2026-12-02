@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ titel }}{% endblock %}
+{% block content %}
+{% include "zeiterfassung/_nav.html" %}
+<div class="card" style="max-width: 40rem"><div class="card-header py-2"><i class="bi bi-person-lock"></i> {{ titel }}</div><div class="card-body">
+<p class="small">Diese Auswertung enthält personenbezogene Arbeitszeitdaten. Sie ist nur für einen festgelegten Zweck zulässig (Zweckbindung, Art. 5 DSGVO; § 87 Abs. 1 Nr. 6 BetrVG). Ihr Zugriff wird mit Zweck, Zeitpunkt und Benutzer im Zugriffsprotokoll festgehalten, das der Betriebsrat einsehen kann.</p>
+<form method="get" novalidate>
+  {% for k, v in werte.items %}{% if k != "zweck" %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+  <label class="form-label small mb-1" for="f-zweck">Zweck der Auswertung *</label>
+  <select class="form-select mb-3" name="zweck" id="f-zweck" required><option value="">– bitte wählen –</option>{% for k, t in zwecke %}<option value="{{ k }}">{{ t }}</option>{% endfor %}</select>
+  <button class="btn btn-primary"><i class="bi bi-unlock"></i> Auswertung öffnen</button>
+</form></div></div>
+{% endblock %}

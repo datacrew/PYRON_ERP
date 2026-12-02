@@ -84,6 +84,8 @@ ERP_APPS = [
     "apps.produktion",
     "apps.bde",
     "apps.akkord",
+    "apps.zeiterfassung",
+    "apps.zeitdaten",
     "apps.vertrieb",
     "apps.versand",
     "apps.edi",
@@ -372,6 +374,12 @@ ERP_WORKFLOW_FRIST_STUNDEN = int(os.environ.get("ERP_WORKFLOW_FRIST_STUNDEN") or
 ERP_WORKFLOW_MAIL = os.environ.get("ERP_WORKFLOW_MAIL", "1").lower() in ("1", "true", "ja", "yes")
 ERP_BASIS_URL = os.environ.get("ERP_BASIS_URL", "")
 
+# Zeiterfassungs-Compliance (P4 Feature 11): Mindestgruppengröße anonymisierter Auswertungen, solange keine
+# Betriebsvereinbarung in Kraft ist (die Vereinbarung überschreibt den Wert), und Rückschau des täglichen
+# ArbZG-Prüflaufs in Tagen (nachträgliche Korrekturen werden so erneut bewertet).
+ERP_ZEIT_MINDESTGRUPPE = max(int(os.environ.get("ERP_ZEIT_MINDESTGRUPPE") or 5), 2)
+ERP_ZEIT_PRUEFUNG_TAGE = max(int(os.environ.get("ERP_ZEIT_PRUEFUNG_TAGE") or 14), 1)
+
 # Dreifach-Abgleich Bestellung/Wareneingang/Rechnung: Toleranzen je Position. Eine Preisabweichung gilt erst als
 # Abweichung, wenn sie die Prozent- UND die Betragsgrenze überschreitet (Kleinstbeträge/Rundung).
 ERP_DMS_TOLERANZ_MENGE_PROZENT = os.environ.get("ERP_DMS_TOLERANZ_MENGE_PROZENT", "0")
@@ -410,7 +418,9 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     # Stabile Enum-Namen: der bestehende Name der Terminal-Stempelaktion bleibt erhalten, auch wenn weitere Module
     # (z. B. Projekte) Felder namens „aktion“ mit anderen Auswahlwerten mitbringen.
-    "ENUM_NAME_OVERRIDES": {"AktionEnum": "apps.produktion.services.AKTIONEN"},
+    "ENUM_NAME_OVERRIDES": {"AktionEnum": "apps.produktion.services.AKTIONEN",
+                            "BetriebsvereinbarungStatusEnum": "apps.zeiterfassung.models.BV_STATUS",
+                            "ArbzgBefundStatusEnum": "apps.zeiterfassung.models.BEFUND_STATUS"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)

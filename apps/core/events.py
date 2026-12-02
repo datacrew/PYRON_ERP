@@ -63,6 +63,10 @@ EREIGNISSE = {
     "vertrieb.rechnung_erstellt": "Rechnung/Sammelrechnung aus Lieferscheinen erstellt (rechnung, lieferungen, benutzer)",
     "versand.tour_verladen": "Tour verladen, Lieferscheine unterwegs (tour, benutzer)",
     "versand.zugestellt": "Lieferschein zugestellt (lieferung, benutzer)",
+    "bde.korrigiert": "Zeitbuchung korrigiert oder nachgetragen – Stempelung bzw. Anwesenheit (objekt, art, aktion, "
+                      "mitarbeiter, vorher, nachher, grund, benutzer); Grundlage des Korrekturprotokolls",
+    "zeiterfassung.pruefung_abgeschlossen": "ArbZG-Prüflauf abgeschlossen (lauf, neu, offen)",
+    "zeiterfassung.loeschlauf": "Löschlauf nach Aufbewahrungsfristen durchgeführt (lauf)",
     "versand.lvs_rueckmeldung": "Kommissionier-Rückmeldung aus dem LVS verarbeitet (lieferung, benutzer)",
 }
 

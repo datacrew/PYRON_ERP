@@ -289,7 +289,8 @@ class StempelungViewSet(_ProduktionFehlerMixin, mixins.ListModelMixin, mixins.Re
         return Response({"meldung": text, "mitarbeiter": ma.personalnummer,
                          "stempelung": StempelungSerializer(st).data if st else None,
                          "angestempelt": services.offene_stempelung(ma) is not None,
-                         "anwesend": services.offene_anwesenheit(ma) is not None},
+                         "anwesend": services.offene_anwesenheit(ma) is not None,
+                         "hinweise": services.arbzg_hinweise(ma)},
                         status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["patch"])

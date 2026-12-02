@@ -276,6 +276,7 @@ def terminal(request):
     """Stempel-Terminal: Personalnummer (oder Ausweis) + Arbeitsgang-Code; Enter springt weiter, ein leerer
     Code mit Enter bucht automatisch (Kommen bzw. Start). Buchen braucht bde/anlegen."""
     meldung = fehler = None
+    hinweise = []
     letzte_kennung = ""
     if request.method == "POST":
         if not hat_recht(request.user, BDE, "anlegen"):
@@ -288,10 +289,11 @@ def terminal(request):
                 grund=request.POST.get("grund", ""), nacharbeit=_zahl(request.POST.get("nacharbeit")),
                 benutzer=request.user)
             letzte_kennung = ""
+            hinweise = services.arbzg_hinweise(ma)
         except ProduktionFehler as exc:
             fehler = str(exc)
     return render(request, "produktion/terminal.html", {
-        "meldung": meldung, "fehler": fehler, "kennung": letzte_kennung,
+        "meldung": meldung, "fehler": fehler, "kennung": letzte_kennung, "hinweise": hinweise,
         "laufend": services.laufende_stempelungen(), "anwesend": services.anwesende(),
         "gruende": Rueckmeldung.Grund.choices, "jetzt": timezone.localtime(),
     })

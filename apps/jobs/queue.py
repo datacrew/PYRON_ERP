@@ -268,6 +268,11 @@ STANDARD_ZEITPLAENE = [
     ("Workflow-Fristen & Eskalation", "workflows.eskalation", 15, True,
      "Eskaliert überfällige Freigabestufen bzw. erinnert die Genehmiger (Feature 10). Ohne Freigabeketten ohne "
      "Wirkung."),
+    ("ArbZG-Prüfung der Stempelzeiten", "zeiterfassung.arbzg_pruefung", 1440, True,
+     "Prüft täglich die Anwesenheiten der letzten Tage auf Verstöße gegen das Arbeitszeitgesetz (Feature 11)."),
+    ("Löschfristen Zeitdaten", "zeiterfassung.loeschfristen", 1440, True,
+     "Wendet die Aufbewahrungsfristen der aktiven Betriebsvereinbarung an (Feature 11). Ohne Vereinbarung ohne "
+     "Wirkung."),
 ]
 
 

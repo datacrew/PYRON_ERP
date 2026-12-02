@@ -1,0 +1,11 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-shield-check"></i> Zeiterfassung &amp; Compliance</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'core:hilfe_artikel' 'zeiterfassung' %}"><i class="bi bi-question-circle"></i> Hilfe</a></div></div>
+<ul class="nav nav-tabs small mb-3 flex-nowrap overflow-auto">
+  {% if r.lesen %}<li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'index' %}active{% endif %}" href="{% url 'zeiterfassung:index' %}">Übersicht</a></li>{% endif %}
+  {% if r.zeitdaten %}<li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'verstoesse' %}active{% endif %}" href="{% url 'zeiterfassung:verstoesse' %}"><i class="bi bi-person-lock"></i> Befunde je Mitarbeiter</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'korrekturen' %}active{% endif %}" href="{% url 'zeiterfassung:korrekturen' %}"><i class="bi bi-person-lock"></i> Korrekturprotokoll</a></li>{% endif %}
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'meine' %}active{% endif %}" href="{% url 'zeiterfassung:meine_zeiten' %}">Meine Arbeitszeiten</a></li>
+  {% if r.lesen %}<li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'bv' %}active{% endif %}" href="{% url 'zeiterfassung:vereinbarungen' %}">Betriebsvereinbarung</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'zugriffe' %}active{% endif %}" href="{% url 'zeiterfassung:zugriffe' %}">Zugriffsprotokoll</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'loeschen' %}active{% endif %}" href="{% url 'zeiterfassung:loeschlaeufe' %}">Löschfristen</a></li>{% endif %}
+</ul>

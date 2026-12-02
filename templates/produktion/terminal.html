@@ -15,6 +15,7 @@
 <div class="d-flex align-items-center mb-3"><h1 class="h3 m-0"><i class="bi bi-upc-scan"></i> Stempel-Terminal</h1>
   <div class="ms-auto uhr" id="uhr">{{ jetzt|date:"H:i:s" }}</div></div>
 {% if meldung %}<div class="alert alert-success meldung" id="meldung"><i class="bi bi-check-circle"></i> {{ meldung }}</div>{% endif %}
+{% for h in hinweise %}<div class="alert alert-warning arbzg-hinweis" role="status"><i class="bi bi-clock-history"></i> {{ h }}</div>{% endfor %}
 {% if fehler %}<div class="alert alert-danger meldung" id="meldung"><i class="bi bi-exclamation-triangle"></i> {{ fehler }}</div>{% endif %}
 {% if not darf_buchen %}<div class="alert alert-warning">Nur Anzeige – zum Buchen fehlt das Recht „BDE-Terminal: anlegen“.</div>{% endif %}
 <form method="post" id="tform" autocomplete="off">{% csrf_token %}<input type="hidden" name="aktion" id="aktion" value="auto">

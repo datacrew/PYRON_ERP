@@ -87,6 +87,12 @@ _KATALOG = [
             "Investitionen, die auf Sie warten. Freigabeketten mit Betragsschwellen, Fristen und Vertretungen richtet "
             "die Leitung unter Workflows ein.",
             "workflows:index", "workflows", hilfe="workflows", kern=True),
+    Schritt("zeiterfassung_compliance", "Arbeitszeit-Compliance prüfen",
+            "Die Compliance-Übersicht zeigt ArbZG-Befunde (Höchstarbeitszeit, Ruhezeit, Pausen, Sonn- und Feiertage) "
+            "nur anonymisiert ab der Mindestgruppengröße. Hinterlegen Sie zuerst die Betriebsvereinbarung mit ihren "
+            "aktivierten Funktionen und Aufbewahrungsfristen; Einzelauswertungen erfordern ein eigenes Recht, einen "
+            "Zweck und werden protokolliert.",
+            "zeiterfassung:index", "zeiterfassung", hilfe="zeiterfassung", kern=True),
     Schritt("lager_bestand", "Bestände prüfen",
             "Die Bestandsübersicht zeigt Mengen je Artikel, Lagerort und Charge.",
             "lager:uebersicht", "lager", hilfe="lager", kern=True),
@@ -164,17 +170,19 @@ PROFIL_SCHRITTE = {
     "Administrator": ALLGEMEIN + ["verwaltung_benutzer", "verwaltung_profile", "verwaltung_dashboards",
                                   "verwaltung_module"],
     "Leitung": ALLGEMEIN + ["reporting_cockpit", "vertrieb_auftrag", "fibu_op", "produktion_fa", "anlagen_afa",
-                            "projekte_planen", "workflows_freigaben"],
+                            "projekte_planen", "workflows_freigaben", "zeiterfassung_compliance"],
     "Sachbearbeiter Einkauf": ALLGEMEIN + ["stammdaten_artikel", "einkauf_bestellung", "einkauf_disposition",
                                            "wareneingang_buchen", "qualitaet_scorecard"],
     "Vertrieb": ALLGEMEIN + ["vertrieb_angebot", "vertrieb_auftrag", "postfach", "projekte_planen"],
     "Produktion": ALLGEMEIN + ["produktion_fa", "stammdaten_stueckliste", "bde_terminal"],
-    "Fertigungsleitung": ALLGEMEIN + ["produktion_fa", "bde_stempelungen", "akkord_auswertung"],
+    "Fertigungsleitung": ALLGEMEIN + ["produktion_fa", "bde_stempelungen", "akkord_auswertung",
+                                      "zeiterfassung_compliance"],
     "Terminal": ["bde_terminal", "allgemein_hilfe"],
     "Lagerist": ALLGEMEIN + ["lager_bestand", "wareneingang_buchen", "lager_inventur", "versand_touren"],
     "Buchhaltung": ALLGEMEIN + ["fibu_journal", "fibu_op", "bank_import", "mahnwesen", "sepa_lauf", "abschluss",
                                 "anlagen_afa", "dms_hochladen"],
     "Nur Lesen": ALLGEMEIN + ["reporting_cockpit", "dms_hochladen"],
+    "Betriebsrat": ALLGEMEIN + ["zeiterfassung_compliance"],
 }
 
 

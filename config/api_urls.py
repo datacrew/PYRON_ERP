@@ -34,6 +34,8 @@ from apps.vertrieb.api import (AuftragViewSet, EdiNachrichtViewSet, LeadViewSet,
 from apps.wareneingang.api import WareneingangViewSet
 from apps.workflows.api import (AufgabeViewSet, VertretungViewSet, WorkflowdefinitionViewSet,
                                 WorkflowinstanzViewSet)
+from apps.zeiterfassung.api import (AuswertungView, BetriebsvereinbarungViewSet, MeineZeitenView, PruefungslaufViewSet,
+                                    VerstossViewSet, ZeitkorrekturViewSet, ZugriffViewSet)
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -66,6 +68,11 @@ router.register("workflows/definitionen", WorkflowdefinitionViewSet, basename="w
 router.register("workflows/vorgaenge", WorkflowinstanzViewSet, basename="workflowinstanz")
 router.register("workflows/aufgaben", AufgabeViewSet, basename="workflowaufgabe")
 router.register("workflows/vertretungen", VertretungViewSet, basename="workflowvertretung")
+router.register("zeiterfassung/vereinbarungen", BetriebsvereinbarungViewSet, basename="betriebsvereinbarung")
+router.register("zeiterfassung/pruefungslaeufe", PruefungslaufViewSet, basename="arbzg-pruefungslauf")
+router.register("zeiterfassung/befunde", VerstossViewSet, basename="arbzg-befund")
+router.register("zeiterfassung/korrekturen", ZeitkorrekturViewSet, basename="zeitkorrektur")
+router.register("zeiterfassung/zugriffe", ZugriffViewSet, basename="zeitzugriff")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")
@@ -105,6 +112,8 @@ urlpatterns = [
     path("token/", obtain_auth_token, name="api-token"),
     path("shop/bestaende/", ShopBestaendeView.as_view(), name="shop-bestaende"),
     path("kapazitaet/auslastung/", KapazitaetAuslastungView.as_view(), name="kapazitaet-auslastung"),
+    path("zeiterfassung/auswertung/", AuswertungView.as_view(), name="zeiterfassung-auswertung"),
+    path("zeiterfassung/meine-zeiten/", MeineZeitenView.as_view(), name="zeiterfassung-meine-zeiten"),
     path("berichte/", BerichtListeView.as_view(), name="berichte"),
     path("berichte/<str:code>/", BerichtAbrufView.as_view(), name="bericht-abruf"),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),

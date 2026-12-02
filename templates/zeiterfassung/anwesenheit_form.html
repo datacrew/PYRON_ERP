@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{% if a %}Anwesenheit korrigieren{% else %}Anwesenheit nachtragen{% endif %}{% endblock %}
+{% block content %}
+{% include "zeiterfassung/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{% if a %}Anwesenheit korrigieren{% else %}Anwesenheit nachtragen{% endif %} – {{ ma.personalnummer }} {{ ma.name }}</h2>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'zeiterfassung:mitarbeiter' ma.pk %}?zweck=KLAERUNG"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+<form method="post" novalidate onsubmit="return confirm('Korrektur speichern? Sie wird unveränderlich protokolliert.')">{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  <button class="btn btn-primary"><i class="bi bi-check2"></i> Speichern</button>
+</form>
+<p class="small text-muted mt-3">Die Korrektur wird mit Vorher/Nachher, Grund und Ihrem Benutzernamen im Korrekturprotokoll gespeichert; die ArbZG-Befunde werden beim nächsten Prüflauf neu bewertet.</p>
+{% endblock %}

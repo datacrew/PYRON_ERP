@@ -15,7 +15,8 @@ from .rechte import modulrechte_setzen, modulrechte_von, permissions_sicherstell
 L, A, AE, F, D = AKTION_CODES  # lesen, anlegen, aendern, freigeben, loeschen
 ALLE = AKTION_CODES
 
-# Sonderschlüssel: "*" = alle Module, "*-verwaltung" = alle außer Verwaltung und Lohndaten (akkord)
+# Sonderschlüssel: "*" = alle Module, "*-verwaltung" = alle außer Verwaltung, Lohndaten (akkord) und
+# personenbezogenen Zeitdaten (zeitdaten)
 PROFILE = {
     "Administrator": ("Vollzugriff auf alle Module inkl. Verwaltung von Benutzern, Gruppen und Rechten",
                       {"*": ALLE}),
@@ -23,7 +24,7 @@ PROFILE = {
                 "Zahlläufe und Fertigungsaufträge frei, voller Zugriff auf Berichte",
                 {"*": [L], "reporting": ALLE, "belege": [L, F], "einkauf": [L, F], "vertrieb": [L, F],
                  "produktion": [L, F], "fibu_sepa": [L, F], "dms": [L, F], "verwaltung": [L], "qualitaet": [L, F],
-                 "anlagen": [L, F], "projekte": ALLE, "workflows": ALLE}),
+                 "anlagen": [L, F], "projekte": ALLE, "workflows": ALLE, "zeiterfassung": ALLE}),
     "Sachbearbeiter Einkauf": ("Einkauf, Lieferanten- und Artikelpflege, Bestellungen",
                                {"stammdaten": [L, A, AE], "einkauf": ALLE, "wareneingang": [L, A], "lager": [L],
                                 "belege": [L, A, AE, F], "reporting": [L], "dms": [L, A], "postfach": [L, A],
@@ -37,7 +38,8 @@ PROFILE = {
                     "lager": [L, A]}),
     "Fertigungsleitung": ("Meister/Fertigungsleitung: Produktion, Stempelkorrektur und Akkordauswertung",
                           {"stammdaten": [L, A, AE], "produktion": ALLE, "bde": ALLE, "akkord": ALLE,
-                           "lager": [L, A], "wareneingang": [L], "einkauf": [L], "reporting": [L], "qualitaet": [L]}),
+                           "lager": [L, A], "wareneingang": [L], "einkauf": [L], "reporting": [L], "qualitaet": [L],
+                           "zeiterfassung": [L, A, AE], "zeitdaten": [L]}),
     "Terminal": ("Nur Stempel-Terminal (Kiosk-Benutzer an der Fertigungsstation)", {"bde": [L, A]}),
     "Lagerist": ("Lagerbestand, Wareneingang inkl. Qualitätsprüfung und Versand",
                  {"stammdaten": [L], "lager": ALLE, "wareneingang": ALLE, "versand": ALLE, "einkauf": [L],
@@ -48,7 +50,11 @@ PROFILE = {
                      "einkauf": [L], "wareneingang": [L], "produktion": [L], "akkord": [L], "dms": ALLE, "qualitaet": [L],
                      "postfach": [L, A, AE], "anlagen": ALLE, "projekte": [L],
                      "workflows": [L]}),
-    "Nur Lesen": ("Lesezugriff auf alle Fachmodule (ohne Verwaltung und Lohndaten)", {"*-verwaltung": [L]}),
+    "Nur Lesen": ("Lesezugriff auf alle Fachmodule (ohne Verwaltung, Lohndaten und personenbezogene Zeitdaten)",
+                  {"*-verwaltung": [L]}),
+    "Betriebsrat": ("Mitbestimmung (§ 80, § 87 BetrVG): anonymisierte Arbeitszeit-Auswertung, Betriebsvereinbarungen, "
+                    "Zugriffs- und Löschprotokoll, Export – keine personenbezogenen Einzelauswertungen",
+                    {"zeiterfassung": [L]}),
 }
 
 
@@ -59,7 +65,7 @@ def standardrechte(name, modul_codes):
     if "*" in vorgabe:
         rechte = {code: list(vorgabe["*"]) for code in modul_codes}
     elif "*-verwaltung" in vorgabe:
-        rechte = {code: list(vorgabe["*-verwaltung"]) for code in modul_codes if code not in ("verwaltung", "akkord")}
+        rechte = {code: list(vorgabe["*-verwaltung"]) for code in modul_codes if code not in ("verwaltung", "akkord", "zeitdaten")}
     rechte.update({code: list(akt) for code, akt in vorgabe.items() if not code.startswith("*")})
     return {code: akt for code, akt in rechte.items() if code in modul_codes}
 
@@ -107,7 +113,8 @@ PROFIL_DASHBOARDS = {
     "Leitung": [("umsatz_monat", "mittel"), ("op_ueberfaellig", "mittel"), ("umsatz_diagramm", "mittel"),
                 ("op_altersstruktur", "mittel"), ("offene_bestellungen", "klein"), ("produktion", "mittel"),
                 ("lager_unterschreitungen", "mittel"), ("lieferantenqualitaet", "mittel"), ("anlagen", "mittel"),
-                ("projekte", "mittel"), ("meine_freigaben", "mittel"), ("favoriten", "gross"), ("hinweise", "gross")],
+                ("projekte", "mittel"), ("meine_freigaben", "mittel"), ("arbzg_befunde", "mittel"), ("favoriten", "gross"),
+                ("hinweise", "gross")],
     "Sachbearbeiter Einkauf": [("offene_bestellungen", "klein"), ("wareneingaenge_heute", "klein"),
                                ("schnellzugriff", "klein"), ("bestellvorschlaege", "mittel"),
                                ("lager_unterschreitungen", "mittel"), ("lieferantenqualitaet", "mittel"),
@@ -116,7 +123,7 @@ PROFIL_DASHBOARDS = {
                  ("projekte", "mittel"), ("favoriten", "mittel"), ("letzte_belege", "gross"), ("module", "gross")],
     "Produktion": [("produktion", "gross"), ("schnellzugriff", "mittel"), ("module", "gross")],
     "Fertigungsleitung": [("produktion", "gross"), ("kapazitaetsauslastung", "mittel"),
-                          ("lager_unterschreitungen", "mittel"), ("hinweise", "mittel"), ("module", "gross")],
+                          ("lager_unterschreitungen", "mittel"), ("arbzg_befunde", "mittel"), ("hinweise", "mittel"), ("module", "gross")],
     "Terminal": [("module", "gross")],
     "Lagerist": [("wareneingaenge_heute", "klein"), ("offene_bestellungen", "klein"), ("schnellzugriff", "klein"),
                  ("lager_unterschreitungen", "gross"), ("lieferantenqualitaet", "mittel"), ("hinweise", "gross"),
@@ -125,6 +132,7 @@ PROFIL_DASHBOARDS = {
                     ("dms_eingang", "mittel"), ("postfach_fehler", "klein"), ("anlagen", "mittel"),
                     ("meine_freigaben", "mittel"), ("hinweise", "gross"), ("favoriten", "gross"), ("letzte_belege", "gross")],
     "Nur Lesen": [("kennzahlen", "gross"), ("favoriten", "gross"), ("module", "gross")],
+    "Betriebsrat": [("arbzg_befunde", "mittel"), ("favoriten", "mittel"), ("module", "gross")],
 }
 
 

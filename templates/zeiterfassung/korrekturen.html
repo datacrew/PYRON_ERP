@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Korrekturprotokoll{% endblock %}
+{% block content %}
+{% include "zeiterfassung/_nav.html" %}
+<p class="small text-muted"><i class="bi bi-eye"></i> Zugriff protokolliert – Zweck: {{ zweck }}. Jede Korrektur und jeder Nachtrag an Stempelungen und Anwesenheiten wird unveränderlich mit Vorher/Nachher, Grund und Prüfsumme (Hash-Kette) gespeichert.</p>
+{% if kette %}<div class="alert {% if kette.1 %}alert-danger{% else %}alert-success{% endif %}">Hash-Kette: {{ kette.0 }} Eintrag/Einträge geprüft{% if kette.1 %} – {{ kette.1|length }} Fehler: {{ kette.1|join:"; " }}{% else %}, keine Fehler.{% endif %}</div>{% endif %}
+<form method="get" class="row g-2 mb-3 align-items-end"><input type="hidden" name="zweck" value="{{ zweck }}">
+  <div class="col-6 col-sm-4 col-lg-3"><label class="form-label small mb-1" for="f-objekt">Objekt</label><select class="form-select" name="objekt" id="f-objekt"><option value="">Alle</option>{% for k, t in objekte %}<option value="{{ k }}"{% if f.objekt == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-sm-4 col-lg-3"><label class="form-label small mb-1" for="f-q">Mitarbeiter</label><input class="form-control" name="q" id="f-q" value="{{ f.q }}" placeholder="Name oder Pers.-Nr."></div>
+  <div class="col-12 col-sm-4 col-lg-6 d-flex flex-wrap gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Filtern</button>
+    <a class="btn btn-outline-secondary" href="?zweck={{ zweck }}&amp;kette=1"><i class="bi bi-link-45deg"></i> Hash-Kette prüfen</a></div>
+</form>
+<div class="card">{% include "zeiterfassung/_korrekturen.html" with liste=page_obj mit_ma=True %}</div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

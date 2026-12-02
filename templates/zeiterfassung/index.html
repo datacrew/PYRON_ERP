@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Arbeitszeit-Compliance{% endblock %}
+{% block content %}
+{% include "zeiterfassung/_nav.html" %}
+{% if not bv %}<div class="alert alert-warning"><i class="bi bi-exclamation-triangle"></i> Keine Betriebsvereinbarung in Kraft. Es gelten die Standardwerte (Mindestgruppe {{ daten.mindestgruppe }}, Warnungen am Terminal an); Leistungsprofile und automatische Löschfristen sind deaktiviert.
+  {% if r.anlegen and not entwurf %}<a class="alert-link" href="{% url 'zeiterfassung:vereinbarung_neu' %}">Betriebsvereinbarung hinterlegen</a>{% elif entwurf %}<a class="alert-link" href="{% url 'zeiterfassung:vereinbarungen' %}">Entwurf in Kraft setzen</a>{% endif %}</div>
+{% else %}<p class="small text-muted mb-2"><i class="bi bi-file-earmark-check"></i> Grundlage: <a href="{% url 'zeiterfassung:vereinbarung' bv.pk %}">{{ bv }}</a>, gültig ab {{ bv.gueltig_ab|date:"d.m.Y" }}{% if bv.gueltig_bis %} bis {{ bv.gueltig_bis|date:"d.m.Y" }}{% endif %}.</p>{% endif %}
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Offene Verstöße</div><div class="fs-4 {% if kennzahlen.offen_verstoesse %}text-danger{% endif %}">{{ kennzahlen.offen_verstoesse }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Offene Warnungen</div><div class="fs-4">{{ kennzahlen.offen_warnungen }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Personen im Zeitraum</div><div class="fs-4">{{ daten.personen }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Letzte Prüfung</div><div>{% if kennzahlen.letzter_lauf %}{{ kennzahlen.letzter_lauf.gestartet_am|date:"d.m.Y H:i" }}{% else %}noch keine{% endif %}</div></div></div></div>
+</div>
+{% include "zeiterfassung/_zeitraum.html" %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-outline-secondary" href="{% url 'zeiterfassung:export_csv' %}?von={{ von|date:'Y-m-d' }}&amp;bis={{ bis|date:'Y-m-d' }}"><i class="bi bi-filetype-csv"></i> Export für den Betriebsrat (CSV)</a>
+  {% if r.anlegen %}<form method="post" action="{% url 'zeiterfassung:pruefen' %}" class="m-0" onsubmit="return confirm('Stempelzeiten vom {{ von|date:"d.m.Y" }} bis {{ bis|date:"d.m.Y" }} jetzt prüfen? Offene Befunde werden dabei aktualisiert.')">{% csrf_token %}<input type="hidden" name="von" value="{{ von|date:'Y-m-d' }}"><input type="hidden" name="bis" value="{{ bis|date:'Y-m-d' }}"><button class="btn btn-primary"><i class="bi bi-play"></i> Zeitraum jetzt prüfen</button></form>{% endif %}
+</div>
+<div class="card mb-3"><div class="card-header py-2">ArbZG-Befunde je Gruppe <span class="small text-muted">(anonymisiert, nur Gruppen ab {{ daten.mindestgruppe }} Personen; Bezug: Mitarbeiter mit Anwesenheit im Zeitraum)</span></div>
+{% if not daten.auswertbar %}<div class="card-body text-muted">Keine Auswertung möglich: Im Zeitraum waren weniger als {{ daten.mindestgruppe }} Personen anwesend.</div>
+{% else %}<div class="table-responsive"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Gruppe (Lohngruppe)</th><th class="text-end">Personen</th>{% for rg in daten.regeln %}<th class="text-end" title="{{ rg.paragraf }}">{{ rg.name }}</th>{% endfor %}<th class="text-end">Offen</th></tr></thead>
+<tbody>{% for g in daten.gruppen %}<tr><td data-label="Gruppe">{{ g.gruppe }}</td><td data-label="Personen" class="text-end">{{ g.personen }}</td>
+  {% for rg in daten.regeln %}{% with w=g.regeln|get_item:rg.code %}<td data-label="{{ rg.name }}" class="text-end">{% if w.befunde %}{{ w.befunde }} <span class="small text-muted">({{ w.betroffene }} Pers.)</span>{% else %}–{% endif %}</td>{% endwith %}{% endfor %}
+  <td data-label="Offen" class="text-end">{{ g.offen }}</td></tr>{% endfor %}
+<tr class="fw-semibold"><td data-label="Gruppe">Gesamt</td><td data-label="Personen" class="text-end">{{ daten.personen }}</td>{% for rg in daten.regeln %}{% with w=daten.gesamt|get_item:rg.code %}<td data-label="{{ rg.name }}" class="text-end">{% if w.befunde %}{{ w.befunde }} <span class="small text-muted">({{ w.betroffene }} Pers.)</span>{% else %}–{% endif %}</td>{% endwith %}{% endfor %}<td></td></tr>
+</tbody></table></div>
+{% if daten.unterdrueckt %}<div class="card-footer small text-muted">{{ daten.unterdrueckt }} Gruppe(n) unter der Mindestgruppengröße werden nicht einzeln ausgewiesen (in „Gesamt“ enthalten).</div>{% endif %}{% endif %}
+</div>
+{% if daten.monate %}<div class="card mb-3"><div class="card-header py-2">Verlauf je Monat (alle Gruppen)</div><div class="table-responsive"><table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Monat</th>{% for rg in daten.regeln %}<th class="text-end">{{ rg.name }}</th>{% endfor %}</tr></thead><tbody>
+{% for m in daten.monate %}<tr><td data-label="Monat">{{ m.monat }}</td>{% for rg in daten.regeln %}<td data-label="{{ rg.name }}" class="text-end">{{ m.regeln|get_item:rg.code|default:"–" }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div></div>{% endif %}
+<div class="card"><div class="card-header py-2">Letzte Prüfläufe</div><table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Gestartet</th><th>Zeitraum</th><th class="text-end">Arbeitstage</th><th class="text-end">Neu</th><th class="text-end">Entfallen</th><th>Von</th></tr></thead><tbody>
+{% for l in laeufe %}<tr><td data-label="Gestartet">{{ l.gestartet_am|date:"d.m.Y H:i" }}</td><td data-label="Zeitraum">{{ l.von|date:"d.m.Y" }} – {{ l.bis|date:"d.m.Y" }}</td><td data-label="Arbeitstage" class="text-end">{{ l.tage }}</td><td data-label="Neu" class="text-end">{{ l.neu }}</td><td data-label="Entfallen" class="text-end">{{ l.entfallen }}</td><td data-label="Von">{{ l.gestartet_von|default:"Zeitplan" }}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-center text-muted">Noch keine Prüfung durchgeführt.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

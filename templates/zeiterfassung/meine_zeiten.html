@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Meine Arbeitszeiten{% endblock %}
+{% block content %}
+{% include "zeiterfassung/_nav.html" %}
+{% if not ma %}<div class="alert alert-info">Ihrem Benutzerkonto ist kein Mitarbeiter (Personalstamm) zugeordnet. Bitte wenden Sie sich an die Personalabteilung oder den Administrator.</div>
+{% else %}<p class="small text-muted">Ihre eigenen Stempelzeiten mit Arbeitszeit, Pausen und Hinweisen nach dem Arbeitszeitgesetz sowie alle Korrekturen an Ihren Zeitbuchungen (Auskunft nach Art. 15 DSGVO). Fehler melden Sie bitte Ihrer Fertigungsleitung.</p>
+{% include "zeiterfassung/_zeitraum.html" %}
+{% include "zeiterfassung/_tage.html" %}
+<div class="card"><div class="card-header py-2">Korrekturen an meinen Zeitbuchungen</div>{% include "zeiterfassung/_korrekturen.html" with liste=korrekturen %}</div>{% endif %}
+{% endblock %}
