@@ -494,6 +494,57 @@ Einkauf, Finanzbuchhaltung und Produktion. Neues Modul **Projekte** (`apps/proje
 - Hilfeartikel `hilfe/projektplanung.md`. Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md),
   Abschnitt 27.
 
+### Workflows / Freigabeketten (P3 / Feature 10)
+
+Neues Modul `apps/workflows` (Menü „Workflows") für konfigurierbare, mehrstufige Freigaben bestehender Vorgänge.
+**Ohne aktive Freigabekette ändert sich nichts** – die Fachmodule arbeiten dann wie bisher.
+
+- **Prozesse:** Bestellfreigabe (`einkauf.bestellung`, Ausführung = Bestellung freigeben/Nummer vergeben),
+  Rechnungsfreigabe Fibu (`fibu.eingangsrechnung`, Ausführung = buchen), Rechnungsfreigabe DMS (`dms.rechnung`,
+  Ausführung = verbuchen und archivieren) und Investitionsgenehmigung (`anlagen.investition`). Weitere Prozesse
+  lassen sich in `apps/workflows/prozesse.py` per `registrieren(Prozess(...))` ergänzen.
+- **Freigabeketten** (`/workflows/definitionen/`, Rechte anlegen/ändern/löschen): je Prozess mit Betragsschwelle
+  (netto) und optionaler Kostenstelle; Ketten mit passender Kostenstelle haben Vorrang, danach gilt die höchste
+  erreichte Schwelle. Sequenzielle Stufen mit
+  Genehmiger *Benutzer*, *Profil/Gruppe* (ein Mitglied genügt) oder *Modulrecht* (wer im Fachmodul „freigeben"
+  darf), optionaler Stufen-Schwelle (sonst übersprungen), Frist (Standard `ERP_WORKFLOW_FRIST_STUNDEN` = 48 h) und
+  Eskalationsempfänger. Die Stufen werden beim Start kopiert – Änderungen gelten nur für neue Vorgänge. Benutzte
+  Ketten werden nur deaktiviert.
+- **Ablauf:** In den Fachmodulen sperrt eine passende Kette die Freigabe/Buchung („Freigabe anfordern" mit
+  Begründung, Nummer `WF-JJJJ-0001`). Nach der letzten Genehmigung wird die Aktion automatisch mit dem Benutzer des
+  letzten Genehmigers ausgeführt (abschaltbar je Kette; dann manuell). Ablehnung erfordert einen Kommentar;
+  Antragsteller und Freigeber können laufende Vorgänge abbrechen. Steigt der Betrag nach dem Antrag, ist eine neue
+  Freigabe nötig. **Vier-Augen-Prinzip:** Antragsteller und Ersteller genehmigen nicht, eine Person genehmigt nur
+  eine Stufe.
+- **Meine Freigaben** (`/workflows/`, zusätzlich als erste Gruppe in der zentralen Freigabeliste): offene Stufen
+  des Benutzers inkl. Vertretungen und Eskalationen mit Genehmigen/Ablehnen und Kommentar; Vorgangsliste mit
+  Filtern und Paginierung (50), Detailseite mit Stufen und Protokoll, Statusanzeige auf den Detailseiten der
+  Fachobjekte.
+- **Vertretung** (`/workflows/vertretungen/`): Zeitraum, Vertreter, Grund (z. B. Urlaub); eigene Vertretungen darf
+  jeder pflegen, fremde nur mit Recht Ändern.
+- **Eskalation:** Hintergrundauftrag `workflows.eskalation` (Standard-Zeitplan „Workflow-Fristen & Eskalation" alle
+  15 Minuten, manuell `python manage.py erp_workflow_fristen`): nach Fristablauf geht die Stufe zusätzlich an den
+  Eskalationsempfänger, ohne Empfänger wird erinnert – jeweils einmal je Stufe.
+- **Audit:** `workflows_workflowprotokoll` ist per Trigger unveränderlich (GoBD, in `erp_pruefen`).
+- **Benachrichtigung:** E-Mail über das Standard-Versandpostfach (wenn vorhanden und `ERP_WORKFLOW_MAIL=1`, Links
+  absolut mit `ERP_BASIS_URL`), Dashboard-Widget „Meine Freigaben" (Standard bei Leitung, Einkauf, Buchhaltung),
+  Ereignisse `workflows.gestartet`, `.schritt_offen`, `.genehmigt`, `.abgelehnt`, `.eskaliert`, globale Suche
+  (Gruppe „Freigabevorgänge"), Einführungsschritt. Demodaten: Kette „Bestellfreigabe ab 5.000 €" mit zwei Stufen
+  und ein laufender Vorgang.
+- **Rechte** (neues Modul `workflows`): lesen = alle Vorgänge und Ketten ansehen (eigene Anträge und Vorgänge des
+  eigenen Fachmoduls sind auch ohne dieses Recht sichtbar); anlegen/ändern/löschen = Ketten verwalten, ändern =
+  fremde Vertretungen; Freigeben = fremde Vorgänge abbrechen. Genehmigen darf, wer in der Stufe zuständig ist – unabhängig vom Modulrecht. Standardprofile: Leitung
+  alle, Einkauf/Vertrieb/Buchhaltung lesen.
+- **REST-API:** `/api/v1/workflows/definitionen/`, `/api/v1/workflows/vorgaenge/` (`POST .../anfordern/`,
+  `POST .../{id}/abbrechen/`, `POST .../{id}/ausfuehren/`, `GET .../{id}/protokoll/`), `/api/v1/workflows/aufgaben/`
+  (offene Stufen des Benutzers, `POST .../{id}/genehmigen/`, `POST .../{id}/ablehnen/`) und
+  `/api/v1/workflows/vertretungen/` (`POST .../{id}/beenden/`). Fachliche Fehler → 409.
+- **Grenzen:** kein grafischer BPMN-Editor, nur sequenzielle Stufen (keine parallelen Zweige oder Bedingungen außer
+  Betrag/Kostenstelle), Fristen in Kalenderstunden, Vertriebsbelege und Urlaubsanträge nicht im Umfang (Urlaub nur
+  als Vertretung), die DMS-Verbuchung prüft die Kette des DMS-Prozesses (nicht zusätzlich die Fibu-Kette).
+- Hilfeartikel `hilfe/workflows.md`. Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md),
+  Abschnitt 28.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -590,7 +641,11 @@ Abschluss mit Festschreibung, Phasen mit Vorgängern und Zyklenprüfung, Meilens
 (Bestellung mit Ist/Obligo, Eingangsrechnung, Fertigungsauftrag direkt und über den Kundenauftrag, Buchungen mit
 Storno), Ampeln, GoBD-Triggern, Gantt-Berechnung, Seiten und Rechten, REST-API, Widget, Bericht, Suche,
 Demodaten und Query-Budget (`apps/projekte/tests.py`).
-**Aktueller Stand: 748 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Workflows / Freigabeketten (P3 / Feature 10) ergänzen 30 Tests zu Kettenauswahl (Betrag, Kostenstelle),
+Stufen-Schwellen, Genehmigerarten, Vertretung, Vier-Augen-Prinzip, Ablehnung, Abbruch, automatischer Ausführung,
+Freigabesperre in Einkauf/Fibu/DMS/Anlagen, Eskalation nach Frist, unveränderlichem Protokoll, Seiten und Rechten,
+REST-API, E-Mail-Benachrichtigung und Query-Budget (`apps/workflows/tests.py`).
+**Aktueller Stand: 778 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---

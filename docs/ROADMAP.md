@@ -514,6 +514,27 @@ Die Agenda enthält zu Punkt 3 nur den Titel; Umfang und Standardwerte sind im R
   kritischer Pfad, Gantt ohne Drag & Drop, keine Aufteilung eines Belegs auf mehrere Projekte, FA-Kosten ohne
   Gemeinkosten, keine Projektfakturierung/Abschlagsrechnungen, Kostenstelle als Freitext
 
+### P3 / Punkt 10 – Workflows / Freigabeketten (BPM) (**umgesetzt** auf Branch `feature/workflows`)
+Die Agenda enthält zu Punkt 10 nur den Titel; Umfang und Standardwerte sind im README dokumentiert.
+- ✅ Neues Modul `apps/workflows` (Rechte lesen/anlegen/ändern/freigeben/löschen, Menü „Workflows"), Nummernkreis
+  `WF-`; Standardprofile Leitung (alle), Einkauf/Vertrieb/Buchhaltung (lesen)
+- ✅ Konfigurierbare Freigabeketten je Prozess (Bestellung, Eingangsrechnung Fibu, DMS-Rechnung, Investition) mit
+  Betrags- und Kostenstellenfilter, sequenziellen Stufen (Benutzer, Profil/Gruppe oder Modulrecht), Stufen-Schwellwert,
+  Frist und Eskalationsempfänger
+- ✅ Freigabesperre in den Fachmodulen (nur bei aktiver Definition), Antrag mit Begründung, automatische Ausführung
+  nach letzter Genehmigung, Ablehnung mit Pflichtkommentar, Abbruch durch Antragsteller/Freigeber
+- ✅ „Meine Freigaben" (auch in der zentralen Freigabeliste), Vertretungen (Urlaub), Eskalation/Erinnerung nach
+  Frist per Hintergrundauftrag (Zeitplan alle 15 Minuten), Vier-Augen-Prinzip
+- ✅ Unveränderliches Audit-Protokoll (GoBD-Trigger, in `erp_pruefen`), Statusanzeige auf den Detailseiten
+- ✅ Benachrichtigung per E-Mail (Versandpostfach) und Dashboard-Widget „Meine Freigaben", Ereignisse, globale
+  Suche, Einführungsschritt, Demodaten, Hilfeseite `hilfe/workflows.md`
+- ✅ REST-API `workflows/definitionen`, `workflows/vorgaenge`, `workflows/aufgaben` (inkl. genehmigen/ablehnen),
+  `workflows/vertretungen`; `docs/schema.yml` neu erzeugt
+- ✅ 30 Tests `apps/workflows/tests.py` (inkl. Rechte- und Query-Budget-Tests ≤ 15 und konstant)
+- offen/Grenzen: kein grafischer BPMN-Editor, keine parallelen Stufen oder bedingten Verzweigungen außer Betrag und
+  Kostenstelle, Fristen in Kalenderstunden (ohne Arbeitszeitkalender), Vertriebsbelege und Urlaubsanträge nicht im
+  Umfang (kein HR-Modul), die Sammelseite `/freigaben/` liegt weiterhin außerhalb des 15-Query-Budgets
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

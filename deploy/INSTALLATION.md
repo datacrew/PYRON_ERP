@@ -1537,3 +1537,69 @@ Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
   werden nie gelöscht. `erp_pruefen` meldet fehlende Trigger.
 - **API:** Neue Endpunkte unter `/api/v1/projekte/` (`projekte`, `phasen`, `meilensteine`, `zuordnungen`,
   `buchungen`). Bestehende Endpunkte bleiben unverändert.
+
+## 28. Workflows / Freigabeketten (P3 / Feature 10)
+
+Keine neuen Pakete. Das Update bringt ein neues Modul mit zwei Migrationen:
+
+- `workflows 0001_initial`: neue Tabellen `workflows_workflowdefinition`, `workflows_definitionsschritt`,
+  `workflows_vertretung`, `workflows_workflowinstanz`, `workflows_instanzschritt` und `workflows_workflowprotokoll`.
+- `workflows 0002_gobd_trigger`: Datenbank-Trigger `workflows_protokoll_unveraenderlich` (UPDATE/DELETE im
+  Protokoll verboten).
+
+Bestehende Daten und Abläufe bleiben unverändert: Solange keine aktive Freigabekette angelegt ist, arbeiten
+Einkauf, Fibu, DMS und Anlagen wie bisher. `erp_grunddaten` ergänzt den Nummernkreis `WORKFLOW` (`WF-JJJJ-0001`),
+die Modulrechte in den Standardprofilen und den Zeitplan „Workflow-Fristen & Eskalation" (alle 15 Minuten).
+
+Neue optionale Einstellungen (in `deploy/.env.example` dokumentiert):
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_WORKFLOW_FRIST_STUNDEN` | `48` | Standardfrist je Freigabestufe in Kalenderstunden (danach Eskalation bzw. Erinnerung) |
+| `ERP_WORKFLOW_MAIL` | `1` | E-Mail-Benachrichtigung über das Standard-Versandpostfach (`0` = nur Dashboard/Freigabeliste) |
+| `ERP_BASIS_URL` | leer | Basisadresse für Links in E-Mails, z. B. `https://erp.example.de` (leer = relative Links) |
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+
+# Nummernkreis WORKFLOW, Modulrechte und Zeitplan anlegen
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+# optional: Rollen-Standard-Dashboards neu setzen (überschreibt angepasste Rollen-Standards, nicht persönliche Layouts)
+# sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_dashboard_standards --zuruecksetzen
+# Prüfung: Pflicht-Trigger inkl. des neuen Workflow-Triggers vorhanden?
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+# manuelle Fristprüfung (läuft sonst automatisch über den Worker)
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_workflow_fristen
+
+# Docker Compose (migrate und collectstatic laufen beim Start des Containers)
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Hinweise
+
+- **Worker:** Eskalationen und Erinnerungen laufen über den Hintergrund-Worker (`erp-worker` bzw. Container
+  `worker`). Den Zeitplan unter *Verwaltung → Hintergrundaufträge* prüfen und bei Bedarf anpassen.
+- **Rechte:** Neues Modul `workflows`. `erp_grunddaten` ergänzt die Standardprofile (Leitung: alle Rechte;
+  Einkauf, Vertrieb, Buchhaltung: lesen). Freigabeketten verwaltet, wer im Modul `workflows` die Rechte
+  **Anlegen/Ändern/Löschen** hat; fremde Vertretungen erfordern **Ändern**, das Abbrechen fremder Vorgänge **Freigeben**. Genehmigen darf, wer in der jeweiligen Stufe zuständig ist.
+- **Einrichtung:** Unter *Workflows → Freigabeketten* je Prozess eine Kette mit Stufen anlegen und aktivieren.
+  Erst dann sind die betroffenen Vorgänge freigabepflichtig. Bereits freigegebene/gebuchte Belege sind nicht
+  betroffen.
+- **E-Mail:** Benachrichtigungen setzen ein aktives Standard-Versandpostfach (Abschnitt E-Mail) und eine
+  E-Mail-Adresse am Benutzer voraus; sonst erscheinen Aufgaben nur im Dashboard-Widget und in der Freigabeliste.
+- **Dashboard:** Das Widget „Meine Freigaben" ist Standard bei Leitung, Einkauf und Buchhaltung. Vorhandene
+  Rollen-Standards und persönliche Layouts bleiben unverändert (siehe Abschnitt 25).
+- **GoBD:** Das Workflow-Protokoll ist per Trigger unveränderlich; benutzte Ketten werden nie gelöscht, nur
+  deaktiviert. `erp_pruefen` meldet einen fehlenden Trigger.
+- **API:** Neue Endpunkte unter `/api/v1/workflows/` (`definitionen`, `vorgaenge`, `aufgaben`, `vertretungen`).
+  Bestehende Endpunkte bleiben unverändert.
