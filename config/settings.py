@@ -84,6 +84,8 @@ ERP_APPS = [
     "apps.produktion",
     "apps.bde",
     "apps.akkord",
+    "apps.zeiterfassung",
+    "apps.zeitdaten",
     "apps.vertrieb",
     "apps.versand",
     "apps.edi",
@@ -371,6 +373,12 @@ ERP_PROJEKTE_STUNDENSATZ = float(os.environ.get("ERP_PROJEKTE_STUNDENSATZ") or 6
 ERP_WORKFLOW_FRIST_STUNDEN = int(os.environ.get("ERP_WORKFLOW_FRIST_STUNDEN") or 48)
 ERP_WORKFLOW_MAIL = os.environ.get("ERP_WORKFLOW_MAIL", "1").lower() in ("1", "true", "ja", "yes")
 ERP_BASIS_URL = os.environ.get("ERP_BASIS_URL", "")
+
+# Zeiterfassungs-Compliance (P4 Feature 11): Mindestgruppengröße anonymisierter Auswertungen, solange keine
+# Betriebsvereinbarung in Kraft ist (die Vereinbarung überschreibt den Wert), und Rückschau des täglichen
+# ArbZG-Prüflaufs in Tagen (nachträgliche Korrekturen werden so erneut bewertet).
+ERP_ZEIT_MINDESTGRUPPE = max(int(os.environ.get("ERP_ZEIT_MINDESTGRUPPE") or 5), 2)
+ERP_ZEIT_PRUEFUNG_TAGE = max(int(os.environ.get("ERP_ZEIT_PRUEFUNG_TAGE") or 14), 1)
 
 # Dreifach-Abgleich Bestellung/Wareneingang/Rechnung: Toleranzen je Position. Eine Preisabweichung gilt erst als
 # Abweichung, wenn sie die Prozent- UND die Betragsgrenze überschreitet (Kleinstbeträge/Rundung).

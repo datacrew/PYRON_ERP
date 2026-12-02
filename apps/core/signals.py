@@ -12,7 +12,9 @@ ERP_LABELS = {app.split(".")[-1] for app in settings.ERP_APPS}
 ZUSAETZLICH = {"auth.user", "auth.group"}
 AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurücksetzen wird gezielt protokolliert
                   "jobs.job", "jobs.worker",  # technische Statuswechsel der Job-Queue (Zeitpläne werden protokolliert)
-                  "shopapi.synclauf"}  # Sync-Protokolle der Marktplatz-Anbindung sind selbst ein Protokoll
+                  "shopapi.synclauf",
+                  # Zeiterfassung: Zugriffs-, Korrektur- und Löschprotokoll sind selbst unveränderliche Protokolle
+                  "zeiterfassung.zugriff", "zeiterfassung.zeitkorrektur", "zeiterfassung.loeschlauf"}  # Sync-Protokolle der Marktplatz-Anbindung sind selbst ein Protokoll
 IGNORIERTE_FELDER = {"last_login", "letzte_synchronisation"}  # reine Zeitstempel je Anmeldung
 MASKIERTE_FELDER = {"password"}
 

@@ -374,6 +374,18 @@ def stempel_beenden(ma, art=Stempelung.EndeArt.ENDE, ag=None, zeit=None, gut=0, 
     return st, rm
 
 
+def arbzg_hinweise(ma):
+    """Arbeitszeitgesetz-Hinweise nach einer Terminalbuchung (Ruhezeit, lange Arbeitszeit) – nur wenn das Modul
+    Zeiterfassungs-Compliance installiert ist und die Betriebsvereinbarung die Warnungen nicht abgeschaltet hat."""
+    from django.apps import apps as django_apps
+
+    if not django_apps.is_installed("apps.zeiterfassung"):
+        return []
+    from apps.zeiterfassung.services import terminal_hinweise
+
+    return terminal_hinweise(ma)
+
+
 AKTIONEN = {"kommen", "gehen", "ruesten", "start", "unterbrechung", "ende", "auto"}
 
 
@@ -432,14 +444,24 @@ def _ueberschneidung_pruefen(ma, beginn, ende, ausser=None):
                                    f"({timezone.localtime(s.beginn):%d.%m. %H:%M}).")
 
 
+def stempelung_stand(st):
+    """Vorher/Nachher-Abbild einer Stempelung für das Korrekturprotokoll (Ereignis „bde.korrigiert“)."""
+    return {"beginn": st.beginn.isoformat() if st.beginn else None,
+            "ende": st.ende.isoformat() if st.ende else None,
+            "arbeitsgang": getattr(st.arbeitsgang, "code", "") if st.arbeitsgang_id else "",
+            "taetigkeit": st.taetigkeit, "ende_art": st.ende_art}
+
+
 @transaction.atomic
 def stempelung_korrigieren(st, *, beginn, ende, grund, benutzer=None, arbeitsgang=None, taetigkeit=None):
-    """Korrektur nur mit Recht bde/ändern (Prüfung in der View/API). Vorher/Nachher landet im Audit-Log."""
+    """Korrektur nur mit Recht bde/ändern (Prüfung in der View/API). Vorher/Nachher landet im Audit-Log und – über
+    das Ereignis „bde.korrigiert“ – im unveränderlichen Korrekturprotokoll der Zeiterfassung."""
     if not (grund or "").strip():
         raise ProduktionFehler("Bitte einen Korrekturgrund angeben.")
     if ende is not None and ende < beginn:
         raise ProduktionFehler("Das Ende liegt vor dem Beginn.")
     _ma_sperren(st.mitarbeiter)
+    vorher = stempelung_stand(st)
     _ueberschneidung_pruefen(st.mitarbeiter, beginn, ende, ausser=st)
     st.beginn, st.ende = beginn, ende
     if ende is not None and not st.ende_art:
@@ -455,9 +477,12 @@ def stempelung_korrigieren(st, *, beginn, ende, grund, benutzer=None, arbeitsgan
     st.korrigiert = True
     st.korrektur_grund = (f"{st.korrektur_grund} | {eintrag}" if st.korrektur_grund else eintrag)[-300:]
     try:
-        st.save()
+        with transaction.atomic():
+            st.save()
     except IntegrityError as exc:
         raise ProduktionFehler("Je Mitarbeiter ist nur eine offene Stempelung zulässig.") from exc
+    veroeffentlichen("bde.korrigiert", objekt=st, art="STEMPELUNG", aktion="KORREKTUR", mitarbeiter=st.mitarbeiter,
+                     vorher=vorher, nachher=stempelung_stand(st), grund=grund.strip(), benutzer=benutzer)
     return st
 
 
@@ -470,10 +495,13 @@ def stempelung_nachtragen(ma, ag, *, beginn, ende, grund, taetigkeit=Stempelung.
     _ma_sperren(ma)
     _ueberschneidung_pruefen(ma, beginn, ende)
     wer = getattr(benutzer, "username", "System")
-    return Stempelung.objects.create(
+    st = Stempelung.objects.create(
         mitarbeiter=ma, arbeitsgang=ag, taetigkeit=taetigkeit, beginn=beginn, ende=ende,
         ende_art=Stempelung.EndeArt.UNTERBRECHUNG, quelle=Stempelung.Quelle.MANUELL, korrigiert=True,
         korrektur_grund=f"{timezone.localtime():%d.%m.%Y %H:%M} {wer}: Nachtrag – {grund.strip()}"[:300])
+    veroeffentlichen("bde.korrigiert", objekt=st, art="STEMPELUNG", aktion="NACHTRAG", mitarbeiter=ma,
+                     vorher={}, nachher=stempelung_stand(st), grund=grund.strip(), benutzer=benutzer)
+    return st
 
 
 # ---------------------------------------------------------------- Rückmeldung

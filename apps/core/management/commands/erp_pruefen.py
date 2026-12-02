@@ -28,6 +28,9 @@ PFLICHT_TRIGGER = {
     "projekte_buchung_unveraenderlich": "projekte_projektbuchung",
     "projekte_protokoll_unveraenderlich": "projekte_projektprotokoll",
     "workflows_protokoll_unveraenderlich": "workflows_workflowprotokoll",
+    "zeiterfassung_korrektur_unveraenderlich": "zeiterfassung_zeitkorrektur",
+    "zeiterfassung_zugriff_unveraenderlich": "zeiterfassung_zugriff",
+    "zeiterfassung_loeschlauf_unveraenderlich": "zeiterfassung_loeschlauf",
 }
 
 
@@ -72,7 +75,10 @@ class Command(BaseCommand):
         else:
             anzahl_b, fb = belege.kette_pruefen()
         anzahl_f, ff = fibu.kette_pruefen()
-        fehler += fb + ff
+        from apps.zeiterfassung.services import kette_pruefen as zeit_kette
+
+        anzahl_z, fz = zeit_kette()
+        fehler += fb + ff + fz
         if not opt["ohne_pdf"]:
             from apps.dms.services import integritaet_pruefen
 
@@ -81,6 +87,7 @@ class Command(BaseCommand):
             self.stdout.write(f"DMS-Dateien (SHA-256): {anzahl_d} geprüft, {len(fd)} Fehler")
         self.stdout.write(f"Hash-Kette Belege: {anzahl_b} geprüft, {len(fb)} Fehler")
         self.stdout.write(f"Hash-Kette Fibu-Buchungen: {anzahl_f} geprüft, {len(ff)} Fehler")
+        self.stdout.write(f"Hash-Kette Korrekturprotokoll Zeiterfassung: {anzahl_z} geprüft, {len(fz)} Fehler")
         if fehler:
             for f in fehler[:50]:
                 self.stderr.write(f"  FEHLER: {f}")
