@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Prognose {{ artikel.artikelnummer }}{% endblock %}
+{% block content %}
+<style>
+  .prognose-diagramm { display: flex; align-items: flex-end; gap: 2px; height: 160px; border-bottom: 1px solid #d0d5dd; }
+  .prognose-diagramm .saeule { flex: 1 1 0; min-width: 0; background: #6172f3; border-radius: 2px 2px 0 0; }
+  .prognose-diagramm .saeule.prognose { background: repeating-linear-gradient(45deg, #fdb022, #fdb022 3px, #fec84b 3px, #fec84b 6px); }
+  .prognose-achse { display: flex; gap: 2px; font-size: .65rem; color: #667085; }
+  .prognose-achse span { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: center; white-space: nowrap; }
+</style>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-graph-up-arrow"></i> Prognose {{ artikel.artikelnummer }}</h1>
+  <span class="text-muted">{{ artikel.bezeichnung }}</span>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'einkauf:prognose_liste' %}"><i class="bi bi-arrow-left"></i> Prognosen</a></div>
+{% include "einkauf/forecasting/_navi.html" %}
+<div class="row g-3">
+  <div class="col-12 col-lg-8">
+    <div class="card mb-3"><div class="card-header bg-white fw-semibold">Verbrauch und Prognose ({{ artikel.einheit.code }} je Monat)</div><div class="card-body">
+      <div class="prognose-diagramm" role="img" aria-label="Monatsverbrauch und Prognose">{% for b in balken %}<div class="saeule {{ b.art }}" style="height: {{ b.hoehe|stringformat:'d' }}%" title="{{ b.monat }}: {{ b.menge|floatformat:'1' }}{% if b.art == 'prognose' %} (Prognose){% endif %}"></div>{% endfor %}</div>
+      <div class="prognose-achse">{% for b in balken %}<span>{% if forloop.first or forloop.last or b.monat|slice:'5:' == '01' %}{{ b.monat|slice:'2:' }}{% endif %}</span>{% endfor %}</div>
+      <div class="small text-muted mt-2"><span class="badge" style="background:#6172f3">Ist-Verbrauch</span> <span class="badge text-bg-warning">Prognose</span></div>
+    </div></div>
+    <div class="card mb-3"><div class="card-header bg-white fw-semibold">Prognosegüte je Verfahren (Vorschau mit aktueller Einstellung)</div>
+      <table class="table table-sm mb-0 small tabelle-karten"><thead class="table-light"><tr><th>Verfahren</th><th class="text-end">MAPE</th><th></th></tr></thead><tbody>
+      {% for code, wert in vorschau.vergleich.items %}<tr class="{% if code == vorschau.methode %}table-primary{% endif %}"><td>{% for k, text in methoden.items %}{% if k == code %}{{ text }}{% endif %}{% endfor %}</td>
+        <td class="text-end">{% if wert is not None %}{{ wert }} %{% else %}– (keine Messpunkte){% endif %}</td><td>{% if code == vorschau.methode %}verwendet{% endif %}</td></tr>{% endfor %}
+      </tbody></table>
+      {% if vorschau.hinweis %}<div class="card-footer small text-warning-emphasis">{{ vorschau.hinweis }}</div>{% endif %}
+      <div class="card-footer small">Bedarf nächster Monat: <strong>{{ vorschau.monatsbedarf|floatformat:"1" }} {{ artikel.einheit.code }}</strong> · Tagesbedarf {{ vorschau.tagesbedarf|floatformat:"2" }}
+        {% if gespeichert %}· gespeicherter Stand vom {{ gespeichert.berechnet_am|date:"d.m.Y H:i" }} ({{ gespeichert.get_methode_display }}){% endif %}</div></div>
+  </div>
+  <div class="col-12 col-lg-4">
+    <div class="card mb-3"><div class="card-header bg-white fw-semibold">Verfahren</div><div class="card-body">
+      {% if form %}<form method="post">{% csrf_token %}{% include "generic/_formfelder.html" %}<button class="btn btn-sm btn-primary mt-2"><i class="bi bi-check"></i> Speichern</button></form>
+      {% else %}<p class="small mb-0">{{ einstellung.get_methode_display }} · Perioden {{ einstellung.perioden }} · α {{ einstellung.alpha }}</p>{% endif %}
+    </div></div>
+    <div class="card"><div class="card-header bg-white fw-semibold">Bestellvorschläge</div>
+      <ul class="list-group list-group-flush small">{% for v in vorschlaege %}<li class="list-group-item"><a href="{% url 'einkauf:disposition_vorschlag' v.pk %}">{{ v.erstellt_am|date:"d.m.Y" }} · {{ v.menge|menge }} {{ artikel.einheit.code }}</a> · {{ v.get_status_display }}{% if v.lieferant %} · {{ v.lieferant.name }}{% endif %}</li>
+        {% empty %}<li class="list-group-item text-muted">Keine.</li>{% endfor %}</ul></div>
+  </div>
+</div>
+{% endblock %}

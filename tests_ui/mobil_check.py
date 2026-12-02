@@ -46,7 +46,15 @@ def seiten(page, basis):
              "/produktion/rueckmeldungen/", "/produktion/akkord/", "/wareneingang/", "/versand/", "/versand/lvs/",
              "/fibu/bank/", "/reporting/cockpit/", "/offline/", "/produktion/kapazitaet/",
              "/produktion/kapazitaet/?raster=kw", "/produktion/kapazitaet/plantafel/",
-             "/produktion/kapazitaet/kalender/"]
+             "/produktion/kapazitaet/kalender/", "/einkauf/disposition/", "/einkauf/prognosen/"]
+    page.goto(basis + "/einkauf/disposition/")
+    link = page.locator('main a[href^="/einkauf/disposition/"][href$="/"]:not([href$="/lauf/"])').first
+    if link.count() and link.get_attribute("href") != "/einkauf/disposition/":
+        liste.append(link.get_attribute("href"))
+    page.goto(basis + "/einkauf/prognosen/")
+    link = page.locator('main a[href^="/einkauf/prognosen/"]').first
+    if link.count() and link.get_attribute("href").rstrip("/") != "/einkauf/prognosen":
+        liste.append(link.get_attribute("href").split("?")[0])
     page.goto(basis + "/freigaben/")
     for muster in ("/versand/touren/", "/einkauf/bestellungen/"):
         link = page.locator(f'main a[href^="{muster}"]').first

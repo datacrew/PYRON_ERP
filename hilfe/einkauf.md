@@ -16,6 +16,7 @@ Im Einkauf legen Sie Bestellungen an Lieferanten an und überwachen offene Liefe
 
 ## Bestellvorschlag und Bestellanforderungen
 - Der [Bestellvorschlag](url:einkauf:vorschlag) ermittelt aus Mindestbestand, offenen Aufträgen und Fertigungsbedarf, was nachbestellt werden sollte.
+- Die **[Disposition mit Prognose](url:einkauf:disposition)** rechnet zusätzlich mit dem prognostizierten Verbrauch, Wiederbeschaffungszeit und Losgrößen, begründet jeden Vorschlag und legt Bestellentwürfe je Lieferant an – siehe [Forecasting und Bestellvorschläge](hilfe:forecasting).
 - [Bestellanforderungen](url:einkauf:banf_liste) (BANF) erfassen Bedarfe aus anderen Abteilungen, die der Einkauf in Bestellungen umwandelt.
 
 ## Termine

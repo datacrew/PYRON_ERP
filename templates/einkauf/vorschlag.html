@@ -5,7 +5,8 @@
 <div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-lightbulb"></i> Bestellvorschlag</h1>
   <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'einkauf:index' %}"><i class="bi bi-arrow-left"></i> Einkauf</a></div>
 <p class="small text-muted">Artikel, deren frei verfügbarer Bestand zuzüglich offener Bestellmengen (inkl. Entwürfe) unter dem Meldebestand liegt.
-  Vorschlagsmenge = max(Standard-Bestellmenge, Meldebestand − frei − offen). Je bevorzugtem Lieferanten entsteht ein Bestellentwurf.</p>
+  Vorschlagsmenge = max(Standard-Bestellmenge, Meldebestand − frei − offen). Je bevorzugtem Lieferanten entsteht ein Bestellentwurf.
+  Für prognosebasierte Vorschläge mit Reservierungen, Fertigungsbedarf und Wiederbeschaffungszeit siehe <a href="{% url 'einkauf:disposition' %}">Bestellvorschläge (Prognose)</a>.</p>
 <form method="post">{% csrf_token %}
 <div class="card mb-3"><table class="table table-sm mb-0">
   <thead class="table-light"><tr><th></th><th>Artikel</th><th class="text-end">Frei</th><th class="text-end">Offen bestellt</th><th class="text-end">Meldebestand</th><th class="text-end">Mindestbestand</th><th class="text-end">Vorschlag</th><th>Lieferant</th><th>Termin</th></tr></thead>

@@ -43,8 +43,8 @@ Umgesetzt (Details im README, Abschnitt „Phase 2: Warenfluss“):
 Bewusst verschoben:
 - Eingangsrechnungsprüfung (Bestellung ↔ Wareneingang ↔ Rechnung) und WE/RE-Verrechnung → **Phase 4** (Fibu
   abonniert `wareneingang.gebucht`)
-- Lieferanten-Preislisten/-Artikelnummern als Stammdaten, Bestellvorschlag aus Stücklisten-Rohstoffbedarf
-  → offen (Produktion-Ausbau)
+- Lieferanten-Preislisten/-Artikelnummern als Stammdaten → **erledigt** mit P1 / Punkt 6 (Lieferantenkatalog);
+  Bestellvorschlag aus Stücklisten-Rohstoffbedarf → **erledigt** mit P2 / Punkt 12 (Forecasting & Bestellvorschläge)
 - Rückverfolgbarkeit Charge → Verwendung in Fertigungsaufträgen → **erledigt** mit P2 / Punkt 7
   (Chargen-Detailseite mit Rückverfolgung vorwärts/rückwärts und Rückrufliste)
 
@@ -393,7 +393,7 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
   ihre Lieferscheine; kein Etikettendruck (Barcode-Etiketten für Chargen/Seriennummern); Sperre setzt den Bestand
   nicht automatisch in den Sperrbestand um
 
-### P2 / Punkt 8 – Kapazitäts- & Ressourcenplanung (**erledigt** auf Branch `feature/kapazitaet`)
+### P2 / Punkt 8 – Kapazitäts- & Ressourcenplanung (**erledigt**, PR #16, Branch `feature/kapazitaet`)
 - ✅ Vorhandene Arbeitsplätze erweitert (keine zweite Ressourcentabelle): Art *Personalgruppe*, Schichtmodell,
   Anzahl, Effizienz, „Kapazität begrenzt“; neues Stammdatum **Schichtmodell** (Stunden je Wochentag, Schichtbeginn,
   genau ein Standardmodell); verlustfreie Migration (`stammdaten/0007` legt das Standardmodell aus
@@ -417,6 +417,28 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
   Personalqualifikationen oder Schichtpläne je Mitarbeiter; kein Drag & Drop; keine automatische Terminierung bei
   Freigabe (Knopf im Auftrag bzw. Neuplanung); Umplanung plant den verschobenen Arbeitsgang ohne Kapazitätsprüfung
   (Überlast wird sichtbar); regionale Feiertage (z. B. Mariä Himmelfahrt) im Kalender manuell anpassen
+
+### P2 / Punkt 12 – Forecasting & Bestellvorschläge (**umgesetzt** in PR #17, Branch `feature/forecasting`)
+- ✅ Verbrauchsprognose je Artikel aus 24 Monaten Lagerabgängen (Lieferschein, Produktion, abzüglich
+  Lieferschein-Storno): gleitender Durchschnitt, exponentielle Glättung, Saisonfaktor, automatische Wahl nach
+  kleinstem MAPE; Verfahren/Perioden/α je Artikel einstellbar, Prognosegüte (MAPE je Verfahren) und Diagramm
+- ✅ Disposition: freier Bestand, Reservierungen, offene Bestellungen (inkl. Entwürfe), FA-Materialbedarf,
+  Stücklistenauflösung offener Auftragsmengen von Eigenfertigungsartikeln, Sicherheits-/Meldebestand,
+  Wiederbeschaffungszeit, Reichweite, Mindestbestellmenge, Losgröße und Verpackungseinheit
+- ✅ Bestellvorschläge mit Begründung, Lieferant (bevorzugt bzw. Hauptlieferant aus dem Katalog) und Staffelpreis;
+  Filter, Paginierung 50, Kartenansicht; Aktionen ändern, verwerfen (Pflichtgrund, Sperrfrist) und übernehmen in
+  Bestellentwürfe je Lieferant (Nummer erst bei Freigabe, GoBD); unveränderliches Vorschlagsprotokoll und Audit-Log
+  (schließt den in Phase 2 verschobenen Punkt „Bestellvorschlag aus Stücklisten-Rohstoffbedarf“)
+- ✅ Prognoselauf über Oberfläche, Job `einkauf.prognoselauf` (Zeitplan täglich, standardmäßig inaktiv) und
+  Befehl `erp_forecast`; Dashboard-Widget „Bestellvorschläge“ (Profil Sachbearbeiter Einkauf)
+- ✅ REST-API `einkauf/bestellvorschlaege`, `einkauf/prognosen`, `einkauf/prognoselaeufe` mit Schema; Rechte über
+  das Modul Einkauf (lesen/anlegen/ändern)
+- ✅ Hilfeseite `hilfe/forecasting.md`, Einführungsschritt, 40 Tests `apps/einkauf/tests_forecasting.py`
+  (inkl. Query-Budget ≤ 15 und konstant), Mobil-Check um Disposition und Prognosen ergänzt
+- offen/Grenzen: Nettobedarf zum Stichtag, keine zeitphasige Mehrstufen-MRP; Bedarfstermine in Kalendertagen ohne
+  Betriebskalender; kein automatischer Lieferanten- oder Preisvergleich; Fremdwährungspreise aus dem Katalog werden
+  nicht umgerechnet (Fallback Artikel-Einkaufspreis); neue Artikel ohne Historie nur über Melde-/Sicherheitsbestand;
+  keine Ausreißerbereinigung oder Trendverfahren (z. B. Holt-Winters)
 
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger

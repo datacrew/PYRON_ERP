@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Prognosen{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-graph-up-arrow"></i> Prognosen</h1>
+  <span class="small text-muted">{% if letzter_lauf %}Stand {{ letzter_lauf.gestartet_am|date:"d.m.Y H:i" }}{% else %}Noch kein Prognoselauf{% endif %}</span></div>
+{% include "einkauf/forecasting/_navi.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-12 col-md-4"><label class="form-label small mb-1" for="q">Artikel</label>
+    <input class="form-control form-control-sm" type="search" name="q" id="q" value="{{ filter.q }}" placeholder="Nummer oder Bezeichnung"></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="methode">Verfahren</label>
+    <select class="form-select form-select-sm" name="methode" id="methode"><option value="">alle</option>{% for code, text in methoden %}<option value="{{ code }}" {% if filter.methode == code %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="sortierung">Sortierung</label>
+    <select class="form-select form-select-sm" name="sortierung" id="sortierung"><option value="">Artikelnummer</option><option value="mape" {% if filter.sortierung == 'mape' %}selected{% endif %}>schlechteste Prognosegüte zuerst</option></select></div>
+  <div class="col-12 col-md-2"><button class="btn btn-sm btn-primary w-100">Anzeigen</button></div>
+</form>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Artikel</th><th>Verfahren</th><th class="text-end">MAPE</th><th class="text-end">Bedarf nächster Monat</th><th class="text-end">Tagesbedarf</th><th>Berechnet</th></tr></thead>
+<tbody>{% for p in page_obj %}<tr>
+  <td><a href="{% url 'einkauf:prognose_artikel' p.artikel_id %}">{{ p.artikel.artikelnummer }}</a> <span class="text-muted">{{ p.artikel.bezeichnung }}</span></td>
+  <td>{{ p.get_methode_display }}</td>
+  <td class="text-end {% if p.mape is not None and p.mape > 50 %}text-danger{% endif %}">{% if p.mape is not None %}{{ p.mape }} %{% else %}–{% endif %}</td>
+  <td class="text-end">{{ p.monatsbedarf|menge }} {{ p.artikel.einheit.code }}</td>
+  <td class="text-end">{{ p.tagesbedarf|floatformat:"2" }}</td>
+  <td class="text-nowrap">{{ p.berechnet_am|date:"d.m.Y H:i" }}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine Prognosen – bitte einen Prognoselauf starten.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+<p class="small text-muted mt-3">MAPE = mittlerer absoluter prozentualer Fehler der Ex-post-Prognosen der letzten 12 Monate – je kleiner, desto verlässlicher. Werte über 50 % sind rot markiert.</p>
+{% endblock %}

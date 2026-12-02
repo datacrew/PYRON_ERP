@@ -1270,3 +1270,67 @@ und Neustart in einem Schritt. Vorher wie bei jedem Update eine Datensicherung a
   `/api/v1/kapazitaet/auslastung/` sowie die Auftragsaktionen `terminieren`, `plan-ist` und `neuplanung`. Die
   Planfelder sind in den bestehenden Serializern nur lesbar – vorhandene Integrationen laufen unverändert weiter.
 - **Berichte:** Der Produktions-Auslastungsbericht zeigt jetzt Plan gegen Ist; Titel und Spalten wurden erweitert.
+
+## 24. Forecasting & Bestellvorschläge (Feature 12)
+
+Keine neuen Pakete. Das Update bringt eine Migration:
+
+- `einkauf 0005_forecasting`: neue Tabellen `einkauf_prognoseeinstellung`, `einkauf_prognoselauf`,
+  `einkauf_prognose`, `einkauf_bestellvorschlag` und `einkauf_bestellvorschlagprotokoll`.
+
+Bestehende Artikel, Lagerdaten, Bestellungen, Aufträge und Fertigungsaufträge bleiben unverändert. Prognosen und
+Vorschläge entstehen erst mit dem ersten Prognoselauf. Der bisherige einfache Bestellvorschlag aus dem Meldebestand
+(Einkauf → Bestellvorschlag) bleibt erhalten.
+
+Neue optionale Einstellungen (in `deploy/.env.example` dokumentiert, `ERP_FORECAST_REICHWEITE_TAGE` auch in
+`.env.example`):
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_FORECAST_HISTORIE_MONATE` | `24` | Ausgewertete Verbrauchshistorie in Monaten |
+| `ERP_FORECAST_HORIZONT_MONATE` | `6` | Prognosehorizont in Monaten (Anzeige/Diagramm) |
+| `ERP_FORECAST_REICHWEITE_TAGE` | `30` | Reichweite über die Wiederbeschaffungszeit hinaus, die ein Vorschlag abdecken soll |
+| `ERP_FORECAST_VERWERFEN_TAGE` | `7` | So lange wird ein verworfener Artikel nicht erneut vorgeschlagen |
+| `ERP_FORECAST_JOB_AB` | `200` | Ab dieser Artikelanzahl läuft ein Prognoselauf aus Oberfläche/API im Hintergrund |
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+
+# Zeitplan „Prognoselauf & Bestellvorschläge“ anlegen (inaktiv) und ersten Lauf ausführen
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_forecast
+# bei vielen Artikeln stattdessen im Hintergrund über die Job-Queue:
+# sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_forecast --hintergrund
+
+# Docker Compose (migrate und collectstatic laufen beim Start des Containers)
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_forecast
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Hinweise
+
+- **Täglicher Lauf:** Der Zeitplan „Prognoselauf & Bestellvorschläge“ (Typ `einkauf.prognoselauf`, alle 1440 min)
+  wird **inaktiv** angelegt. Unter *Hintergrundaufträge → Zeitpläne* aktivieren, sobald Lagerdaten (Melde- und
+  Sicherheitsbestand, Wiederbeschaffungszeit, Losgröße, bevorzugter Lieferant) gepflegt sind. Der Dienst
+  `erp-worker` muss laufen.
+- **Rechte:** Alles läuft über das vorhandene Modul Einkauf: Lesen = Vorschläge und Prognosen sehen; „anlegen“ =
+  Prognoselauf starten und Vorschläge in Bestellentwürfe übernehmen; „ändern“ = Vorschläge ändern/verwerfen und
+  Prognoseeinstellung je Artikel. Keine Profiländerungen nötig.
+- **Dashboard:** Das Widget „Bestellvorschläge“ ist Standard im Profil Sachbearbeiter Einkauf. Bereits gespeicherte
+  persönliche Layouts bleiben unverändert; Benutzer können das Widget selbst hinzufügen oder ihr Layout zurücksetzen.
+- **GoBD:** Die Übernahme erzeugt Bestellentwürfe **ohne Nummer**; die Bestellnummer vergibt wie bisher erst die
+  Freigabe. Änderungen, Verwerfen und Übernahmen stehen im unveränderlichen Vorschlagsprotokoll und im Audit-Log.
+- **Datenqualität:** Die Prognose nutzt Lagerabgänge aus Lieferscheinen und Produktion. Ohne Historie (neue
+  Artikel, frische Installation) entstehen Vorschläge nur aus Melde- und Sicherheitsbestand sowie offenen
+  Reservierungen und Fertigungsbedarfen.
+- **API:** Neue Endpunkte `/api/v1/einkauf/bestellvorschlaege/` (inkl. `uebernehmen`, `verwerfen`, `PATCH`),
+  `/api/v1/einkauf/prognosen/` und `/api/v1/einkauf/prognoselaeufe/`. Bestehende Endpunkte bleiben unverändert.

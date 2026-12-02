@@ -385,6 +385,66 @@ Regeln:
   `lager_artikellager` als Hauptlieferant mit EK des Artikels und WBZ als Lieferzeit, Lieferant/Artikel-Paare aus
   nicht stornierten Bestellungen mit letztem Preis und letzter Lieferanten-Art.-Nr.).
 
+### Forecasting & Bestellvorschläge (P2 / Punkt 12, `apps/einkauf`)
+
+```mermaid
+erDiagram
+    Artikel ||--o| Prognoseeinstellung : "Verfahren je Artikel (fehlt = AUTO)"
+    Artikel ||--o| Prognose : "letzte Prognose"
+    Prognoselauf ||--o{ Prognose : "berechnet"
+    Prognoselauf ||--o{ Bestellvorschlag : "erzeugt"
+    Artikel ||--o{ Bestellvorschlag : ""
+    Geschaeftspartner |o--o{ Bestellvorschlag : "Lieferant (leer = fehlt)"
+    Bestellvorschlag |o--o| BestellPosition : "nach Übernahme"
+    Bestellvorschlag ||--o{ BestellvorschlagProtokoll : "unveränderlich"
+```
+
+| Tabelle | Feld | Typ | Bedeutung |
+|---|---|---|---|
+| `einkauf_prognoseeinstellung` | `artikel_id` | 1:1 → `stammdaten_artikel` (CASCADE) | ohne Eintrag gilt AUTO mit Standardwerten |
+| | `methode` | Text | `AUTO`, `GD` (gleitender Durchschnitt), `ES` (exponentielle Glättung), `SAISON` |
+| | `perioden`, `alpha` | Zahl 1–24 (Standard 3), Dezimal 0,01–1 (Standard 0,3) | Parameter GD bzw. ES/Saison |
+| | `aktiv` | Boolean | aus = weder Prognose noch Vorschlag (Auslaufartikel) |
+| | `geaendert_von_id`, `geaendert_am` | FK → Benutzer (SET_NULL), Zeitstempel | |
+| `einkauf_prognoselauf` | `gestartet_am`, `beendet_am`, `gestartet_von_id` | Zeitstempel, FK → Benutzer | |
+| | `quelle` | Text | `OBERFLAECHE`, `JOB`, `BEFEHL`, `API` |
+| | `artikel_anzahl`, `vorschlaege_anzahl`, `dauer_sekunden`, `meldung` | Zahl, Dezimal, Text | Ergebnis |
+| `einkauf_prognose` | `artikel_id` | 1:1 → `stammdaten_artikel` (CASCADE) | wird je Lauf ersetzt |
+| | `lauf_id` | FK → `einkauf_prognoselauf` (SET_NULL) | |
+| | `methode`, `mape`, `vergleich` | Text, Dezimal (1 NK, NULL), JSON | verwendetes Verfahren, MAPE %, MAPE je Verfahren |
+| | `historie`, `werte` | JSON | Verbrauch je Monat (Ist), Prognose je Monat (Horizont) |
+| | `monatsbedarf`, `tagesbedarf`, `berechnet_am` | Dezimal (3 bzw. 4 NK), Zeitstempel | |
+| `einkauf_bestellvorschlag` | `lauf_id`, `artikel_id`, `lieferant_id` | FK (SET_NULL, PROTECT, PROTECT/NULL) | |
+| | `menge`, `menge_berechnet` | Dezimal (3 NK) | aktuelle bzw. ursprünglich berechnete Menge (Check `menge > 0`) |
+| | `einzelpreis` | Dezimal (4 NK), NULL | je Lagereinheit (Katalog-Staffel bzw. Artikel-EK) |
+| | `bedarfstermin`, `liefertermin` | Datum | Bestand erreicht den Sicherheitsbestand bzw. heute + WBZ |
+| | `kritisch` | Boolean | verfügbarer Bestand < Sicherheitsbestand |
+| | `begruendung`, `details` | Text, JSON | Klartext und Rechenwerte (frei, reserviert, FA, Stückliste, bestellt, Schwellen …) |
+| | `status` | Text (indiziert) | `OFFEN`, `GEAENDERT`, `UEBERNOMMEN`, `VERWORFEN` |
+| | `bearbeitet_von_id`, `bearbeitet_am`, `verwerfgrund` | FK, Zeitstempel, Text | |
+| | `bestellposition_id` | FK → `einkauf_bestellposition` (SET_NULL) | Position im erzeugten Bestellentwurf |
+| `einkauf_bestellvorschlagprotokoll` | `vorschlag_id` | FK → `einkauf_bestellvorschlag` (PROTECT) | |
+| | `zeitpunkt`, `benutzer_id`, `aktion`, `vorher`, `nachher`, `text` | | `GEAENDERT`, `VERWORFEN`, `UEBERNOMMEN`; Vorher/Nachher als JSON |
+
+Regeln:
+- Verbrauch je Monat = Lagerabgänge mit Quelle Lieferschein oder Produktion minus Lieferschein-Storno, gruppiert
+  in einer Abfrage; der laufende Monat zählt nicht (`prognose.verbrauch()`).
+- MAPE: Ex-post-Prognose der letzten 12 Monate je Verfahren, Monate ohne Verbrauch ausgeschlossen; AUTO nimmt den
+  kleinsten MAPE, bei Gleichstand GD vor ES vor Saison; Saison erst ab 24 Monaten Historie (`prognose.berechnen()`).
+- Disposition: verfügbar = frei − reserviert − FA-Material − Stücklistenbedarf + offen bestellt (inkl. Entwürfe);
+  Auslöser verfügbar < max(Meldebestand, Sicherheitsbestand + Tagesbedarf × WBZ); Ziel = max(Meldebestand,
+  Sicherheitsbestand + Tagesbedarf × (WBZ + Reichweite)); Menge = max(Netto, Losgröße, Mindestmenge), auf
+  Verpackungseinheit gerundet (`disposition.rechnen()`). Eigenfertigungsartikel (aktive Stückliste + Arbeitsplan)
+  werden nicht vorgeschlagen.
+- Ein Lauf löscht nur Vorschläge im Status `OFFEN` der betroffenen Artikel; Artikel mit geändertem Vorschlag oder
+  innerhalb der Sperrfrist (`ERP_FORECAST_VERWERFEN_TAGE`) verworfenem Vorschlag erhalten keinen neuen.
+- Aktionen sperren die Zeile (`SELECT … FOR UPDATE OF`), prüfen das Modulrecht (ändern/verwerfen: `aendern`,
+  übernehmen: `anlegen`) und schreiben `BestellvorschlagProtokoll` (Code verhindert Ändern/Löschen) sowie Audit-Log.
+- Übernahme: je Lieferant eine `einkauf_bestellung` im Status Entwurf **ohne Nummer** (Nummer erst bei Freigabe,
+  GoBD-Nummernkreis); Vorschläge ohne Lieferant werden übersprungen.
+- Index `einkauf_vorschlag_status_lief` (`status`, `lieferant`); Migration `einkauf 0005_forecasting` (nur neue
+  Tabellen, keine Datenänderung).
+
 ## Beleg-Status
 
 ```mermaid
