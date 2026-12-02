@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ p }}{% endblock %}
+{% block content %}
+{% include "projekte/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{{ p.nummer }} · {{ p.titel }}</h2>
+  {% include "projekte/_status.html" with s=p.status text=p.get_status_display %}
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    {% if p.ist_offen and darf_aendern %}<a class="btn btn-sm btn-outline-primary" href="{% url 'projekte:projekt_bearbeiten' p.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}
+  </div></div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Fortschritt {% include "projekte/_ampel.html" with a=termin titel="Termine" %}</div>
+    <div class="fs-5 fw-semibold">{% if fortschritt_ist is not None %}{{ fortschritt_ist }} %{% else %}–{% endif %}</div>
+    <div class="small text-muted">Plan (Zeit): {{ fortschritt_plan }} %{% if ueberfaellig %} · <span class="text-danger">{{ ueberfaellig }} Meilenstein{{ ueberfaellig|pluralize:"e" }} überfällig</span>{% endif %}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Budget</div>
+    <div class="fs-5 fw-semibold">{{ kz.budget_summe|euro }}</div><div class="small text-muted">Rest {{ kz.rest|euro }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Ist + Obligo {% include "projekte/_ampel.html" with a=kz.ampel titel="Budget" %}</div>
+    <div class="fs-5 fw-semibold {% if kz.ampel == 'rot' %}text-danger{% endif %}">{{ kz.prognose|euro }}{% if kz.verbrauch is not None %} <span class="small fw-normal">({{ kz.verbrauch }} %)</span>{% endif %}</div>
+    <div class="small text-muted">Ist {{ kz.ist_summe|euro }} · Obligo {{ kz.obligo_summe|euro }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">{% if kz.auftragswert is not None %}Auftragswert{% else %}Stunden{% endif %}</div>
+    {% if kz.auftragswert is not None %}<div class="fs-5 fw-semibold">{{ kz.auftragswert|euro }}</div><div class="small {% if kz.deckungsbeitrag < 0 %}text-danger{% else %}text-muted{% endif %}">Deckungsbeitrag {{ kz.deckungsbeitrag|euro }} · {{ kz.stunden }} h</div>
+    {% else %}<div class="fs-5 fw-semibold">{{ kz.stunden }} h</div><div class="small text-muted">FA-Zeiten und Projektstunden</div>{% endif %}</div></div></div>
+</div>
+
+{% if aktionen or p.ist_offen and darf_aendern %}<div class="card mb-3"><div class="card-header small fw-semibold">Nächster Schritt</div><div class="card-body d-flex flex-wrap gap-2 align-items-start">
+  {% if 'starten' in aktionen %}<form method="post" action="{% url 'projekte:projekt_aktion' p.pk 'starten' %}">{% csrf_token %}<button class="btn btn-sm btn-success"><i class="bi bi-play-fill"></i> Projekt starten</button></form>{% endif %}
+  {% if 'fortsetzen' in aktionen %}<form method="post" action="{% url 'projekte:projekt_aktion' p.pk 'fortsetzen' %}">{% csrf_token %}<button class="btn btn-sm btn-success"><i class="bi bi-play-fill"></i> Fortsetzen</button></form>{% endif %}
+  {% if 'abschliessen' in aktionen %}<form method="post" action="{% url 'projekte:projekt_aktion' p.pk 'abschliessen' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-success" onclick="return confirm('Projekt abschließen? Die Kennzahlen (Budget, Ist, Obligo) werden im Protokoll festgeschrieben, danach sind keine Änderungen mehr möglich.')"><i class="bi bi-flag"></i> Abschließen</button></form>{% endif %}
+  {% if 'wiederaufnehmen' in aktionen %}<details><summary class="btn btn-sm btn-outline-secondary">Wieder aufnehmen …</summary>
+    <form method="post" action="{% url 'projekte:projekt_aktion' p.pk 'wiederaufnehmen' %}" class="d-flex flex-wrap gap-2 mt-2">{% csrf_token %}<input class="form-control form-control-sm" name="grund" maxlength="250" placeholder="Grund (Pflicht)" aria-label="Grund" required style="max-width:20rem">
+      <button class="btn btn-sm btn-secondary">Wieder aufnehmen</button></form></details>{% endif %}
+  {% if 'pausieren' in aktionen %}<details><summary class="btn btn-sm btn-outline-warning">Pausieren …</summary>
+    <form method="post" action="{% url 'projekte:projekt_aktion' p.pk 'pausieren' %}" class="d-flex flex-wrap gap-2 mt-2">{% csrf_token %}<input class="form-control form-control-sm" name="grund" maxlength="250" placeholder="Grund (Pflicht)" aria-label="Grund" required style="max-width:20rem">
+      <button class="btn btn-sm btn-warning">Pausieren</button></form></details>{% endif %}
+  {% if p.ist_offen and darf_aendern %}<details><summary class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left-right"></i> Verschieben …</summary>
+    <form method="post" action="{% url 'projekte:projekt_verschieben' p.pk %}" class="d-flex flex-wrap gap-2 mt-2 align-items-center">{% csrf_token %}<input class="form-control form-control-sm" type="number" name="tage" min="-3650" max="3650" required placeholder="Tage" aria-label="Tage" style="max-width:8rem">
+      <button class="btn btn-sm btn-secondary">Verschieben</button><span class="form-text m-0">Projekt, alle Phasen und offene Meilensteine; negativ = früher.</span></form></details>{% endif %}
+  {% if 'abbrechen' in aktionen %}<details class="ms-md-auto"><summary class="btn btn-sm btn-outline-danger">Abbrechen …</summary>
+    <form method="post" action="{% url 'projekte:projekt_aktion' p.pk 'abbrechen' %}" class="d-flex flex-wrap gap-2 mt-2">{% csrf_token %}<input class="form-control form-control-sm" name="grund" maxlength="250" placeholder="Grund (Pflicht)" aria-label="Grund" required style="max-width:20rem">
+      <button class="btn btn-sm btn-danger" onclick="return confirm('Projekt abbrechen?')">Projekt abbrechen</button></form></details>{% endif %}
+</div></div>{% endif %}
+
+<details class="card mb-3"><summary class="card-header small fw-semibold">Projektdaten</summary><div class="card-body"><dl class="row mb-0 small">
+  <dt class="col-sm-3 col-lg-2">Kunde</dt><dd class="col-sm-9 col-lg-4">{{ p.kunde.name|default:"–" }}</dd>
+  <dt class="col-sm-3 col-lg-2">Kundenauftrag</dt><dd class="col-sm-9 col-lg-4">{% if p.auftrag %}<a href="{% url 'vertrieb:auftrag' p.auftrag_id %}">{{ p.auftrag.nummer }}</a>{% else %}–{% endif %}</dd>
+  <dt class="col-sm-3 col-lg-2">Laufzeit</dt><dd class="col-sm-9 col-lg-4">{{ p.start|date:"d.m.Y" }} – {{ p.ende|date:"d.m.Y" }}</dd>
+  <dt class="col-sm-3 col-lg-2">Projektleitung</dt><dd class="col-sm-9 col-lg-4">{{ p.verantwortlich|default:"–" }}</dd>
+  <dt class="col-sm-3 col-lg-2">Kostenstelle</dt><dd class="col-sm-9 col-lg-4">{{ p.kostenstelle|default:"–" }}</dd>
+  <dt class="col-sm-3 col-lg-2">Stundensatz</dt><dd class="col-sm-9 col-lg-4">{{ p.satz|euro }}{% if p.stundensatz is None %} <span class="text-muted">(Standard)</span>{% endif %}</dd>
+  <dt class="col-sm-3 col-lg-2">Erstellt</dt><dd class="col-sm-9 col-lg-4">{{ p.erstellt_am|date:"d.m.Y" }} · {{ p.erstellt_von|default:"System" }}</dd>
+  {% if p.abgeschlossen_am %}<dt class="col-sm-3 col-lg-2">Beendet</dt><dd class="col-sm-9 col-lg-4">{{ p.abgeschlossen_am|date:"d.m.Y H:i" }}</dd>{% endif %}
+  {% if p.beschreibung %}<dt class="col-sm-3 col-lg-2">Ziel</dt><dd class="col-sm-9 col-lg-10">{{ p.beschreibung|linebreaksbr }}</dd>{% endif %}
+</dl></div></details>
+
+<div class="card mb-3"><div class="card-header small fw-semibold">Zeitplan</div><div class="card-body">{% include "projekte/_gantt.html" with g=gantt %}</div></div>
+
+<div class="row g-3 mb-3">
+<div class="col-xl-7"><div class="card h-100"><div class="card-header small fw-semibold d-flex align-items-center">Phasen{% if p.ist_offen and darf_aendern %}<a class="btn btn-sm btn-outline-primary ms-auto py-0" href="{% url 'projekte:phase_neu' p.pk %}"><i class="bi bi-plus"></i> Phase</a>{% endif %}</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Phase</th><th>Zeitraum</th><th class="text-end">Fortschritt</th><th>Vorgänger</th><th></th></tr></thead>
+<tbody>{% for ph in phasen %}<tr><td>{{ ph.name }}{% if ph.verantwortlich %}<div class="small text-muted">{{ ph.verantwortlich }}</div>{% endif %}</td>
+  <td class="small text-nowrap">{{ ph.start|date:"d.m.Y" }} – {{ ph.ende|date:"d.m.Y" }}</td>
+  <td class="text-end"><div class="progress" role="progressbar" aria-label="Fortschritt {{ ph.name }}" aria-valuenow="{{ ph.fortschritt }}" aria-valuemin="0" aria-valuemax="100" style="height:.5rem;min-width:4rem"><div class="progress-bar" style="width:{{ ph.fortschritt }}%"></div></div><span class="small">{{ ph.fortschritt }} %</span></td>
+  <td class="small">{{ ph.vorgaenger.name|default:"–" }}</td>
+  <td class="text-end text-nowrap">{% if p.ist_offen and darf_aendern %}<a class="btn btn-sm btn-link py-0" href="{% url 'projekte:phase_bearbeiten' p.pk ph.pk %}" title="Bearbeiten" aria-label="Phase {{ ph.name }} bearbeiten"><i class="bi bi-pencil"></i></a>{% endif %}
+    {% if p.ist_offen and darf_loeschen %}<form method="post" action="{% url 'projekte:phase_entfernen' p.pk ph.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-link text-danger py-0" title="Entfernen" aria-label="Phase {{ ph.name }} entfernen" onclick="return confirm('Phase „{{ ph.name|escapejs }}“ entfernen?')"><i class="bi bi-trash"></i></button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-center text-muted">Noch keine Phasen geplant.</td></tr>{% endfor %}</tbody></table></div></div>
+
+<div class="col-xl-5"><div class="card h-100"><div class="card-header small fw-semibold d-flex align-items-center">Meilensteine{% if p.ist_offen and darf_aendern %}<a class="btn btn-sm btn-outline-primary ms-auto py-0" href="{% url 'projekte:meilenstein_neu' p.pk %}"><i class="bi bi-plus"></i> Meilenstein</a>{% endif %}</div>
+<ul class="list-group list-group-flush small">{% for ms in meilensteine %}<li class="list-group-item">
+  <div class="d-flex flex-wrap align-items-center gap-2"><span class="fw-semibold">{{ ms.name }}</span>
+    {% if ms.zustand == 'erreicht' %}<span class="badge text-bg-success">erreicht {{ ms.erreicht_am|date:"d.m.Y" }}</span>{% elif ms.zustand == 'ueberfaellig' %}<span class="badge text-bg-danger">überfällig</span>{% else %}<span class="badge text-bg-light border">offen</span>{% endif %}
+    <span class="text-muted">{{ ms.termin|date:"d.m.Y" }}{% if ms.phase %} · {{ ms.phase.name }}{% endif %}</span>
+    {% if p.ist_offen %}<span class="ms-auto d-flex flex-wrap gap-1">
+      {% if darf_aendern and not ms.erreicht_am %}<form method="post" action="{% url 'projekte:meilenstein_aktion' p.pk ms.pk 'erreicht' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-success py-0" onclick="return confirm('Meilenstein „{{ ms.name|escapejs }}“ heute als erreicht melden?')"><i class="bi bi-check2"></i> Erreicht</button></form>{% endif %}
+      {% if darf_aendern %}<a class="btn btn-sm btn-link py-0" href="{% url 'projekte:meilenstein_bearbeiten' p.pk ms.pk %}" aria-label="Meilenstein {{ ms.name }} bearbeiten"><i class="bi bi-pencil"></i></a>{% endif %}
+      {% if darf_loeschen %}<form method="post" action="{% url 'projekte:meilenstein_aktion' p.pk ms.pk 'entfernen' %}">{% csrf_token %}<button class="btn btn-sm btn-link text-danger py-0" aria-label="Meilenstein {{ ms.name }} entfernen" onclick="return confirm('Meilenstein „{{ ms.name|escapejs }}“ entfernen?')"><i class="bi bi-trash"></i></button></form>{% endif %}
+    </span>{% endif %}</div>
+  {% if ms.erreicht_am and p.ist_offen and darf_aendern %}<details class="mt-1"><summary class="small text-muted">Zurücksetzen …</summary>
+    <form method="post" action="{% url 'projekte:meilenstein_aktion' p.pk ms.pk 'zuruecksetzen' %}" class="d-flex flex-wrap gap-2 mt-1">{% csrf_token %}<input class="form-control form-control-sm" name="grund" maxlength="250" placeholder="Grund (Pflicht)" aria-label="Grund" required style="max-width:16rem"><button class="btn btn-sm btn-secondary">Wieder offen</button></form></details>{% endif %}
+</li>{% empty %}<li class="list-group-item text-muted">Noch keine Meilensteine.</li>{% endfor %}</ul></div></div>
+</div>
+
+<div class="card mb-3"><div class="card-header small fw-semibold">Budget vs. Ist je Kostenart</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Kostenart</th><th class="text-end">Budget</th><th class="text-end">Ist</th><th class="text-end">Obligo</th><th class="text-end">Rest</th><th class="text-end">Verbrauch</th></tr></thead>
+<tbody>{% for z in kz.zeilen %}<tr><td>{{ z.text }}</td><td class="text-end">{{ z.budget|euro }}</td><td class="text-end">{{ z.ist|euro }}</td><td class="text-end">{{ z.obligo|euro }}</td>
+  <td class="text-end {% if z.rest < 0 %}text-danger fw-semibold{% endif %}">{{ z.rest|euro }}</td><td class="text-end">{% if z.verbrauch is not None %}{{ z.verbrauch }} %{% else %}–{% endif %}</td></tr>{% endfor %}</tbody>
+<tfoot class="table-light fw-semibold"><tr><td>Summe</td><td class="text-end">{{ kz.budget_summe|euro }}</td><td class="text-end">{{ kz.ist_summe|euro }}</td><td class="text-end">{{ kz.obligo_summe|euro }}</td><td class="text-end {% if kz.rest < 0 %}text-danger{% endif %}">{{ kz.rest|euro }}</td><td class="text-end">{% if kz.verbrauch is not None %}{{ kz.verbrauch }} %{% else %}–{% endif %}</td></tr></tfoot></table>
+<div class="card-footer small text-muted">Netto. Obligo = bestellt, aber noch nicht berechnet. {% if not p.ist_offen %}Die beim Abschluss festgeschriebenen Werte stehen im Protokoll.{% endif %}</div></div>
+
+<div class="card mb-3"><div class="card-header small fw-semibold d-flex align-items-center">Kostenquellen{% if p.ist_offen and darf_aendern %}<a class="btn btn-sm btn-outline-primary ms-auto py-0" href="{% url 'projekte:zuordnung_neu' p.pk %}"><i class="bi bi-link-45deg"></i> Beleg zuordnen</a>{% endif %}</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Art</th><th>Beleg</th><th>Kostenart</th><th class="text-end">Ist</th><th class="text-end">Obligo</th><th></th></tr></thead>
+<tbody>{% for q in quellen %}<tr><td>{{ q.art }}{% if q.aus_auftrag %} <span class="badge text-bg-light border" title="Automatisch aus dem Kundenauftrag">Auftrag</span>{% endif %}</td>
+  <td>{% if q.art == 'Bestellung' %}<a href="{% url 'einkauf:detail' q.beleg.pk %}">{{ q.text }}</a>{% elif q.art == 'Eingangsrechnung' %}<a href="{% url 'fibu:er' q.beleg.pk %}">{{ q.text }}</a>{% else %}<a href="{% url 'produktion:detail' q.fa_id %}">{{ q.text }}</a>{% if q.stunden %} <span class="small text-muted">({{ q.stunden }} h)</span>{% endif %}{% endif %}</td>
+  <td class="small">{% if q.art == 'Fertigungsauftrag' %}Material / Personal{% else %}{{ q.zuordnung.get_kostenart_display }}{% endif %}</td>
+  <td class="text-end">{{ q.ist|euro }}</td><td class="text-end">{{ q.obligo|euro }}</td>
+  <td class="text-end">{% if q.zuordnung and p.ist_offen and darf_loeschen %}<details><summary class="btn btn-sm btn-link text-danger py-0" aria-label="Zuordnung lösen"><i class="bi bi-x-lg"></i></summary>
+    <form method="post" action="{% url 'projekte:zuordnung_loesen' p.pk q.zuordnung.pk %}" class="d-flex flex-wrap gap-1 mt-1 justify-content-end">{% csrf_token %}<input class="form-control form-control-sm" name="grund" maxlength="250" placeholder="Grund" aria-label="Grund" style="max-width:12rem"><button class="btn btn-sm btn-outline-danger">Lösen</button></form></details>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine Belege zugeordnet.</td></tr>{% endfor %}</tbody></table></div>
+
+<div class="card mb-3" id="buchungen"><div class="card-header small fw-semibold d-flex align-items-center">Projektbuchungen (Kosten / Stunden){% if p.ist_offen and darf_aendern %}<a class="btn btn-sm btn-outline-primary ms-auto py-0" href="{% url 'projekte:buchung_neu' p.pk %}"><i class="bi bi-plus"></i> Buchen</a>{% endif %}</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Datum</th><th>Text</th><th>Kostenart</th><th class="text-end">Stunden</th><th class="text-end">Betrag</th><th></th></tr></thead>
+<tbody>{% for b in buchungen %}<tr class="{% if b.ist_storniert or b.storno_zu_id %}text-muted{% endif %}"><td class="text-nowrap">{{ b.datum|date:"d.m.Y" }}</td>
+  <td>{{ b.text }}{% if b.phase %} <span class="small text-muted">· {{ b.phase.name }}</span>{% endif %}{% if b.ist_storniert %} <span class="badge text-bg-secondary">storniert</span>{% endif %}<div class="small text-muted">{{ b.erstellt_von|default:"System" }}</div></td>
+  <td class="small">{{ b.get_kostenart_display }}</td><td class="text-end">{{ b.stunden|default:"" }}</td><td class="text-end">{{ b.betrag|euro }}</td>
+  <td class="text-end">{% if p.ist_offen and darf_loeschen and not b.storno_zu_id and not b.ist_storniert %}<details><summary class="btn btn-sm btn-link text-danger py-0" aria-label="Buchung stornieren"><i class="bi bi-arrow-counterclockwise"></i></summary>
+    <form method="post" action="{% url 'projekte:buchung_storno' p.pk b.pk %}" class="d-flex flex-wrap gap-1 mt-1 justify-content-end">{% csrf_token %}<input class="form-control form-control-sm" name="grund" maxlength="250" placeholder="Stornogrund (Pflicht)" aria-label="Stornogrund" required style="max-width:12rem"><button class="btn btn-sm btn-outline-danger" onclick="return confirm('Buchung stornieren (Gegenbuchung)?')">Stornieren</button></form></details>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine manuellen Buchungen.</td></tr>{% endfor %}</tbody></table></div>
+
+<details class="card"><summary class="card-header small fw-semibold">Protokoll ({{ protokoll|length }})</summary>
+  <ul class="list-group list-group-flush small">{% for e in protokoll %}<li class="list-group-item"><span class="text-muted">{{ e.zeitpunkt|date:"d.m.Y H:i" }} · {{ e.benutzer|default:"System" }}</span> – {{ e.text }}</li>{% empty %}<li class="list-group-item text-muted">Keine Einträge.</li>{% endfor %}</ul></details>
+{% endblock %}

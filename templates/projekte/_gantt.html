@@ -1,0 +1,14 @@
+{% load l10n %}{% if g %}{% localize off %}
+<div class="gantt" role="figure" aria-label="Gantt-Diagramm {{ g.von|date:'d.m.Y' }} bis {{ g.bis|date:'d.m.Y' }}">
+  <div class="gantt-zeile gantt-kopf"><div class="gantt-label small text-muted">{{ g.von|date:"d.m.Y" }} – {{ g.bis|date:"d.m.Y" }}</div>
+    <div class="gantt-spur gantt-achse">{% for a in g.achse %}<span style="left:{{ a.left }}%;width:{{ a.width }}%">{{ a.text }}</span>{% endfor %}</div></div>
+  {% for z in g.zeilen %}<div class="gantt-zeile{% if z.ebene %} gantt-ebene{% endif %}">
+    <div class="gantt-label">{% if z.url %}<a href="{{ z.url }}" class="fw-semibold">{{ z.titel }}</a>{% elif z.art == 'projekt' %}<span class="fw-semibold">{{ z.titel }}</span>{% else %}{{ z.titel }}{% endif %}
+      <div class="small text-muted">{{ z.untertitel }}{% if z.fortschritt is not None %} · {{ z.fortschritt }} %{% endif %}</div></div>
+    <div class="gantt-spur">{% for a in g.achse %}<i class="gantt-raster" style="left:{{ a.left }}%"></i>{% endfor %}{% if g.heute_left is not None %}<i class="gantt-heute" style="left:{{ g.heute_left }}%" title="Heute"></i>{% endif %}
+      <div class="gantt-balken gantt-{{ z.art }}{% if z.zustand %} gantt-{{ z.zustand }}{% endif %}" style="left:{{ z.left }}%;width:{{ z.width }}%" title="{{ z.titel }}: {{ z.start|date:'d.m.Y' }} – {{ z.ende|date:'d.m.Y' }}{% if z.fortschritt is not None %}, {{ z.fortschritt }} %{% endif %}"><span class="gantt-fortschritt" style="width:{{ z.fortschritt|default:0 }}%"></span></div>
+      {% for m in z.marken %}<span class="gantt-marke gantt-ms-{{ m.zustand }}" style="left:{{ m.left }}%" title="Meilenstein {{ m.titel }}: {{ m.termin|date:'d.m.Y' }}{% if m.erreicht %} (erreicht {{ m.erreicht|date:'d.m.Y' }}){% elif m.zustand == 'ueberfaellig' %} (überfällig){% endif %}"></span>{% endfor %}
+    </div></div>{% endfor %}
+</div>
+<div class="gantt-legende small text-muted mt-2 d-flex flex-wrap gap-3"><span><i class="gantt-marke position-static d-inline-block" style="margin:0 .25rem"></i> Meilenstein offen</span><span><i class="gantt-marke gantt-ms-erreicht position-static d-inline-block" style="margin:0 .25rem"></i> erreicht</span><span><i class="gantt-marke gantt-ms-ueberfaellig position-static d-inline-block" style="margin:0 .25rem"></i> überfällig</span><span><i class="border-start border-2 border-danger" style="height:1rem"></i> heute</span><span>dunkler Anteil = Fortschritt</span></div>
+{% endlocalize %}{% else %}<p class="text-muted mb-0">{{ leer|default:"Keine Termine vorhanden." }}</p>{% endif %}

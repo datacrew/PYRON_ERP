@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Projekte – Gantt{% endblock %}
+{% block content %}
+{% include "projekte/_nav.html" %}
+{% include "projekte/_filter.html" %}
+<div class="card"><div class="card-body">{% include "projekte/_gantt.html" with g=gantt leer="Keine Projekte für diese Auswahl." %}</div>
+  <div class="card-footer small text-muted">Ein Balken je Projekt (Farbe = Terminampel, grau = abgeschlossen/abgebrochen); Rauten = Meilensteine. Details und Phasen in der Projektansicht.</div></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

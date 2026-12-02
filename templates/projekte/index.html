@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Projekte{% endblock %}
+{% block content %}
+{% include "projekte/_nav.html" %}
+{% include "projekte/_filter.html" %}
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Nummer</th><th>Projekt</th><th>Kunde</th><th>Laufzeit</th><th>Status</th><th class="text-end">Fortschritt</th><th class="text-center">Termine</th><th class="text-end">Budget</th><th class="text-end">Ist + Obligo</th><th class="text-center">Budget</th></tr></thead>
+<tbody>{% for p in page_obj %}<tr>
+  <td class="text-nowrap"><a href="{% url 'projekte:projekt' p.pk %}">{{ p.nummer }}</a></td>
+  <td>{{ p.titel }}{% if p.verantwortlich %}<div class="small text-muted">{{ p.verantwortlich }}</div>{% endif %}</td>
+  <td>{{ p.kunde.name|default:"–" }}</td>
+  <td class="text-nowrap small">{{ p.start|date:"d.m.Y" }} – {{ p.ende|date:"d.m.Y" }}</td>
+  <td>{% include "projekte/_status.html" with s=p.status text=p.get_status_display %}</td>
+  <td class="text-end">{% if p.fortschritt_ist is not None %}{{ p.fortschritt_ist }} %{% else %}–{% endif %}</td>
+  <td class="text-center">{% include "projekte/_ampel.html" with a=p.termin titel="Termine" %}{% if p.ms_ueberfaellig %} <span class="small text-danger">{{ p.ms_ueberfaellig }} überfällig</span>{% elif p.ms_naechster %} <span class="small text-muted">{{ p.ms_naechster|date:"d.m." }}</span>{% endif %}</td>
+  <td class="text-end">{{ p.kz.budget_summe|euro }}</td>
+  <td class="text-end">{{ p.kz.prognose|euro }}{% if p.kz.verbrauch is not None %} <span class="small text-muted">({{ p.kz.verbrauch }} %)</span>{% endif %}</td>
+  <td class="text-center">{% include "projekte/_ampel.html" with a=p.kz.ampel titel="Budget" %}</td>
+</tr>{% empty %}<tr><td colspan="10" class="text-center text-muted">Keine Projekte gefunden.{% if darf_anlegen %} <a href="{% url 'projekte:projekt_neu' %}">Erstes Projekt anlegen</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+<p class="small text-muted mt-2 mb-0">Termine: rot = Meilenstein überfällig oder Endtermin überschritten, gelb = Fortschritt mehr als 15 Punkte hinter Plan. Budget: gelb ab {{ warnung|default:"90" }} % (Ist + Obligo), rot ab 100 %.</p>
+{% endblock %}
