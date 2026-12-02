@@ -9,6 +9,7 @@ Rückgabe 0 = keine Überläufe, 1 = mindestens eine Seite läuft über.
 import argparse
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -47,7 +48,9 @@ def seiten(page, basis):
              "/fibu/bank/", "/reporting/cockpit/", "/offline/", "/produktion/kapazitaet/",
              "/produktion/kapazitaet/?raster=kw", "/produktion/kapazitaet/plantafel/",
              "/produktion/kapazitaet/kalender/", "/einkauf/disposition/", "/einkauf/prognosen/",
-             "/qualitaet/", "/qualitaet/abweichungen/", "/qualitaet/abweichungen/neu/", "/qualitaet/bewertungen/"]
+             "/qualitaet/", "/qualitaet/abweichungen/", "/qualitaet/abweichungen/neu/", "/qualitaet/bewertungen/",
+             "/anlagen/", "/anlagen/neu/", "/anlagen/afa/", "/anlagen/spiegel/", "/anlagen/investitionen/",
+             "/anlagen/investitionen/neu/", "/anlagen/klassen/"]
     for start, muster in (("/einkauf/disposition/", "/einkauf/disposition/"), ("/einkauf/prognosen/", "/einkauf/prognosen/")):
         page.goto(basis + start)
         for href in page.locator(f'main a[href^="{muster}"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
@@ -64,6 +67,17 @@ def seiten(page, basis):
         if href.rstrip("/").split("/")[-1].isdigit():
             liste += [href, href + "bearbeiten/"]
             break
+    jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
+    for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
+                           ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):
+        if start == "/anlagen/investitionen/" and any(p.startswith(start) and p[len(start):][:1].isdigit() for p in liste):
+            continue
+        page.goto(basis + start + abfrage)
+        for href in page.locator(f'main a[href^="{start}"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+            href = href.split("?")[0]
+            if href.rstrip("/").split("/")[-1].isdigit():
+                liste += [href, href + "bearbeiten/"] if start != "/anlagen/afa/" else [href]
+                break
     page.goto(basis + "/freigaben/")
     for muster in ("/versand/touren/", "/einkauf/bestellungen/"):
         link = page.locator(f'main a[href^="{muster}"]').first
