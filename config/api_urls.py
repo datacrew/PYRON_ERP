@@ -32,6 +32,8 @@ from apps.versand.api import LvsViewSet, TourViewSet
 from apps.vertrieb.api import (AuftragViewSet, EdiNachrichtViewSet, LeadViewSet, ShopArtikelViewSet,
                                ShopBestaendeView, ShopBestellungViewSet)
 from apps.wareneingang.api import WareneingangViewSet
+from apps.workflows.api import (AufgabeViewSet, VertretungViewSet, WorkflowdefinitionViewSet,
+                                WorkflowinstanzViewSet)
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -60,6 +62,10 @@ router.register("projekte/phasen", ProjektphaseViewSet, basename="projektphase")
 router.register("projekte/meilensteine", MeilensteinViewSet, basename="meilenstein")
 router.register("projekte/zuordnungen", ProjektzuordnungViewSet, basename="projektzuordnung")
 router.register("projekte/buchungen", ProjektbuchungViewSet, basename="projektbuchung")
+router.register("workflows/definitionen", WorkflowdefinitionViewSet, basename="workflowdefinition")
+router.register("workflows/vorgaenge", WorkflowinstanzViewSet, basename="workflowinstanz")
+router.register("workflows/aufgaben", AufgabeViewSet, basename="workflowaufgabe")
+router.register("workflows/vertretungen", VertretungViewSet, basename="workflowvertretung")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")
