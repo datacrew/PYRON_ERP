@@ -73,6 +73,7 @@ class Command(BaseCommand):
         self._fibu_nach(partner)
         self._vertrieb(artikel, partner)
         self._lieferantenkatalog(artikel)
+        self._anlagen(partner)
         self.stdout.write(self.style.SUCCESS(
             f"Demodaten bereit. Logins: admin / {ADMIN_PASSWORT}; einkauf, vertrieb, produktion, meister, terminal, lager, "
             f"buchhaltung, leitung, gast / {DEMO_PASSWORT}"))
@@ -347,6 +348,40 @@ class Command(BaseCommand):
             # Perioden Januar–September abgeschlossen: Buchungen festgeschrieben (GoBD) und gesperrt
             for periode in Periode.objects.filter(geschaeftsjahr__jahr=2026, nummer__lte=9, gesperrt=False):
                 S.periode_sperren(periode, admin)
+    def _anlagen(self, p):
+        """P3 Feature 2: Beispielanlagen (inkl. Altanlage mit übernommener AfA), AfA-Lauf 10/2026 und Investitionen.
+
+        Der AfA-Lauf 11/2026 bleibt offen (Erinnerung im Dashboard, Demo-Ablauf in der Oberfläche)."""
+        from apps.anlagen import services as A
+        from apps.anlagen.models import Anlage, Anlagenklasse
+
+        if Anlage.objects.exists():
+            return
+        U = get_user_model().objects
+        buchhaltung, leitung = U.get(username="buchhaltung"), U.get(username="leitung")
+        k = {kl.code: kl for kl in Anlagenklasse.objects.all()}
+        if not {"MASCHINEN", "PKW", "EDV"} <= set(k):
+            return
+        schmidt = p["Stahlhandel Schmidt GmbH"]
+        with transaction.atomic():
+            A.anlage_anlegen(buchhaltung, klasse=k["MASCHINEN"], bezeichnung="Abkantpresse AP-160",
+                             anschaffungsdatum=date(2026, 3, 12), anschaffungskosten=Decimal("84000.00"),
+                             lieferant=schmidt, kostenstelle="1000", standort="Halle 3", seriennummer="AP160-2291")
+            A.anlage_anlegen(buchhaltung, klasse=k["PKW"], bezeichnung="Transporter VW Crafter M-WK 2025",
+                             anschaffungsdatum=date(2024, 5, 6), anschaffungskosten=Decimal("42000.00"),
+                             kostenstelle="9000", uebernahme_bis=date(2025, 12, 31),
+                             afa_uebernahme=Decimal("11666.67"), bemerkung="Übernahme aus dem Altsystem")
+            A.anlage_anlegen(buchhaltung, klasse=k["EDV"], bezeichnung="Notebook Konstruktion",
+                             anschaffungsdatum=date(2026, 10, 2), anschaffungskosten=Decimal("749.00"),
+                             kostenstelle="2000")
+            A.afa_buchen(2026, 10, buchhaltung)
+            inv = A.investition_anlegen(buchhaltung, titel="CNC-Drehmaschine Ersatz DM-2", jahr=2027, monat=4,
+                                        kostenstelle="1000", klasse=k["MASCHINEN"], planbetrag=Decimal("125000.00"),
+                                        prioritaet="1", beschreibung="Ersatz der Drehmaschine Baujahr 2004")
+            A.investition_status(inv, "genehmigen", leitung)
+            A.investition_anlegen(buchhaltung, titel="Gabelstapler Elektro 2,5 t", jahr=2027, monat=7,
+                                  kostenstelle="3000", klasse=k["MASCHINEN"], planbetrag=Decimal("38000.00"))
+
     # ------------------------------------------------------------ Phase 2: Warenfluss
 
     def _lager(self, a, p):

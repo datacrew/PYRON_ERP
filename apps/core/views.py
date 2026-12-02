@@ -440,6 +440,22 @@ def suche(request):
                 (f"{a.nummer} – {a.lieferant.name}: {a.titel}", reverse("qualitaet:abweichung", args=[a.pk]))
                 for a in Abweichung.objects.select_related("lieferant").filter(
                     Q(nummer__icontains=q) | Q(titel__icontains=q))[:15]])
+        if hat_recht(u, "anlagen"):
+            from apps.anlagen.models import Anlage, Investition
+
+            from django.db.models import CharField, Value
+
+            # Anlagen und Investitionen in einer Abfrage (UNION) – das Listenbudget der Suche bleibt eingehalten
+            treffer = (Anlage.objects.filter(Q(inventarnummer__icontains=q) | Q(bezeichnung__icontains=q)
+                                             | Q(seriennummer__icontains=q))
+                       .annotate(typ=Value("A", output_field=CharField())).values_list("typ", "pk", "inventarnummer",
+                                                                                         "bezeichnung")[:15]
+                       .union(Investition.objects.filter(Q(nummer__icontains=q) | Q(titel__icontains=q))
+                              .annotate(typ=Value("I", output_field=CharField()))
+                              .values_list("typ", "pk", "nummer", "titel")[:15], all=True))
+            gruppe("Anlagen & Investitionen", "bi-building-gear", [
+                (f"{nr} – {text}", reverse("anlagen:anlage" if typ == "A" else "anlagen:investition", args=[pk]))
+                for typ, pk, nr, text in treffer])
         if hat_recht(u, "lager"):
             from apps.lager.models import Charge
 
@@ -495,6 +511,8 @@ FREIGABE_QUELLEN = [
      "dms:pruefen", ("dms:liste", "?status=PRUEFEN")),
     ("qualitaet", "Abweichungen zum Abschluss", "bi-award", "qualitaet.Abweichung", {"status": "MASSNAHMEN"},
      "qualitaet:abweichung", ("qualitaet:abweichungen", "?status=MASSNAHMEN")),
+    ("anlagen", "Investitionen zur Genehmigung", "bi-building-gear", "anlagen.Investition", {"status": "GEPLANT"},
+     "anlagen:investition", ("anlagen:investitionen", "?status=GEPLANT")),
 ]
 
 
