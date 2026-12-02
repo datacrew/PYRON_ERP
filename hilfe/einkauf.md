@@ -22,4 +22,7 @@ Im Einkauf legen Sie Bestellungen an Lieferanten an und überwachen offene Liefe
 ## Termine
 Die [Terminübersicht](url:einkauf:termine) zeigt überfällige und anstehende Lieferungen. Die Lieferung selbst wird im [Wareneingang](hilfe:wareneingang) gebucht.
 
+## Lieferantenqualität
+Die Bestellung zeigt einen Hinweis, wenn der Lieferant *bedingt freigegeben* oder *gesperrt* ist. Bestellungen an gesperrte Lieferanten lassen sich nicht freigeben, Anfragen schon. Bewertung, Abweichungen und Sperren pflegen Sie in der [Lieferantenqualität](hilfe:lieferantenqualitaet).
+
 > Freigegebene Bestellungen sind nicht mehr änderbar. Für Korrekturen stornieren Sie die Bestellung und legen eine neue an.
