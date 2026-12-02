@@ -150,7 +150,8 @@ class ZuordnungForm(ErpForm):
 
 class BuchungForm(ErpForm):
     feldhilfen = {"stunden": "Optional: ohne Betrag wird Stunden × Stundensatz des Projekts gebucht.",
-                  "betrag": "Netto; leer bei Stundenbuchung. Gebuchte Werte sind unveränderlich (Korrektur per Storno).",
+                  "betrag": "Netto; leer bei Stundenbuchung. Gebuchte Werte sind unveränderlich "
+                            "(Korrektur per Storno).",
                   "datum": "Leistungs- bzw. Belegdatum, nicht in der Zukunft."}
 
     datum = forms.DateField(label="Datum")

@@ -181,7 +181,8 @@ class ProjektViewSet(_FachfehlerMixin, mixins.CreateModelMixin, mixins.UpdateMod
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     @action(detail=True, methods=["get"])
     def kosten(self, request, pk=None):
-        """Budget vs. Ist je Kostenart und die einzelnen Kostenquellen (Belege, FA-Zeiten, Buchungen)."""
+        """Budget vs. Ist je Kostenart und die Kostenquellen der Belegzuordnungen (Bestellungen, Rechnungen,
+        Fertigungsaufträge); manuelle Buchungen liefert ``/projekte/buchungen/?projekt=``."""
         p = self.get_object()
         kz, quellen = auswertung.kennzahlen([p], details=True)
         zeilen = [{"art": q["art"], "text": q["text"], "kostenart": q["kostenart"], "ist": str(q["ist"]),
@@ -363,7 +364,8 @@ class ProjektzuordnungViewSet(_FachfehlerMixin, mixins.CreateModelMixin, viewset
         d = s.validated_data
         z = services.zuordnen(d["projekt"], d["art"], d["beleg"], request.user, kostenart=d["kostenart"],
                               phase=d["phase"])
-        return Response(ProjektzuordnungSerializer(self.get_queryset().get(pk=z.pk)).data, status=status.HTTP_201_CREATED)
+        return Response(ProjektzuordnungSerializer(self.get_queryset().get(pk=z.pk)).data,
+                        status=status.HTTP_201_CREATED)
 
     @extend_schema(request=ProjektGrundSerializer, responses={204: None})
     @action(detail=True, methods=["post"])

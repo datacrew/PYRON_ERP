@@ -1,0 +1,21 @@
+<div class="d-flex flex-wrap gap-2 small mb-2">
+  <a class="badge text-bg-primary text-decoration-none" href="{{ liste_url }}">{{ anzahl }} offene{% if anzahl == 1 %}s{% endif %} Projekt{{ anzahl|pluralize:"e" }}</a>
+  <span class="badge text-bg-light border">{{ aktiv }} aktiv</span>
+  {% if kritisch %}<span class="badge text-bg-danger">{{ kritisch }} kritisch</span>{% endif %}
+  {% if ueberfaellig %}<span class="badge text-bg-warning">{{ ueberfaellig }} Meilenstein{{ ueberfaellig|pluralize:"e" }} überfällig</span>{% endif %}
+</div>
+{% if zeilen %}
+<ul class="list-unstyled small mb-2">
+  {% for z in zeilen %}
+  <li class="d-flex align-items-center gap-2 py-1 border-bottom">
+    <span class="text-nowrap">{% include "projekte/_ampel.html" with a=z.budget titel="Budget" %} {% include "projekte/_ampel.html" with a=z.termin titel="Termine" %}</span>
+    <a class="text-truncate flex-grow-1" href="{{ z.url }}" title="{{ z.titel }}">{{ z.nummer }} {{ z.titel }}</a>
+    <span class="text-nowrap text-muted">{% if z.verbrauch is not None %}{{ z.verbrauch }} %{% else %}–{% endif %}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="small text-muted mb-2">Keine offenen Projekte.</p>
+{% endif %}
+<a class="small" href="{{ gantt_url }}">Portfolio-Gantt öffnen →</a>
+{% include "core/widgets/_stand.html" %}
