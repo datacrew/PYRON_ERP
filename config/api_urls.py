@@ -12,6 +12,8 @@ from apps.fibu.api import BankumsatzViewSet, BuchungViewSet, OPViewSet, Sachkont
 from apps.shopapi.api import (KanalArtikelViewSet, KanalBestellungViewSet, KanalViewSet, KlaerfallViewSet,
                               SyncLaufViewSet, VersandmeldungViewSet)
 from apps.anlagen.api import AfaLaufViewSet, AnlageViewSet, AnlagenklasseViewSet, InvestitionViewSet
+from apps.projekte.api import (MeilensteinViewSet, ProjektbuchungViewSet, ProjektphaseViewSet, ProjektViewSet,
+                               ProjektzuordnungViewSet)
 from apps.qualitaet.api import (AbweichungViewSet, LieferantenbewertungViewSet, LieferantenkennzahlenViewSet,
                                 LieferantenstatusViewSet)
 from apps.reporting.api import BerichtAbrufView, BerichtListeView
@@ -53,6 +55,11 @@ router.register("anlagen/anlagen", AnlageViewSet, basename="anlage")
 router.register("anlagen/klassen", AnlagenklasseViewSet, basename="anlagenklasse")
 router.register("anlagen/afa-laeufe", AfaLaufViewSet, basename="afa-lauf")
 router.register("anlagen/investitionen", InvestitionViewSet, basename="investition")
+router.register("projekte/projekte", ProjektViewSet, basename="projekt")
+router.register("projekte/phasen", ProjektphaseViewSet, basename="projektphase")
+router.register("projekte/meilensteine", MeilensteinViewSet, basename="meilenstein")
+router.register("projekte/zuordnungen", ProjektzuordnungViewSet, basename="projektzuordnung")
+router.register("projekte/buchungen", ProjektbuchungViewSet, basename="projektbuchung")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")
