@@ -1,0 +1,10 @@
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="status">Status</label>
+    <select class="form-select form-select-sm" name="status" id="status"><option value="offen" {% if f.status == 'offen' %}selected{% endif %}>offen</option><option value="alle" {% if f.status == 'alle' %}selected{% endif %}>alle</option>{% for k, t in stati %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="kunde">Kunde</label>
+    <select class="form-select form-select-sm" name="kunde" id="kunde"><option value="">alle</option>{% for k in kunden %}<option value="{{ k.pk }}" {% if f.kunde == k.pk|stringformat:"s" %}selected{% endif %}>{{ k.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="verantwortlich">Projektleitung</label>
+    <select class="form-select form-select-sm" name="verantwortlich" id="verantwortlich"><option value="">alle</option>{% for u in leiter %}<option value="{{ u.pk }}" {% if f.verantwortlich == u.pk|stringformat:"s" %}selected{% endif %}>{{ u }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" name="q" id="q" value="{{ f.q }}" placeholder="Nummer, Titel, Kostenstelle, Auftrag"></div>
+  <div class="col-12 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>

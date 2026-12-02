@@ -50,7 +50,8 @@ def seiten(page, basis):
              "/produktion/kapazitaet/kalender/", "/einkauf/disposition/", "/einkauf/prognosen/",
              "/qualitaet/", "/qualitaet/abweichungen/", "/qualitaet/abweichungen/neu/", "/qualitaet/bewertungen/",
              "/anlagen/", "/anlagen/neu/", "/anlagen/afa/", "/anlagen/spiegel/", "/anlagen/investitionen/",
-             "/anlagen/investitionen/neu/", "/anlagen/klassen/"]
+             "/anlagen/investitionen/neu/", "/anlagen/klassen/", "/projekte/", "/projekte/?status=alle",
+             "/projekte/gantt/", "/projekte/neu/"]
     for start, muster in (("/einkauf/disposition/", "/einkauf/disposition/"), ("/einkauf/prognosen/", "/einkauf/prognosen/")):
         page.goto(basis + start)
         for href in page.locator(f'main a[href^="{muster}"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
@@ -78,6 +79,12 @@ def seiten(page, basis):
             if href.rstrip("/").split("/")[-1].isdigit():
                 liste += [href, href + "bearbeiten/"] if start != "/anlagen/afa/" else [href]
                 break
+    page.goto(basis + "/projekte/?status=alle")
+    for href in page.locator('main a[href^="/projekte/"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+        href = href.split("?")[0]
+        if href.rstrip("/").split("/")[-1].isdigit():
+            liste += [href, href + "bearbeiten/", href + "phasen/neu/", href + "buchungen/neu/"]
+            break
     page.goto(basis + "/freigaben/")
     for muster in ("/versand/touren/", "/einkauf/bestellungen/"):
         link = page.locator(f'main a[href^="{muster}"]').first

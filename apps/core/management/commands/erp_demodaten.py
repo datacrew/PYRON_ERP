@@ -74,6 +74,7 @@ class Command(BaseCommand):
         self._vertrieb(artikel, partner)
         self._lieferantenkatalog(artikel)
         self._anlagen(partner)
+        self._projekte(partner)
         self.stdout.write(self.style.SUCCESS(
             f"Demodaten bereit. Logins: admin / {ADMIN_PASSWORT}; einkauf, vertrieb, produktion, meister, terminal, lager, "
             f"buchhaltung, leitung, gast / {DEMO_PASSWORT}"))
@@ -381,6 +382,56 @@ class Command(BaseCommand):
             A.investition_status(inv, "genehmigen", leitung)
             A.investition_anlegen(buchhaltung, titel="Gabelstapler Elektro 2,5 t", jahr=2027, monat=7,
                                   kostenstelle="3000", klasse=k["MASCHINEN"], planbetrag=Decimal("38000.00"))
+
+    def _projekte(self, p):
+        """P3 Feature 3: Kundenprojekt (aktiv, mit Phasen, Meilensteinen, Belegzuordnung und Stundenbuchung) und ein
+        internes Projekt in Planung – Termine relativ zu heute, damit Gantt und Ampeln sinnvoll aussehen."""
+        from apps.einkauf.models import Bestellung
+        from apps.projekte import services as P
+        from apps.projekte.models import Projekt
+        from apps.produktion.models import Fertigungsauftrag
+
+        if Projekt.objects.exists():
+            return
+        U = get_user_model().objects
+        leitung, vertrieb = U.get(username="leitung"), U.get(username="vertrieb")
+        heute = timezone.localdate()
+        with transaction.atomic():
+            prj = P.projekt_anlegen(vertrieb, titel="Sondermaschine Biegezelle BZ-3",
+                                    kunde=p["Müller Maschinenbau GmbH"], kostenstelle="1000", verantwortlich=leitung, start=heute - timedelta(40),
+                                    ende=heute + timedelta(80), budget_material=Decimal("18000.00"),
+                                    budget_fremdleistung=Decimal("6000.00"), budget_personal=Decimal("9000.00"),
+                                    budget_sonstiges=Decimal("1500.00"),
+                                    beschreibung="Konstruktion, Fertigung und Inbetriebnahme beim Kunden")
+            konstr = P.phase_speichern(prj, {"name": "Konstruktion", "start": heute - timedelta(40),
+                                             "ende": heute - timedelta(5), "fortschritt": 100, "reihenfolge": 10})
+            fert = P.phase_speichern(prj, {"name": "Fertigung und Montage", "start": heute - timedelta(5),
+                                           "ende": heute + timedelta(50), "fortschritt": 20, "vorgaenger": konstr,
+                                           "reihenfolge": 20})
+            ibn = P.phase_speichern(prj, {"name": "Inbetriebnahme beim Kunden", "start": heute + timedelta(51),
+                                          "ende": heute + timedelta(80), "fortschritt": 0, "vorgaenger": fert,
+                                          "reihenfolge": 30})
+            ms = P.meilenstein_speichern(prj, {"name": "Design-Freeze", "termin": heute - timedelta(6),
+                                               "phase": konstr})
+            P.meilenstein_erreicht(ms, leitung, heute - timedelta(6))
+            P.meilenstein_speichern(prj, {"name": "Vorabnahme im Werk", "termin": heute + timedelta(48), "phase": fert})
+            P.meilenstein_speichern(prj, {"name": "Endabnahme", "termin": heute + timedelta(80), "phase": ibn})
+            P.projekt_status(prj, "starten", leitung)
+            best = Bestellung.objects.filter(typ=Bestellung.Typ.BESTELLUNG, projektzuordnung__isnull=True).exclude(
+                status=Bestellung.Status.STORNIERT).order_by("pk").first()
+            if best:
+                P.zuordnen(prj, "BESTELLUNG", best, leitung, phase=fert)
+            fa = Fertigungsauftrag.objects.filter(projektzuordnung__isnull=True).exclude(
+                status=Fertigungsauftrag.Status.STORNIERT).order_by("pk").first()
+            if fa:
+                P.zuordnen(prj, "FERTIGUNGSAUFTRAG", fa, leitung, phase=fert)
+            P.buchen(prj, leitung, datum=heute - timedelta(10), text="Konstruktionsstunden KW-Abschluss",
+                     stunden=Decimal("24"), phase=konstr)
+            P.buchen(prj, leitung, datum=heute - timedelta(3), kostenart="SONSTIGES", text="Reisekosten Kundentermin",
+                     betrag=Decimal("312.40"))
+            P.projekt_anlegen(leitung, titel="Einführung Schweißroboter (intern)", kostenstelle="1000",
+                              start=heute + timedelta(30), ende=heute + timedelta(150),
+                              budget_fremdleistung=Decimal("25000.00"), budget_personal=Decimal("4000.00"))
 
     # ------------------------------------------------------------ Phase 2: Warenfluss
 

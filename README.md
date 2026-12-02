@@ -430,6 +430,70 @@ nennt zu Feature 2 nur den Titel; Umfang und Standardwerte wurden daher wie folg
   angelegtes Geschäftsjahr mit offener Periode voraus.
 - Hilfeartikel `hilfe/anlagen.md`. Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 26.
 
+### Projektplanung (P3 / Feature 3)
+
+Projekte mit Phasen, Meilensteinen, server-gerendertem Gantt-Diagramm und laufendem Budget-vs.-Ist-Vergleich aus
+Einkauf, Finanzbuchhaltung und Produktion. Neues Modul **Projekte** (`apps/projekte`, Menü **Projekte**,
+`/projekte/`). Die Agenda nennt zu Feature 3 nur den Titel; Umfang und Standardwerte wurden wie folgt festgelegt.
+
+- **Projekte** (`/projekte/`, Nummer `PRJ-JJJJ-0001`, Filter Status [Standard: offene]/Kunde/Projektleitung/Suche,
+  50 je Seite): Titel, Ziel, Laufzeit (Start/geplantes Ende), optional Kunde, **Kundenauftrag** (höchstens ein Projekt je
+  Auftrag), Kostenstelle (Freitext wie bei den Anlagen), Projektleitung, Budget netto je **Kostenart** (Material,
+  Fremdleistung, Personal/Stunden, Sonstiges) und Stundensatz. Ablauf **Geplant → Aktiv ⇄ Pausiert →
+  Abgeschlossen** bzw. **Abgebrochen**, Wiederaufnahme mit Begründung. Nach dem Start ist das Budget nur mit
+  Freigaberecht änderbar (alt/neu im Protokoll); Abschluss erst, wenn alle Meilensteine erreicht sind – dabei werden
+  Budget, Ist, Obligo und Stunden im Protokoll festgeschrieben, danach ist das Projekt schreibgeschützt.
+- **Phasen und Meilensteine:** Phasen (Arbeitspakete) mit Zeitraum innerhalb der Projektlaufzeit, Fortschritt
+  0–100 %, Verantwortlichem und optionalem **Vorgänger** (Ende-Anfang-Beziehung, Zyklen werden abgelehnt);
+  Meilensteine mit Termin, optional je Phase, **Erreicht** (Verzug wird protokolliert) und Zurücksetzen mit Grund.
+  **Verschieben** verschiebt Projekt, Phasen und offene Meilensteine um n Tage. Projektfortschritt = nach Dauer
+  gewichteter Mittelwert der Phasen, Plan-Fortschritt = verstrichener Anteil der Laufzeit.
+- **Gantt** (`apps/projekte/gantt.py`): ohne JavaScript, alle Balken als Prozentwerte des Zeitraums – passt in jede
+  Breite (kein horizontales Scrollen bei 360/768 px), Achse in Wochen, Monaten oder Quartalen je nach Zeitraum.
+  Projektseite: Projektbalken, Phasen mit Fortschrittsanteil, Meilenstein-Rauten (grün erreicht, rot überfällig),
+  Heute-Linie. **Portfolio-Gantt** (`/projekte/gantt/`) für alle gefilterten Projekte, Balkenfarbe = Terminampel.
+- **Budget vs. Ist** (`apps/projekte/auswertung.py`, für beliebig viele Projekte mit konstanter Query-Zahl):
+  zugeordnete **Bestellungen** – Ist = nicht stornierte Eingangsrechnungen zur Bestellung, **Obligo** = restlicher
+  Bestellwert (bestellt/teilgeliefert/geliefert, nie negativ); zugeordnete **Eingangsrechnungen** ohne Bestellbezug
+  – Nettobetrag; **Fertigungsaufträge** (zugeordnet oder automatisch aus den Positionen des Kundenauftrags) –
+  Material = Entnahmen, Personal = Lohn + Arbeitsplatzkosten der Stempelzeiten (Bewertung wie die
+  FA-Nachkalkulation); **Projektbuchungen** – manuelle Kosten oder Stunden × Stundensatz (Projekt, sonst
+  `ERP_PROJEKTE_STUNDENSATZ`). Ein Beleg gehört höchstens zu einem Projekt; Rechnungen einer zugeordneten Bestellung
+  werden nicht doppelt gezählt. Kennzahlen je Kostenart: Budget, Ist, Obligo, Prognose (Ist + Obligo), Rest,
+  Verbrauch %, bei Kundenauftrag Auftragswert und Deckungsbeitrag. **Budgetampel** gelb ab
+  `ERP_PROJEKTE_BUDGET_WARNUNG_PROZENT` (90 %), rot ab 100 %; **Terminampel** rot bei überfälligem Meilenstein oder
+  überschrittenem Endtermin, gelb bei mehr als 15 Prozentpunkten Rückstand zum Plan-Fortschritt.
+- **GoBD:** Projektbuchungen sind unveränderlich (Korrektur per Storno-Gegenbuchung mit Grund), das feldgenaue
+  `Projektprotokoll` ebenso – beides per Datenbank-Trigger (`projekte_buchung_unveraenderlich`,
+  `projekte_protokoll_unveraenderlich`, in `erp_pruefen`). Projekte werden nie gelöscht (API `DELETE` → 405).
+- **Rechte** (neues Modul `projekte`): lesen = ansehen; anlegen = Projekt anlegen; ändern = bearbeiten, Phasen/
+  Meilensteine pflegen, Belege zuordnen, buchen, starten/pausieren/fortsetzen/verschieben; freigeben = Budget nach
+  Start ändern, abschließen, abbrechen, wiederaufnehmen; löschen = Buchungen stornieren, Zuordnungen lösen, Phasen
+  und Meilensteine entfernen. Standardprofile: Leitung alle Rechte, Vertrieb lesen/anlegen/ändern, Einkauf und
+  Buchhaltung lesen.
+- **Integration:** Dashboard-Widget „Projekte“ (offene/kritische Projekte mit Termin- und Budgetampel, überfällige
+  Meilensteine; Standard bei Leitung und Vertrieb), **globale Suche** (Gruppe „Projekte“: Nummer, Titel,
+  Kostenstelle – gemeinsam mit Anlagen/Investitionen in einer UNION-Abfrage), Bericht `projekte.budget`
+  („Projekte Budget vs. Ist“, Filter Zeitraum/Kunde, Export), Einführungsschritt „Projekte planen“, Ereignisse
+  `projekte.abgeschlossen` und `projekte.meilenstein_erreicht`. Demodaten: ein aktives Kundenprojekt mit drei
+  Phasen, drei Meilensteinen, zugeordneter Bestellung und Fertigungsauftrag sowie zwei Buchungen und ein geplantes
+  internes Projekt.
+- **REST-API** (Feature-19-Konventionen): `/api/v1/projekte/projekte/` (mit Kennzahlen; Filter `status`, `kunde`,
+  `auftrag`, `verantwortlich`, `kostenstelle`, `start_von`/`start_bis`, `ende_von`/`ende_bis`, Suche `q`,
+  Sortierung; `POST`, `PATCH`, `POST …/status/`, `POST …/verschieben/`, `GET …/kosten/`, `GET …/protokoll/`;
+  `PUT`/`DELETE` → 405), `/api/v1/projekte/phasen/`, `/api/v1/projekte/meilensteine/` (`POST …/erreicht/`,
+  `POST …/zuruecksetzen/`), `/api/v1/projekte/zuordnungen/` (`POST …/loesen/`) und `/api/v1/projekte/buchungen/`
+  (`POST …/stornieren/`). Fachliche Fehler → 409.
+- Einstellungen: `ERP_PROJEKTE_BUDGET_WARNUNG_PROZENT` (90), `ERP_PROJEKTE_STUNDENSATZ` (65 €).
+- **Grenzen:** kein Ressourcen-/Kapazitätsabgleich der Projektmitarbeiter und keine Zeiterfassung je Mitarbeiter
+  auf Projekte (Stunden nur als Projektbuchung bzw. über FA-Stempelzeiten); keine Berechnung des kritischen Pfads
+  (nur Ende-Anfang-Prüfung der Vorgänger); Gantt ohne Drag & Drop (Verschieben per Tage-Eingabe); Rechnungen und
+  Bestellungen werden ganz einem Projekt zugeordnet (keine Aufteilung); FA-Kosten ohne Gemeinkostenzuschläge;
+  keine Projektfakturierung/Abschlagsrechnungen; Kennzahlen werden live berechnet und erst beim Abschluss
+  festgeschrieben; Kostenstelle als Freitext.
+- Hilfeartikel `hilfe/projektplanung.md`. Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md),
+  Abschnitt 27.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -521,7 +585,12 @@ Höchstsätzen und Wechsel, GWG, Sammelposten, Übernahme), Standardklassen, Akt
 AfA-Lauf mit Nachholung, Gruppierung je Kontenpaar und Storno, Abgang und Abgangsstorno, Feldsperre, GoBD-Triggern,
 Investitionsablauf mit Vier-Augen-Prinzip, Budget/Plan-AfA, Anlagenspiegel, Rechten, Seiten, Suche, Freigaben,
 Widget, Berichten, REST-API und Query-Budget (`apps/anlagen/tests.py`).
-**Aktueller Stand: 680 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Projektplanung (P3 / Feature 3) ergänzt 27 Tests zu Anlage und Status-Workflow, Budgetänderung nach Start,
+Abschluss mit Festschreibung, Phasen mit Vorgängern und Zyklenprüfung, Meilensteinen, Verschieben, Kostenquellen
+(Bestellung mit Ist/Obligo, Eingangsrechnung, Fertigungsauftrag direkt und über den Kundenauftrag, Buchungen mit
+Storno), Ampeln, GoBD-Triggern, Gantt-Berechnung, Seiten und Rechten, REST-API, Widget, Bericht, Suche,
+Demodaten und Query-Budget (`apps/projekte/tests.py`).
+**Aktueller Stand: 748 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---

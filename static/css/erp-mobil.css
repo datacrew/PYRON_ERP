@@ -86,3 +86,36 @@ main code { word-break: break-all; }
     position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 #e3e6ea; max-width: 9rem; white-space: normal; }
   main table.tabelle-spalte-fix > thead > tr > th:first-child { background: #f8f9fa; }
 }
+
+/* Gantt (Projektplanung): Positionen in Prozent, dadurch nie horizontales Scrollen.
+   Ab Tablet stehen Bezeichnungen links neben der Zeitleiste, auf schmalen Geräten darüber. */
+.gantt { font-size: .8rem; }
+.gantt-zeile { display: grid; grid-template-columns: minmax(8rem, 28%) minmax(0, 1fr); align-items: center;
+  border-bottom: 1px solid #f0f2f5; min-height: 2.1rem; }
+.gantt-label { padding: .2rem .5rem .2rem 0; min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
+.gantt-ebene .gantt-label { padding-left: .9rem; }
+.gantt-spur { position: relative; height: 1.6rem; min-width: 0; overflow: hidden; }
+.gantt-achse { height: 1.4rem; }
+.gantt-achse span { position: absolute; top: 0; bottom: 0; padding-left: 2px; border-left: 1px solid #d0d5dd;
+  color: #667085; font-size: .68rem; white-space: nowrap; overflow: hidden; }
+.gantt-raster { position: absolute; top: 0; bottom: 0; border-left: 1px solid #f2f4f7; }
+.gantt-heute { position: absolute; top: 0; bottom: 0; border-left: 2px solid #f04438; z-index: 2; }
+.gantt-balken { position: absolute; top: .4rem; height: .8rem; border-radius: .25rem; background: #b2ccff;
+  overflow: hidden; z-index: 1; }
+.gantt-balken.gantt-projekt { top: .3rem; height: 1rem; background: #98a2b3; }
+.gantt-fortschritt { display: block; height: 100%; background: #3538cd; opacity: .85; }
+.gantt-projekt .gantt-fortschritt { background: #344054; }
+.gantt-balken.gantt-gruen { background: #a6f4c5; } .gantt-gruen .gantt-fortschritt { background: #12b76a; }
+.gantt-balken.gantt-gelb { background: #fedf89; } .gantt-gelb .gantt-fortschritt { background: #f79009; }
+.gantt-balken.gantt-rot { background: #fecdca; } .gantt-rot .gantt-fortschritt { background: #f04438; }
+.gantt-marke { position: absolute; top: .45rem; width: .7rem; height: .7rem; margin-left: -.35rem; z-index: 3;
+  transform: rotate(45deg); background: #fff; border: 2px solid #3538cd; }
+.gantt-marke.gantt-ms-erreicht { background: #12b76a; border-color: #12b76a; }
+.gantt-marke.gantt-ms-ueberfaellig { background: #f04438; border-color: #f04438; }
+.gantt-legende i { display: inline-block; vertical-align: middle; }
+@media (max-width: 767.98px) {
+  .gantt-zeile { grid-template-columns: minmax(0, 1fr); padding: .25rem 0; }
+  .gantt-kopf .gantt-label { display: none; }
+  .gantt-label, .gantt-ebene .gantt-label { padding: 0 0 .1rem; }
+  .gantt-ebene .gantt-label::before { content: "↳ "; color: #98a2b3; }
+}

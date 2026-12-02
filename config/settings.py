@@ -79,6 +79,7 @@ ERP_APPS = [
     "apps.wareneingang",
     "apps.qualitaet",
     "apps.anlagen",
+    "apps.projekte",
     "apps.produktion",
     "apps.bde",
     "apps.akkord",
@@ -358,6 +359,11 @@ ERP_ANLAGEN_ERINNERUNGSWERT = float(os.environ.get("ERP_ANLAGEN_ERINNERUNGSWERT"
 ERP_ANLAGEN_DEGRESSIV_FREI = os.environ.get("ERP_ANLAGEN_DEGRESSIV_FREI", "0").lower() in ("1", "true", "ja", "yes")
 ERP_ANLAGEN_VIER_AUGEN = os.environ.get("ERP_ANLAGEN_VIER_AUGEN", "1").lower() in ("1", "true", "ja", "yes")
 
+# Projektplanung (P3 Feature 3): Budgetverbrauch in Prozent, ab dem ein Projekt gelb markiert wird (ab 100 % rot),
+# und Standard-Stundensatz (netto) für manuell gebuchte Projektstunden, wenn am Projekt keiner hinterlegt ist.
+ERP_PROJEKTE_BUDGET_WARNUNG_PROZENT = float(os.environ.get("ERP_PROJEKTE_BUDGET_WARNUNG_PROZENT") or 90)
+ERP_PROJEKTE_STUNDENSATZ = float(os.environ.get("ERP_PROJEKTE_STUNDENSATZ") or 65)
+
 # Dreifach-Abgleich Bestellung/Wareneingang/Rechnung: Toleranzen je Position. Eine Preisabweichung gilt erst als
 # Abweichung, wenn sie die Prozent- UND die Betragsgrenze überschreitet (Kleinstbeträge/Rundung).
 ERP_DMS_TOLERANZ_MENGE_PROZENT = os.environ.get("ERP_DMS_TOLERANZ_MENGE_PROZENT", "0")
@@ -394,6 +400,9 @@ SPECTACULAR_SETTINGS = {
                    "Header „Authorization: Shop <token>“).",
     "VERSION": "1.1",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Stabile Enum-Namen: der bestehende Name der Terminal-Stempelaktion bleibt erhalten, auch wenn weitere Module
+    # (z. B. Projekte) Felder namens „aktion“ mit anderen Auswahlwerten mitbringen.
+    "ENUM_NAME_OVERRIDES": {"AktionEnum": "apps.produktion.services.AKTIONEN"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)

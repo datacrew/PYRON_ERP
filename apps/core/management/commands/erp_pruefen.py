@@ -25,6 +25,8 @@ PFLICHT_TRIGGER = {
     "anlagen_afalauf_gobd": "anlagen_afalauf",
     "anlagen_position_unveraenderlich": "anlagen_afaposition",
     "anlagen_protokoll_unveraenderlich": "anlagen_anlagenprotokoll",
+    "projekte_buchung_unveraenderlich": "projekte_projektbuchung",
+    "projekte_protokoll_unveraenderlich": "projekte_projektprotokoll",
 }
 
 

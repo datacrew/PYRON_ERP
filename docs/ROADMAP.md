@@ -489,6 +489,31 @@ Die Agenda enthält zu Punkt 2 nur den Titel; Umfang und Standardwerte sind im R
   keine Anlagen im Bau mit Teilaktivierung, Investitions-Ist nur aus aktivierten Anlagen (kein Obligo),
   Kostenstelle als Freitext, Veräußerungserlös ohne Fakturierung
 
+### P3 / Punkt 3 – Projektplanung (Meilensteine, Gantt, Budget) (**umgesetzt** auf Branch `feature/projektplanung`)
+Die Agenda enthält zu Punkt 3 nur den Titel; Umfang und Standardwerte sind im README dokumentiert.
+- ✅ Neues Modul `apps/projekte` (Rechte lesen/anlegen/ändern/freigeben/löschen, Menü „Projekte“), Nummernkreis
+  `PRJ-`; Standardprofile Leitung (alle), Vertrieb (lesen/anlegen/ändern), Einkauf/Buchhaltung (lesen)
+- ✅ Projekte mit Kunde, Kundenauftrag, Kostenstelle, Projektleitung, Budget je Kostenart; Ablauf Geplant → Aktiv ⇄
+  Pausiert → Abgeschlossen/Abgebrochen mit Wiederaufnahme, Budgetänderung nach Start nur mit Freigaberecht
+- ✅ Phasen mit Fortschritt und Vorgänger (Ende-Anfang, zyklenfrei), Meilensteine mit Erreicht/Zurücksetzen,
+  Verschieben des ganzen Projekts, gewichteter Ist- und zeitlicher Plan-Fortschritt
+- ✅ Server-gerendertes Gantt (Projekt und Portfolio) ohne JavaScript, prozentual skaliert – mobil ohne
+  horizontales Scrollen
+- ✅ Budget vs. Ist je Kostenart aus Bestellungen (Ist/Obligo), Eingangsrechnungen, Fertigungsaufträgen (Material,
+  Stempelzeiten; auch automatisch über den Kundenauftrag) und Projektbuchungen (Kosten/Stunden mit Storno);
+  Prognose, Rest, Verbrauch, Deckungsbeitrag; Budget- und Terminampel
+- ✅ GoBD-Trigger für Projektbuchungen und Projektprotokoll (in `erp_pruefen` aufgenommen); Kennzahlen werden beim
+  Abschluss festgeschrieben
+- ✅ Dashboard-Widget, globale Suche, Bericht „Projekte Budget vs. Ist“, Einführungsschritt, Ereignisse, Demodaten,
+  Hilfeseite `hilfe/projektplanung.md`
+- ✅ REST-API `projekte/projekte`, `projekte/phasen`, `projekte/meilensteine`, `projekte/zuordnungen`,
+  `projekte/buchungen` nach Feature-19-Konventionen; `docs/schema.yml` neu erzeugt
+- ✅ 27 Tests `apps/projekte/tests.py` (inkl. Query-Budget ≤ 15 und konstant); Performance- und Mobil-Check um die
+  Projektseiten ergänzt
+- offen/Grenzen: kein Ressourcen-/Kapazitätsabgleich und keine Mitarbeiter-Zeiterfassung auf Projekte, kein
+  kritischer Pfad, Gantt ohne Drag & Drop, keine Aufteilung eines Belegs auf mehrere Projekte, FA-Kosten ohne
+  Gemeinkosten, keine Projektfakturierung/Abschlagsrechnungen, Kostenstelle als Freitext
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

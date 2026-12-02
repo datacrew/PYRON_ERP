@@ -78,6 +78,10 @@ _KATALOG = [
             "Aktivieren Sie Anlagegüter (auch direkt aus der Eingangsrechnung), buchen Sie monatlich den AfA-Lauf in die "
             "Fibu und planen Sie Investitionen mit Genehmigung und Plan/Ist-Vergleich.",
             "anlagen:index", "anlagen", hilfe="anlagen", kern=True),
+    Schritt("projekte_planen", "Projekte planen",
+            "Legen Sie Projekte mit Phasen und Meilensteinen an, verfolgen Sie Termine im Gantt-Diagramm und "
+            "vergleichen Sie Budget und Ist aus Bestellungen, Rechnungen, Fertigungszeiten und Projektbuchungen.",
+            "projekte:index", "projekte", hilfe="projektplanung", kern=True),
     Schritt("lager_bestand", "Bestände prüfen",
             "Die Bestandsübersicht zeigt Mengen je Artikel, Lagerort und Charge.",
             "lager:uebersicht", "lager", hilfe="lager", kern=True),
@@ -154,10 +158,11 @@ ALLGEMEIN = ["allgemein_dashboard", "allgemein_hilfe", "allgemein_suche"]
 PROFIL_SCHRITTE = {
     "Administrator": ALLGEMEIN + ["verwaltung_benutzer", "verwaltung_profile", "verwaltung_dashboards",
                                   "verwaltung_module"],
-    "Leitung": ALLGEMEIN + ["reporting_cockpit", "vertrieb_auftrag", "fibu_op", "produktion_fa", "anlagen_afa"],
+    "Leitung": ALLGEMEIN + ["reporting_cockpit", "vertrieb_auftrag", "fibu_op", "produktion_fa", "anlagen_afa",
+                            "projekte_planen"],
     "Sachbearbeiter Einkauf": ALLGEMEIN + ["stammdaten_artikel", "einkauf_bestellung", "einkauf_disposition",
                                            "wareneingang_buchen", "qualitaet_scorecard"],
-    "Vertrieb": ALLGEMEIN + ["vertrieb_angebot", "vertrieb_auftrag", "postfach"],
+    "Vertrieb": ALLGEMEIN + ["vertrieb_angebot", "vertrieb_auftrag", "postfach", "projekte_planen"],
     "Produktion": ALLGEMEIN + ["produktion_fa", "stammdaten_stueckliste", "bde_terminal"],
     "Fertigungsleitung": ALLGEMEIN + ["produktion_fa", "bde_stempelungen", "akkord_auswertung"],
     "Terminal": ["bde_terminal", "allgemein_hilfe"],

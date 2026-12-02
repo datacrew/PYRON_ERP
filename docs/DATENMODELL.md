@@ -291,7 +291,7 @@ Regeln:
 - Reihenfolge der Auflösung: persönliches Layout, sonst die Standards aller Gruppen des Benutzers (alphabetisch,
   ohne Doppelte), sonst der eingebaute Standard. Das Laden kostet eine Query.
 - Codes und Größen (`klein`, `mittel`, `gross`) werden beim Speichern normalisiert. Unbekannte Codes werden verworfen,
-  höchstens 24 Einträge. Widgets ohne Recht bleiben gespeichert, werden aber nicht angezeigt.
+  höchstens 30 Einträge. Widgets ohne Recht bleiben gespeichert, werden aber nicht angezeigt.
 - Widgets selbst sind keine Tabellen, sie sind im Code registriert (`apps/core/widgets.py`).
 - Migration `core 0006_dashboard_layout`.
 
@@ -550,6 +550,58 @@ Regeln:
   `erp_pruefen` (Pflicht-Trigger).
 - Indizes `anlagen_inv_jahr_status`, `anlagen_status_klasse`, `anlagen_anschaffung`; Migrationen `anlagen 0001_initial`
   und `0002_gobd_trigger` (nur neue Tabellen, keine Datenänderung).
+
+### Projektplanung (P3 / Punkt 3, `apps/projekte`)
+
+```mermaid
+erDiagram
+    Geschaeftspartner |o--o{ Projekt : "Kunde"
+    Auftrag |o--o| Projekt : "Kundenauftrag"
+    Projekt ||--o{ Projektphase : ""
+    Projektphase |o--o{ Projektphase : "Vorgänger"
+    Projekt ||--o{ Meilenstein : ""
+    Projektphase |o--o{ Meilenstein : ""
+    Projekt ||--o{ Projektzuordnung : ""
+    Bestellung |o--o| Projektzuordnung : ""
+    Eingangsrechnung |o--o| Projektzuordnung : ""
+    Fertigungsauftrag |o--o| Projektzuordnung : ""
+    Projekt ||--o{ Projektbuchung : "unveränderlich"
+    Projektbuchung |o--o| Projektbuchung : "Storno"
+    Projekt ||--o{ Projektprotokoll : "unveränderlich"
+```
+
+| Tabelle | Feld | Typ | Bedeutung |
+|---|---|---|---|
+| `projekte_projekt` | `nummer` | Text, eindeutig | Nummernkreis `PROJEKT` (`PRJ-JJJJ-NNNN`) |
+| | `titel`, `beschreibung`, `kostenstelle` | Text | Kostenstelle als Freitext |
+| | `kunde_id`, `auftrag_id`, `verantwortlich_id` | FK (PROTECT bzw. SET_NULL) | `auftrag` partiell eindeutig (`projekte_auftrag_eindeutig`) |
+| | `start`, `ende` | Datum | Check `projekte_ende_nach_start` |
+| | `status` | Text | `GEPLANT`, `AKTIV`, `PAUSIERT`, `ABGESCHLOSSEN`, `ABGEBROCHEN` |
+| | `budget_material`, `budget_fremdleistung`, `budget_personal`, `budget_sonstiges` | Dezimal (2 NK) | Budget netto je Kostenart |
+| | `stundensatz` | Dezimal, optional | leer = `ERP_PROJEKTE_STUNDENSATZ` |
+| | `abgeschlossen_am`, `erstellt_von_id`, `erstellt_am`, `geaendert_am` | Zeitstempel, FK | |
+| `projekte_projektphase` | `projekt_id`, `reihenfolge`, `name`, `beschreibung`, `start`, `ende`, `fortschritt` | | Fortschritt 0–100 (Check), Zeitraum innerhalb des Projekts |
+| | `vorgaenger_id`, `verantwortlich_id` | FK (SET_NULL) | Ende-Anfang-Beziehung, zyklenfrei (Service-Prüfung) |
+| `projekte_meilenstein` | `projekt_id`, `phase_id`, `name`, `termin`, `erreicht_am`, `beschreibung` | | Zustand offen/überfällig/erreicht wird berechnet |
+| `projekte_projektzuordnung` | `projekt_id`, `phase_id`, `art`, `kostenart` | | `BESTELLUNG`, `EINGANGSRECHNUNG`, `FERTIGUNGSAUFTRAG` |
+| | `bestellung_id`, `eingangsrechnung_id`, `fertigungsauftrag_id` | OneToOne (PROTECT) | genau ein Beleg passend zur Art (Check `projekte_zuordnung_genau_ein_beleg`); ein Beleg höchstens einem Projekt |
+| `projekte_projektbuchung` | `projekt_id`, `phase_id`, `datum`, `kostenart`, `text`, `stunden`, `betrag` | | manuelle Kosten/Stunden; Kostenart `MATERIAL`, `FREMDLEISTUNG`, `PERSONAL`, `SONSTIGES` |
+| | `storno_zu_id`, `erstellt_von_id`, `erstellt_am` | OneToOne self, FK | Storno = Gegenbuchung mit negativem Betrag |
+| `projekte_projektprotokoll` | `projekt_id`, `zeitpunkt`, `benutzer_id`, `aktion`, `text`, `daten` | FK (PROTECT), JSON | `ANGELEGT`, `GEAENDERT`, `BUDGET`, `STATUS`, `PHASE`, `MEILENSTEIN`, `ZUORDNUNG`, `BUCHUNG`, `STORNO`, `ABSCHLUSS` |
+
+Regeln:
+- Budget vs. Ist wird nicht gespeichert, sondern live berechnet (`auswertung.kennzahlen()`, konstante Query-Zahl für
+  beliebig viele Projekte): Ist aus Eingangsrechnungen zu zugeordneten Bestellungen bzw. direkt zugeordneten
+  Eingangsrechnungen (netto, ohne Storno), Obligo = Restbestellwert, Fertigungsaufträge (zugeordnet oder aus den
+  Positionen des Kundenauftrags) mit Materialentnahmen und Stempelzeiten, Projektbuchungen. Beim Abschluss werden
+  die Kennzahlen als `ABSCHLUSS`-Eintrag im Protokoll festgeschrieben.
+- Abgeschlossene/abgebrochene Projekte sind schreibgeschützt (Wiederaufnahme mit Grund); Budgetänderung nach dem
+  Start nur mit Recht Freigeben, protokolliert mit alt/neu.
+- GoBD: Trigger `projekte_buchung_unveraenderlich` und `projekte_protokoll_unveraenderlich` (Funktion
+  `projekte_unveraenderlich()`) verhindern UPDATE/DELETE; beide stehen in `erp_pruefen` (Pflicht-Trigger).
+  Projekte werden nie gelöscht.
+- Index `projekte_status_start`; Migrationen `projekte 0001_initial` und `0002_gobd_trigger` (nur neue Tabellen,
+  keine Datenänderung).
 
 ## Beleg-Status
 

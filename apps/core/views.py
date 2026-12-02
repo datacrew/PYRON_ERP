@@ -440,22 +440,35 @@ def suche(request):
                 (f"{a.nummer} – {a.lieferant.name}: {a.titel}", reverse("qualitaet:abweichung", args=[a.pk]))
                 for a in Abweichung.objects.select_related("lieferant").filter(
                     Q(nummer__icontains=q) | Q(titel__icontains=q))[:15]])
+        # Anlagen, Investitionen (Feature 2) und Projekte (Feature 3) in einer Abfrage (UNION) – je nach Recht werden
+        # nur die erlaubten Teile verbunden; so bleibt das Listenbudget der Suche eingehalten.
+        from django.db.models import CharField, Value
+
+        teile = []
         if hat_recht(u, "anlagen"):
             from apps.anlagen.models import Anlage, Investition
 
-            from django.db.models import CharField, Value
+            teile.append(Anlage.objects.filter(Q(inventarnummer__icontains=q) | Q(bezeichnung__icontains=q)
+                                               | Q(seriennummer__icontains=q))
+                         .annotate(typ=Value("A", output_field=CharField()))
+                         .values_list("typ", "pk", "inventarnummer", "bezeichnung")[:15])
+            teile.append(Investition.objects.filter(Q(nummer__icontains=q) | Q(titel__icontains=q))
+                         .annotate(typ=Value("I", output_field=CharField()))
+                         .values_list("typ", "pk", "nummer", "titel")[:15])
+        if hat_recht(u, "projekte"):
+            from apps.projekte.models import Projekt
 
-            # Anlagen und Investitionen in einer Abfrage (UNION) – das Listenbudget der Suche bleibt eingehalten
-            treffer = (Anlage.objects.filter(Q(inventarnummer__icontains=q) | Q(bezeichnung__icontains=q)
-                                             | Q(seriennummer__icontains=q))
-                       .annotate(typ=Value("A", output_field=CharField())).values_list("typ", "pk", "inventarnummer",
-                                                                                         "bezeichnung")[:15]
-                       .union(Investition.objects.filter(Q(nummer__icontains=q) | Q(titel__icontains=q))
-                              .annotate(typ=Value("I", output_field=CharField()))
-                              .values_list("typ", "pk", "nummer", "titel")[:15], all=True))
+            teile.append(Projekt.objects.filter(Q(nummer__icontains=q) | Q(titel__icontains=q)
+                                                | Q(kostenstelle__iexact=q))
+                         .annotate(typ=Value("P", output_field=CharField()))
+                         .values_list("typ", "pk", "nummer", "titel").order_by("-start")[:15])
+        if teile:
+            treffer = list(teile[0].union(*teile[1:], all=True) if len(teile) > 1 else teile[0])
+            ziele = {"A": "anlagen:anlage", "I": "anlagen:investition", "P": "projekte:projekt"}
             gruppe("Anlagen & Investitionen", "bi-building-gear", [
-                (f"{nr} – {text}", reverse("anlagen:anlage" if typ == "A" else "anlagen:investition", args=[pk]))
-                for typ, pk, nr, text in treffer])
+                (f"{nr} – {text}", reverse(ziele[typ], args=[pk])) for typ, pk, nr, text in treffer if typ != "P"])
+            gruppe("Projekte", "bi-kanban", [
+                (f"{nr} – {text}", reverse(ziele[typ], args=[pk])) for typ, pk, nr, text in treffer if typ == "P"])
         if hat_recht(u, "lager"):
             from apps.lager.models import Charge
 
