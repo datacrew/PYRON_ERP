@@ -26,6 +26,12 @@ def _d(w):
     return Decimal(str(w)) if w not in (None, "") else None
 
 
+def _verschaerfte_pruefung(lieferant_id):
+    from apps.qualitaet.services import verschaerfte_pruefung
+
+    return verschaerfte_pruefung(lieferant_id)
+
+
 def buchen(bestellung, positionen, *, lieferschein_nr, lagerort, datum=None, bemerkung="", benutzer=None):
     """Bucht einen Wareneingang.
 
@@ -50,6 +56,8 @@ def buchen(bestellung, positionen, *, lieferschein_nr, lagerort, datum=None, bem
             nummer=naechste_nummer("WARENEINGANG", datum), bestellung=b, lieferant=b.lieferant,
             lieferschein_nr=lieferschein_nr.strip(), datum=datum, lagerort=lagerort, bemerkung=bemerkung,
             gebucht_von=benutzer if getattr(benutzer, "pk", None) else None)
+        # Feature 9: Lieferanten unter verschärfter Eingangsprüfung → jede Position in den Sperrbestand
+        verschaerft = _verschaerfte_pruefung(b.lieferant_id)
         protokoll = []
         for z in zeilen:
             bp = BestellPosition.objects.select_for_update().select_related("artikel", "artikel__einheit").get(
@@ -75,7 +83,7 @@ def buchen(bestellung, positionen, *, lieferschein_nr, lagerort, datum=None, bem
                 hinweise.append(f"Preisdifferenz {preisdiff:+.4f} €/{bp.einheit} (Bestellung {bestellpreis:.4f}, "
                                 f"Lieferschein {lieferpreis:.4f})")
             ld = lager.lagerdaten(artikel)
-            qs_noetig = bool(ld.qs_pflicht or z.get("qs_pruefen"))
+            qs_noetig = bool(ld.qs_pflicht or z.get("qs_pruefen") or verschaerft)
             if artikel.seriennummernpflicht:
                 # Feature 7: je Seriennummer eine Position mit Menge 1 (Bestand je Seriennummer höchstens 1)
                 nummern = lager.seriennummern_zerlegen(z.get("chargennummer"))
