@@ -49,6 +49,8 @@ EREIGNISSE = {
     "anlagen.afa_gebucht": "AfA-Lauf gebucht – Sammelbuchung in der Fibu (lauf, benutzer)",
     "anlagen.abgang": "Anlagenabgang gebucht (anlage, benutzer)",
     "anlagen.investition_genehmigt": "Investition genehmigt (investition, benutzer)",
+    "projekte.meilenstein_erreicht": "Projekt-Meilenstein als erreicht gemeldet (meilenstein, benutzer)",
+    "projekte.abgeschlossen": "Projekt abgeschlossen, Kennzahlen festgeschrieben (projekt, benutzer)",
     "vertrieb.lead_umgewandelt": "Lead in Kunde umgewandelt (lead, partner, benutzer)",
     "vertrieb.auftrag_angelegt": "Kundenauftrag angelegt (auftrag, benutzer)",
     "vertrieb.auftrag_bestaetigt": "Auftragsbestätigung festgeschrieben (auftrag, benutzer)",
