@@ -76,6 +76,7 @@ class Command(BaseCommand):
         self._anlagen(partner)
         self._projekte(partner)
         self._workflows()
+        self._zeiterfassung()
         self.stdout.write(self.style.SUCCESS(
             f"Demodaten bereit. Logins: admin / {ADMIN_PASSWORT}; einkauf, vertrieb, produktion, meister, terminal, lager, "
             f"buchhaltung, leitung, gast / {DEMO_PASSWORT}"))
@@ -464,6 +465,64 @@ class Command(BaseCommand):
                 except WorkflowFehler:
                     pass
                 break
+
+    def _zeiterfassung(self):
+        """P4 Feature 11: Betriebsvereinbarung in Kraft (Mindestgruppe 3, Leistungsprofile aus), Anwesenheiten der
+        Wochen vor den Produktions-Demodaten mit typischen ArbZG-Befunden (10,5-h-Tag, kurze Ruhezeit, fehlende Pause,
+        Sonntagsarbeit), eine protokollierte Korrektur und ein Prüflauf (nur einmalig)."""
+        from datetime import datetime, time, timedelta
+
+        from django.utils import timezone
+
+        from apps.produktion.models import Anwesenheit
+        from apps.stammdaten.models import Mitarbeiter
+        from apps.zeiterfassung import services as Z
+        from apps.zeiterfassung.models import Betriebsvereinbarung
+
+        if Betriebsvereinbarung.objects.exists():
+            return
+        admin = get_user_model().objects.get(username="admin")
+        heute = timezone.localdate()
+        tz = timezone.get_current_timezone()
+        ma = {m.personalnummer: m for m in Mitarbeiter.objects.filter(personalnummer__in=[
+            "P1001", "P1002", "P1003", "P1004", "P1005"])}
+        if len(ma) < 5:
+            return
+
+        def t(tag, hhmm):
+            h, m = map(int, hhmm.split(":"))
+            return timezone.make_aware(datetime.combine(tag, time(h, m)), tz)
+
+        werktage = [heute - timedelta(days=d) for d in range(30, 8, -1) if (heute - timedelta(days=d)).weekday() < 5]
+        sonntag = next(heute - timedelta(days=d) for d in range(9, 16) if (heute - timedelta(days=d)).weekday() == 6)
+        spaet = next(i for i in range(5, len(werktage) - 1) if (werktage[i + 1] - werktage[i]).days == 1)
+        sonder = {  # (Personalnummer, Index Werktag) → Blöcke
+            ("P1002", 3): [("06:00", "11:00"), ("11:30", "17:00")],   # 10,5 h → über 10 Stunden
+            ("P1004", spaet): [("12:00", "16:00"), ("16:30", "22:00")],  # Spätschicht, am Folgetag Frühschicht:
+            #                                                             Ruhezeit nur 8 h
+            ("P1005", 8): [("06:00", "13:00")],                        # 7 h ohne Pause
+            ("P1001", 10): [("06:00", "10:00"), ("10:30", "15:15")],  # 8,75 h → Warnung über 8 Stunden
+        }
+        with transaction.atomic():
+            bv = Betriebsvereinbarung.objects.create(
+                bezeichnung="BV Arbeitszeit & BDE", aktenzeichen="2026/01", gueltig_ab=heute.replace(month=1, day=1),
+                mindestgruppe=3, terminal_warnungen=True, leistungsprofile=False, erstellt_von=admin,
+                bemerkung="Regelt Erfassung von Kommen/Gehen und Auftragszeiten am BDE-Terminal. Auswertungen je "
+                          "Person nur zur Arbeitszeitkontrolle, Lohnabrechnung und Klärung; keine Leistungsprofile.")
+            Z.bv_in_kraft_setzen(bv, admin)
+            neu = []
+            for i, tag in enumerate(werktage):
+                for nr, m in ma.items():
+                    for von, bis in sonder.get((nr, i), [("06:00", "10:00"), ("10:30", "14:30")]):
+                        neu.append(Anwesenheit(mitarbeiter=m, kommen=t(tag, von), gehen=t(tag, bis)))
+            neu.append(Anwesenheit(mitarbeiter=ma["P1003"], kommen=t(sonntag, "08:00"), gehen=t(sonntag, "12:00"),
+                                   bemerkung="Inventurvorbereitung"))
+            Anwesenheit.objects.bulk_create(neu)
+            vergessen = Anwesenheit.objects.filter(mitarbeiter=ma["P1003"], kommen=t(werktage[1], "10:30")).first()
+            if vergessen:
+                Z.anwesenheit_korrigieren(vergessen, kommen=vergessen.kommen, gehen=t(werktage[1], "14:45"),
+                                          grund="Gehen-Buchung vergessen, laut Schichtbuch 14:45", benutzer=admin)
+        Z.pruefung_ausfuehren(werktage[0] - timedelta(days=1), heute - timedelta(days=1), admin)
 
     # ------------------------------------------------------------ Phase 2: Warenfluss
 

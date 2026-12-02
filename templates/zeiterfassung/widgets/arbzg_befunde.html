@@ -1,0 +1,7 @@
+<div class="d-flex flex-wrap gap-3 mb-2">
+  <div><div class="fs-4 fw-semibold {% if offen_verstoesse %}text-danger{% else %}text-success{% endif %}">{{ offen_verstoesse }}</div><div class="small text-muted">offene Verstöße</div></div>
+  <div><div class="fs-4 fw-semibold {% if offen_warnungen %}text-warning{% else %}text-success{% endif %}">{{ offen_warnungen }}</div><div class="small text-muted">offene Warnungen</div></div>
+</div>
+<p class="small text-muted mb-1">{% if letzter_lauf %}Letzte Prüfung {{ letzter_lauf.gestartet_am|date:"d.m.Y H:i" }} ({{ letzter_lauf.von|date:"d.m." }}–{{ letzter_lauf.bis|date:"d.m.Y" }}){% else %}Noch keine Prüfung durchgeführt.{% endif %}</p>
+<p class="small mb-2">{% if bv %}<i class="bi bi-file-earmark-check text-success"></i> {{ bv }}{% else %}<i class="bi bi-exclamation-circle text-warning"></i> Keine Betriebsvereinbarung in Kraft{% endif %}</p>
+<a class="small" href="{{ liste_url }}">Zur Übersicht →</a>
