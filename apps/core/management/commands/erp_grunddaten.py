@@ -59,6 +59,7 @@ NUMMERNKREISE = [
     # Anlagen & Investitionsplanung (P3 Feature 2) – Inventarnummern ohne Jahresbezug (bleiben lebenslang)
     ("ANLAGE", "Anlagen (Inventarnummern)", "ANL-", False, 6), ("INVESTITION", "Investitionsplan", "IP-", True, 4),
     ("PROJEKT", "Projekte", "PRJ-", True, 4),
+    ("WORKFLOW", "Freigabevorgänge (Workflows)", "WF-", True, 5),
 ]
 
 
