@@ -77,6 +77,7 @@ ERP_APPS = [
     "apps.lager",
     "apps.einkauf",
     "apps.wareneingang",
+    "apps.qualitaet",
     "apps.produktion",
     "apps.bde",
     "apps.akkord",
@@ -323,6 +324,27 @@ ERP_FORECAST_HORIZONT_MONATE = int(os.environ.get("ERP_FORECAST_HORIZONT_MONATE"
 ERP_FORECAST_REICHWEITE_TAGE = int(os.environ.get("ERP_FORECAST_REICHWEITE_TAGE") or 30)
 ERP_FORECAST_VERWERFEN_TAGE = int(os.environ.get("ERP_FORECAST_VERWERFEN_TAGE") or 7)
 ERP_FORECAST_JOB_AB = int(os.environ.get("ERP_FORECAST_JOB_AB") or 200)
+
+# Lieferantenqualität & Abweichungsmanagement (Feature 9): Gewichte der Teilnoten Termin, Menge, Qualität, Preis
+# (Komma-getrennt, Summe beliebig – es wird normiert), Termintoleranz in Tagen (zu früh / zu spät), Mengentoleranz in
+# Prozent der offenen Menge, Klassengrenzen A/B in Punkten (0–100), Antwortfrist des Lieferanten in Tagen, ob eine
+# QS-Sperre im Wareneingang automatisch eine Abweichung anlegt und ob C-Lieferanten beim Festschreiben einer
+# Bewertung automatisch „bedingt freigegeben" mit verschärfter Eingangsprüfung werden.
+def _lq_gewichte(roh):
+    teile = [t.strip() for t in (roh or "").split(",") if t.strip()]
+    werte = [max(float(t), 0.0) for t in teile] if len(teile) == 4 else [30.0, 20.0, 40.0, 10.0]
+    return dict(zip(("termin", "menge", "qualitaet", "preis"), werte if sum(werte) else [30.0, 20.0, 40.0, 10.0]))
+
+
+ERP_LQ_GEWICHTE = _lq_gewichte(os.environ.get("ERP_LQ_GEWICHTE"))
+ERP_LQ_TERMIN_FRUEH_TAGE = int(os.environ.get("ERP_LQ_TERMIN_FRUEH_TAGE") or 5)
+ERP_LQ_TERMIN_SPAET_TAGE = int(os.environ.get("ERP_LQ_TERMIN_SPAET_TAGE") or 2)
+ERP_LQ_MENGE_TOLERANZ_PROZENT = float(os.environ.get("ERP_LQ_MENGE_TOLERANZ_PROZENT") or 5)
+ERP_LQ_KLASSE_A = float(os.environ.get("ERP_LQ_KLASSE_A") or 90)
+ERP_LQ_KLASSE_B = float(os.environ.get("ERP_LQ_KLASSE_B") or 75)
+ERP_LQ_ANTWORTFRIST_TAGE = int(os.environ.get("ERP_LQ_ANTWORTFRIST_TAGE") or 14)
+ERP_LQ_AUTO_ABWEICHUNG = os.environ.get("ERP_LQ_AUTO_ABWEICHUNG", "1").lower() in ("1", "true", "ja", "yes")
+ERP_LQ_C_VERSCHAERFT = os.environ.get("ERP_LQ_C_VERSCHAERFT", "1").lower() in ("1", "true", "ja", "yes")
 
 # Dreifach-Abgleich Bestellung/Wareneingang/Rechnung: Toleranzen je Position. Eine Preisabweichung gilt erst als
 # Abweichung, wenn sie die Prozent- UND die Betragsgrenze überschreitet (Kleinstbeträge/Rundung).

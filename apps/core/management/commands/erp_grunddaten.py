@@ -54,6 +54,8 @@ NUMMERNKREISE = [
     ("EDI", "EDIFACT-Übertragungsnummern (UNB)", "", False, 8),
     # Dokumentenmanagement (DMS)
     ("DMS_DOKUMENT", "DMS-Dokumente", "DOK-", True, 5), ("DMS_STAPEL", "DMS-Verarbeitungsstapel", "ST-", True, 4),
+    # Lieferantenqualität (Feature 9)
+    ("QS_ABWEICHUNG", "Abweichungen / Lieferantenreklamationen", "QA-", True, 5),
 ]
 
 
