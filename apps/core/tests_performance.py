@@ -108,7 +108,8 @@ WEITERE_LISTEN = [
     "/qualitaet/", "/qualitaet/abweichungen/", "/qualitaet/bewertungen/", "/api/v1/qualitaet/abweichungen/",
     "/api/v1/qualitaet/lieferantenkennzahlen/", "/anlagen/", "/anlagen/?status=alle", "/anlagen/afa/",
     "/anlagen/investitionen/", "/anlagen/klassen/", "/api/v1/anlagen/anlagen/", "/api/v1/anlagen/investitionen/",
-    "/api/v1/anlagen/afa-laeufe/",
+    "/api/v1/anlagen/afa-laeufe/", "/projekte/", "/projekte/?status=alle", "/projekte/gantt/",
+    "/api/v1/projekte/projekte/", "/api/v1/projekte/meilensteine/",
 ]
 
 
