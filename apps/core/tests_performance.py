@@ -109,7 +109,9 @@ WEITERE_LISTEN = [
     "/api/v1/qualitaet/lieferantenkennzahlen/", "/anlagen/", "/anlagen/?status=alle", "/anlagen/afa/",
     "/anlagen/investitionen/", "/anlagen/klassen/", "/api/v1/anlagen/anlagen/", "/api/v1/anlagen/investitionen/",
     "/api/v1/anlagen/afa-laeufe/", "/projekte/", "/projekte/?status=alle", "/projekte/gantt/",
-    "/api/v1/projekte/projekte/", "/api/v1/projekte/meilensteine/",
+    "/api/v1/projekte/projekte/", "/api/v1/projekte/meilensteine/", "/workflows/", "/workflows/vorgaenge/",
+    "/workflows/definitionen/", "/workflows/vertretungen/", "/api/v1/workflows/vorgaenge/",
+    "/api/v1/workflows/definitionen/", "/api/v1/workflows/aufgaben/",
 ]
 
 

@@ -22,7 +22,7 @@ Das ERP lässt sich auf Smartphone und Tablet im Browser bedienen. Unter 768 px 
 - Im [Wareneingang](url:wareneingang:index) öffnet das Scan-Feld Bestellung, Lieferschein oder Charge.
 
 ## Freigaben
-Die Seite [Freigaben](url:core:freigaben) sammelt alles, was auf Ihre Freigabe wartet: Belege, Bestellungen und Fertigungsaufträge im Entwurf, geplante Touren, offene Qualitätsprüfungen, erfasste Eingangsrechnungen, nicht festgeschriebene Buchungen, Zahlungsläufe im Entwurf und zu prüfende Dokumente. Sie sehen nur Bereiche, für die Sie das Recht **Freigeben** haben. Freigegeben wird auf der jeweiligen Detailseite. Dort gelten alle bisherigen Prüfungen.
+Die Seite [Freigaben](url:core:freigaben) sammelt alles, was auf Ihre Freigabe wartet: Belege, Bestellungen und Fertigungsaufträge im Entwurf, geplante Touren, offene Qualitätsprüfungen, erfasste Eingangsrechnungen, nicht festgeschriebene Buchungen, Zahlungsläufe im Entwurf und zu prüfende Dokumente. Sie sehen nur Bereiche, für die Sie das Recht **Freigeben** haben. Ganz vorn stehen die Stufen aus [Freigabeketten](url:workflows:index), für die Sie als Genehmiger eingetragen sind (unabhängig vom Freigaberecht). Freigegeben wird auf der jeweiligen Detailseite. Dort gelten alle bisherigen Prüfungen.
 
 ## Als App auf dem Startbildschirm
 Im Browsermenü **Zum Startbildschirm hinzufügen** bzw. **App installieren** wählen. Das ERP öffnet sich dann ohne Adressleiste. Dafür ist eine HTTPS-Verbindung nötig.

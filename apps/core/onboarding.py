@@ -82,6 +82,11 @@ _KATALOG = [
             "Legen Sie Projekte mit Phasen und Meilensteinen an, verfolgen Sie Termine im Gantt-Diagramm und "
             "vergleichen Sie Budget und Ist aus Bestellungen, Rechnungen, Fertigungszeiten und Projektbuchungen.",
             "projekte:index", "projekte", hilfe="projektplanung", kern=True),
+    Schritt("workflows_freigaben", "Freigabeketten nutzen",
+            "Unter „Meine Freigaben“ genehmigen oder ablehnen Sie Bestellungen, Eingangsrechnungen, DMS-Rechnungen und "
+            "Investitionen, die auf Sie warten. Freigabeketten mit Betragsschwellen, Fristen und Vertretungen richtet "
+            "die Leitung unter Workflows ein.",
+            "workflows:index", "workflows", hilfe="workflows", kern=True),
     Schritt("lager_bestand", "Bestände prüfen",
             "Die Bestandsübersicht zeigt Mengen je Artikel, Lagerort und Charge.",
             "lager:uebersicht", "lager", hilfe="lager", kern=True),
@@ -159,7 +164,7 @@ PROFIL_SCHRITTE = {
     "Administrator": ALLGEMEIN + ["verwaltung_benutzer", "verwaltung_profile", "verwaltung_dashboards",
                                   "verwaltung_module"],
     "Leitung": ALLGEMEIN + ["reporting_cockpit", "vertrieb_auftrag", "fibu_op", "produktion_fa", "anlagen_afa",
-                            "projekte_planen"],
+                            "projekte_planen", "workflows_freigaben"],
     "Sachbearbeiter Einkauf": ALLGEMEIN + ["stammdaten_artikel", "einkauf_bestellung", "einkauf_disposition",
                                            "wareneingang_buchen", "qualitaet_scorecard"],
     "Vertrieb": ALLGEMEIN + ["vertrieb_angebot", "vertrieb_auftrag", "postfach", "projekte_planen"],

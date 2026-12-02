@@ -75,6 +75,7 @@ class Command(BaseCommand):
         self._lieferantenkatalog(artikel)
         self._anlagen(partner)
         self._projekte(partner)
+        self._workflows()
         self.stdout.write(self.style.SUCCESS(
             f"Demodaten bereit. Logins: admin / {ADMIN_PASSWORT}; einkauf, vertrieb, produktion, meister, terminal, lager, "
             f"buchhaltung, leitung, gast / {DEMO_PASSWORT}"))
@@ -432,6 +433,37 @@ class Command(BaseCommand):
             P.projekt_anlegen(leitung, titel="Einführung Schweißroboter (intern)", kostenstelle="1000",
                               start=heute + timedelta(30), ende=heute + timedelta(150),
                               budget_fremdleistung=Decimal("25000.00"), budget_personal=Decimal("4000.00"))
+
+    def _workflows(self):
+        """P3 Feature 10: Bestellfreigabe ab 5.000 € in zwei Stufen (Einkaufsleitung, ab 20.000 € zusätzlich die
+        Geschäftsführung) – bewusst zuletzt, damit die übrigen Demodaten ohne Freigabekette entstehen. Ein Entwurf
+        ab 5.000 € wird als Beispielvorgang eingereicht."""
+        from apps.einkauf.models import Bestellung
+        from apps.workflows import services as W
+        from apps.workflows.models import Definitionsschritt, Genehmigerart, WorkflowFehler, Workflowdefinition
+
+        if Workflowdefinition.objects.exists():
+            return
+        U = get_user_model().objects
+        admin, einkauf = U.get(username="admin"), U.get(username="einkauf")
+        with transaction.atomic():
+            d = Workflowdefinition.objects.create(
+                name="Bestellfreigabe ab 5.000 €", prozess="einkauf.bestellung", betrag_ab=Decimal("5000.00"),
+                beschreibung="Bestellungen ab 5.000 € netto gibt die Einkaufsleitung frei, ab 20.000 € zusätzlich "
+                             "die Geschäftsführung.", erstellt_von=admin)
+            Definitionsschritt.objects.create(definition=d, reihenfolge=10, name="Einkaufsleitung",
+                                              art=Genehmigerart.MODULRECHT, frist_stunden=24, eskalation_benutzer=admin)
+            Definitionsschritt.objects.create(definition=d, reihenfolge=20, name="Geschäftsführung",
+                                              art=Genehmigerart.BENUTZER, benutzer=admin,
+                                              betrag_ab=Decimal("20000.00"), frist_stunden=48)
+        for best in Bestellung.objects.filter(typ=Bestellung.Typ.BESTELLUNG, status=Bestellung.Status.ENTWURF
+                                              ).order_by("pk"):
+            if W.ist_pflichtig(best, "einkauf.bestellung"):
+                try:
+                    W.starten(best, "einkauf.bestellung", einkauf, "Bitte freigeben (Demodaten).")
+                except WorkflowFehler:
+                    pass
+                break
 
     # ------------------------------------------------------------ Phase 2: Warenfluss
 
