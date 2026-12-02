@@ -1,0 +1,16 @@
+<div class="d-flex flex-wrap gap-2 small mb-2">
+  <a class="badge text-bg-primary text-decoration-none" href="{{ alle_url }}">{{ anzahl }} offen</a>
+  {% if ueberfaellig %}<a class="badge text-bg-danger text-decoration-none" href="{{ ueberfaellig_url }}">{{ ueberfaellig }} überfällig</a>{% endif %}
+  {% if kritisch %}<span class="badge text-bg-danger">{{ kritisch }} kritisch</span>{% endif %}
+  {% if c_lieferanten %}<a class="badge text-bg-warning text-decoration-none" href="{{ c_url }}">{{ c_lieferanten }} C-Lieferant{{ c_lieferanten|pluralize:"en" }}</a>{% endif %}
+  {% if gesperrt %}<span class="badge text-bg-dark">{{ gesperrt }} gesperrt</span>{% endif %}
+  {% if bedingt %}<span class="badge text-bg-secondary">{{ bedingt }} bedingt</span>{% endif %}
+</div>
+{% if zeilen %}<ul class="list-group list-group-flush small">
+  {% for z in zeilen %}<li class="list-group-item px-0 d-flex gap-2">
+    <a class="text-truncate {% if z.ueberfaellig or z.kritisch %}text-danger fw-semibold{% endif %}" href="{{ z.url }}" title="{{ z.nummer }} {{ z.titel }}">{{ z.nummer }} <span class="text-muted fw-normal">{{ z.titel }}</span></a>
+    <span class="ms-auto text-nowrap text-muted">{{ z.lieferant|truncatechars:22 }}</span></li>{% endfor %}
+</ul>
+{% if anzahl > zeilen|length %}<a class="small" href="{{ alle_url }}">Alle {{ anzahl }} offenen Abweichungen →</a>{% endif %}
+{% else %}<div class="small text-muted">Keine offenen Abweichungen. <a href="{{ scorecard_url }}">Scorecard öffnen</a></div>{% endif %}
+{% include "core/widgets/_stand.html" %}

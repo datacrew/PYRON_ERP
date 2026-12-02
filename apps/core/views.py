@@ -433,6 +433,13 @@ def suche(request):
                 (f"{w.nummer} – {w.lieferant.name} (LS {w.lieferschein_nr})", reverse("wareneingang:detail", args=[w.pk]))
                 for w in Wareneingang.objects.select_related("lieferant").filter(
                     Q(nummer__icontains=q) | Q(lieferschein_nr__icontains=q))[:15]])
+        if hat_recht(u, "qualitaet"):
+            from apps.qualitaet.models import Abweichung
+
+            gruppe("Abweichungen (Lieferantenqualität)", "bi-award", [
+                (f"{a.nummer} – {a.lieferant.name}: {a.titel}", reverse("qualitaet:abweichung", args=[a.pk]))
+                for a in Abweichung.objects.select_related("lieferant").filter(
+                    Q(nummer__icontains=q) | Q(titel__icontains=q))[:15]])
         if hat_recht(u, "lager"):
             from apps.lager.models import Charge
 
@@ -486,6 +493,8 @@ FREIGABE_QUELLEN = [
      "fibu_sepa:lauf", ("fibu_sepa:laeufe", "")),
     ("dms", "Dokumente zu prüfen", "bi-file-earmark-check", "dms.Dokument", {"status": "PRUEFEN"},
      "dms:pruefen", ("dms:liste", "?status=PRUEFEN")),
+    ("qualitaet", "Abweichungen zum Abschluss", "bi-award", "qualitaet.Abweichung", {"status": "MASSNAHMEN"},
+     "qualitaet:abweichung", ("qualitaet:abweichungen", "?status=MASSNAHMEN")),
 ]
 
 
