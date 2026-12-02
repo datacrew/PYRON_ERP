@@ -3,6 +3,7 @@
 {% block content %}
 <div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-inbox"></i> Eingangsrechnung {{ er.nummer }} <span class="badge text-bg-{% if er.status == 'GEBUCHT' %}success{% elif er.status == 'STORNIERT' %}secondary{% else %}warning{% endif %}">{{ er.get_status_display }}</span></h1>
   <div class="ms-auto d-flex flex-wrap gap-1 justify-content-end">{% hat_recht "anlagen" "anlegen" as darf_anlage %}{% if darf_anlage and er.status == 'GEBUCHT' %}<a class="btn btn-sm btn-outline-primary" href="{% url 'anlagen:anlage_neu' %}?eingangsrechnung={{ er.pk }}" title="Anlage mit Lieferant, Datum und Nettobetrag dieser Rechnung aktivieren"><i class="bi bi-building-gear"></i> Als Anlage aktivieren</a>{% endif %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'fibu:er_liste' %}">Liste</a></div></div>
+{% load workflows_tags %}{% workflow_status er %}
 <div class="row g-3 mb-3">
   <div class="col-lg-5"><div class="card h-100"><div class="card-header bg-white fw-semibold">Kopf</div><div class="card-body small"><dl class="row mb-0">
     <dt class="col-5">Lieferant</dt><dd class="col-7">{{ er.lieferant.name }}</dd>

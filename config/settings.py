@@ -80,6 +80,7 @@ ERP_APPS = [
     "apps.qualitaet",
     "apps.anlagen",
     "apps.projekte",
+    "apps.workflows",
     "apps.produktion",
     "apps.bde",
     "apps.akkord",
@@ -363,6 +364,13 @@ ERP_ANLAGEN_VIER_AUGEN = os.environ.get("ERP_ANLAGEN_VIER_AUGEN", "1").lower() i
 # und Standard-Stundensatz (netto) für manuell gebuchte Projektstunden, wenn am Projekt keiner hinterlegt ist.
 ERP_PROJEKTE_BUDGET_WARNUNG_PROZENT = float(os.environ.get("ERP_PROJEKTE_BUDGET_WARNUNG_PROZENT") or 90)
 ERP_PROJEKTE_STUNDENSATZ = float(os.environ.get("ERP_PROJEKTE_STUNDENSATZ") or 65)
+
+# Workflows / Freigabeketten (P3 Feature 10): Standardfrist je Freigabestufe in Kalenderstunden (danach Eskalation
+# bzw. Erinnerung) und E-Mail-Benachrichtigung über das Standard-Versandpostfach (0 = nur Dashboard/Freigabeliste).
+# ERP_BASIS_URL (optional) ergänzt Links in den E-Mails zu absoluten Adressen, z. B. https://erp.example.de
+ERP_WORKFLOW_FRIST_STUNDEN = int(os.environ.get("ERP_WORKFLOW_FRIST_STUNDEN") or 48)
+ERP_WORKFLOW_MAIL = os.environ.get("ERP_WORKFLOW_MAIL", "1").lower() in ("1", "true", "ja", "yes")
+ERP_BASIS_URL = os.environ.get("ERP_BASIS_URL", "")
 
 # Dreifach-Abgleich Bestellung/Wareneingang/Rechnung: Toleranzen je Position. Eine Preisabweichung gilt erst als
 # Abweichung, wenn sie die Prozent- UND die Betragsgrenze überschreitet (Kleinstbeträge/Rundung).

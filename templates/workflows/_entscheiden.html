@@ -1,0 +1,11 @@
+{# Entscheidungsformular für einen offenen Schritt: Kommentar (bei Ablehnung Pflicht), Genehmigen / Ablehnen mit Bestätigung #}
+<form method="post" action="{% url 'workflows:entscheiden' schritt.pk %}" class="wf-entscheiden">{% csrf_token %}
+  {% if weiter %}<input type="hidden" name="weiter" value="{{ weiter }}">{% endif %}
+  <label class="form-label small mb-1" for="kommentar-{{ schritt.pk }}">Kommentar</label>
+  <textarea class="form-control form-control-sm mb-2" rows="2" name="kommentar" id="kommentar-{{ schritt.pk }}" placeholder="Optional beim Genehmigen, Pflicht beim Ablehnen" aria-describedby="hilfe-{{ schritt.pk }}"></textarea>
+  <div id="hilfe-{{ schritt.pk }}" class="form-text mb-2">Die Entscheidung wird mit Ihrem Namen und Zeitpunkt im Protokoll festgehalten.</div>
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-success" name="entscheidung" value="genehmigen" onclick="return confirm('{{ schritt.instanz.nummer|escapejs }} – Stufe „{{ schritt.name|escapejs }}" genehmigen?')"><i class="bi bi-check2"></i> Genehmigen</button>
+    <button class="btn btn-outline-danger" name="entscheidung" value="ablehnen" onclick="var k=document.getElementById('kommentar-{{ schritt.pk }}'); if(!k.value.trim()){k.classList.add('is-invalid'); k.focus(); alert('Bitte die Ablehnung im Kommentar begründen.'); return false;} return confirm('{{ schritt.instanz.nummer|escapejs }} ablehnen? Der Vorgang wird damit beendet.')"><i class="bi bi-x-lg"></i> Ablehnen</button>
+  </div>
+</form>

@@ -27,6 +27,7 @@ PFLICHT_TRIGGER = {
     "anlagen_protokoll_unveraenderlich": "anlagen_anlagenprotokoll",
     "projekte_buchung_unveraenderlich": "projekte_projektbuchung",
     "projekte_protokoll_unveraenderlich": "projekte_projektprotokoll",
+    "workflows_protokoll_unveraenderlich": "workflows_workflowprotokoll",
 }
 
 

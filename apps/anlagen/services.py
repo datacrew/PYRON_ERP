@@ -481,6 +481,10 @@ def investition_status(inv, aktion, benutzer=None, grund=""):
     if aktion == "genehmigen" and settings.ERP_ANLAGEN_VIER_AUGEN and inv.erstellt_von_id and \
             inv.erstellt_von_id == getattr(benutzer, "pk", None):
         raise AnlagenFehler("Vier-Augen-Prinzip: Die eigene Investition kann nicht selbst genehmigt werden.")
+    if aktion == "genehmigen" and "apps.workflows" in settings.INSTALLED_APPS:
+        from apps.workflows import sperre
+
+        sperre.pruefen(inv, "anlagen.investition", AnlagenFehler, benutzer)
     if aktion == "aktivieren" and not inv.anlagen.exists():
         raise AnlagenFehler("Zum Aktivieren zuerst eine Anlage mit Bezug auf diese Investition anlegen.")
     alt = inv.status

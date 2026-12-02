@@ -7,6 +7,7 @@
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'dms:detail' d.pk %}"><i class="bi bi-file-earmark-text"></i> Dokument</a>
   </div></div>
 {% include "dms/_nav.html" %}
+{% load workflows_tags %}{% workflow_status d %}
 {% if not erg %}<div class="alert alert-info small">Für dieses Dokument liegt noch keine Belegerkennung vor – bitte zuerst verarbeiten.</div>{% endif %}
 {% if d.eingangsrechnung %}<div class="alert alert-success small"><i class="bi bi-check-circle"></i> Verbucht als Eingangsrechnung <a href="{% url 'fibu:er' d.eingangsrechnung.pk %}">{{ d.eingangsrechnung.nummer }}</a>{% if d.buchung %} · Buchung <a href="{% url 'fibu:buchung' d.buchung.pk %}">{{ d.buchung.nummer }}</a>{% endif %}.</div>{% endif %}
 <div class="row g-3">

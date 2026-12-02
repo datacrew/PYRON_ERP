@@ -1,0 +1,19 @@
+{% load erp %}<div class="d-flex flex-wrap gap-2 small mb-2">
+  <a class="badge {% if anzahl %}text-bg-warning{% else %}text-bg-success{% endif %} text-decoration-none" href="{{ liste_url }}">{{ anzahl }} offene Freigabe{{ anzahl|pluralize:"n" }}</a>
+  {% if ueberfaellig %}<span class="badge text-bg-danger">{{ ueberfaellig }} überfällig</span>{% endif %}
+  {% if eigene %}<span class="badge text-bg-light border">{{ eigene }} eigene{% if eigene == 1 %}r{% endif %} Antr{{ eigene|pluralize:"ag,äge" }} laufend</span>{% endif %}
+</div>
+{% if zeilen %}
+<ul class="list-unstyled small mb-2">
+  {% for z in zeilen %}
+  <li class="d-flex align-items-center gap-2 py-1 border-bottom">
+    {% if z.ueberfaellig %}<i class="bi bi-alarm text-danger" title="Frist überschritten"></i>{% endif %}
+    <a class="text-truncate flex-grow-1" href="{{ z.url }}" title="{{ z.text }} – {{ z.stufe }}">{{ z.nummer }} {{ z.text }}</a>
+    <span class="text-nowrap text-muted">{% if z.betrag is not None %}{{ z.betrag|euro }}{% endif %}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="small text-muted mb-2">Keine Freigaben offen.</p>
+{% endif %}
+<a class="small" href="{{ liste_url }}">Zu „Meine Freigaben“ →</a>

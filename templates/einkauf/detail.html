@@ -18,6 +18,7 @@
       <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>{% endif %}
   </div>
 </div>
+{% load workflows_tags %}{% workflow_status b %}
 <div class="collapse mb-3" id="storno"><div class="card card-body border-danger">
   <form method="post" action="{% url 'einkauf:aktion' b.pk 'stornieren' %}">{% csrf_token %}{{ storno_form.grund.label_tag }} {{ storno_form.grund }}
     <button class="btn btn-sm btn-danger mt-2">Storno ausführen</button></form></div></div>

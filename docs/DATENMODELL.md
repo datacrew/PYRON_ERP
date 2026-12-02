@@ -603,6 +603,41 @@ Regeln:
 - Index `projekte_status_start`; Migrationen `projekte 0001_initial` und `0002_gobd_trigger` (nur neue Tabellen,
   keine Datenänderung).
 
+### Workflows / Freigabeketten (P3 / Punkt 10, `apps/workflows`)
+
+```mermaid
+erDiagram
+    WORKFLOWDEFINITION ||--o{ DEFINITIONSSCHRITT : "Stufen (Vorlage)"
+    WORKFLOWDEFINITION ||--o{ WORKFLOWINSTANZ : "gestartet als"
+    WORKFLOWINSTANZ ||--o{ INSTANZSCHRITT : "Stufen (Kopie beim Start)"
+    WORKFLOWINSTANZ ||--o{ WORKFLOWPROTOKOLL : "Audit"
+    INSTANZSCHRITT ||--o{ WORKFLOWPROTOKOLL : "betrifft"
+    BENUTZER ||--o{ VERTRETUNG : "wird vertreten"
+    WORKFLOWINSTANZ }o--|| CONTENTTYPE : "Vorgang (generisch)"
+```
+
+| Tabelle | Wichtige Felder | Schlüssel / Typen | Werte |
+|---|---|---|---|
+| `workflows_workflowdefinition` | `name`, `prozess`, `beschreibung`, `aktiv`, `betrag_ab`, `kostenstelle`, `selbstfreigabe_verboten`, `automatisch_ausfuehren`, `erstellt_von_id`, `erstellt_am`, `geaendert_am` | `betrag_ab` Decimal(14,2) NULL | `prozess`: `einkauf.bestellung`, `fibu.eingangsrechnung`, `dms.rechnung`, `anlagen.investition` |
+| `workflows_definitionsschritt` | `definition_id`, `reihenfolge`, `name`, `art`, `benutzer_id`, `gruppe_id`, `betrag_ab`, `frist_stunden`, `eskalation_benutzer_id`, `eskalation_gruppe_id` | FK CASCADE zur Definition, PROTECT zu Benutzer/Gruppe | `art`: `BENUTZER`, `GRUPPE`, `MODULRECHT` |
+| `workflows_vertretung` | `benutzer_id`, `vertreter_id`, `von`, `bis`, `grund`, `aktiv`, `erstellt_von_id`, `erstellt_am` | Datumsbereich inklusiv | – |
+| `workflows_workflowinstanz` | `nummer`, `definition_id`, `prozess`, `content_type_id`, `objekt_id`, `objekt_text`, `betrag`, `kostenstelle`, `status`, `kommentar`, `gestartet_von_id`, `ersteller_id`, `gestartet_am`, `abgeschlossen_am`, `ausgefuehrt_am`, `ausfuehrung_fehler` | `nummer` eindeutig (Nummernkreis `WORKFLOW`, `WF-JJJJ-0001`), Definition PROTECT | `status`: `LAEUFT`, `GENEHMIGT`, `ABGELEHNT`, `ABGEBROCHEN` |
+| `workflows_instanzschritt` | Genehmigerfelder wie Definitionsschritt sowie `instanz_id`, `modul`, `status`, `aktiviert_am`, `faellig_am`, `eskaliert_am`, `erledigt_von_id`, `vertretung_fuer_id`, `erledigt_am`, `kommentar` | FK CASCADE zur Instanz | `status`: `WARTET`, `OFFEN`, `GENEHMIGT`, `ABGELEHNT`, `UEBERSPRUNGEN`, `ABGEBROCHEN` |
+| `workflows_workflowprotokoll` | `instanz_id`, `schritt_id`, `zeitpunkt`, `aktion`, `benutzer_id`, `text`, `daten` | FK PROTECT, JSON | `GESTARTET`, `AKTIVIERT`, `GENEHMIGT`, `ABGELEHNT`, `UEBERSPRUNGEN`, `ESKALIERT`, `ERINNERT`, `ABGESCHLOSSEN`, `AUSGEFUEHRT`, `FEHLER`, `ABGEBROCHEN`, `BENACHRICHTIGT` |
+
+Regeln:
+- Ein Vorgang ist nur freigabepflichtig, wenn eine **aktive** Definition für den Prozess passt (Betrag ≥ `betrag_ab`,
+  ggf. Kostenstelle) und mindestens eine Stufe hat. Ohne passende Definition arbeiten die Fachmodule unverändert.
+- Beim Start werden die Stufen in `workflows_instanzschritt` kopiert; spätere Änderungen an der Definition wirken
+  nur auf neue Vorgänge. Stufen mit `betrag_ab` über dem Vorgangsbetrag werden `UEBERSPRUNGEN`.
+- Je Objekt (`content_type_id`, `objekt_id`) läuft höchstens ein Vorgang mit Status `LAEUFT`.
+- Das Freigaberecht wird zur Laufzeit ermittelt (Benutzer, Gruppenmitglied oder Recht „freigeben" im Fachmodul,
+  zzgl. aktiver Vertretungen und Eskalationsempfänger); Antragsteller/Ersteller und Genehmiger früherer Stufen sind
+  ausgeschlossen (Vier-Augen-Prinzip).
+- GoBD: Trigger `workflows_protokoll_unveraenderlich` verhindert UPDATE/DELETE im Protokoll und steht in
+  `erp_pruefen` (Pflicht-Trigger). Benutzte Definitionen werden nicht gelöscht, nur deaktiviert.
+- Migrationen `workflows 0001_initial` und `0002_gobd_trigger` (nur neue Tabellen, keine Datenänderung).
+
 ## Beleg-Status
 
 ```mermaid

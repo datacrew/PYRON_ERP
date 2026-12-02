@@ -3,6 +3,7 @@ from collections import defaultdict
 from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import F, Sum
 from django.utils import timezone
@@ -50,6 +51,14 @@ def _lieferant_gesperrt(lieferant_id):
     return ist_gesperrt(lieferant_id)
 
 
+def _workflow_pruefen(b, benutzer):
+    """Freigabekette (Workflows) – greift nur bei aktiver Workflow-Definition für Bestellungen."""
+    if "apps.workflows" in settings.INSTALLED_APPS:
+        from apps.workflows import sperre
+
+        sperre.pruefen(b, "einkauf.bestellung", EinkaufFehler, benutzer)
+
+
 def freigeben(bestellung, benutzer=None):
     """ENTWURF → BESTELLT (bzw. ANGEFRAGT bei Anfragen); vergibt die Nummer und friert die Anschrift ein."""
     with transaction.atomic():
@@ -63,6 +72,8 @@ def freigeben(bestellung, benutzer=None):
         if b.typ == Bestellung.Typ.BESTELLUNG and _lieferant_gesperrt(b.lieferant_id):
             raise EinkaufFehler(f"{b.lieferant.name} ist in der Lieferantenqualität gesperrt – Bestellungen sind "
                                 f"nicht möglich (Anfragen schon). Bitte Sperre prüfen oder anderen Lieferanten wählen.")
+        if b.typ == Bestellung.Typ.BESTELLUNG:
+            _workflow_pruefen(b, benutzer)
         b.nummer = naechste_nummer(NUMMERNKREIS[b.typ], b.datum)
         b.partner_daten = _partner_snapshot(b.lieferant)
         b.status = S.ANGEFRAGT if b.typ == Bestellung.Typ.ANFRAGE else S.BESTELLT

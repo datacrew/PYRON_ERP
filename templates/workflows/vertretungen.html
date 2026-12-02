@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Vertretungen{% endblock %}
+{% block content %}
+{% include "workflows/_nav.html" %}
+<p class="small text-muted">Während einer Abwesenheit (z. B. Urlaub) darf der Vertreter alle Freigaben des Vertretenen entscheiden; im Protokoll steht „in Vertretung für …“. {% if not fuer_andere %}Sie können Vertretungen für sich selbst eintragen.{% endif %}</p>
+<div class="card mb-3"><div class="card-header py-2">Neue Vertretung</div><div class="card-body">
+<form method="post" action="{% url 'workflows:vertretung_neu' %}" novalidate>{% csrf_token %}
+  {% include "generic/_formfelder.html" %}
+  <button class="btn btn-primary mt-3"><i class="bi bi-plus"></i> Eintragen</button>
+</form></div></div>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Vertretener</th><th>Vertreter</th><th>Zeitraum</th><th>Grund</th><th>Status</th><th></th></tr></thead><tbody>
+{% for v in page_obj %}<tr>
+  <td data-label="Vertretener">{{ v.benutzer }}</td><td data-label="Vertreter">{{ v.vertreter }}</td>
+  <td data-label="Zeitraum" class="text-nowrap">{{ v.von|date:"d.m.Y" }} – {{ v.bis|date:"d.m.Y" }}</td>
+  <td data-label="Grund">{{ v.grund|default:"–" }}</td>
+  <td data-label="Status">{% if not v.aktiv %}<span class="badge bg-secondary">beendet</span>{% elif v.bis < heute %}<span class="badge bg-light text-dark border">abgelaufen</span>{% elif v.von > heute %}<span class="badge bg-info text-dark">geplant</span>{% else %}<span class="badge bg-success">aktiv</span>{% endif %}</td>
+  <td class="text-end">{% if v.aktiv and v.bis >= heute %}{% if fuer_andere or v.benutzer_id == request.user.pk %}<form method="post" action="{% url 'workflows:vertretung_beenden' v.pk %}" class="m-0" onsubmit="return confirm('Vertretung beenden?')">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Beenden</button></form>{% endif %}{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine Vertretungen eingetragen.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

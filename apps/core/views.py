@@ -462,13 +462,22 @@ def suche(request):
                                                 | Q(kostenstelle__iexact=q))
                          .annotate(typ=Value("P", output_field=CharField()))
                          .values_list("typ", "pk", "nummer", "titel").order_by("-start")[:15])
+        if hat_recht(u, "workflows"):  # Feature 10: Freigabevorgänge (WF-Nummer)
+            from apps.workflows.models import Workflowinstanz
+
+            teile.append(Workflowinstanz.objects.filter(Q(nummer__icontains=q) | Q(objekt_text__icontains=q))
+                         .annotate(typ=Value("W", output_field=CharField()))
+                         .values_list("typ", "pk", "nummer", "objekt_text").order_by("-gestartet_am")[:15])
         if teile:
             treffer = list(teile[0].union(*teile[1:], all=True) if len(teile) > 1 else teile[0])
-            ziele = {"A": "anlagen:anlage", "I": "anlagen:investition", "P": "projekte:projekt"}
+            ziele = {"A": "anlagen:anlage", "I": "anlagen:investition", "P": "projekte:projekt",
+                     "W": "workflows:vorgang"}
             gruppe("Anlagen & Investitionen", "bi-building-gear", [
-                (f"{nr} – {text}", reverse(ziele[typ], args=[pk])) for typ, pk, nr, text in treffer if typ != "P"])
+                (f"{nr} – {text}", reverse(ziele[typ], args=[pk])) for typ, pk, nr, text in treffer if typ in "AI"])
             gruppe("Projekte", "bi-kanban", [
                 (f"{nr} – {text}", reverse(ziele[typ], args=[pk])) for typ, pk, nr, text in treffer if typ == "P"])
+            gruppe("Freigabevorgänge", "bi-diagram-3", [
+                (f"{nr} – {text}", reverse(ziele[typ], args=[pk])) for typ, pk, nr, text in treffer if typ == "W"])
         if hat_recht(u, "lager"):
             from apps.lager.models import Charge
 
@@ -550,6 +559,19 @@ def freigaben(request):
         except (LookupError, NoReverseMatch):  # Modul nicht installiert
             continue
         gruppen.append({"titel": titel, "icon": icon, "anzahl": anzahl, "eintraege": eintraege, "liste": liste_url})
+    # Feature 10: Freigabestufen aus Workflows (für jeden Benutzer, gefiltert nach Zuständigkeit)
+    try:
+        from apps.workflows import services as wf
+
+        aufgaben = wf.meine_aufgaben(request.user)
+        eintraege = [(f"{s.instanz.nummer} – {s.instanz.objekt_text} ({s.name})",
+                      reverse("workflows:vorgang", args=[s.instanz_id])) for s in aufgaben[:10]]
+        anzahl = aufgaben.count() if len(eintraege) == 10 else len(eintraege)
+        if anzahl or gruppen:
+            gruppen.insert(0, {"titel": "Workflow-Freigaben", "icon": "bi-diagram-3", "anzahl": anzahl,
+                               "eintraege": eintraege, "liste": reverse("workflows:index")})
+    except (LookupError, NoReverseMatch, ImportError):  # Modul nicht installiert
+        pass
     return render(request, "core/freigaben.html", {
         "gruppen": gruppen, "summe": sum(g["anzahl"] for g in gruppen)})
 

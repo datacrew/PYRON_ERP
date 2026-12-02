@@ -10546,8 +10546,803 @@ paths:
               schema:
                 $ref: '#/components/schemas/Wareneingang'
           description: ''
+  /api/v1/workflows/aufgaben/:
+    get:
+      operationId: workflows_aufgaben_list
+      description: Offene Freigabestufen des angemeldeten Benutzers (direkt, als Vertreter
+        oder Eskalationsziel).
+      parameters:
+      - name: prozess
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: instanz__nummer, instanz__objekt_text.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: faellig_am, instanz__gestartet_am.'
+        schema:
+          type: string
+      tags:
+      - workflows
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAufgabeList'
+          description: ''
+  /api/v1/workflows/aufgaben/{id}/:
+    get:
+      operationId: workflows_aufgaben_retrieve
+      description: Offene Freigabestufen des angemeldeten Benutzers (direkt, als Vertreter
+        oder Eskalationsziel).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Freigabeschritt identifiziert.
+        required: true
+      tags:
+      - workflows
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Aufgabe'
+          description: ''
+    put:
+      operationId: workflows_aufgaben_update
+      description: Offene Freigabestufen des angemeldeten Benutzers (direkt, als Vertreter
+        oder Eskalationsziel).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Freigabeschritt identifiziert.
+        required: true
+      tags:
+      - workflows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Aufgabe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Aufgabe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Aufgabe'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Aufgabe'
+          description: ''
+  /api/v1/workflows/aufgaben/{id}/ablehnen/:
+    post:
+      operationId: workflows_aufgaben_ablehnen_create
+      description: Ablehnen (Kommentar ist Pflicht) – beendet den Vorgang.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Freigabeschritt identifiziert.
+        required: true
+      tags:
+      - workflows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Kommentar'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Kommentar'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Kommentar'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflowinstanz'
+          description: ''
+  /api/v1/workflows/aufgaben/{id}/genehmigen/:
+    post:
+      operationId: workflows_aufgaben_genehmigen_create
+      description: Offene Freigabestufen des angemeldeten Benutzers (direkt, als Vertreter
+        oder Eskalationsziel).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Freigabeschritt identifiziert.
+        required: true
+      tags:
+      - workflows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Kommentar'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Kommentar'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Kommentar'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflowinstanz'
+          description: ''
+  /api/v1/workflows/definitionen/:
+    get:
+      operationId: workflows_definitionen_list
+      description: Freigabeketten. Stufen werden beim Ändern vollständig ersetzt (wirkt
+        nur auf neue Vorgänge).
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: prozess
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: name, beschreibung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: name, prozess, betrag_ab.'
+        schema:
+          type: string
+      tags:
+      - workflows
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWorkflowdefinitionList'
+          description: ''
+    post:
+      operationId: workflows_definitionen_create
+      description: Freigabeketten. Stufen werden beim Ändern vollständig ersetzt (wirkt
+        nur auf neue Vorgänge).
+      tags:
+      - workflows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Workflowdefinition'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Workflowdefinition'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Workflowdefinition'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflowdefinition'
+          description: ''
+  /api/v1/workflows/definitionen/{id}/:
+    get:
+      operationId: workflows_definitionen_retrieve
+      description: Freigabeketten. Stufen werden beim Ändern vollständig ersetzt (wirkt
+        nur auf neue Vorgänge).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Workflow-Definition identifiziert.
+        required: true
+      tags:
+      - workflows
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflowdefinition'
+          description: ''
+    patch:
+      operationId: workflows_definitionen_partial_update
+      description: Freigabeketten. Stufen werden beim Ändern vollständig ersetzt (wirkt
+        nur auf neue Vorgänge).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Workflow-Definition identifiziert.
+        required: true
+      tags:
+      - workflows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkflowdefinition'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkflowdefinition'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkflowdefinition'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflowdefinition'
+          description: ''
+    delete:
+      operationId: workflows_definitionen_destroy
+      description: Freigabeketten. Stufen werden beim Ändern vollständig ersetzt (wirkt
+        nur auf neue Vorgänge).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Workflow-Definition identifiziert.
+        required: true
+      tags:
+      - workflows
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/workflows/vertretungen/:
+    get:
+      operationId: workflows_vertretungen_list
+      description: Vertretungen (Abwesenheit). Beenden statt löschen (Nachvollziehbarkeit).
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: benutzer
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: von, bis.'
+        schema:
+          type: string
+      - name: vertreter
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      tags:
+      - workflows
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVertretungList'
+          description: ''
+    post:
+      operationId: workflows_vertretungen_create
+      description: Vertretungen (Abwesenheit). Beenden statt löschen (Nachvollziehbarkeit).
+      tags:
+      - workflows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Vertretung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Vertretung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Vertretung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertretung'
+          description: ''
+  /api/v1/workflows/vertretungen/{id}/:
+    get:
+      operationId: workflows_vertretungen_retrieve
+      description: Vertretungen (Abwesenheit). Beenden statt löschen (Nachvollziehbarkeit).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertretung identifiziert.
+        required: true
+      tags:
+      - workflows
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertretung'
+          description: ''
+    put:
+      operationId: workflows_vertretungen_update
+      description: Vertretungen (Abwesenheit). Beenden statt löschen (Nachvollziehbarkeit).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertretung identifiziert.
+        required: true
+      tags:
+      - workflows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Vertretung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Vertretung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Vertretung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertretung'
+          description: ''
+  /api/v1/workflows/vertretungen/{id}/beenden/:
+    post:
+      operationId: workflows_vertretungen_beenden_create
+      description: Vertretungen (Abwesenheit). Beenden statt löschen (Nachvollziehbarkeit).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertretung identifiziert.
+        required: true
+      tags:
+      - workflows
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertretung'
+          description: ''
+  /api/v1/workflows/vorgaenge/:
+    get:
+      operationId: workflows_vorgaenge_list
+      description: Freigabevorgänge mit Stufen; Protokoll unter ``/protokoll/``.
+      parameters:
+      - name: gestartet_bis_datum
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: gestartet_von
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: gestartet_von_datum
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: objekt_id
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: prozess
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, objekt_text.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: nummer, gestartet_am, betrag, status.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: LAEUFT, GENEHMIGT, ABGELEHNT, ABGEBROCHEN. Mehrere
+          Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - workflows
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWorkflowinstanzList'
+          description: ''
+  /api/v1/workflows/vorgaenge/{id}/:
+    get:
+      operationId: workflows_vorgaenge_retrieve
+      description: Freigabevorgänge mit Stufen; Protokoll unter ``/protokoll/``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Freigabevorgang identifiziert.
+        required: true
+      tags:
+      - workflows
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflowinstanz'
+          description: ''
+    put:
+      operationId: workflows_vorgaenge_update
+      description: Freigabevorgänge mit Stufen; Protokoll unter ``/protokoll/``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Freigabevorgang identifiziert.
+        required: true
+      tags:
+      - workflows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Workflowinstanz'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Workflowinstanz'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Workflowinstanz'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflowinstanz'
+          description: ''
+  /api/v1/workflows/vorgaenge/{id}/abbrechen/:
+    post:
+      operationId: workflows_vorgaenge_abbrechen_create
+      description: Freigabevorgänge mit Stufen; Protokoll unter ``/protokoll/``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Freigabevorgang identifiziert.
+        required: true
+      tags:
+      - workflows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Abbruchgrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Abbruchgrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Abbruchgrund'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflowinstanz'
+          description: ''
+  /api/v1/workflows/vorgaenge/{id}/ausfuehren/:
+    post:
+      operationId: workflows_vorgaenge_ausfuehren_create
+      description: Aktion nach der Genehmigung (erneut) ausführen, z. B. nach behobenem
+        Fehler.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Freigabevorgang identifiziert.
+        required: true
+      tags:
+      - workflows
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflowinstanz'
+          description: ''
+  /api/v1/workflows/vorgaenge/{id}/protokoll/:
+    get:
+      operationId: workflows_vorgaenge_protokoll_list
+      description: Freigabevorgänge mit Stufen; Protokoll unter ``/protokoll/``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Freigabevorgang identifiziert.
+        required: true
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      tags:
+      - workflows
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWorkflowprotokollList'
+          description: ''
+  /api/v1/workflows/vorgaenge/anfordern/:
+    post:
+      operationId: workflows_vorgaenge_anfordern_create
+      description: Freigabe für ein Fachobjekt anfordern (Recht des Fachmoduls, z.
+        B. Einkauf „aendern“).
+      tags:
+      - workflows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Anfordern'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Anfordern'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Anfordern'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflowinstanz'
+          description: ''
 components:
   schemas:
+    Abbruchgrund:
+      type: object
+      properties:
+        grund:
+          type: string
+          default: ''
+          maxLength: 500
     Abgang:
       type: object
       properties:
@@ -11137,6 +11932,21 @@ components:
         * `ruesten` - ruesten
         * `start` - start
         * `unterbrechung` - unterbrechung
+    Anfordern:
+      type: object
+      properties:
+        prozess:
+          $ref: '#/components/schemas/ProzessEnum'
+        objekt_id:
+          type: integer
+          minimum: 1
+        kommentar:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - objekt_id
+      - prozess
     Anlage:
       type: object
       properties:
@@ -11559,6 +12369,16 @@ components:
         * `VERTRAG` - Vertrag
         * `LIEFERSCHEIN` - Lieferschein
         * `SONSTIGES` - Sonstiges
+    Art3c3Enum:
+      enum:
+      - BENUTZER
+      - GRUPPE
+      - MODULRECHT
+      type: string
+      description: |-
+        * `BENUTZER` - Bestimmter Benutzer
+        * `GRUPPE` - Profil / Gruppe (ein Mitglied genügt)
+        * `MODULRECHT` - Wer im Fachmodul freigeben darf
     Art431Enum:
       enum:
       - QUALITAET
@@ -11671,6 +12491,153 @@ components:
         * `BETRIEBSMITTEL` - Betriebsmittel
         * `FERTIGARTIKEL` - Fertigartikel
         * `HANDELSWARE` - Handelsware
+    Aufgabe:
+      type: object
+      properties:
+        vorgang:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        prozess:
+          type: string
+          readOnly: true
+        objekt_text:
+          type: string
+          readOnly: true
+        betrag:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        antragsteller:
+          type: integer
+          readOnly: true
+          nullable: true
+        id:
+          type: integer
+          readOnly: true
+        reihenfolge:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          title: Bezeichnung
+          description: z. B. „Abteilungsleitung“
+        art:
+          allOf:
+          - $ref: '#/components/schemas/Art3c3Enum'
+          readOnly: true
+          title: Genehmiger
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        gruppe:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Profil / Gruppe
+        modul:
+          type: string
+          readOnly: true
+          title: Fachmodul
+        genehmiger:
+          type: string
+          readOnly: true
+        betrag_ab:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Nur ab Betrag
+          description: Leer = immer. Darunter wird der Schritt übersprungen.
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Status261Enum'
+          readOnly: true
+        aktiviert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        faellig_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Fällig am
+        ueberfaellig:
+          type: boolean
+          readOnly: true
+        eskaliert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        eskalation_benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Eskalation an Benutzer
+        eskalation_gruppe:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Eskalation an Profil / Gruppe
+        erledigt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Entschieden von
+        erledigt_von_name:
+          type: string
+          readOnly: true
+        vertretung_fuer:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: In Vertretung für
+        erledigt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Entschieden am
+        kommentar:
+          type: string
+          readOnly: true
+      required:
+      - aktiviert_am
+      - antragsteller
+      - art
+      - benutzer
+      - betrag
+      - betrag_ab
+      - erledigt_am
+      - erledigt_von
+      - erledigt_von_name
+      - eskalation_benutzer
+      - eskalation_gruppe
+      - eskaliert_am
+      - faellig_am
+      - genehmiger
+      - gruppe
+      - id
+      - kommentar
+      - modul
+      - name
+      - nummer
+      - objekt_text
+      - prozess
+      - reihenfolge
+      - status
+      - ueberfaellig
+      - vertretung_fuer
+      - vorgang
     Auftrag:
       type: object
       properties:
@@ -12765,6 +13732,56 @@ components:
       required:
       - rueckwaerts
       - vorwaerts
+    Definitionsschritt:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reihenfolge:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        name:
+          type: string
+          title: Bezeichnung
+          description: z. B. „Abteilungsleitung“
+          maxLength: 100
+        art:
+          allOf:
+          - $ref: '#/components/schemas/Art3c3Enum'
+          title: Genehmiger
+        benutzer:
+          type: integer
+          nullable: true
+        gruppe:
+          type: integer
+          nullable: true
+          title: Profil / Gruppe
+        betrag_ab:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Nur ab Betrag
+          description: Leer = immer. Darunter wird der Schritt übersprungen.
+        frist_stunden:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Frist (Stunden)
+          description: Danach wird eskaliert bzw. erinnert. 0 = keine Frist.
+        eskalation_benutzer:
+          type: integer
+          nullable: true
+          title: Eskalation an Benutzer
+        eskalation_gruppe:
+          type: integer
+          nullable: true
+          title: Eskalation an Profil / Gruppe
+      required:
+      - id
+      - name
     DmsProtokoll:
       type: object
       properties:
@@ -13646,6 +14663,126 @@ components:
         * `STOERUNG` - Störung / Reparatur
         * `PERSONAL` - Personalausfall / Urlaub
         * `SONSTIGES` - Sonstiges
+    Instanzschritt:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reihenfolge:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          title: Bezeichnung
+          description: z. B. „Abteilungsleitung“
+        art:
+          allOf:
+          - $ref: '#/components/schemas/Art3c3Enum'
+          readOnly: true
+          title: Genehmiger
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        gruppe:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Profil / Gruppe
+        modul:
+          type: string
+          readOnly: true
+          title: Fachmodul
+        genehmiger:
+          type: string
+          readOnly: true
+        betrag_ab:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Nur ab Betrag
+          description: Leer = immer. Darunter wird der Schritt übersprungen.
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Status261Enum'
+          readOnly: true
+        aktiviert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        faellig_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Fällig am
+        ueberfaellig:
+          type: boolean
+          readOnly: true
+        eskaliert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        eskalation_benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Eskalation an Benutzer
+        eskalation_gruppe:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Eskalation an Profil / Gruppe
+        erledigt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Entschieden von
+        erledigt_von_name:
+          type: string
+          readOnly: true
+        vertretung_fuer:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: In Vertretung für
+        erledigt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Entschieden am
+        kommentar:
+          type: string
+          readOnly: true
+      required:
+      - aktiviert_am
+      - art
+      - benutzer
+      - betrag_ab
+      - erledigt_am
+      - erledigt_von
+      - erledigt_von_name
+      - eskalation_benutzer
+      - eskalation_gruppe
+      - eskaliert_am
+      - faellig_am
+      - genehmiger
+      - gruppe
+      - id
+      - kommentar
+      - modul
+      - name
+      - reihenfolge
+      - status
+      - ueberfaellig
+      - vertretung_fuer
     Investition:
       type: object
       properties:
@@ -14332,6 +15469,13 @@ components:
         * `B` - B – Lieferant mit Verbesserungsbedarf
         * `C` - C – kritischer Lieferant
         * `-` - Keine Bewertung (keine Lieferungen)
+    Kommentar:
+      type: object
+      properties:
+        kommentar:
+          type: string
+          default: ''
+          maxLength: 2000
     KontenrahmenEnum:
       enum:
       - SKR03
@@ -15619,6 +16763,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Artikel'
+    PaginatedAufgabeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Aufgabe'
     PaginatedAuftragList:
       type: object
       required:
@@ -17474,6 +18653,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Versandmeldung'
+    PaginatedVertretungList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vertretung'
     PaginatedWareneingangList:
       type: object
       required:
@@ -17509,6 +18723,111 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Wareneingang'
+    PaginatedWorkflowdefinitionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Workflowdefinition'
+    PaginatedWorkflowinstanzList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Workflowinstanz'
+    PaginatedWorkflowprotokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Workflowprotokoll'
     PatchedAbweichungBearbeiten:
       type: object
       properties:
@@ -18995,6 +20314,63 @@ components:
           type: string
           description: Kommentar für das Protokoll.
           maxLength: 300
+    PatchedWorkflowdefinition:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 120
+        prozess:
+          $ref: '#/components/schemas/ProzessEnum'
+        prozess_name:
+          type: string
+          readOnly: true
+        beschreibung:
+          type: string
+        aktiv:
+          type: boolean
+          description: Nur aktive Definitionen lösen eine Freigabepflicht aus.
+        betrag_ab:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Gilt ab Betrag (netto)
+          description: Leer = für alle Beträge. Gelten mehrere Definitionen, gewinnt
+            die mit der höchsten Schwelle.
+        kostenstelle:
+          type: string
+          title: Nur Kostenstelle
+          description: 'Optional: gilt nur für Vorgänge dieser Kostenstelle (wo vorhanden).'
+          maxLength: 20
+        selbstfreigabe_verboten:
+          type: boolean
+          title: Vier-Augen-Prinzip
+          description: Antragsteller und Ersteller des Vorgangs dürfen keinen Schritt
+            selbst genehmigen.
+        automatisch_ausfuehren:
+          type: boolean
+          title: Nach Genehmigung automatisch ausführen
+          description: Z. B. Bestellung freigeben (Nummernvergabe), Rechnung buchen,
+            Investition genehmigen. Sonst führt der Sachbearbeiter die Aktion nach
+            der Genehmigung selbst aus.
+        schritte:
+          type: array
+          items:
+            $ref: '#/components/schemas/Definitionsschritt'
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
     PlanArbeitsgang:
       type: object
       properties:
@@ -19895,6 +21271,18 @@ components:
       - art
       - beleg
       - projekt
+    ProzessEnum:
+      enum:
+      - einkauf.bestellung
+      - anlagen.investition
+      - dms.rechnung
+      - fibu.eingangsrechnung
+      type: string
+      description: |-
+        * `einkauf.bestellung` - Bestellfreigabe
+        * `anlagen.investition` - Investitionsgenehmigung
+        * `dms.rechnung` - Rechnungsfreigabe (DMS)
+        * `fibu.eingangsrechnung` - Rechnungsfreigabe (Fibu)
     QsStatusEnum:
       enum:
       - OFFEN
@@ -20272,6 +21660,22 @@ components:
       description: |-
         * `GEBUCHT` - Gebucht
         * `STORNIERT` - Storniert
+    Status261Enum:
+      enum:
+      - WARTET
+      - OFFEN
+      - GENEHMIGT
+      - ABGELEHNT
+      - UEBERSPRUNGEN
+      - ABGEBROCHEN
+      type: string
+      description: |-
+        * `WARTET` - Wartet
+        * `OFFEN` - Offen
+        * `GENEHMIGT` - Genehmigt
+        * `ABGELEHNT` - Abgelehnt
+        * `UEBERSPRUNGEN` - Übersprungen (Betrag)
+        * `ABGEBROCHEN` - Entfallen
     Status322Enum:
       enum:
       - FREIGEGEBEN
@@ -20973,6 +22377,46 @@ components:
         * `BEREIT` - Bereit zur Meldung
         * `GEMELDET` - Gemeldet
         * `FEHLER` - Fehler
+    Vertretung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        benutzer:
+          type: integer
+          title: Vertretener Benutzer
+        vertreter:
+          type: integer
+        von:
+          type: string
+          format: date
+        bis:
+          type: string
+          format: date
+        grund:
+          type: string
+          description: z. B. Urlaub
+          maxLength: 120
+        aktiv:
+          type: boolean
+          readOnly: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - aktiv
+      - bis
+      - erstellt_am
+      - erstellt_von
+      - id
+      - vertreter
+      - von
     VerwerfenErgebnis:
       type: object
       properties:
@@ -21211,6 +22655,247 @@ components:
       - lagerort
       - lieferschein_nr
       - positionen
+    Workflowdefinition:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 120
+        prozess:
+          $ref: '#/components/schemas/ProzessEnum'
+        prozess_name:
+          type: string
+          readOnly: true
+        beschreibung:
+          type: string
+        aktiv:
+          type: boolean
+          description: Nur aktive Definitionen lösen eine Freigabepflicht aus.
+        betrag_ab:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Gilt ab Betrag (netto)
+          description: Leer = für alle Beträge. Gelten mehrere Definitionen, gewinnt
+            die mit der höchsten Schwelle.
+        kostenstelle:
+          type: string
+          title: Nur Kostenstelle
+          description: 'Optional: gilt nur für Vorgänge dieser Kostenstelle (wo vorhanden).'
+          maxLength: 20
+        selbstfreigabe_verboten:
+          type: boolean
+          title: Vier-Augen-Prinzip
+          description: Antragsteller und Ersteller des Vorgangs dürfen keinen Schritt
+            selbst genehmigen.
+        automatisch_ausfuehren:
+          type: boolean
+          title: Nach Genehmigung automatisch ausführen
+          description: Z. B. Bestellung freigeben (Nummernvergabe), Rechnung buchen,
+            Investition genehmigen. Sonst führt der Sachbearbeiter die Aktion nach
+            der Genehmigung selbst aus.
+        schritte:
+          type: array
+          items:
+            $ref: '#/components/schemas/Definitionsschritt'
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+      required:
+      - erstellt_am
+      - geaendert_am
+      - id
+      - name
+      - prozess
+      - prozess_name
+      - schritte
+    Workflowinstanz:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        prozess:
+          type: string
+          readOnly: true
+        prozess_name:
+          type: string
+          readOnly: true
+        definition:
+          type: integer
+          readOnly: true
+        definition_name:
+          type: string
+          readOnly: true
+        objekt_id:
+          type: integer
+          readOnly: true
+        objekt_text:
+          type: string
+          readOnly: true
+          title: Vorgang
+        objekt_url:
+          type: string
+          readOnly: true
+        betrag:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Betrag (netto)
+        kostenstelle:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/WorkflowinstanzStatusEnum'
+          readOnly: true
+        kommentar:
+          type: string
+          readOnly: true
+          title: Begründung des Antrags
+        gestartet_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Antragsteller
+        gestartet_am:
+          type: string
+          format: date-time
+          readOnly: true
+        abgeschlossen_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ausgefuehrt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Ausgeführt am
+        ausfuehrung_fehler:
+          type: string
+          readOnly: true
+          title: Fehler bei der Ausführung
+        schritte:
+          type: array
+          items:
+            $ref: '#/components/schemas/Instanzschritt'
+          readOnly: true
+      required:
+      - abgeschlossen_am
+      - ausfuehrung_fehler
+      - ausgefuehrt_am
+      - betrag
+      - definition
+      - definition_name
+      - gestartet_am
+      - gestartet_von
+      - id
+      - kommentar
+      - kostenstelle
+      - nummer
+      - objekt_id
+      - objekt_text
+      - objekt_url
+      - prozess
+      - prozess_name
+      - schritte
+      - status
+    WorkflowinstanzStatusEnum:
+      enum:
+      - LAEUFT
+      - GENEHMIGT
+      - ABGELEHNT
+      - ABGEBROCHEN
+      type: string
+      description: |-
+        * `LAEUFT` - Läuft
+        * `GENEHMIGT` - Genehmigt
+        * `ABGELEHNT` - Abgelehnt
+        * `ABGEBROCHEN` - Abgebrochen
+    Workflowprotokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/WorkflowprotokollAktionEnum'
+          readOnly: true
+        schritt:
+          type: integer
+          readOnly: true
+          nullable: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        benutzer_name:
+          type: string
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        daten:
+          readOnly: true
+      required:
+      - aktion
+      - benutzer
+      - benutzer_name
+      - daten
+      - id
+      - schritt
+      - text
+      - zeitpunkt
+    WorkflowprotokollAktionEnum:
+      enum:
+      - GESTARTET
+      - GENEHMIGT
+      - ABGELEHNT
+      - UEBERSPRUNGEN
+      - AKTIVIERT
+      - ESKALIERT
+      - ERINNERT
+      - ABGESCHLOSSEN
+      - AUSGEFUEHRT
+      - FEHLER
+      - ABGEBROCHEN
+      - BENACHRICHTIGT
+      type: string
+      description: |-
+        * `GESTARTET` - Gestartet
+        * `GENEHMIGT` - Schritt genehmigt
+        * `ABGELEHNT` - Abgelehnt
+        * `UEBERSPRUNGEN` - Schritt übersprungen
+        * `AKTIVIERT` - Schritt zur Entscheidung
+        * `ESKALIERT` - Eskaliert
+        * `ERINNERT` - Erinnert (Frist überschritten)
+        * `ABGESCHLOSSEN` - Freigabe erteilt
+        * `AUSGEFUEHRT` - Aktion ausgeführt
+        * `FEHLER` - Ausführung fehlgeschlagen
+        * `ABGEBROCHEN` - Abgebrochen
+        * `BENACHRICHTIGT` - Benachrichtigt
     Zeile:
       type: object
       properties:

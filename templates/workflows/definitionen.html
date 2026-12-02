@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Freigabeketten{% endblock %}
+{% block content %}
+{% include "workflows/_nav.html" %}
+<p class="small text-muted">Eine Freigabekette greift nur, solange sie <strong>aktiv</strong> ist und mindestens eine Stufe hat. Ohne passende Kette laufen die Prozesse unverändert wie bisher. Gelten mehrere Ketten, gewinnt die kostenstellenbezogene, danach die mit der höchsten erreichten Betragsschwelle.</p>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Bezeichnung</th><th>Prozess</th><th>Bedingung</th><th>Stufen</th><th>Regeln</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for d in page_obj %}<tr>
+  <td data-label="Bezeichnung">{% if r.aendern %}<a href="{% url 'workflows:definition_bearbeiten' d.pk %}">{{ d.name }}</a>{% else %}{{ d.name }}{% endif %}{% if d.beschreibung %}<div class="small text-muted">{{ d.beschreibung|truncatechars:90 }}</div>{% endif %}</td>
+  <td data-label="Prozess">{{ d.prozess_text }}</td>
+  <td data-label="Bedingung" class="small">{% if d.betrag_ab %}ab {{ d.betrag_ab|euro }}{% else %}alle Beträge{% endif %}{% if d.kostenstelle %} · Kst. {{ d.kostenstelle }}{% endif %}</td>
+  <td data-label="Stufen" class="small">{% for s in d.schritte.all %}<div>{{ forloop.counter }}. {{ s.name }} – {{ s.genehmiger_text }}{% if s.betrag_ab %} (ab {{ s.betrag_ab|euro }}){% endif %}</div>{% empty %}<span class="text-danger">keine Stufe – greift nicht</span>{% endfor %}</td>
+  <td data-label="Regeln" class="small">{% if d.selbstfreigabe_verboten %}Vier Augen{% endif %}{% if d.automatisch_ausfuehren %}<div>automatisch ausführen</div>{% endif %}</td>
+  <td data-label="Status">{% if d.aktiv %}<span class="badge bg-success">aktiv</span>{% else %}<span class="badge bg-secondary">inaktiv</span>{% endif %}</td>
+  <td class="text-end">{% if r.loeschen %}<form method="post" action="{% url 'workflows:definition_loeschen' d.pk %}" class="m-0" onsubmit="return confirm('Freigabekette „{{ d.name|escapejs }}" löschen? Bereits verwendete Ketten werden nur deaktiviert.')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" title="Löschen" aria-label="Löschen"><i class="bi bi-trash"></i></button></form>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Noch keine Freigabekette angelegt.{% if r.anlegen %} <a href="{% url 'workflows:definition_neu' %}">Jetzt anlegen</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

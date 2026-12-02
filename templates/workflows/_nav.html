@@ -1,0 +1,10 @@
+{% hat_recht "workflows" "lesen" as nav_lesen %}{% hat_recht "workflows" "anlegen" as nav_anlegen %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-diagram-3"></i> Workflows</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'core:hilfe_artikel' 'workflows' %}"><i class="bi bi-question-circle"></i> Hilfe</a>
+  {% if nav_anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'workflows:definition_neu' %}"><i class="bi bi-plus"></i> Neue Freigabekette</a>{% endif %}</div></div>
+<ul class="nav nav-tabs small mb-3 flex-nowrap overflow-auto">
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'aufgaben' %}active{% endif %}" href="{% url 'workflows:index' %}">Meine Freigaben</a></li>
+  {% if nav_lesen %}<li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'vorgaenge' %}active{% endif %}" href="{% url 'workflows:vorgaenge' %}">Freigabevorgänge</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'definitionen' %}active{% endif %}" href="{% url 'workflows:definitionen' %}">Freigabeketten</a></li>{% endif %}
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'vertretungen' %}active{% endif %}" href="{% url 'workflows:vertretungen' %}">Vertretungen</a></li>
+</ul>
