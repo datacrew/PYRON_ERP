@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}AfA-Lauf{% endblock %}
+{% block content %}
+{% include "anlagen/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="id_monat">Monat</label>{{ form.monat }}</div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="id_jahr">Jahr</label>{{ form.jahr }}</div>
+  <div class="col-12 col-md-3"><button class="btn btn-sm btn-outline-primary w-100">Vorschau anzeigen</button></div>
+  <div class="col-12 col-md-5 small text-muted">Der Lauf bucht alle bis einschließlich des Monats fälligen, noch nicht gebuchten AfA-Beträge (Nachholung) als Sammelbuchung zum Monatsende.</div>
+</form>
+{% if zukunft %}<div class="alert alert-secondary small py-2">Für zukünftige Monate ist kein AfA-Lauf möglich.</div>
+{% elif gebucht %}<div class="alert alert-success small py-2"><i class="bi bi-check2-circle"></i> {{ gebucht }} ist gebucht: <a href="{% url 'anlagen:afa_lauf' gebucht.pk %}">{{ gebucht.anzahl }} Anlage(n), {{ gebucht.summe|euro }}</a>.</div>
+{% else %}
+<div class="card mb-3"><div class="card-header small fw-semibold d-flex flex-wrap gap-2 align-items-center">Vorschau {{ monat|stringformat:"02d" }}/{{ jahr }} · {{ anzahl }} Anlage(n) · {{ summe|euro }}
+  {% if zeilen and darf_freigeben %}<form method="post" action="{% url 'anlagen:afa_buchen' %}" class="ms-auto">{% csrf_token %}<input type="hidden" name="jahr" value="{{ jahr }}"><input type="hidden" name="monat" value="{{ monat }}">
+    <button class="btn btn-sm btn-primary" onclick="return confirm('AfA-Lauf {{ monat|stringformat:"02d" }}/{{ jahr }} über {{ summe|euro }} in die Fibu buchen?')"><i class="bi bi-journal-check"></i> AfA buchen</button></form>{% endif %}</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Anlage</th><th>Methode</th><th>Zeitraum</th><th class="text-end">Monate</th><th class="text-end">AfA</th><th class="text-end">Buchwert danach</th></tr></thead>
+<tbody>{% for z in zeilen %}<tr><td><a href="{% url 'anlagen:anlage' z.anlage.pk %}">{{ z.anlage.inventarnummer }}</a> {{ z.anlage.bezeichnung }}</td><td>{{ z.anlage.methode_kurz }}</td><td>{{ z.von|date:"m/Y" }}–{{ monat|stringformat:"02d" }}/{{ jahr }}</td><td class="text-end">{{ z.monate }}</td><td class="text-end">{{ z.betrag|euro }}</td><td class="text-end">{{ z.buchwert_nachher|euro }}</td></tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Für diesen Monat ist keine AfA fällig.</td></tr>{% endfor %}</tbody></table>
+{% if anzahl > zeilen|length %}<div class="card-footer small text-muted">Angezeigt: {{ zeilen|length }} von {{ anzahl }} Anlagen – gebucht werden alle.</div>{% endif %}</div>
+{% endif %}
+<div class="card"><div class="card-header small fw-semibold">Letzte AfA-Läufe</div>
+<table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Lauf</th><th>Status</th><th class="text-end">Anlagen</th><th class="text-end">Summe</th><th>Buchung</th><th>Gebucht</th></tr></thead>
+<tbody>{% for l in laeufe %}<tr><td><a href="{% url 'anlagen:afa_lauf' l.pk %}">{{ l }}</a></td><td><span class="badge text-bg-{% if l.status == 'GEBUCHT' %}success{% else %}secondary{% endif %}">{{ l.get_status_display }}</span></td><td class="text-end">{{ l.anzahl }}</td><td class="text-end">{{ l.summe|euro }}</td><td>{{ l.buchung.nummer|default:"–" }}</td><td class="small">{{ l.gebucht_am|date:"d.m.Y H:i" }} · {{ l.gebucht_von|default:"System" }}</td></tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Noch keine AfA-Läufe.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Anlagen{% endblock %}
+{% block content %}
+{% include "anlagen/_nav.html" %}
+{% if faellig and darf_freigeben %}<div class="alert alert-warning small py-2 d-flex flex-wrap gap-2 align-items-center"><i class="bi bi-calendar-check"></i> Der AfA-Lauf für {{ faellig.1|stringformat:"02d" }}/{{ faellig.0 }} ist noch nicht gebucht.
+  <a class="btn btn-sm btn-warning ms-auto" href="{% url 'anlagen:afa' %}?jahr={{ faellig.0 }}&monat={{ faellig.1 }}">Zur Vorschau</a></div>{% endif %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="status">Status</label>
+    <select class="form-select form-select-sm" name="status" id="status">{% for k, t in stati %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ t }}</option>{% endfor %}<option value="alle" {% if f.status == 'alle' %}selected{% endif %}>alle</option></select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="klasse">Anlagenklasse</label>
+    <select class="form-select form-select-sm" name="klasse" id="klasse"><option value="">alle</option>{% for k in klassen %}<option value="{{ k.pk }}" {% if f.klasse == k.pk|stringformat:'s' %}selected{% endif %}>{{ k.bezeichnung }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="kostenstelle">Kostenstelle</label>
+    <select class="form-select form-select-sm" name="kostenstelle" id="kostenstelle"><option value="">alle</option>{% for ks in kostenstellen %}<option {% if f.kostenstelle == ks %}selected{% endif %}>{{ ks }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" name="q" id="q" value="{{ f.q }}" placeholder="Inventar-/Seriennr., Bezeichnung"></div>
+  <div class="col-12 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="d-flex flex-wrap gap-3 small mb-2"><span>{{ page_obj.paginator.count }} Anlage(n)</span><span>Anschaffungskosten <b>{{ summe_ak|euro }}</b></span>{% if summe_bw is not None %}<span>Buchwert <b>{{ summe_bw|euro }}</b></span>{% endif %}</div>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Inventarnr.</th><th>Bezeichnung</th><th>Klasse</th><th>Kostenstelle</th><th>Anschaffung</th><th class="text-end">AK</th><th>Methode</th><th class="text-end">Buchwert</th><th>AfA bis</th></tr></thead>
+<tbody>{% for a in page_obj %}<tr>
+  <td class="text-nowrap"><a href="{% url 'anlagen:anlage' a.pk %}">{{ a.inventarnummer }}</a></td><td>{{ a.bezeichnung }}{% if a.status == 'ABGEGANGEN' %} <span class="badge text-bg-secondary">abgegangen {{ a.abgangsdatum|date:"d.m.Y" }}</span>{% endif %}</td>
+  <td>{{ a.klasse.code }}</td><td>{{ a.kostenstelle|default:"–" }}</td><td>{{ a.anschaffungsdatum|date:"d.m.Y" }}</td>
+  <td class="text-end">{{ a.anschaffungskosten|euro }}</td><td>{{ a.methode_kurz }}{% if a.nutzungsdauer_monate %} · {{ a.nutzungsdauer_monate }} M.{% endif %}</td>
+  <td class="text-end fw-semibold">{{ a.buchwert|euro }}</td><td>{{ a.afa_bis|date:"m/Y"|default:"–" }}</td>
+</tr>{% empty %}<tr><td colspan="9" class="text-center text-muted">Keine Anlagen gefunden.{% if darf_anlegen %} <a href="{% url 'anlagen:anlage_neu' %}">Erste Anlage aktivieren</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

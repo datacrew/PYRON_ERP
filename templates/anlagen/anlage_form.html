@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{% if neu %}Anlage aktivieren{% else %}{{ a }} bearbeiten{% endif %}{% endblock %}
+{% block content %}
+{% include "anlagen/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{% if neu %}Anlage aktivieren{% else %}{{ a }} bearbeiten{% endif %}</h2>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% if neu %}{% url 'anlagen:index' %}{% else %}{% url 'anlagen:anlage' a.pk %}{% endif %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+{% if er %}<div class="alert alert-info small py-2"><i class="bi bi-inbox"></i> Aus Eingangsrechnung {{ er.nummer }} ({{ er.lieferant.name }}, netto {{ er.summe_netto|euro }}) – leere Felder werden aus der Rechnung übernommen.</div>{% endif %}
+{% if inv %}<div class="alert alert-info small py-2"><i class="bi bi-clipboard-check"></i> Zu Investition {{ inv.nummer }} {{ inv.titel }} (Plan {{ inv.planbetrag|euro }})</div>{% endif %}
+{% if gesperrt %}<div class="alert alert-secondary small py-2"><i class="bi bi-lock"></i> Für diese Anlage ist bereits AfA gebucht – bewertungsrelevante Felder sind gesperrt (Korrektur über Storno der AfA-Läufe).</div>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" with form=form.basis %}</div></div>
+  <details class="card mb-3" {% if form.erweitert_fehler %}open{% endif %}><summary class="card-header small fw-semibold">Erweiterte Optionen (AfA-Methode, Nutzungsdauer, Altdatenübernahme, Lieferant)</summary>
+    <div class="card-body">{% include "generic/_formfelder.html" with form=form.erweiterte %}</div></details>
+  {% if neu %}<p class="small text-muted">Die Aktivierung bucht keine Anschaffungskosten – diese laufen über die Eingangsrechnung (Position auf dem Bestandskonto der Anlagenklasse). Die AfA bucht der monatliche AfA-Lauf.</p>{% endif %}
+  <button class="btn btn-primary"><i class="bi bi-check2"></i> {% if neu %}Aktivieren{% else %}Speichern{% endif %}</button>
+</form>
+{% endblock %}

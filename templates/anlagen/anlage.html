@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ a }}{% endblock %}
+{% block content %}
+{% include "anlagen/_nav.html" %}
+{% hat_recht "fibu" as darf_fibu %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{{ a.inventarnummer }} · {{ a.bezeichnung }}</h2>
+  <span class="badge text-bg-{% if a.status == 'AKTIV' %}success{% else %}secondary{% endif %}">{{ a.get_status_display }}</span>
+  {% if gesperrt and a.status == 'AKTIV' %}<span class="badge text-bg-light border" title="AfA gebucht – Bewertungsfelder gesperrt"><i class="bi bi-lock"></i> bewertet</span>{% endif %}
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    {% if a.status == 'AKTIV' and darf_aendern %}<a class="btn btn-sm btn-outline-primary" href="{% url 'anlagen:anlage_bearbeiten' a.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}
+  </div></div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header small fw-semibold">Stammdaten &amp; Anschaffung</div><div class="card-body"><dl class="row mb-0 small">
+    <dt class="col-5">Anlagenklasse</dt><dd class="col-7">{{ a.klasse }}</dd>
+    <dt class="col-5">Bestandskonto</dt><dd class="col-7">{{ a.bestandskonto.nummer }} {{ a.bestandskonto.bezeichnung }}</dd>
+    <dt class="col-5">AfA-Konto</dt><dd class="col-7">{{ afa_konto.nummer }} {{ afa_konto.bezeichnung }}</dd>
+    <dt class="col-5">Kostenstelle / Standort</dt><dd class="col-7">{{ a.kostenstelle|default:"–" }} / {{ a.standort|default:"–" }}</dd>
+    {% if a.seriennummer %}<dt class="col-5">Seriennummer</dt><dd class="col-7">{{ a.seriennummer }}</dd>{% endif %}
+    <dt class="col-5">Anschaffung</dt><dd class="col-7">{{ a.anschaffungsdatum|date:"d.m.Y" }} · <b>{{ a.anschaffungskosten|euro }}</b></dd>
+    {% if a.lieferant %}<dt class="col-5">Lieferant</dt><dd class="col-7">{{ a.lieferant.name }}</dd>{% endif %}
+    {% if a.eingangsrechnung %}<dt class="col-5">Eingangsrechnung</dt><dd class="col-7">{% if darf_fibu %}<a href="{% url 'fibu:er' a.eingangsrechnung_id %}">{{ a.eingangsrechnung.nummer }}</a>{% else %}{{ a.eingangsrechnung.nummer }}{% endif %}</dd>{% endif %}
+    {% if a.bestellung %}<dt class="col-5">Bestellung</dt><dd class="col-7">{{ a.bestellung.nummer|default:a.bestellung.pk }}</dd>{% endif %}
+    {% if a.investition %}<dt class="col-5">Investition</dt><dd class="col-7"><a href="{% url 'anlagen:investition' a.investition_id %}">{{ a.investition.nummer }}</a> {{ a.investition.titel }}</dd>{% endif %}
+    {% if a.bemerkung %}<dt class="col-5">Bemerkung</dt><dd class="col-7">{{ a.bemerkung|linebreaksbr }}</dd>{% endif %}
+  </dl></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header small fw-semibold">Abschreibung</div><div class="card-body"><dl class="row mb-0 small">
+    <dt class="col-5">Methode</dt><dd class="col-7">{{ a.get_methode_display }}</dd>
+    {% if a.nutzungsdauer_monate %}<dt class="col-5">Nutzungsdauer</dt><dd class="col-7">{{ a.nutzungsdauer_monate }} Monate</dd>{% endif %}
+    {% if a.degressiv_satz %}<dt class="col-5">Degressiver Satz</dt><dd class="col-7">{{ a.degressiv_satz|zahl }} %</dd>{% endif %}
+    {% if a.uebernahme_bis %}<dt class="col-5">Übernahme Altsystem</dt><dd class="col-7">{{ a.afa_uebernahme|euro }} bis {{ a.uebernahme_bis|date:"m/Y" }}</dd>{% endif %}
+    <dt class="col-5">AfA gebucht bis</dt><dd class="col-7">{{ a.afa_bis|date:"m/Y"|default:"–" }}</dd>
+    <dt class="col-5">Kumulierte AfA</dt><dd class="col-7">{{ a.afa_kumuliert|euro }}</dd>
+    <dt class="col-5">Buchwert</dt><dd class="col-7 fw-semibold">{{ a.buchwert|euro }}</dd>
+    {% if a.status == 'ABGEGANGEN' %}<dt class="col-5">Abgang</dt><dd class="col-7">{{ a.abgangsdatum|date:"d.m.Y" }} · {{ a.get_abgangsart_display }}<br>AfA bis Abgang {{ a.abgang_afa|euro }} · Restbuchwert {{ a.abgang_restbuchwert|euro }} · Erlös {{ a.erloes|euro }}{% if a.abgang_buchung and darf_fibu %}<br><a href="{% url 'fibu:buchung' a.abgang_buchung_id %}">Buchung {{ a.abgang_buchung.nummer }}</a>{% endif %}</dd>{% endif %}
+  </dl></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-header small fw-semibold">AfA-Plan je Jahr</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Jahr</th><th class="text-end">Monate</th><th class="text-end">AfA laut Plan</th><th class="text-end">davon gebucht</th><th class="text-end">Buchwert Jahresende</th></tr></thead>
+<tbody>{% for z in plan %}<tr><td>{{ z.jahr }}</td><td class="text-end">{{ z.monate }}</td><td class="text-end">{{ z.afa|euro }}</td><td class="text-end">{{ z.gebucht|euro }}</td><td class="text-end">{{ z.buchwert_ende|euro }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine planmäßige AfA.</td></tr>{% endfor %}</tbody></table></div>
+{% if a.status == 'AKTIV' and darf_freigeben and a.methode != 'SAMMELPOSTEN' %}
+<details class="card mb-3"><summary class="card-header small fw-semibold">Abgang buchen (Verkauf, Verschrottung …)</summary><div class="card-body">
+  {% if abgang_vorschau %}<p class="small text-muted mb-2">Bei Abgang heute: AfA bis Abgang {{ abgang_vorschau.afa|euro }}, Restbuchwert {{ abgang_vorschau.restbuchwert|euro }} (wird als Anlagenabgang gebucht).</p>{% endif %}
+  <form method="post" action="{% url 'anlagen:anlage_abgang' a.pk %}" novalidate>{% csrf_token %}
+    {% include "generic/_formfelder.html" with form=abgang_form %}
+    <button class="btn btn-sm btn-danger mt-3" onclick="return confirm('Abgang buchen? AfA bis zum Abgangsmonat und Restbuchwert werden in der Fibu gebucht.')"><i class="bi bi-box-arrow-right"></i> Abgang buchen</button></form>
+</div></details>{% endif %}
+{% if a.methode == 'SAMMELPOSTEN' and a.status == 'AKTIV' %}<p class="small text-muted">Sammelposten werden unabhängig vom Ausscheiden einzelner Wirtschaftsgüter über 5 Jahre aufgelöst – kein Einzelabgang.</p>{% endif %}
+{% if a.status == 'ABGEGANGEN' and darf_stornieren %}
+<details class="mb-3"><summary class="btn btn-sm btn-outline-danger">Abgang stornieren …</summary>
+  <form method="post" action="{% url 'anlagen:abgang_storno' a.pk %}" class="d-flex flex-wrap gap-2 mt-2">{% csrf_token %}<input class="form-control form-control-sm" name="grund" maxlength="250" placeholder="Stornogrund (Pflicht)" aria-label="Stornogrund" required style="max-width:20rem">
+    <button class="btn btn-sm btn-danger" onclick="return confirm('Abgang stornieren? Die Abgangsbuchung wird per Gegenbuchung storniert.')">Stornieren</button></form></details>{% endif %}
+<div class="card mb-3"><div class="card-header small fw-semibold">Gebuchte AfA</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Lauf</th><th>Zeitraum</th><th class="text-end">AfA</th><th class="text-end">Buchwert danach</th><th>Status</th></tr></thead>
+<tbody>{% for p in positionen %}<tr><td><a href="{% url 'anlagen:afa_lauf' p.lauf_id %}">{{ p.lauf }}</a></td><td>{{ p.von|date:"m/Y" }}{% if p.von|date:"mY" != p.bis|date:"mY" %}–{{ p.bis|date:"m/Y" }}{% endif %}</td><td class="text-end">{{ p.betrag|euro }}</td><td class="text-end">{{ p.buchwert_nachher|euro }}</td><td>{{ p.lauf.get_status_display }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Noch keine AfA gebucht.</td></tr>{% endfor %}</tbody></table></div>
+<div class="card"><div class="card-header small fw-semibold">Protokoll</div>
+  <ul class="list-group list-group-flush small">{% for p in protokoll %}<li class="list-group-item"><span class="text-muted">{{ p.zeitpunkt|date:"d.m.Y H:i" }} · {{ p.benutzer|default:"System" }}</span> – {{ p.text|default:p.get_aktion_display }}</li>{% empty %}<li class="list-group-item text-muted">Keine Einträge.</li>{% endfor %}</ul></div>
+{% endblock %}
