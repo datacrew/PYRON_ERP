@@ -440,6 +440,30 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
   nicht umgerechnet (Fallback Artikel-Einkaufspreis); neue Artikel ohne Historie nur über Melde-/Sicherheitsbestand;
   keine Ausreißerbereinigung oder Trendverfahren (z. B. Holt-Winters)
 
+### P2 / Punkt 9 – Lieferantenqualität & Abweichungsmanagement (**umgesetzt** auf Branch `feature/lieferantenqualitaet`)
+Die Agenda enthält zu Punkt 9 nur den Titel; Umfang und Standardwerte sind im README dokumentiert.
+- ✅ Neues Modul `apps/qualitaet` (Rechte lesen/anlegen/ändern/freigeben/löschen, Menü „Lieferantenqualität“)
+- ✅ Scorecard je Lieferant aus Wareneingängen: Termin-, Mengen-, Qualitäts- und Preistreue, ppm, gewichtete Punkte
+  (30/20/40/10) mit Abzug für Abweichungen, Klassen A/B/C; Toleranzen, Gewichte und Grenzen über `ERP_LQ_*`;
+  konstant vier Abfragen; Lieferantenseite mit 12-Monats-Verlauf
+- ✅ Abweichungen/Lieferantenreklamationen mit 8D-Feldern, Workflow Offen → Gemeldet → Maßnahmen → Abgeschlossen,
+  Pflichtfelder nach Schwere, Wiedereröffnen/Stornieren mit Begründung, Antwortfrist, Reklamations-PDF,
+  Erfassung aus dem Wareneingang, Nummernkreis `QA-`
+- ✅ Automatische Abweichung bei QS-Sperre; Lieferantenstatus freigegeben/bedingt/gesperrt mit Bestellsperre
+  (Anfragen erlaubt) und verschärfter Eingangsprüfung; Klasse C beim Festschreiben → bedingt + verschärft
+- ✅ Festschreiben der Bewertung (Snapshot), unveränderliches Qualitätsprotokoll; GoBD-Trigger für beide Tabellen
+  (in `erp_pruefen` aufgenommen)
+- ✅ Dashboard-Widget, Offene Freigaben, globale Suche, 2 Berichte, Einführungsschritt, Hilfeseite
+  `hilfe/lieferantenqualitaet.md`
+- ✅ REST-API `qualitaet/abweichungen`, `qualitaet/lieferantenkennzahlen`, `qualitaet/lieferantenbewertungen`,
+  `qualitaet/lieferantenstatus` nach Feature-19-Konventionen; `docs/schema.yml` neu erzeugt
+- ✅ 31 Tests `apps/qualitaet/tests.py` (inkl. Query-Budget ≤ 15 und konstant); Mobil-Check um die Qualitätsseiten
+  ergänzt und für die Forecasting-Seiten (Liste und Detail) nachgeholt – 64 Aufrufe bei 360/768 px ohne Überlauf
+- offen/Grenzen: Kennzahlen werden live berechnet, ein Snapshot entsteht nur beim Festschreiben; Reklamation nur
+  als PDF (kein Lieferantenportal, kein automatischer Mailversand); Bewertung je Lieferposition ohne
+  Mengengewichtung; Abweichungen ohne Wareneingang wirken nur über den Punktabzug; kein Audit-/Zertifikatsmanagement
+  (z. B. ISO-Zertifikate mit Ablaufdatum) und keine Lieferantenselbstauskunft
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

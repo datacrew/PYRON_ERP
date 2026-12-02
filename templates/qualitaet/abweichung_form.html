@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{% if neu %}Neue Abweichung{% else %}{{ a }} bearbeiten{% endif %}{% endblock %}
+{% block content %}
+{% include "qualitaet/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{% if neu %}Neue Abweichung / Lieferantenreklamation{% else %}{{ a }} bearbeiten{% endif %}</h2>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% if neu %}{% url 'qualitaet:abweichungen' %}{% else %}{% url 'qualitaet:abweichung' a.pk %}{% endif %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+{% if we %}<div class="alert alert-info small py-2"><i class="bi bi-box-arrow-in-down"></i> Zu {{ we }} ({{ we.lieferant.name }}){% if pos %}, Position {{ pos.artikel.artikelnummer }} {{ pos.artikel.bezeichnung }} – {{ pos.menge|menge }} {{ pos.einheit }}{% endif %}</div>{% endif %}
+{% if bestellung %}<div class="alert alert-info small py-2"><i class="bi bi-cart"></i> Zu Bestellung {{ bestellung.nummer|default:bestellung.pk }} ({{ bestellung.lieferant.name }})</div>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  {% if pos %}<input type="hidden" name="position" value="{{ pos.pk }}">{% elif we %}<input type="hidden" name="wareneingang" value="{{ we.pk }}">{% elif bestellung %}<input type="hidden" name="bestellung" value="{{ bestellung.pk }}">{% endif %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  {% if neu %}<p class="small text-muted">Ursache, Korrektur-, Vorbeuge- und Wirksamkeitsmaßnahmen (8D, D4–D8) werden nach dem Anlegen über „Bearbeiten“ erfasst.</p>{% endif %}
+  <button class="btn btn-primary"><i class="bi bi-check2"></i> {% if neu %}Anlegen{% else %}Speichern{% endif %}</button>
+</form>
+{% endblock %}

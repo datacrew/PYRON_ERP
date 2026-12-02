@@ -46,15 +46,24 @@ def seiten(page, basis):
              "/produktion/rueckmeldungen/", "/produktion/akkord/", "/wareneingang/", "/versand/", "/versand/lvs/",
              "/fibu/bank/", "/reporting/cockpit/", "/offline/", "/produktion/kapazitaet/",
              "/produktion/kapazitaet/?raster=kw", "/produktion/kapazitaet/plantafel/",
-             "/produktion/kapazitaet/kalender/", "/einkauf/disposition/", "/einkauf/prognosen/"]
-    page.goto(basis + "/einkauf/disposition/")
-    link = page.locator('main a[href^="/einkauf/disposition/"][href$="/"]:not([href$="/lauf/"])').first
-    if link.count() and link.get_attribute("href") != "/einkauf/disposition/":
-        liste.append(link.get_attribute("href"))
-    page.goto(basis + "/einkauf/prognosen/")
-    link = page.locator('main a[href^="/einkauf/prognosen/"]').first
-    if link.count() and link.get_attribute("href").rstrip("/") != "/einkauf/prognosen":
+             "/produktion/kapazitaet/kalender/", "/einkauf/disposition/", "/einkauf/prognosen/",
+             "/qualitaet/", "/qualitaet/abweichungen/", "/qualitaet/abweichungen/neu/", "/qualitaet/bewertungen/"]
+    for start, muster in (("/einkauf/disposition/", "/einkauf/disposition/"), ("/einkauf/prognosen/", "/einkauf/prognosen/")):
+        page.goto(basis + start)
+        for href in page.locator(f'main a[href^="{muster}"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+            href = href.split("?")[0]
+            if href.rstrip("/").split("/")[-1].isdigit():
+                liste.append(href)
+                break
+    page.goto(basis + "/qualitaet/")
+    link = page.locator('main a[href^="/qualitaet/lieferant/"]').first
+    if link.count():
         liste.append(link.get_attribute("href").split("?")[0])
+    page.goto(basis + "/qualitaet/abweichungen/")
+    for href in page.locator('main a[href^="/qualitaet/abweichungen/"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+        if href.rstrip("/").split("/")[-1].isdigit():
+            liste += [href, href + "bearbeiten/"]
+            break
     page.goto(basis + "/freigaben/")
     for muster in ("/versand/touren/", "/einkauf/bestellungen/"):
         link = page.locator(f'main a[href^="{muster}"]').first

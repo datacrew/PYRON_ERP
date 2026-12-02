@@ -13,7 +13,7 @@ Stückliste und Arbeitsplan, Fehlteilliste, Laufkarte mit Barcode, Betriebsdaten
 Auftragsstempelung am Terminal), Rückmeldungen, Zeitakkord mit Mindestlohngarantie, Materialentnahme,
 Fertigmeldung zu Herstellkosten und Nachkalkulation. Phase 4 ergänzt die **Finanzbuchhaltung**, Phase 5
 **Vertrieb und Versand** (CRM, ZUGFeRD/XRechnung, Shop-API, EDIFACT, Touren, LVS-Adapter) und Phase 6 das
-**Reporting** (Bericht-Registry mit 29 Standardberichten, Management-Cockpit, Excel/CSV/PDF-Export,
+**Reporting** (Bericht-Registry mit 31 Standardberichten, Management-Cockpit, Excel/CSV/PDF-Export,
 Berichtsvarianten, Berichts-API) sowie eine globale Suche (siehe [docs/ROADMAP.md](docs/ROADMAP.md)). Dazu kommt
 das **Dokumentenmanagement (DMS)** mit OCR, Stapelverarbeitung und automatischer Belegerkennung für
 Eingangsrechnungen bis zur Buchung in der Fibu (Abschnitt „Dokumentenmanagement“).
@@ -303,6 +303,57 @@ Bestellvorschlag aus Melde-/Mindestbestand (`/einkauf/vorschlag/`) bleibt unver�
   `ERP_FORECAST_REICHWEITE_TAGE` (30), `ERP_FORECAST_VERWERFEN_TAGE` (7), `ERP_FORECAST_JOB_AB` (200).
 - Hilfeartikel `hilfe/forecasting.md`. Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 24.
 
+### Lieferantenqualität & Abweichungsmanagement (Feature 9)
+
+Lieferantenbewertung aus den gebuchten Wareneingängen und Abweichungsmanagement (Lieferantenreklamationen nach 8D).
+Neues Modul **Lieferantenqualität** (`apps/qualitaet`, Menü **Lieferantenqualität**, `/qualitaet/`). Die Agenda
+nennt zu Feature 9 nur den Titel; Umfang und Standardwerte wurden daher wie folgt festgelegt.
+
+- **Scorecard** (`/qualitaet/`, Standard: letzte 12 Monate, Filter Zeitraum/Klasse/Lieferant, 50 je Seite, auf dem
+  Handy als Karten) je Lieferant, bewertet je **Lieferposition** (Bestellposition in einem Wareneingang):
+  **Termintreue** (Eingang im Fenster Solltermin −5/+2 Tage; Solltermin der Position, sonst der Bestellung),
+  **Mengentreue** (Abweichung ≤ 5 % der offenen Menge), **Qualitätsquote** (keine QS-Sperre und keine Abweichung der
+  Art Qualität/Papiere/Verpackung), **Preistreue** (Lieferscheinpreis ≤ Bestellpreis) und **ppm**.
+  **Punkte** = gewichteter Mittelwert (Termin 30 %, Menge 20 %, Qualität 40 %, Preis 10 %) − Abzug für Abweichungen
+  im Zeitraum (gering 0, mittel 2, kritisch 5, höchstens 20). **Klassen** A ≥ 90, B ≥ 75, sonst C; ohne Lieferungen
+  „–“. Die Kennzahlen werden live mit konstant vier Abfragen berechnet (`apps/qualitaet/bewertung.py`).
+- **Lieferantenseite** mit Monatsverlauf (12 Monate), Abweichungen, festgeschriebenen Bewertungen, Protokoll und
+  **Qualitätsstatus**: freigegeben, bedingt freigegeben (Hinweis in der Bestellung), gesperrt (Bestellungen können
+  nicht freigegeben werden, **Anfragen bleiben möglich**) sowie **verschärfte Eingangsprüfung** (jede WE-Position
+  geht in die QS-Prüfung). Bedingt/gesperrt verlangen eine Begründung; Wiedervorlagedatum möglich.
+- **Abweichungen** (`/qualitaet/abweichungen/`, Nummernkreis `QA-`): Art, Schwere, Forderung (Ersatz, Gutschrift,
+  Nacharbeit, Rücksendung, Sonderfreigabe, Information), Bezug zu Wareneingang/Position/Bestellung/Artikel/Charge,
+  betroffene Menge, interne Folgekosten und Gutschrift, 8D-Felder D2–D8. Ablauf **Offen → An Lieferant gemeldet**
+  (Antwortfrist 14 Tage, überfällige rot) **→ Maßnahmen** (setzt D4 voraus) **→ Abgeschlossen**; Pflicht beim
+  Abschluss: mittel/kritisch D4 + D5/D6, kritisch zusätzlich D8. **Wiedereröffnen** und **Stornieren** nur mit
+  Begründung, nie Löschen. Erfassung direkt aus dem Wareneingang (Detail/Position, Werte werden übernommen);
+  **Reklamations-PDF** (8D-Bericht) je Abweichung.
+- **Automatik:** Eine **QS-Sperre im Wareneingang** legt automatisch eine Abweichung an (Qualitätsmangel, mittel;
+  `ERP_LQ_AUTO_ABWEICHUNG`). Beim **Festschreiben** einer Bewertung wird ein Lieferant mit **Klasse C** bedingt
+  freigegeben und unter verschärfte Prüfung gestellt (`ERP_LQ_C_VERSCHAERFT`; gesperrte bleiben gesperrt).
+- **Festschreiben** (Recht Freigeben): Snapshot aller Lieferanten mit Lieferungen im Zeitraum samt Gewichten und
+  Toleranzen, je Lieferant und Zeitraum nur einmal, Ende nicht in der Zukunft (`/qualitaet/bewertungen/`).
+- **GoBD:** Festgeschriebene Bewertungen und das feldgenaue `Qualitaetsprotokoll` (wer, wann, vorher/nachher) sind
+  per Code und Datenbank-Trigger unveränderlich; abgeschlossene/stornierte Abweichungen sind schreibgeschützt.
+- **Rechte** (neues Modul `qualitaet`): lesen = ansehen; anlegen = Abweichung erfassen; ändern = bearbeiten, melden,
+  Maßnahmen; freigeben = abschließen/wiedereröffnen, Lieferantenstatus, festschreiben; löschen = stornieren.
+  Standardprofile: Einkauf alle Rechte, Leitung lesen + freigeben, Lagerist lesen + anlegen, Fertigungsleitung und
+  Buchhaltung lesen.
+- **Integration:** Dashboard-Widget „Lieferantenqualität“ (offene/überfällige Abweichungen, C-Lieferanten, Sperren;
+  Standard bei Leitung, Sachbearbeiter Einkauf und Lagerist), **Offene Freigaben** „Abweichungen zum Abschluss“
+  (Status Maßnahmen), **globale Suche** nach Nummer/Titel, Berichte `qualitaet.scorecard` und
+  `qualitaet.abweichungen`, Verknüpfungen in Wareneingang und Bestellung, Einführungsschritt „Lieferanten bewerten“.
+- **REST-API:** `/api/v1/qualitaet/abweichungen/` (Filter `status`, `art`, `schwere`, `lieferant`, `offen`,
+  `ueberfaellig`, `erkannt_von`/`erkannt_bis`, Suche `q`, Sortierung; `POST` anlegen, `PATCH` bearbeiten, Aktionen
+  `melden`, `massnahmen`, `abschliessen`, `wiedereroeffnen`, `stornieren`; `PUT`/`DELETE` → 405),
+  `/api/v1/qualitaet/lieferantenkennzahlen/` (live; `von`, `bis`, `klasse`, `lieferant`, `sortierung`),
+  `/api/v1/qualitaet/lieferantenbewertungen/` (lesen, `POST …/festschreiben/`) und `/api/v1/qualitaet/lieferantenstatus/`
+  (lesen, `POST` setzen mit Recht Freigeben). Ungültige Filter → 400, fachliche Fehler → 409.
+- Einstellungen: `ERP_LQ_GEWICHTE` (30,20,40,10), `ERP_LQ_TERMIN_FRUEH_TAGE` (5), `ERP_LQ_TERMIN_SPAET_TAGE` (2),
+  `ERP_LQ_MENGE_TOLERANZ_PROZENT` (5), `ERP_LQ_KLASSE_A` (90), `ERP_LQ_KLASSE_B` (75), `ERP_LQ_ANTWORTFRIST_TAGE` (14),
+  `ERP_LQ_AUTO_ABWEICHUNG` (an), `ERP_LQ_C_VERSCHAERFT` (an).
+- Hilfeartikel `hilfe/lieferantenqualitaet.md`. Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 25.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -384,7 +435,12 @@ exponentielle Glättung, Saison, MAPE, automatische Wahl), Verbrauchshistorie, D
 FA- und Stücklistenbedarf, offene Bestellungen, Losgröße/Mindestmenge, kritisch), Prognoselauf und Sperren,
 Übernahme in Bestellentwürfe je Lieferant ohne Nummer, Ändern/Verwerfen mit Protokoll, Rechten, Seiten, REST-API,
 Query-Budget, Job, Widget und Befehl (`apps/einkauf/tests_forecasting.py`).
-**Aktueller Stand: 649 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Lieferantenqualität (Feature 9) ergänzt 31 Tests zu Kennzahlen, Punkten, Klassen und ppm, Abzug mit Deckel,
+einstellbaren Gewichten/Toleranzen, Verlauf, Festschreiben (Snapshot, einmalig, Klasse C → bedingt + verschärft),
+GoBD-Triggern, 8D-Ablauf mit Pflichtfeldern, Schreibschutz, Wiedereröffnen/Stornieren, automatischer Abweichung
+bei QS-Sperre, verschärfter Prüfung, Bestellsperre (Anfragen erlaubt), Rechten, Seiten, PDF, Freigaben, Suche,
+Widget, Berichten, REST-API und Query-Budget (`apps/qualitaet/tests.py`).
+**Aktueller Stand: 680 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---
@@ -1065,7 +1121,7 @@ Menü **Reporting** (`apps/reporting`, Recht `reporting`). Ein Bericht ist nur s
 **`reporting.lesen` und Leserecht auf das Quellmodul** des Berichts hat (z. B. `fibu` für OP-Berichte). Reporting
 liest ausschließlich über Querysets/Services der Module und schreibt nur in die eigene Tabelle `Berichtsvariante`.
 
-### Berichtsliste (29 Standardberichte)
+### Berichtsliste (31 Standardberichte)
 | Modul | Berichte (Code) |
 |---|---|
 | Vertrieb | Umsatz nach Monat/Kunde/Artikel/Vertriebsmitarbeiter (`vertrieb.umsatz_*`), Auftragsbestand, Lieferrückstand, Angebotserfolgsquote, ABC-Analyse Kunden |
@@ -1074,6 +1130,7 @@ liest ausschließlich über Querysets/Services der Module und schreibt nur in di
 | Produktion / Akkord | Leistungsgrad je Mitarbeiter (Recht `akkord`) und je Arbeitsplatz, Ausschussquote nach Artikel/Grund, Nachkalkulation Soll/Ist je Auftrag, Auslastung der Arbeitsplätze Plan/Ist (Kapazität aus Schichtmodell, Betriebskalender und Ausfallzeiten) |
 | Fibu | Offene Posten Debitoren/Kreditoren mit Altersstruktur (nicht fällig/0–30/31–60/61–90/>90 Tage), Liquiditätsübersicht (Bank + erwartete Ein-/Auszahlungen aus OPs), GuV-Monatsvergleich, Deckungsbeitrag einfach (Umsatz − Durchschnitts-EK) |
 | Versand | Touren je Region, Fahrzeugauslastung, Liefertreue gegenüber Kunden |
+| Lieferantenqualität | Lieferanten-Scorecard mit Klassen (`qualitaet.scorecard`), Abweichungen nach Lieferant und Art inkl. Kosten/Gutschrift (`qualitaet.abweichungen`) |
 
 Umsatz = festgeschriebene Rechnungen netto abzüglich festgeschriebener Gutschriften (Belegdatum im Zeitraum).
 Filter je Bericht: Zeitraum, Stichtag, Kunde, Lieferant, Artikel, Artikelart, Kostenstelle, Tage, Gruppierung.

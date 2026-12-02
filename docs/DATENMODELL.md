@@ -445,6 +445,57 @@ Regeln:
 - Index `einkauf_vorschlag_status_lief` (`status`, `lieferant`); Migration `einkauf 0005_forecasting` (nur neue
   Tabellen, keine Datenänderung).
 
+### Lieferantenqualität (P2 / Punkt 9, `apps/qualitaet`)
+
+```mermaid
+erDiagram
+    Geschaeftspartner ||--o| Lieferantenstatus : "Qualitätsstatus (fehlt = freigegeben)"
+    Geschaeftspartner ||--o{ Abweichung : "Lieferant"
+    Wareneingang |o--o{ Abweichung : ""
+    WEPosition |o--o{ Abweichung : ""
+    Bestellung |o--o{ Abweichung : ""
+    Charge |o--o{ Abweichung : ""
+    Geschaeftspartner ||--o{ Lieferantenbewertung : "festgeschrieben"
+    Abweichung |o--o{ Qualitaetsprotokoll : "unveränderlich"
+    Geschaeftspartner ||--o{ Qualitaetsprotokoll : ""
+```
+
+| Tabelle | Feld | Typ | Bedeutung |
+|---|---|---|---|
+| `qualitaet_lieferantenstatus` | `lieferant_id` | 1:1 → `stammdaten_geschaeftspartner` (PROTECT) | ohne Eintrag gilt „freigegeben“ |
+| | `status` | Text | `FREIGEGEBEN`, `BEDINGT`, `GESPERRT` (gesperrt = keine Bestellfreigabe, Anfragen erlaubt) |
+| | `verschaerfte_pruefung` | Boolean | jede WE-Position geht in die QS-Prüfung |
+| | `grund`, `naechste_pruefung`, `geaendert_von_id`, `geaendert_am` | Text, Datum, FK, Zeitstempel | Pflichtbegründung bei bedingt/gesperrt |
+| `qualitaet_abweichung` | `nummer` | Text, eindeutig | Nummernkreis `QS_ABWEICHUNG` (`QA-JJJJ-NNNNN`) |
+| | `lieferant_id`, `wareneingang_id`, `we_position_id`, `bestellung_id`, `artikel_id`, `charge_id` | FK (alle PROTECT; Lieferant Pflicht, übrige optional) | Bezug |
+| | `art` | Text | `QUALITAET`, `MENGE`, `TERMIN`, `PREIS`, `DOKUMENTE`, `VERPACKUNG`, `SONSTIGE` |
+| | `schwere` | Text | `GERING`, `MITTEL`, `KRITISCH` (Abzug 0/2/5 Punkte) |
+| | `status` | Text | `OFFEN`, `GEMELDET`, `MASSNAHMEN`, `ABGESCHLOSSEN`, `STORNIERT` |
+| | `forderung`, `lieferant_referenz`, `menge_betroffen` (> 0 oder NULL), `einheit` | Text, Dezimal (3 NK) | |
+| | `titel`, `beschreibung` (D2), `sofortmassnahme` (D3), `ursache` (D4), `korrekturmassnahme` (D5/D6), `vorbeugemassnahme` (D7), `wirksamkeit` (D8) | Text | 8D-Felder |
+| | `erkannt_am`, `frist_antwort`, `gemeldet_am`, `abgeschlossen_am`, `abgeschlossen_von_id` | Datum/Zeitstempel/FK | Frist beim Melden vorbelegt (14 Tage) |
+| | `kosten`, `gutschrift` | Dezimal (2 NK), Check ≥ 0 | interne Folgekosten, Belastung Lieferant |
+| | `automatisch`, `erstellt_von_id`, `erstellt_am`, `geaendert_am` | Boolean, FK, Zeitstempel | `automatisch` = aus QS-Sperre |
+| `qualitaet_lieferantenbewertung` | `lieferant_id`, `von`, `bis` | FK (PROTECT), Datum; eindeutig, Check `bis ≥ von` | festgeschriebener Zeitraum |
+| | `lieferungen`, `termintreue`, `mengentreue`, `qualitaet`, `preistreue`, `ppm`, `abweichungen`, `abzug`, `punkte`, `klasse` | Zahl, Dezimal (1 NK) | Kennzahlen; Klasse `A`, `B`, `C`, `-` |
+| | `details`, `bemerkung`, `erstellt_von_id`, `erstellt_am` | JSON, Text, FK, Zeitstempel | Gewichte/Toleranzen/Zählwerte beim Festschreiben |
+| `qualitaet_qualitaetsprotokoll` | `lieferant_id`, `abweichung_id` | FK (PROTECT) | |
+| | `zeitpunkt`, `benutzer_id`, `aktion`, `vorher`, `nachher`, `text` | | `ANGELEGT`, `GEAENDERT`, `STATUS`, `LIEFERANTENSTATUS`, `BEWERTUNG`; feldgenau als JSON |
+
+Regeln:
+- Kennzahlen werden nicht gespeichert, sondern je Lieferposition (Wareneingang × Bestellposition) aus
+  `wareneingang_weposition` und Abweichungen berechnet (`bewertung.berechnen()`, konstant vier Abfragen).
+- Abschluss: mittel/kritisch verlangen D4 und D5/D6, kritisch zusätzlich D8; „Maßnahmen“ verlangt D4.
+  Abgeschlossene/stornierte Abweichungen sind schreibgeschützt (`Abweichung.save()`); Wiedereröffnen/Stornieren nur
+  über den Service mit Begründung; Löschen ist ausgeschlossen.
+- GoBD: Trigger `qualitaet_bewertung_unveraenderlich` und `qualitaet_protokoll_unveraenderlich` (Funktion
+  `qualitaet_unveraenderlich()`) verhindern UPDATE/DELETE; beide stehen in `erp_pruefen` (Pflicht-Trigger).
+- Bestellfreigabe prüft `Lieferantenstatus.status = GESPERRT` (nur Typ Bestellung); der Wareneingang setzt bei
+  `verschaerfte_pruefung` jede Position auf QS-Prüfung; QS-Sperre → automatische Abweichung (on_commit-Ereignis).
+- Indizes `qualitaet_abw_status_lief`, `qualitaet_abw_lief_datum`, `qualitaet_abw_frist_offen` (partiell, offene),
+  `qualitaet_bew_zeitraum`, `qualitaet_prot_lief`; Migrationen `qualitaet 0001_initial` und `0002_gobd_trigger`
+  (nur neue Tabellen, keine Datenänderung).
+
 ## Beleg-Status
 
 ```mermaid

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Lieferantenqualität{% endblock %}
+{% block content %}
+{% include "qualitaet/_nav.html" %}
+<div class="d-flex flex-wrap gap-2 small mb-2">
+  <span class="text-muted">Zeitraum {{ von|date:"d.m.Y" }} – {{ bis|date:"d.m.Y" }}:</span>
+  <a class="badge text-bg-success text-decoration-none" href="?von={{ von|date:'Y-m-d' }}&bis={{ bis|date:'Y-m-d' }}&klasse=A">{{ klassen.A }} × A</a>
+  <a class="badge text-bg-warning text-decoration-none" href="?von={{ von|date:'Y-m-d' }}&bis={{ bis|date:'Y-m-d' }}&klasse=B">{{ klassen.B }} × B</a>
+  <a class="badge text-bg-danger text-decoration-none" href="?von={{ von|date:'Y-m-d' }}&bis={{ bis|date:'Y-m-d' }}&klasse=C">{{ klassen.C }} × C</a>
+  <a class="badge text-bg-primary text-decoration-none" href="{% url 'qualitaet:abweichungen' %}">{{ offen }} offene Abweichungen</a>
+  {% if ueberfaellig %}<a class="badge text-bg-danger text-decoration-none" href="{% url 'qualitaet:abweichungen' %}?ueberfaellig=1">{{ ueberfaellig }} überfällig</a>{% endif %}
+  {% if gesperrt %}<span class="badge text-bg-dark">{{ gesperrt }} gesperrte Lieferanten</span>{% endif %}
+</div>
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="{{ form.von.id_for_label }}">Von</label>{{ form.von }}</div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="{{ form.bis.id_for_label }}">Bis</label>{{ form.bis }}{% for e in form.bis.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="{{ form.klasse.id_for_label }}">Klasse</label>{{ form.klasse }}</div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="{{ form.q.id_for_label }}">Lieferant</label>{{ form.q }}</div>
+  <div class="col-12 col-md-3"><button class="btn btn-sm btn-primary w-100">Anzeigen</button></div>
+</form>
+<div class="card mb-3"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Lieferant</th><th class="text-end" title="Lieferpositionen im Zeitraum">Lief.</th><th class="text-end">Termin</th><th class="text-end">Menge</th><th class="text-end">Qualität</th><th class="text-end">Preis</th><th class="text-end">ppm</th><th class="text-end" title="Abweichungen (davon offen)">Abw.</th><th class="text-end">Punkte</th><th>Klasse</th><th>Status</th></tr></thead>
+<tbody>{% for z in page_obj %}<tr>
+  <td><a href="{% url 'qualitaet:lieferant' z.lieferant_id %}">{{ z.lieferant }}</a></td>
+  <td class="text-end">{{ z.lieferungen }}</td>
+  <td class="text-end">{{ z.termintreue|default_if_none:"–" }}{% if z.termintreue is not None %} %{% endif %}</td>
+  <td class="text-end">{{ z.mengentreue|default_if_none:"–" }}{% if z.mengentreue is not None %} %{% endif %}</td>
+  <td class="text-end">{{ z.qualitaet|default_if_none:"–" }}{% if z.qualitaet is not None %} %{% endif %}</td>
+  <td class="text-end">{{ z.preistreue|default_if_none:"–" }}{% if z.preistreue is not None %} %{% endif %}</td>
+  <td class="text-end">{{ z.ppm|default_if_none:"–" }}</td>
+  <td class="text-end">{{ z.abweichungen }}{% if z.abweichungen_offen %} <span class="text-danger">({{ z.abweichungen_offen }})</span>{% endif %}</td>
+  <td class="text-end fw-semibold">{{ z.punkte|default_if_none:"–" }}</td>
+  <td>{% include "qualitaet/_klasse.html" with k=z.klasse %}</td>
+  <td><span class="badge text-bg-{{ z.status_farbe }}">{{ z.status_anzeige }}</span>{% if z.verschaerft %} <i class="bi bi-search text-danger" title="Verschärfte Eingangsprüfung"></i>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="11" class="text-center text-muted">Keine Lieferungen oder Abweichungen im Zeitraum.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% if darf_freigeben %}
+<details class="card card-body mt-3"><summary class="fw-semibold">Bewertung festschreiben …</summary>
+  <p class="small text-muted mt-2 mb-2">Speichert die Kennzahlen aller Lieferanten mit Lieferungen im Zeitraum unveränderlich (Nachweis für Audits und Lieferantengespräche). C-Lieferanten werden – je nach Einstellung – bedingt freigegeben und unter verschärfte Eingangsprüfung gestellt.</p>
+  <form method="post" action="{% url 'qualitaet:festschreiben' %}" class="row g-2 align-items-end">{% csrf_token %}
+    <div class="col-6 col-md-3"><label class="form-label small mb-1" for="fs_von">Von</label><input class="form-control form-control-sm" type="date" name="von" id="fs_von" value="{{ von|date:'Y-m-d' }}" required></div>
+    <div class="col-6 col-md-3"><label class="form-label small mb-1" for="fs_bis">Bis</label><input class="form-control form-control-sm" type="date" name="bis" id="fs_bis" value="{{ bis|date:'Y-m-d' }}" required></div>
+    <div class="col-12 col-md-4"><label class="form-label small mb-1" for="fs_bem">Bemerkung</label><input class="form-control form-control-sm" name="bemerkung" id="fs_bem" maxlength="300"></div>
+    <div class="col-12 col-md-2"><button class="btn btn-sm btn-outline-primary w-100" onclick="return confirm('Bewertungen für den Zeitraum unveränderlich festschreiben?')"><i class="bi bi-lock"></i> Festschreiben</button></div>
+  </form></details>
+{% endif %}
+<p class="small text-muted mt-3">Punkte = gewichteter Mittelwert aus Termin-, Mengen-, Qualitäts- und Preistreue abzüglich Punkten für mittlere/kritische Abweichungen. Die Kennzahlen werden laufend aus Wareneingängen und Abweichungen berechnet. <a href="{% url 'core:hilfe_artikel' 'lieferantenqualitaet' %}">So wird bewertet</a></p>
+{% endblock %}

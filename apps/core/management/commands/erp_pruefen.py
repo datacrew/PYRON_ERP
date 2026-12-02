@@ -20,6 +20,8 @@ PFLICHT_TRIGGER = {
     "dms_version_gobd": "dms_dokumentversion",
     "dms_protokoll_gobd": "dms_dokumentprotokoll",
     "postfach_versand_unveraenderlich": "postfach_versand",
+    "qualitaet_bewertung_unveraenderlich": "qualitaet_lieferantenbewertung",
+    "qualitaet_protokoll_unveraenderlich": "qualitaet_qualitaetsprotokoll",
 }
 
 

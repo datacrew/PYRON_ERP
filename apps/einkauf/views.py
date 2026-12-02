@@ -196,7 +196,12 @@ def detail(request, pk):
     wareneingaenge = []
     if hat_recht(u, "wareneingang"):
         wareneingaenge = b.wareneingaenge.all()
+    from apps.qualitaet.models import Lieferantenstatus
+    # Feature 9: Qualitätsstatus des Lieferanten (bedingt/gesperrt) als Hinweis
+    qualitaetsstatus = Lieferantenstatus.objects.filter(lieferant_id=b.lieferant_id).exclude(
+        status=Lieferantenstatus.Status.FREIGEGEBEN, verschaerfte_pruefung=False).first()
     return render(request, "einkauf/detail.html", {
+        "qualitaetsstatus": qualitaetsstatus, "darf_qualitaet": hat_recht(u, "qualitaet"),
         "b": b, "positionen": b.positionen.select_related("artikel"), "steuer": b.steuer_aufstellung().items(),
         "storno_form": StornoForm(), "wareneingaenge": wareneingaenge,
         "darf_aendern": b.ist_bearbeitbar and hat_recht(u, M, "aendern"),

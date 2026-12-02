@@ -11,6 +11,8 @@ from apps.jobs.api import JobViewSet
 from apps.fibu.api import BankumsatzViewSet, BuchungViewSet, OPViewSet, SachkontoViewSet
 from apps.shopapi.api import (KanalArtikelViewSet, KanalBestellungViewSet, KanalViewSet, KlaerfallViewSet,
                               SyncLaufViewSet, VersandmeldungViewSet)
+from apps.qualitaet.api import (AbweichungViewSet, LieferantenbewertungViewSet, LieferantenkennzahlenViewSet,
+                                LieferantenstatusViewSet)
 from apps.reporting.api import BerichtAbrufView, BerichtListeView
 from apps.produktion.api import (ArbeitsgangViewSet, AusfallzeitViewSet, BetriebskalenderViewSet,
                                  FertigungsauftragViewSet, KapazitaetAuslastungView, RueckmeldungViewSet,
@@ -42,6 +44,10 @@ router.register("einkauf/bestellvorschlaege", BestellvorschlagViewSet, basename=
 router.register("einkauf/prognosen", PrognoseViewSet, basename="prognose")
 router.register("einkauf/prognoselaeufe", PrognoselaufViewSet, basename="prognoselauf")
 router.register("wareneingaenge", WareneingangViewSet, basename="wareneingang")
+router.register("qualitaet/abweichungen", AbweichungViewSet, basename="qs-abweichung")
+router.register("qualitaet/lieferantenbewertungen", LieferantenbewertungViewSet, basename="lieferantenbewertung")
+router.register("qualitaet/lieferantenkennzahlen", LieferantenkennzahlenViewSet, basename="lieferantenkennzahl")
+router.register("qualitaet/lieferantenstatus", LieferantenstatusViewSet, basename="lieferantenstatus")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")

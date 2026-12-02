@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Festgeschriebene Bewertungen{% endblock %}
+{% block content %}
+{% include "qualitaet/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="lieferant">Lieferant</label>
+    <select class="form-select form-select-sm" name="lieferant" id="lieferant"><option value="">alle</option>{% for l in lieferanten %}<option value="{{ l.pk }}" {% if f.lieferant == l.pk|stringformat:'s' %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="klasse">Klasse</label>
+    <select class="form-select form-select-sm" name="klasse" id="klasse"><option value="">alle</option>{% for k, t in klassen %}<option value="{{ k }}" {% if f.klasse == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="von">Zeitraum von</label><input class="form-control form-control-sm" type="date" name="von" id="von" value="{{ f.von }}"></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="bis">Zeitraum bis</label><input class="form-control form-control-sm" type="date" name="bis" id="bis" value="{{ f.bis }}"></div>
+  <div class="col-12 col-md-3"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Lieferant</th><th>Zeitraum</th><th class="text-end">Lief.</th><th class="text-end">Termin</th><th class="text-end">Menge</th><th class="text-end">Qualität</th><th class="text-end">Preis</th><th class="text-end">ppm</th><th class="text-end">Punkte</th><th>Klasse</th><th>Festgeschrieben</th></tr></thead>
+<tbody>{% for b in page_obj %}<tr>
+  <td><a href="{% url 'qualitaet:lieferant' b.lieferant_id %}">{{ b.lieferant.name }}</a></td><td class="text-nowrap">{{ b.von|date:"d.m.Y" }}–{{ b.bis|date:"d.m.Y" }}</td>
+  <td class="text-end">{{ b.lieferungen }}</td><td class="text-end">{{ b.termintreue|default_if_none:"–" }}</td><td class="text-end">{{ b.mengentreue|default_if_none:"–" }}</td>
+  <td class="text-end">{{ b.qualitaet|default_if_none:"–" }}</td><td class="text-end">{{ b.preistreue|default_if_none:"–" }}</td><td class="text-end">{{ b.ppm|default_if_none:"–" }}</td>
+  <td class="text-end fw-semibold">{{ b.punkte|default_if_none:"–" }}</td><td>{% include "qualitaet/_klasse.html" with k=b.klasse %}</td>
+  <td class="small">{{ b.erstellt_am|date:"d.m.Y" }} · {{ b.erstellt_von|default:"–" }}{% if b.bemerkung %}<div class="text-muted">{{ b.bemerkung }}</div>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="11" class="text-center text-muted">Noch keine festgeschriebenen Bewertungen. Festschreiben über die Scorecard.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

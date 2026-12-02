@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 27mm 20mm 32mm 25mm;
+    @bottom-left { content: element(fuss); width: 147mm; }
+    @bottom-right { content: "Seite " counter(page) " von " counter(pages); width: 18mm; white-space: nowrap;
+      font-family: "DejaVu Sans", Arial, sans-serif; font-size: 7.5pt; color: #555; text-align: right; } }
+  body { font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif; font-size: 9.5pt; color: #111; }
+  .absender-kopf { position: absolute; top: -17mm; right: 0; text-align: right; font-size: 14pt; font-weight: bold; }
+  .info { position: absolute; top: 0; right: 0; width: 70mm; font-size: 8.5pt; }
+  .info td { padding: .4mm 0; } .info td:first-child { color: #555; padding-right: 3mm; }
+  h1 { font-size: 13pt; margin: 0 0 4mm; }
+  h2 { font-size: 10pt; margin: 4mm 0 1mm; border-bottom: .5pt solid #111; }
+  .feld { min-height: 12mm; white-space: pre-wrap; }
+  .leer { color: #888; }
+  .fuss { position: running(fuss); font-size: 6.5pt; color: #555; width: 147mm; }
+  .fuss td { vertical-align: top; padding-right: 2.5mm; white-space: nowrap; }
+  table.daten td { padding: .6mm 2mm .6mm 0; vertical-align: top; } table.daten td:first-child { color: #555; }
+</style></head>
+<body>
+<div class="fuss"><table><tr>
+  <td>{{ mandant.name }}<br>{{ mandant.strasse }}<br>{{ mandant.plz }} {{ mandant.ort }}</td>
+  <td>{% if mandant.telefon %}Tel. {{ mandant.telefon }}<br>{% endif %}{{ mandant.email }}<br>{{ mandant.web }}</td>
+  <td>{% if mandant.geschaeftsfuehrer %}Geschäftsführung: {{ mandant.geschaeftsfuehrer }}<br>{% endif %}{{ mandant.handelsregister }}<br>{% if mandant.ust_id %}USt-IdNr.: {{ mandant.ust_id }}{% endif %}</td>
+</tr></table></div>
+<div class="absender-kopf">{{ mandant.name }}</div>
+<table class="info">
+  <tr><td>Reklamation</td><td><strong>{{ a.nummer }}</strong></td></tr>
+  <tr><td>Datum</td><td>{{ a.erkannt_am|date:"d.m.Y" }}</td></tr>
+  {% if a.lieferant_referenz %}<tr><td>Ihr Zeichen</td><td>{{ a.lieferant_referenz }}</td></tr>{% endif %}
+  {% if a.bestellung %}<tr><td>Bestellung</td><td>{{ a.bestellung.nummer }}</td></tr>{% endif %}
+  {% if a.wareneingang %}<tr><td>Wareneingang</td><td>{{ a.wareneingang.nummer }} (LS {{ a.wareneingang.lieferschein_nr }})</td></tr>{% endif %}
+  {% if a.frist_antwort %}<tr><td>Antwort bis</td><td><strong>{{ a.frist_antwort|date:"d.m.Y" }}</strong></td></tr>{% endif %}
+  <tr><td>Status</td><td>{{ a.get_status_display }}</td></tr>
+</table>
+<div style="margin-top:2mm; width:90mm"><strong>Lieferant</strong><br>{{ a.lieferant.nummer }} {{ a.lieferant.name }}</div>
+<div style="margin-top:32mm">
+  <h1>Lieferantenreklamation / 8D-Bericht {{ a.nummer }}</h1>
+  <p><strong>{{ a.titel }}</strong></p>
+  <table class="daten">
+    <tr><td>Art / Schwere</td><td>{{ a.get_art_display }} · {{ a.get_schwere_display }}</td></tr>
+    {% if a.artikel %}<tr><td>Artikel</td><td>{{ a.artikel.artikelnummer }} {{ a.artikel.bezeichnung }}{% if a.charge %} · Charge {{ a.charge.chargennummer }}{% if a.charge.lieferantencharge %} (Ihre Charge {{ a.charge.lieferantencharge }}){% endif %}{% endif %}</td></tr>{% endif %}
+    {% if a.menge_betroffen %}<tr><td>Betroffene Menge</td><td>{{ a.menge_betroffen|menge }} {{ a.einheit }}</td></tr>{% endif %}
+    <tr><td>Unsere Forderung</td><td>{{ a.get_forderung_display }}</td></tr>
+  </table>
+  <h2>D2 Problembeschreibung</h2><div class="feld">{{ a.beschreibung|default:"–" }}</div>
+  <h2>D3 Sofortmaßnahme</h2><div class="feld">{{ a.sofortmassnahme|default:"–" }}</div>
+  <h2>D4 Ursache (vom Lieferanten auszufüllen)</h2><div class="feld">{% if a.ursache %}{{ a.ursache }}{% else %}<span class="leer">&nbsp;</span>{% endif %}</div>
+  <h2>D5/D6 Korrekturmaßnahme</h2><div class="feld">{{ a.korrekturmassnahme }}</div>
+  <h2>D7 Vorbeugemaßnahme</h2><div class="feld">{{ a.vorbeugemassnahme }}</div>
+  <h2>D8 Wirksamkeit / Abschluss</h2><div class="feld">{{ a.wirksamkeit }}</div>
+  <p style="margin-top:6mm">Bitte senden Sie uns Ihre Stellungnahme mit Ursache und Maßnahmen{% if a.frist_antwort %} bis zum {{ a.frist_antwort|date:"d.m.Y" }}{% endif %} unter Angabe der Reklamationsnummer {{ a.nummer }} zurück.</p>
+  <table style="width:100%; margin-top:14mm; font-size:8.5pt"><tr>
+    <td style="width:45%; border-top:.5pt solid #111; padding-top:1mm">Datum, Unterschrift Qualitätssicherung</td><td></td>
+    <td style="width:45%; border-top:.5pt solid #111; padding-top:1mm">Datum, Unterschrift Lieferant</td></tr></table>
+</div>
+</body></html>

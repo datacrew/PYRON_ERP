@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Abweichungen{% endblock %}
+{% block content %}
+{% include "qualitaet/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="status">Status</label>
+    <select class="form-select form-select-sm" name="status" id="status"><option value="offen" {% if f.status == 'offen' %}selected{% endif %}>offen (alle offenen)</option><option value="alle" {% if f.status == 'alle' %}selected{% endif %}>alle</option>
+      {% for k, t in stati %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="art">Art</label>
+    <select class="form-select form-select-sm" name="art" id="art"><option value="">alle</option>{% for k, t in arten %}<option value="{{ k }}" {% if f.art == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="schwere">Schwere</label>
+    <select class="form-select form-select-sm" name="schwere" id="schwere"><option value="">alle</option>{% for k, t in schweren %}<option value="{{ k }}" {% if f.schwere == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="lieferant">Lieferant</label>
+    <select class="form-select form-select-sm" name="lieferant" id="lieferant"><option value="">alle</option>{% for l in lieferanten %}<option value="{{ l.pk }}" {% if f.lieferant == l.pk|stringformat:'s' %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select></div>
+  <div class="col-8 col-md-2"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" type="search" name="q" id="q" value="{{ f.q }}" placeholder="Nr., Titel, Artikel …"></div>
+  <div class="col-4 col-md-1"><div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="ueberfaellig" value="1" id="ueberfaellig" {% if f.ueberfaellig %}checked{% endif %}><label class="form-check-label small" for="ueberfaellig">überfällig</label></div></div>
+  <div class="col-12 col-md-1"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Nr.</th><th>Festgestellt</th><th>Lieferant</th><th>Titel</th><th>Art</th><th>Schwere</th><th>Antwortfrist</th><th>Status</th></tr></thead>
+<tbody>{% for a in page_obj %}<tr>
+  <td><a href="{% url 'qualitaet:abweichung' a.pk %}">{{ a.nummer }}</a>{% if a.automatisch %} <i class="bi bi-robot text-muted" title="automatisch aus QS-Sperre"></i>{% endif %}</td>
+  <td>{{ a.erkannt_am|date:"d.m.Y" }}</td><td>{{ a.lieferant.name }}</td>
+  <td>{{ a.titel|truncatechars:60 }}{% if a.artikel %}<div class="small text-muted">{{ a.artikel.artikelnummer }}{% if a.wareneingang %} · {{ a.wareneingang.nummer }}{% endif %}</div>{% endif %}</td>
+  <td class="small">{{ a.get_art_display }}</td><td><span class="badge text-bg-{{ a.farbe }}">{{ a.get_schwere_display }}</span></td>
+  <td class="{% if a.ueberfaellig %}text-danger fw-semibold{% endif %}">{{ a.frist_antwort|date:"d.m.Y"|default:"–" }}</td>
+  <td>{% include "qualitaet/_abw_status.html" %}</td>
+</tr>{% empty %}<tr><td colspan="8" class="text-center text-muted">Keine Abweichungen für diesen Filter.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

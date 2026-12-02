@@ -44,6 +44,12 @@ def neu_nummerieren(bestellung):
             pos.save(update_fields=["position"])
 
 
+def _lieferant_gesperrt(lieferant_id):
+    from apps.qualitaet.services import ist_gesperrt
+
+    return ist_gesperrt(lieferant_id)
+
+
 def freigeben(bestellung, benutzer=None):
     """ENTWURF → BESTELLT (bzw. ANGEFRAGT bei Anfragen); vergibt die Nummer und friert die Anschrift ein."""
     with transaction.atomic():
@@ -54,6 +60,9 @@ def freigeben(bestellung, benutzer=None):
             raise EinkaufFehler("Eine Bestellung ohne Positionen kann nicht freigegeben werden.")
         if b.positionen.filter(menge__lte=0).exists():
             raise EinkaufFehler("Alle Positionen benötigen eine Menge größer 0.")
+        if b.typ == Bestellung.Typ.BESTELLUNG and _lieferant_gesperrt(b.lieferant_id):
+            raise EinkaufFehler(f"{b.lieferant.name} ist in der Lieferantenqualität gesperrt – Bestellungen sind "
+                                f"nicht möglich (Anfragen schon). Bitte Sperre prüfen oder anderen Lieferanten wählen.")
         b.nummer = naechste_nummer(NUMMERNKREIS[b.typ], b.datum)
         b.partner_daten = _partner_snapshot(b.lieferant)
         b.status = S.ANGEFRAGT if b.typ == Bestellung.Typ.ANFRAGE else S.BESTELLT

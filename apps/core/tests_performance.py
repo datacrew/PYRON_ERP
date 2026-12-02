@@ -105,6 +105,8 @@ WEITERE_LISTEN = [
     "/einkauf/bestellungen/", "/wareneingang/liste/", "/produktion/auftraege/", "/produktion/stempelungen/",
     "/fibu/eingangsrechnungen/", "/vertrieb/auftraege/", "/vertrieb/lieferscheine/", "/dms/dokumente/",
     "/verwaltung/audit/", "/fibu/op/?art=K", "/verwaltung/benutzer/", "/api/v1/dms/dokumente/", "/api/v1/stempelungen/",
+    "/qualitaet/", "/qualitaet/abweichungen/", "/qualitaet/bewertungen/", "/api/v1/qualitaet/abweichungen/",
+    "/api/v1/qualitaet/lieferantenkennzahlen/",
 ]
 
 
