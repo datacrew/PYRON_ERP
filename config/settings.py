@@ -78,6 +78,7 @@ ERP_APPS = [
     "apps.einkauf",
     "apps.wareneingang",
     "apps.qualitaet",
+    "apps.anlagen",
     "apps.produktion",
     "apps.bde",
     "apps.akkord",
@@ -345,6 +346,17 @@ ERP_LQ_KLASSE_B = float(os.environ.get("ERP_LQ_KLASSE_B") or 75)
 ERP_LQ_ANTWORTFRIST_TAGE = int(os.environ.get("ERP_LQ_ANTWORTFRIST_TAGE") or 14)
 ERP_LQ_AUTO_ABWEICHUNG = os.environ.get("ERP_LQ_AUTO_ABWEICHUNG", "1").lower() in ("1", "true", "ja", "yes")
 ERP_LQ_C_VERSCHAERFT = os.environ.get("ERP_LQ_C_VERSCHAERFT", "1").lower() in ("1", "true", "ja", "yes")
+
+# Anlagen & Investitionsplanung (P3 Feature 2): GWG-Grenze für die Sofortabschreibung (§ 6 Abs. 2 EStG, netto),
+# Grenzen des Sammelpostens (§ 6 Abs. 2a EStG), Erinnerungswert am Ende der linearen/degressiven AfA (0 = auf 0 €),
+# ob die degressive AfA auch außerhalb der steuerlichen Zeitfenster bzw. über dem Höchstsatz erlaubt ist (z. B.
+# rein handelsrechtliche Bewertung) und ob Investitionen nach dem Vier-Augen-Prinzip genehmigt werden müssen.
+ERP_ANLAGEN_GWG_GRENZE = float(os.environ.get("ERP_ANLAGEN_GWG_GRENZE") or 800)
+ERP_ANLAGEN_SAMMELPOSTEN_UNTERGRENZE = float(os.environ.get("ERP_ANLAGEN_SAMMELPOSTEN_UNTERGRENZE") or 250)
+ERP_ANLAGEN_SAMMELPOSTEN_OBERGRENZE = float(os.environ.get("ERP_ANLAGEN_SAMMELPOSTEN_OBERGRENZE") or 1000)
+ERP_ANLAGEN_ERINNERUNGSWERT = float(os.environ.get("ERP_ANLAGEN_ERINNERUNGSWERT") or 0)
+ERP_ANLAGEN_DEGRESSIV_FREI = os.environ.get("ERP_ANLAGEN_DEGRESSIV_FREI", "0").lower() in ("1", "true", "ja", "yes")
+ERP_ANLAGEN_VIER_AUGEN = os.environ.get("ERP_ANLAGEN_VIER_AUGEN", "1").lower() in ("1", "true", "ja", "yes")
 
 # Dreifach-Abgleich Bestellung/Wareneingang/Rechnung: Toleranzen je Position. Eine Preisabweichung gilt erst als
 # Abweichung, wenn sie die Prozent- UND die Betragsgrenze überschreitet (Kleinstbeträge/Rundung).

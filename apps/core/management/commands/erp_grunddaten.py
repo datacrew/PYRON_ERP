@@ -56,6 +56,8 @@ NUMMERNKREISE = [
     ("DMS_DOKUMENT", "DMS-Dokumente", "DOK-", True, 5), ("DMS_STAPEL", "DMS-Verarbeitungsstapel", "ST-", True, 4),
     # Lieferantenqualität (Feature 9)
     ("QS_ABWEICHUNG", "Abweichungen / Lieferantenreklamationen", "QA-", True, 5),
+    # Anlagen & Investitionsplanung (P3 Feature 2) – Inventarnummern ohne Jahresbezug (bleiben lebenslang)
+    ("ANLAGE", "Anlagen (Inventarnummern)", "ANL-", False, 6), ("INVESTITION", "Investitionsplan", "IP-", True, 4),
 ]
 
 
@@ -87,6 +89,10 @@ class Command(BaseCommand):
         for code, bez, praefix, jahr, stellen in NUMMERNKREISE:
             Nummernkreis.objects.get_or_create(code=code, defaults={
                 "bezeichnung": bez, "praefix": praefix, "jahresbezogen": jahr, "stellen": stellen})
+        # Anlagen: Standard-Anlagenklassen zum Kontenrahmen des Mandanten (bestehende Klassen bleiben unverändert)
+        from apps.anlagen.services import grunddaten_anlegen as anlagen_grunddaten
+
+        anlagen_grunddaten()
         # Standard-Berechtigungsprofile (Django-Gruppen) – siehe apps/core/profile.py
         profile_anlegen()
         # Mitgelieferte Zeitpläne der Hintergrundaufträge (Timer-Ersatz zunächst inaktiv) – apps/jobs/queue.py
