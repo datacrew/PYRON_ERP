@@ -5,6 +5,905 @@ info:
   description: 'Interne API (Token/Session, Rechte je Modul) und Onlineshop-API (/api/v1/shop/,
     Header „Authorization: Shop <token>“).'
 paths:
+  /api/v1/anlagen/afa-laeufe/:
+    get:
+      operationId: anlagen_afa_laeufe_list
+      description: Monatliche AfA-Läufe (Sammelbuchung in der Fibu). Korrektur nur
+        per Storno des letzten Laufs.
+      parameters:
+      - name: jahr
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: monat
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: jahr, monat, gebucht_am, summe.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: GEBUCHT, STORNIERT. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - anlagen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAfaLaufList'
+          description: ''
+  /api/v1/anlagen/afa-laeufe/{id}/:
+    get:
+      operationId: anlagen_afa_laeufe_retrieve
+      description: Monatliche AfA-Läufe (Sammelbuchung in der Fibu). Korrektur nur
+        per Storno des letzten Laufs.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der AfA-Lauf identifiziert.
+        required: true
+      tags:
+      - anlagen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AfaLaufDetail'
+          description: ''
+  /api/v1/anlagen/afa-laeufe/{id}/stornieren/:
+    post:
+      operationId: anlagen_afa_laeufe_stornieren_create
+      description: Monatliche AfA-Läufe (Sammelbuchung in der Fibu). Korrektur nur
+        per Storno des letzten Laufs.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der AfA-Lauf identifiziert.
+        required: true
+      tags:
+      - anlagen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnlagenGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AnlagenGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AnlagenGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AfaLauf'
+          description: ''
+  /api/v1/anlagen/afa-laeufe/buchen/:
+    post:
+      operationId: anlagen_afa_laeufe_buchen_create
+      description: Monatliche AfA-Läufe (Sammelbuchung in der Fibu). Korrektur nur
+        per Storno des letzten Laufs.
+      tags:
+      - anlagen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Monat'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Monat'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Monat'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AfaLaufDetail'
+          description: ''
+  /api/v1/anlagen/afa-laeufe/vorschau/:
+    get:
+      operationId: anlagen_afa_laeufe_vorschau_retrieve
+      description: Fällige AfA bis einschließlich Monat (inkl. Nachholung), ohne zu
+        buchen.
+      parameters:
+      - in: query
+        name: jahr
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: monat
+        schema:
+          type: integer
+        required: true
+      tags:
+      - anlagen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AfaVorschau'
+          description: ''
+  /api/v1/anlagen/anlagen/:
+    get:
+      operationId: anlagen_anlagen_list
+      description: Anlagen. Abgang und Storno über Aktionen; AfA-Plan je Jahr über
+        ``afa_plan``.
+      parameters:
+      - name: angeschafft_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: angeschafft_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: eingangsrechnung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: investition
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: klasse
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: kostenstelle
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: methode
+        required: false
+        in: query
+        description: 'Zulässig: LINEAR, DEGRESSIV, GWG, SAMMELPOSTEN, KEINE. Mehrere
+          Werte mit Komma.'
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: inventarnummer, bezeichnung, seriennummer,
+          standort.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: inventarnummer, anschaffungsdatum, anschaffungskosten, bezeichnung.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: AKTIV, ABGEGANGEN. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - anlagen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAnlageList'
+          description: ''
+    post:
+      operationId: anlagen_anlagen_create
+      description: Anlagen. Abgang und Storno über Aktionen; AfA-Plan je Jahr über
+        ``afa_plan``.
+      tags:
+      - anlagen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnlageAnlegen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AnlageAnlegen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AnlageAnlegen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Anlage'
+          description: ''
+  /api/v1/anlagen/anlagen/{id}/:
+    get:
+      operationId: anlagen_anlagen_retrieve
+      description: Anlagen. Abgang und Storno über Aktionen; AfA-Plan je Jahr über
+        ``afa_plan``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Anlage identifiziert.
+        required: true
+      tags:
+      - anlagen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Anlage'
+          description: ''
+    patch:
+      operationId: anlagen_anlagen_partial_update
+      description: Anlagen. Abgang und Storno über Aktionen; AfA-Plan je Jahr über
+        ``afa_plan``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Anlage identifiziert.
+        required: true
+      tags:
+      - anlagen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAnlageBearbeiten'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAnlageBearbeiten'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAnlageBearbeiten'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Anlage'
+          description: ''
+  /api/v1/anlagen/anlagen/{id}/abgang/:
+    post:
+      operationId: anlagen_anlagen_abgang_create
+      description: 'Abgang buchen: AfA bis zum Abgangsmonat und Restbuchwert als Anlagenabgang
+        (Erlös nur informativ).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Anlage identifiziert.
+        required: true
+      tags:
+      - anlagen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Abgang'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Abgang'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Abgang'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Anlage'
+          description: ''
+  /api/v1/anlagen/anlagen/{id}/abgang-stornieren/:
+    post:
+      operationId: anlagen_anlagen_abgang_stornieren_create
+      description: Anlagen. Abgang und Storno über Aktionen; AfA-Plan je Jahr über
+        ``afa_plan``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Anlage identifiziert.
+        required: true
+      tags:
+      - anlagen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnlagenGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AnlagenGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AnlagenGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Anlage'
+          description: ''
+  /api/v1/anlagen/anlagen/{id}/afa-plan/:
+    get:
+      operationId: anlagen_anlagen_afa_plan_list
+      description: AfA-Plan je Kalenderjahr mit gebuchtem Anteil und Buchwert zum
+        Jahresende.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Anlage identifiziert.
+        required: true
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      tags:
+      - anlagen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlanZeileList'
+          description: ''
+  /api/v1/anlagen/investitionen/:
+    get:
+      operationId: anlagen_investitionen_list
+      description: Investitionsplan mit Genehmigungsworkflow (Vier-Augen-Prinzip,
+        ERP_ANLAGEN_VIER_AUGEN).
+      parameters:
+      - name: jahr
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: klasse
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: kostenstelle
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: prioritaet
+        required: false
+        in: query
+        description: 'Zulässig: 1, 2, 3. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, titel, beschreibung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: jahr, monat, nummer, planbetrag, prioritaet, status.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: GEPLANT, GENEHMIGT, BESTELLT, AKTIVIERT, VERWORFEN.
+          Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - anlagen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInvestitionList'
+          description: ''
+    post:
+      operationId: anlagen_investitionen_create
+      description: Investitionsplan mit Genehmigungsworkflow (Vier-Augen-Prinzip,
+        ERP_ANLAGEN_VIER_AUGEN).
+      tags:
+      - anlagen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvestitionSchreiben'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InvestitionSchreiben'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InvestitionSchreiben'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Investition'
+          description: ''
+  /api/v1/anlagen/investitionen/{id}/:
+    get:
+      operationId: anlagen_investitionen_retrieve
+      description: Investitionsplan mit Genehmigungsworkflow (Vier-Augen-Prinzip,
+        ERP_ANLAGEN_VIER_AUGEN).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Investition (Plan) identifiziert.
+        required: true
+      tags:
+      - anlagen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Investition'
+          description: ''
+    patch:
+      operationId: anlagen_investitionen_partial_update
+      description: Investitionsplan mit Genehmigungsworkflow (Vier-Augen-Prinzip,
+        ERP_ANLAGEN_VIER_AUGEN).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Investition (Plan) identifiziert.
+        required: true
+      tags:
+      - anlagen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedInvestitionSchreiben'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedInvestitionSchreiben'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedInvestitionSchreiben'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Investition'
+          description: ''
+  /api/v1/anlagen/investitionen/{id}/aktivieren/:
+    post:
+      operationId: anlagen_investitionen_aktivieren_create
+      description: Abschließen – setzt mindestens eine verknüpfte Anlage voraus.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Investition (Plan) identifiziert.
+        required: true
+      tags:
+      - anlagen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Investition'
+          description: ''
+  /api/v1/anlagen/investitionen/{id}/bestellt/:
+    post:
+      operationId: anlagen_investitionen_bestellt_create
+      description: Investitionsplan mit Genehmigungsworkflow (Vier-Augen-Prinzip,
+        ERP_ANLAGEN_VIER_AUGEN).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Investition (Plan) identifiziert.
+        required: true
+      tags:
+      - anlagen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Investition'
+          description: ''
+  /api/v1/anlagen/investitionen/{id}/genehmigen/:
+    post:
+      operationId: anlagen_investitionen_genehmigen_create
+      description: Genehmigen (nicht durch den Ersteller, wenn ERP_ANLAGEN_VIER_AUGEN=1).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Investition (Plan) identifiziert.
+        required: true
+      tags:
+      - anlagen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Investition'
+          description: ''
+  /api/v1/anlagen/investitionen/{id}/verwerfen/:
+    post:
+      operationId: anlagen_investitionen_verwerfen_create
+      description: Investitionsplan mit Genehmigungsworkflow (Vier-Augen-Prinzip,
+        ERP_ANLAGEN_VIER_AUGEN).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Investition (Plan) identifiziert.
+        required: true
+      tags:
+      - anlagen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnlagenGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AnlagenGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AnlagenGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Investition'
+          description: ''
+  /api/v1/anlagen/investitionen/{id}/wiederaufnehmen/:
+    post:
+      operationId: anlagen_investitionen_wiederaufnehmen_create
+      description: Investitionsplan mit Genehmigungsworkflow (Vier-Augen-Prinzip,
+        ERP_ANLAGEN_VIER_AUGEN).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Investition (Plan) identifiziert.
+        required: true
+      tags:
+      - anlagen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Investition'
+          description: ''
+  /api/v1/anlagen/investitionen/{id}/zurueckstellen/:
+    post:
+      operationId: anlagen_investitionen_zurueckstellen_create
+      description: Investitionsplan mit Genehmigungsworkflow (Vier-Augen-Prinzip,
+        ERP_ANLAGEN_VIER_AUGEN).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Investition (Plan) identifiziert.
+        required: true
+      tags:
+      - anlagen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnlagenGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AnlagenGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AnlagenGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Investition'
+          description: ''
+  /api/v1/anlagen/klassen/:
+    get:
+      operationId: anlagen_klassen_list
+      description: Anlagenklassen (Pflege im Django-Admin).
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: methode
+        required: false
+        in: query
+        description: 'Zulässig: LINEAR, DEGRESSIV, GWG, SAMMELPOSTEN, KEINE. Mehrere
+          Werte mit Komma.'
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: code, bezeichnung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: code, bezeichnung.'
+        schema:
+          type: string
+      tags:
+      - anlagen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAnlagenklasseList'
+          description: ''
+  /api/v1/anlagen/klassen/{id}/:
+    get:
+      operationId: anlagen_klassen_retrieve
+      description: Anlagenklassen (Pflege im Django-Admin).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Anlagenklasse identifiziert.
+        required: true
+      tags:
+      - anlagen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Anlagenklasse'
+          description: ''
   /api/v1/arbeitsgaenge/:
     get:
       operationId: arbeitsgaenge_list
@@ -8576,6 +9475,36 @@ paths:
           description: ''
 components:
   schemas:
+    Abgang:
+      type: object
+      properties:
+        datum:
+          type: string
+          format: date
+        abgangsart:
+          $ref: '#/components/schemas/AbgangsartEnum'
+        erloes:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          default: '0.00'
+        bemerkung:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - abgangsart
+      - datum
+    AbgangsartEnum:
+      enum:
+      - VERKAUF
+      - VERSCHROTTUNG
+      - SONSTIGES
+      type: string
+      description: |-
+        * `VERKAUF` - Verkauf
+        * `VERSCHROTTUNG` - Verschrottung / Entsorgung
+        * `SONSTIGES` - Sonstiger Abgang (Diebstahl, Untergang, Entnahme)
     Abweichung:
       type: object
       properties:
@@ -8886,6 +9815,237 @@ components:
         * `HAUPT` - Hauptadresse
         * `RECHNUNG` - Rechnungsadresse
         * `LIEFER` - Lieferadresse
+    AfaLauf:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        jahr:
+          type: integer
+          readOnly: true
+        monat:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Status1a8Enum'
+          readOnly: true
+          default: GEBUCHT
+        summe:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Summe AfA
+        anzahl:
+          type: integer
+          readOnly: true
+          title: Anlagen
+        buchung:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Fibu-Buchung
+        buchung_nummer:
+          type: string
+          readOnly: true
+        gebucht_am:
+          type: string
+          format: date-time
+          readOnly: true
+        storno_buchung:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Stornobuchung
+        storniert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        storno_grund:
+          type: string
+          readOnly: true
+          title: Stornogrund
+      required:
+      - anzahl
+      - buchung
+      - buchung_nummer
+      - gebucht_am
+      - id
+      - jahr
+      - monat
+      - status
+      - storniert_am
+      - storno_buchung
+      - storno_grund
+      - summe
+    AfaLaufDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        jahr:
+          type: integer
+          readOnly: true
+        monat:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Status1a8Enum'
+          readOnly: true
+          default: GEBUCHT
+        summe:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Summe AfA
+        anzahl:
+          type: integer
+          readOnly: true
+          title: Anlagen
+        buchung:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Fibu-Buchung
+        buchung_nummer:
+          type: string
+          readOnly: true
+        gebucht_am:
+          type: string
+          format: date-time
+          readOnly: true
+        storno_buchung:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Stornobuchung
+        storniert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        storno_grund:
+          type: string
+          readOnly: true
+          title: Stornogrund
+        positionen:
+          type: array
+          items:
+            $ref: '#/components/schemas/AfaPosition'
+          readOnly: true
+      required:
+      - anzahl
+      - buchung
+      - buchung_nummer
+      - gebucht_am
+      - id
+      - jahr
+      - monat
+      - positionen
+      - status
+      - storniert_am
+      - storno_buchung
+      - storno_grund
+      - summe
+    AfaPosition:
+      type: object
+      properties:
+        anlage:
+          type: integer
+          readOnly: true
+        inventarnummer:
+          type: string
+          readOnly: true
+        von:
+          type: string
+          format: date
+          readOnly: true
+          title: Von (Monatsanfang)
+        bis:
+          type: string
+          format: date
+          readOnly: true
+          title: Bis (Monatsende)
+        betrag:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: AfA
+        buchwert_vorher:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        buchwert_nachher:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - anlage
+      - betrag
+      - bis
+      - buchwert_nachher
+      - buchwert_vorher
+      - inventarnummer
+      - von
+    AfaVorschau:
+      type: object
+      properties:
+        jahr:
+          type: integer
+        monat:
+          type: integer
+        summe:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        anzahl:
+          type: integer
+        zeilen:
+          type: array
+          items:
+            $ref: '#/components/schemas/AfaVorschauZeile'
+      required:
+      - anzahl
+      - jahr
+      - monat
+      - summe
+      - zeilen
+    AfaVorschauZeile:
+      type: object
+      properties:
+        anlage:
+          type: integer
+        inventarnummer:
+          type: string
+        von:
+          type: string
+          format: date
+        monate:
+          type: integer
+        betrag:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        buchwert_nachher:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - anlage
+      - betrag
+      - buchwert_nachher
+      - inventarnummer
+      - monate
+      - von
     AktionEnum:
       enum:
       - auto
@@ -8904,6 +10064,329 @@ components:
         * `ruesten` - ruesten
         * `start` - start
         * `unterbrechung` - unterbrechung
+    Anlage:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        inventarnummer:
+          type: string
+          readOnly: true
+        bezeichnung:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AnlageStatusEnum'
+          readOnly: true
+        klasse:
+          type: integer
+          readOnly: true
+          title: Anlagenklasse
+        klasse_code:
+          type: string
+          readOnly: true
+        bestandskonto:
+          type: integer
+          readOnly: true
+        kostenstelle:
+          type: string
+          readOnly: true
+        standort:
+          type: string
+          readOnly: true
+        seriennummer:
+          type: string
+          readOnly: true
+          title: Serien-/Fahrgestellnummer
+        bemerkung:
+          type: string
+          readOnly: true
+        anschaffungsdatum:
+          type: string
+          format: date
+          readOnly: true
+        anschaffungskosten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Anschaffungskosten netto
+        lieferant:
+          type: integer
+          readOnly: true
+          nullable: true
+        eingangsrechnung:
+          type: integer
+          readOnly: true
+          nullable: true
+        bestellung:
+          type: integer
+          readOnly: true
+          nullable: true
+        investition:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Investition (Plan)
+        methode:
+          allOf:
+          - $ref: '#/components/schemas/Methode0c9Enum'
+          readOnly: true
+          title: AfA-Methode
+        nutzungsdauer_monate:
+          type: integer
+          readOnly: true
+          title: Nutzungsdauer (Monate)
+        degressiv_satz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Degressiver Satz %
+        uebernahme_bis:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: AfA außerhalb gebucht bis
+        afa_uebernahme:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Übernommene kumulierte AfA
+        afa_bis:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: AfA gebucht bis
+        afa_kumuliert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Kumulierte AfA
+        buchwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        abgangsdatum:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        abgangsart:
+          allOf:
+          - $ref: '#/components/schemas/AbgangsartEnum'
+          readOnly: true
+        erloes:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Veräußerungserlös netto
+        abgang_afa:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: AfA im Abgangsjahr bis Abgang
+        abgang_restbuchwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Restbuchwert bei Abgang
+        abgang_buchung:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Abgangsbuchung
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+      required:
+      - abgang_afa
+      - abgang_buchung
+      - abgang_restbuchwert
+      - abgangsart
+      - abgangsdatum
+      - afa_bis
+      - afa_kumuliert
+      - afa_uebernahme
+      - anschaffungsdatum
+      - anschaffungskosten
+      - bemerkung
+      - bestandskonto
+      - bestellung
+      - bezeichnung
+      - buchwert
+      - degressiv_satz
+      - eingangsrechnung
+      - erloes
+      - erstellt_am
+      - geaendert_am
+      - id
+      - inventarnummer
+      - investition
+      - klasse
+      - klasse_code
+      - kostenstelle
+      - lieferant
+      - methode
+      - nutzungsdauer_monate
+      - seriennummer
+      - standort
+      - status
+      - uebernahme_bis
+    AnlageAnlegen:
+      type: object
+      description: Leere Felder werden aus Anlagenklasse bzw. Eingangsrechnung vorbelegt
+        (Methode leer = automatisch).
+      properties:
+        bezeichnung:
+          type: string
+          maxLength: 200
+        klasse:
+          type: integer
+          title: Anlagenklasse
+        kostenstelle:
+          type: string
+          maxLength: 20
+        standort:
+          type: string
+          maxLength: 100
+        seriennummer:
+          type: string
+          title: Serien-/Fahrgestellnummer
+          maxLength: 60
+        bemerkung:
+          type: string
+        anschaffungsdatum:
+          type: string
+          format: date
+          nullable: true
+        anschaffungskosten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        lieferant:
+          type: integer
+          nullable: true
+        eingangsrechnung:
+          type: integer
+          nullable: true
+        bestellung:
+          type: integer
+          nullable: true
+        investition:
+          type: integer
+          nullable: true
+          title: Investition (Plan)
+        methode:
+          oneOf:
+          - $ref: '#/components/schemas/Methode0c9Enum'
+          - $ref: '#/components/schemas/BlankEnum'
+        nutzungsdauer_monate:
+          type: integer
+          minimum: 0
+          default: 0
+        degressiv_satz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+          title: Degressiver Satz %
+        uebernahme_bis:
+          type: string
+          format: date
+          nullable: true
+          title: AfA außerhalb gebucht bis
+        afa_uebernahme:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          default: '0.00'
+      required:
+      - bezeichnung
+      - klasse
+    AnlageStatusEnum:
+      enum:
+      - AKTIV
+      - ABGEGANGEN
+      type: string
+      description: |-
+        * `AKTIV` - Aktiv
+        * `ABGEGANGEN` - Abgegangen
+    AnlagenGrund:
+      type: object
+      properties:
+        grund:
+          type: string
+          maxLength: 250
+      required:
+      - grund
+    Anlagenklasse:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        bezeichnung:
+          type: string
+          readOnly: true
+        bestandskonto:
+          type: integer
+          readOnly: true
+          title: Bestandskonto (Anlagenkonto)
+        bestandskonto_nummer:
+          type: string
+          readOnly: true
+        afa_konto:
+          type: integer
+          readOnly: true
+        afa_konto_nummer:
+          type: string
+          readOnly: true
+        methode:
+          allOf:
+          - $ref: '#/components/schemas/Methode0c9Enum'
+          readOnly: true
+          title: Standard-Methode
+        nutzungsdauer_monate:
+          type: integer
+          readOnly: true
+          title: Standard-Nutzungsdauer (Monate)
+          description: Laut amtlicher AfA-Tabelle, z. B. 156 = 13 Jahre.
+        aktiv:
+          type: boolean
+          readOnly: true
+      required:
+      - afa_konto
+      - afa_konto_nummer
+      - aktiv
+      - bestandskonto
+      - bestandskonto_nummer
+      - bezeichnung
+      - code
+      - id
+      - methode
+      - nutzungsdauer_monate
     Arbeitsgang:
       type: object
       properties:
@@ -11080,6 +12563,157 @@ components:
         * `STOERUNG` - Störung / Reparatur
         * `PERSONAL` - Personalausfall / Urlaub
         * `SONSTIGES` - Sonstiges
+    Investition:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        titel:
+          type: string
+          maxLength: 200
+        beschreibung:
+          type: string
+          title: Beschreibung / Begründung
+        jahr:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Planjahr
+        monat:
+          nullable: true
+          title: Geplanter Monat
+          minimum: 0
+          maximum: 32767
+          oneOf:
+          - $ref: '#/components/schemas/MonatEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        kostenstelle:
+          type: string
+          maxLength: 20
+        klasse:
+          type: integer
+          nullable: true
+          title: Anlagenklasse
+        planbetrag:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Planbetrag netto
+        prioritaet:
+          allOf:
+          - $ref: '#/components/schemas/PrioritaetEnum'
+          title: Priorität
+        status:
+          allOf:
+          - $ref: '#/components/schemas/InvestitionStatusEnum'
+          readOnly: true
+        verantwortlich:
+          type: integer
+          nullable: true
+        bestellung:
+          type: integer
+          nullable: true
+        ist:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        genehmigt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        genehmigt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+      required:
+      - erstellt_am
+      - geaendert_am
+      - genehmigt_am
+      - genehmigt_von
+      - id
+      - ist
+      - jahr
+      - nummer
+      - planbetrag
+      - status
+      - titel
+    InvestitionSchreiben:
+      type: object
+      properties:
+        titel:
+          type: string
+          maxLength: 200
+        beschreibung:
+          type: string
+          title: Beschreibung / Begründung
+        jahr:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Planjahr
+        monat:
+          nullable: true
+          title: Geplanter Monat
+          minimum: 0
+          maximum: 32767
+          oneOf:
+          - $ref: '#/components/schemas/MonatEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        kostenstelle:
+          type: string
+          maxLength: 20
+        klasse:
+          type: integer
+          nullable: true
+          title: Anlagenklasse
+        planbetrag:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Planbetrag netto
+        prioritaet:
+          allOf:
+          - $ref: '#/components/schemas/PrioritaetEnum'
+          title: Priorität
+        verantwortlich:
+          type: integer
+          nullable: true
+        bestellung:
+          type: integer
+          nullable: true
+      required:
+      - jahr
+      - planbetrag
+      - titel
+    InvestitionStatusEnum:
+      enum:
+      - GEPLANT
+      - GENEHMIGT
+      - BESTELLT
+      - AKTIVIERT
+      - VERWORFEN
+      type: string
+      description: |-
+        * `GEPLANT` - Geplant
+        * `GENEHMIGT` - Genehmigt
+        * `BESTELLT` - Bestellt
+        * `AKTIVIERT` - Aktiviert
+        * `VERWORFEN` - Verworfen
     Job:
       type: object
       properties:
@@ -12452,18 +14086,20 @@ components:
           type: string
           format: date
           nullable: true
-    MethodeEnum:
+    Methode0c9Enum:
       enum:
-      - AUTO
-      - GD
-      - ES
-      - SAISON
+      - LINEAR
+      - DEGRESSIV
+      - GWG
+      - SAMMELPOSTEN
+      - KEINE
       type: string
       description: |-
-        * `AUTO` - Automatisch (beste Prognosegüte)
-        * `GD` - Gleitender Durchschnitt
-        * `ES` - Exponentielle Glättung
-        * `SAISON` - Exponentielle Glättung mit Saisonfaktor
+        * `LINEAR` - Linear (§ 7 Abs. 1 EStG)
+        * `DEGRESSIV` - Degressiv mit Wechsel zu linear (§ 7 Abs. 2 EStG)
+        * `GWG` - Geringwertiges Wirtschaftsgut – Sofortabschreibung (§ 6 Abs. 2 EStG)
+        * `SAMMELPOSTEN` - Sammelposten – 5 Jahre (§ 6 Abs. 2a EStG)
+        * `KEINE` - Keine planmäßige AfA (z. B. Grundstück, Anlage im Bau)
     ModusEnum:
       enum:
       - setzen
@@ -12474,6 +14110,48 @@ components:
         * `setzen` - setzen
         * `hinzufuegen` - hinzufuegen
         * `entfernen` - entfernen
+    Monat:
+      type: object
+      properties:
+        jahr:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+        monat:
+          type: integer
+          maximum: 12
+          minimum: 1
+      required:
+      - jahr
+      - monat
+    MonatEnum:
+      enum:
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      - 7
+      - 8
+      - 9
+      - 10
+      - 11
+      - 12
+      type: integer
+      description: |-
+        * `1` - 01
+        * `2` - 02
+        * `3` - 03
+        * `4` - 04
+        * `5` - 05
+        * `6` - 06
+        * `7` - 07
+        * `8` - 08
+        * `9` - 09
+        * `10` - 10
+        * `11` - 11
+        * `12` - 12
     NachBestandsartEnum:
       enum:
       - FREI
@@ -12530,6 +14208,9 @@ components:
       - auftraege
       - job
       - neu
+    NullEnum:
+      enum:
+      - null
     OP:
       type: object
       properties:
@@ -12660,6 +14341,111 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Abweichung'
+    PaginatedAfaLaufList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AfaLauf'
+    PaginatedAnlageList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Anlage'
+    PaginatedAnlagenklasseList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Anlagenklasse'
     PaginatedArtikelList:
       type: object
       required:
@@ -13255,6 +15041,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Geschaeftspartner'
+    PaginatedInvestitionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Investition'
     PaginatedJobList:
       type: object
       required:
@@ -13780,6 +15601,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PlanArbeitsgang'
+    PaginatedPlanZeileList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanZeile'
     PaginatedPrognoseList:
       type: object
       required:
@@ -14390,6 +16246,75 @@ components:
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
           title: Gutschrift / Belastung Lieferant (€)
+    PatchedAnlageBearbeiten:
+      type: object
+      properties:
+        klasse:
+          type: integer
+          title: Anlagenklasse
+        bestandskonto:
+          type: integer
+        anschaffungsdatum:
+          type: string
+          format: date
+        anschaffungskosten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Anschaffungskosten netto
+        methode:
+          allOf:
+          - $ref: '#/components/schemas/Methode0c9Enum'
+          title: AfA-Methode
+        nutzungsdauer_monate:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Nutzungsdauer (Monate)
+        degressiv_satz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+          title: Degressiver Satz %
+        uebernahme_bis:
+          type: string
+          format: date
+          nullable: true
+          title: AfA außerhalb gebucht bis
+        afa_uebernahme:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Übernommene kumulierte AfA
+        bezeichnung:
+          type: string
+          maxLength: 200
+        kostenstelle:
+          type: string
+          maxLength: 20
+        standort:
+          type: string
+          maxLength: 100
+        seriennummer:
+          type: string
+          title: Serien-/Fahrgestellnummer
+          maxLength: 60
+        bemerkung:
+          type: string
+        lieferant:
+          type: integer
+          nullable: true
+        eingangsrechnung:
+          type: integer
+          nullable: true
+        bestellung:
+          type: integer
+          nullable: true
+        investition:
+          type: integer
+          nullable: true
+          title: Investition (Plan)
     PatchedArtikel:
       type: object
       properties:
@@ -15000,6 +16925,50 @@ components:
           items:
             $ref: '#/components/schemas/Adresse'
           readOnly: true
+    PatchedInvestitionSchreiben:
+      type: object
+      properties:
+        titel:
+          type: string
+          maxLength: 200
+        beschreibung:
+          type: string
+          title: Beschreibung / Begründung
+        jahr:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Planjahr
+        monat:
+          nullable: true
+          title: Geplanter Monat
+          minimum: 0
+          maximum: 32767
+          oneOf:
+          - $ref: '#/components/schemas/MonatEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        kostenstelle:
+          type: string
+          maxLength: 20
+        klasse:
+          type: integer
+          nullable: true
+          title: Anlagenklasse
+        planbetrag:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Planbetrag netto
+        prioritaet:
+          allOf:
+          - $ref: '#/components/schemas/PrioritaetEnum'
+          title: Priorität
+        verantwortlich:
+          type: integer
+          nullable: true
+        bestellung:
+          type: integer
+          nullable: true
     PatchedKanal:
       type: object
       properties:
@@ -15698,6 +17667,31 @@ components:
       - prozent
       - soll
       - zeilen
+    PlanZeile:
+      type: object
+      properties:
+        jahr:
+          type: integer
+        monate:
+          type: integer
+        afa:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        gebucht:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        buchwert_ende:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - afa
+      - buchwert_ende
+      - gebucht
+      - jahr
+      - monate
     Position:
       type: object
       properties:
@@ -15742,6 +17736,16 @@ components:
           title: Gesamt netto
       required:
       - betrag_netto
+    PrioritaetEnum:
+      enum:
+      - '1'
+      - '2'
+      - '3'
+      type: string
+      description: |-
+        * `1` - Hoch (zwingend / Ersatz)
+        * `2` - Mittel (Erweiterung)
+        * `3` - Niedrig (wünschenswert)
     Prognose:
       type: object
       properties:
@@ -15763,7 +17767,7 @@ components:
           nullable: true
         methode:
           allOf:
-          - $ref: '#/components/schemas/MethodeEnum'
+          - $ref: '#/components/schemas/PrognoseMethodeEnum'
           readOnly: true
           title: Verwendetes Verfahren
         mape:
@@ -15813,6 +17817,18 @@ components:
       - tagesbedarf
       - vergleich
       - werte
+    PrognoseMethodeEnum:
+      enum:
+      - AUTO
+      - GD
+      - ES
+      - SAISON
+      type: string
+      description: |-
+        * `AUTO` - Automatisch (beste Prognosegüte)
+        * `GD` - Gleitender Durchschnitt
+        * `ES` - Exponentielle Glättung
+        * `SAISON` - Exponentielle Glättung mit Saisonfaktor
     Prognoselauf:
       type: object
       properties:
@@ -16257,6 +18273,14 @@ components:
         * `TRENNUNG` - Trennung Sammel-PDF
         * `EMAIL` - E-Mail-Eingang
         * `API` - REST-API
+    Status1a8Enum:
+      enum:
+      - GEBUCHT
+      - STORNIERT
+      type: string
+      description: |-
+        * `GEBUCHT` - Gebucht
+        * `STORNIERT` - Storniert
     Status322Enum:
       enum:
       - FREIGEGEBEN
