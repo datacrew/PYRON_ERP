@@ -535,6 +535,35 @@ Die Agenda enthält zu Punkt 10 nur den Titel; Umfang und Standardwerte sind im 
   Kostenstelle, Fristen in Kalenderstunden (ohne Arbeitszeitkalender), Vertriebsbelege und Urlaubsanträge nicht im
   Umfang (kein HR-Modul), die Sammelseite `/freigaben/` liegt weiterhin außerhalb des 15-Query-Budgets
 
+### P4 / Punkt 11 – Betriebsrat & Zeiterfassungs-Compliance (**umgesetzt** auf Branch `feature/zeiterfassung-compliance`)
+Die Agenda enthält zu Punkt 11 nur den Titel; Umfang und Standardwerte sind im README dokumentiert.
+- ✅ Neues Modul `apps/zeiterfassung` (Menü „Zeiterfassung & Compliance", Rechte lesen/anlegen/ändern/freigeben/
+  löschen) und getrenntes Rechte-Modul `zeitdaten` für personenbezogene Einzelauswertungen; neues Standardprofil
+  „Betriebsrat"; Leitung alle Rechte, Fertigungsleitung lesen/anlegen/ändern + `zeitdaten`
+- ✅ ArbZG-Prüfung der Anwesenheiten: > 8 h (Warnung), > 10 h, Ruhezeit < 11 h, Pausen § 4 (30/45 min), > 6 h ohne
+  Pause, Sonn- und Feiertagsarbeit (Bundesland + Betriebskalender); Befundliste mit Bewertung (begründet/erledigt),
+  täglicher Prüflauf als Hintergrundauftrag, `erp_arbzg_pruefen`
+- ✅ Hinweise am Stempel-Terminal (Ruhezeit, nahende/überschrittene 10 h), abschaltbar in der Betriebsvereinbarung
+- ✅ Zweckbindung: Einzelauswertungen nur mit Recht `zeitdaten` und gewähltem Zweck, unveränderliches
+  Zugriffsprotokoll (auch API); Übersicht nur aggregiert je Lohngruppe ab Mindestgruppengröße (Standard 5)
+- ✅ Leistungsprofile nur bei aktiver Betriebsvereinbarung mit dieser Funktion
+- ✅ Betriebsvereinbarung mit Gültigkeit, Funktionen, Mindestgruppe und Aufbewahrungsfristen (Entwurf → In Kraft →
+  Beendet, unveränderlich nach Inkrafttreten)
+- ✅ Löschfristen per täglichem Hintergrundauftrag/`erp_zeit_loeschfristen` mit Vorschau und unveränderlichem
+  Löschprotokoll; ohne Vereinbarung keine Löschung
+- ✅ Korrekturprotokoll für Anwesenheiten (neu: Korrigieren/Nachtragen) und Auftragsstempelungen mit Hash-Kette und
+  DB-Triggern (GoBD, in `erp_pruefen`); „Meine Arbeitszeiten" für jeden Mitarbeiter
+- ✅ CSV-Export für den Betriebsrat (nur Gruppenwerte), Dashboard-Widget „ArbZG-Befunde", Einführungsschritt,
+  Hilfeseite `hilfe/zeiterfassung.md`, Demodaten inkl. Benutzer `betriebsrat`
+- ✅ REST-API `zeiterfassung/vereinbarungen`, `auswertung`, `pruefungslaeufe`, `befunde`, `korrekturen`,
+  `zugriffe`, `meine-zeiten`; `docs/schema.yml` neu erzeugt
+- ✅ 26 Tests `apps/zeiterfassung/tests.py` (inkl. Rechte-, Trigger- und Query-Budget-Tests ≤ 15 und konstant),
+  Mobil-Check 360/768 px ohne Überlauf
+- offen/Grenzen: kein Durchschnitt über den Ausgleichszeitraum (8-h-Überschreitungen nur Warnung), kein JArbSchG/
+  MuSchG, keine tariflichen Abweichungen nach § 7 ArbZG, Bereitschaftsdienst und Ersatzruhetage (§ 11) nicht
+  abgebildet; Auftragsstempelungen werden weder geprüft noch gelöscht; Gruppenbildung nur nach Lohngruppe; keine
+  Überstunden-/Arbeitszeitkonten (kein HR-Modul); keine Rechtsberatung
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

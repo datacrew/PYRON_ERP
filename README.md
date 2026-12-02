@@ -545,6 +545,90 @@ Neues Modul `apps/workflows` (Menü „Workflows") für konfigurierbare, mehrstu
 - Hilfeartikel `hilfe/workflows.md`. Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md),
   Abschnitt 28.
 
+### Betriebsrat & Zeiterfassungs-Compliance (P4 / Feature 11)
+
+Neues Modul `apps/zeiterfassung` (Menü „Zeiterfassung & Compliance") plus das reine Rechte-Modul `apps/zeitdaten`
+(„Personenbezogene Zeitdaten"). Die Agenda nennt zu Punkt 11 nur den Titel; Umfang und Standardwerte sind hier
+festgelegt. Grundlage sind die bestehenden Anwesenheiten (Kommen/Gehen am BDE-Terminal) und Auftragsstempelungen –
+**es werden keine Zeitbuchungen verändert oder neu berechnet**.
+
+- **ArbZG-Prüfung** (`apps/zeiterfassung/arbzg.py`): je Mitarbeiter und Arbeitstag (Datum des Kommens, Nachtschichten
+  zählen zum Beginntag) aus den abgeschlossenen Anwesenheiten. Regeln und Standard-Schwere:
+
+  | Regel | Grundlage | Schwere |
+  |---|---|---|
+  | Arbeitszeit > 8 h | § 3 Satz 2 ArbZG | Warnung (Ausgleich auf durchschnittlich 8 h binnen 6 Monaten nötig) |
+  | Arbeitszeit > 10 h | § 3 ArbZG | Verstoß |
+  | Ruhezeit < 11 h zum vorigen Arbeitsende | § 5 Abs. 1 ArbZG | Verstoß |
+  | Pause < 30 min (> 6 h) bzw. < 45 min (> 9 h) | § 4 Satz 1 ArbZG | Verstoß |
+  | > 6 h ohne Pause | § 4 Satz 3 ArbZG | Verstoß |
+  | Arbeit an Sonntagen / Feiertagen | § 9 ArbZG | Warnung (Ausnahme §§ 10, 13 und Ersatzruhetag § 11 prüfen) |
+
+  Lücken ab 15 Minuten zwischen zwei Anwesenheiten zählen als Pause. Feiertage: gesetzliche Feiertage des
+  Bundeslands `ERP_FEIERTAGE_LAND` plus Betriebskalender-Einträge der Art „Feiertag". Mit aktivierter „fester
+  Pausenregelung" der Betriebsvereinbarung wird die gesetzliche Mindestpause pauschal abgezogen. Der Prüflauf
+  gleicht die Befunde ab (neu/entfallen; bewertete Befunde bleiben erhalten), täglich als Hintergrundauftrag
+  `zeiterfassung.arbzg_pruefung` über die letzten `ERP_ZEIT_PRUEFUNG_TAGE` (14) Tage, manuell über **Jetzt prüfen**
+  oder `python manage.py erp_arbzg_pruefen [--von JJJJ-MM-TT --bis JJJJ-MM-TT]`.
+- **Befunde bewerten:** Stellungnahme, Status *Offen / Begründet (Ausnahme) / Erledigt* (Recht `zeiterfassung` ändern
+  plus `zeitdaten` lesen).
+- **Warnungen am Terminal:** Nach Kommen/Gehen weist das Stempel-Terminal auf eine Ruhezeit unter 11 h bzw. eine
+  Tagesarbeitszeit über 9,5 h (Vorwarnung) oder über 10 h hin (abschaltbar in der Betriebsvereinbarung). Gebucht wird
+  trotzdem – das ArbZG verbietet die Arbeit, nicht die Erfassung.
+- **Zweckbindung/Datenschutz:** Personenbezogene Einzelauswertungen (Befundliste mit Namen, Tagesübersicht je
+  Mitarbeiter, Korrekturprotokoll, Leistungsprofil) erfordern das eigene Recht **`zeitdaten` lesen** und vor jeder
+  Anzeige die Wahl eines **Zwecks** (Arbeitszeitkontrolle, Lohnabrechnung, Klärung/Korrektur, Auskunft Art. 15
+  DSGVO, Leistungsbeurteilung laut BV). Jeder Zugriff landet im **Zugriffsprotokoll** (wer, wann, Bereich, Zweck,
+  betroffener Mitarbeiter, Parameter; auch über die REST-API). Die Übersicht zeigt nur **Gruppenwerte** je
+  Lohngruppe und Regel; Gruppen unter der **Mindestgruppengröße** (BV, sonst `ERP_ZEIT_MINDESTGRUPPE` = 5,
+  mindestens 2) werden zu „Übrige (zusammengefasst)" zusammengelegt oder unterdrückt.
+- **Leistungsprofile** (Leistungsgrad-Verlauf der letzten 6 Monate je Mitarbeiter aus dem Akkord) gibt es **nur**,
+  wenn eine Betriebsvereinbarung in Kraft ist, die diese Funktion ausdrücklich erlaubt (§ 87 Abs. 1 Nr. 6 BetrVG).
+- **Betriebsvereinbarung** (`/zeiterfassung/vereinbarungen/`): Bezeichnung, Aktenzeichen/Fassung, Gültigkeit
+  (ab/bis), aktivierte Funktionen (Leistungsprofile, Terminal-Warnungen, feste Pausenregelung), Mindestgruppe und
+  Aufbewahrungsfristen in Monaten (Standard: Anwesenheiten 24 – § 16 Abs. 2 ArbZG, Befunde 24, Zugriffsprotokoll
+  24, Korrekturprotokoll 72; 0 = keine automatische Löschung). Lebenszyklus *Entwurf → In Kraft → Beendet*; es ist
+  immer höchstens eine Vereinbarung in Kraft (eine neue beendet die alte). In Kraft gesetzte Fassungen sind
+  unveränderlich – Änderungen erfolgen über eine neue Fassung.
+- **Löschfristen:** Hintergrundauftrag `zeiterfassung.loeschfristen` (täglich) bzw. Löschlauf mit Vorschau
+  (Recht `zeiterfassung` löschen) oder `python manage.py erp_zeit_loeschfristen [--trocken]`. Gelöscht werden
+  Anwesenheiten, Befunde, Zugriffs- und Korrekturprotokoll älter als die Frist; **ohne Betriebsvereinbarung wird
+  nichts gelöscht**. Jeder Lauf wird im unveränderlichen Löschprotokoll mit Stichtagen und Anzahl festgehalten.
+- **Korrekturprotokoll (GoBD):** Jede Korrektur und jeder Nachtrag von Anwesenheiten (neu: Korrigieren/Nachtragen in
+  der Tagesübersicht, Recht `bde` ändern + `zeitdaten` lesen, Pflichtgrund) und von Auftragsstempelungen (Ereignis
+  `bde.korrigiert`) wird mit Vorher/Nachher, Grund und Benutzer in einer SHA-256-Hash-Kette festgehalten.
+  Korrektur-, Zugriffs- und Löschprotokoll sind per Datenbank-Trigger reine Anfügetabellen (Löschen nur im Löschlauf
+  nach Frist, Löschprotokoll nie); `erp_pruefen` prüft Trigger und Hash-Kette.
+- **Meine Arbeitszeiten** (`/zeiterfassung/meine-zeiten/`, Link im Seitenmenü für alle): jeder Benutzer mit
+  verknüpftem Mitarbeiter sieht ohne weiteres Recht seine eigenen Anwesenheiten, Tagessummen, Befunde und
+  Korrekturen (kein Zugriffsprotokoll-Eintrag für die eigene Einsicht).
+- **Export für den Betriebsrat:** CSV (Semikolon, UTF-8 mit BOM) ausschließlich mit Gruppenwerten – keine Namen,
+  Personalnummern oder Tageswerte einzelner Personen.
+- **Rechte:** Modul `zeiterfassung` – lesen = Übersicht/Export/Vereinbarungen/Protokolle, anlegen = Prüflauf und
+  BV-Entwurf, ändern = Entwurf bearbeiten und Befunde bewerten, freigeben = BV in Kraft setzen/beenden, löschen =
+  Löschlauf. Modul `zeitdaten` – lesen = personenbezogene Einzelauswertungen. Standardprofile: Leitung alle Rechte
+  in `zeiterfassung` und `zeitdaten` lesen (Arbeitgeberpflicht § 16 Abs. 2, § 17 ArbZG), Fertigungsleitung `zeiterfassung` lesen/anlegen/ändern + `zeitdaten`
+  lesen, **neues Profil „Betriebsrat"** nur `zeiterfassung` lesen. „Nur Lesen" erhält `zeitdaten` nicht.
+- **Weiteres:** Dashboard-Widget „ArbZG-Befunde" (nur Kennzahlen, Standard bei Leitung, Fertigungsleitung,
+  Betriebsrat), Einführungsschritt „Arbeitszeit-Compliance prüfen", Ereignisse `zeiterfassung.pruefung_abgeschlossen`
+  und `zeiterfassung.loeschlauf`, Hilfeartikel `hilfe/zeiterfassung.md`. Demodaten: BV „BV Arbeitszeit & BDE" in
+  Kraft (Mindestgruppe 3), vier Wochen Anwesenheiten mit typischen Befunden (10,5-h-Tag, kurze Ruhezeit, fehlende
+  Pause, Sonntagsarbeit), eine protokollierte Korrektur, ein Prüflauf und der Benutzer `betriebsrat`.
+- **REST-API** (Konventionen Feature 19): `/api/v1/zeiterfassung/vereinbarungen/` (`POST .../{id}/in-kraft/`,
+  `POST .../{id}/beenden/`, PATCH nur für Entwürfe), `/api/v1/zeiterfassung/auswertung/?von=&bis=` (Gruppenwerte),
+  `/api/v1/zeiterfassung/pruefungslaeufe/` (POST startet einen Lauf), `/api/v1/zeiterfassung/befunde/` und
+  `/api/v1/zeiterfassung/korrekturen/` (personenbezogen: Recht `zeitdaten` lesen und Pflichtparameter `zweck`, sonst
+  400; `POST .../befunde/{id}/bewerten/`), `/api/v1/zeiterfassung/zugriffe/` und
+  `/api/v1/zeiterfassung/meine-zeiten/`. Fachliche Fehler → 409.
+- **Grenzen:** kein Durchschnitt über den Ausgleichszeitraum (6 Monate/24 Wochen) – Tage über 8 h sind nur Warnungen;
+  keine Sonderregeln für Jugendliche (JArbSchG), Mutterschutz (MuSchG), Bereitschaftsdienst oder tarifliche
+  Abweichungen nach § 7 ArbZG; Ersatzruhetage (§ 11) werden nicht nachgehalten; Auftragsstempelungen werden vom
+  Löschlauf nicht gelöscht (Nachweis für Fertigungsaufträge/Akkord) und fließen nicht in die ArbZG-Prüfung ein;
+  Gruppenbildung nur nach Lohngruppe; keine Wochenarbeitszeit-/Überstundenkonten (kein HR-Modul); die
+  Anonymisierung schützt nicht vor Rückschlüssen durch Kombination mehrerer Zeiträume (Betriebsrat-Export daher
+  zusätzlich über die Mindestgruppe begrenzt). Keine Rechtsberatung – die Regeln bilden das ArbZG vereinfacht ab.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 29.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -559,6 +643,7 @@ Neues Modul `apps/workflows` (Menü „Workflows") für konfigurierbare, mehrstu
 | `buchhaltung` | `Demo!2026`  | Buchhaltung (darf freigeben/festschreiben)|
 | `leitung`     | `Demo!2026`  | Leitung (liest alles, Freigaben, Reporting)|
 | `gast`        | `Demo!2026`  | Nur Lesen                                 |
+| `betriebsrat` | `Demo!2026`  | Betriebsrat (nur anonymisierte Zeitauswertung) |
 
 **Passwörter vor jedem echten Einsatz ändern** (Verwaltung → Benutzer oder Django-Admin).
 
@@ -645,7 +730,12 @@ Workflows / Freigabeketten (P3 / Feature 10) ergänzen 30 Tests zu Kettenauswahl
 Stufen-Schwellen, Genehmigerarten, Vertretung, Vier-Augen-Prinzip, Ablehnung, Abbruch, automatischer Ausführung,
 Freigabesperre in Einkauf/Fibu/DMS/Anlagen, Eskalation nach Frist, unveränderlichem Protokoll, Seiten und Rechten,
 REST-API, E-Mail-Benachrichtigung und Query-Budget (`apps/workflows/tests.py`).
-**Aktueller Stand: 778 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Betriebsrat & Zeiterfassungs-Compliance (P4 / Feature 11) ergänzen 26 Tests zu allen ArbZG-Regeln (8/10 h,
+Ruhezeit, Pausen, 6-h-Block, Sonn-/Feiertage, feste Pausenregelung, Nachtschicht), Terminal-Hinweisen,
+Lebenszyklus und Unveränderlichkeit der Betriebsvereinbarung, Zweckabfrage und Zugriffsprotokoll, Mindestgruppe und
+CSV-Export ohne Personenbezug, Leistungsprofil nur mit BV, „Meine Arbeitszeiten", Hash-Kette und DB-Triggern,
+Löschlauf nach Fristen, REST-API, Widget, Demodaten und Query-Budget (`apps/zeiterfassung/tests.py`).
+**Aktueller Stand: 804 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---

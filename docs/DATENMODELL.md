@@ -638,6 +638,51 @@ Regeln:
   `erp_pruefen` (Pflicht-Trigger). Benutzte Definitionen werden nicht gelöscht, nur deaktiviert.
 - Migrationen `workflows 0001_initial` und `0002_gobd_trigger` (nur neue Tabellen, keine Datenänderung).
 
+### Betriebsrat & Zeiterfassungs-Compliance (P4 / Punkt 11, `apps/zeiterfassung`, Rechte-Modul `apps/zeitdaten`)
+
+```mermaid
+erDiagram
+    MITARBEITER ||--o{ ANWESENHEIT : "Kommen/Gehen (bestehend)"
+    MITARBEITER ||--o{ VERSTOSS : "ArbZG-Befunde"
+    PRUEFUNGSLAUF |o--o{ VERSTOSS : "erkannt in"
+    MITARBEITER ||--o{ ZEITKORREKTUR : "unveränderlich, Hash-Kette"
+    ZEITKORREKTUR }o--|| ANWESENHEIT : "objekt_id (generisch)"
+    ZEITKORREKTUR }o--|| STEMPELUNG : "objekt_id (generisch)"
+    MITARBEITER |o--o{ ZUGRIFF : "betroffen (unveränderlich)"
+    BETRIEBSVEREINBARUNG ||--o{ LOESCHLAUF : "Grundlage (Text)"
+```
+
+| Tabelle | Wichtige Felder | Schlüssel / Typen | Werte |
+|---|---|---|---|
+| `zeiterfassung_betriebsvereinbarung` | `bezeichnung`, `aktenzeichen`, `gueltig_ab`, `gueltig_bis`, `status`, `leistungsprofile`, `terminal_warnungen`, `pausen_pauschal`, `mindestgruppe`, `frist_anwesenheit`, `frist_verstoesse`, `frist_zugriffe`, `frist_korrekturen`, `bemerkung`, `erstellt_von_id`, `erstellt_am`, `in_kraft_von_id`, `in_kraft_am`, `beendet_am` | Fristen in Monaten (0 = keine Löschung); Unique-Constraint `zeiterfassung_bv_eine_aktive` (höchstens eine `AKTIV`), Check `zeiterfassung_bv_zeitraum` | `status`: `ENTWURF`, `AKTIV`, `BEENDET` |
+| `zeiterfassung_pruefungslauf` | `von`, `bis`, `gestartet_am`, `gestartet_von_id`, `beendet_am`, `tage`, `neu`, `entfallen` | – | – |
+| `zeiterfassung_verstoss` | `mitarbeiter_id`, `datum`, `regel`, `schwere`, `wert`, `grenzwert`, `text`, `status`, `stellungnahme`, `bearbeitet_von_id`, `bearbeitet_am`, `lauf_id`, `erkannt_am` | Unique (`mitarbeiter`, `datum`, `regel`); `wert`/`grenzwert` Decimal(6,2) in Stunden; Mitarbeiter PROTECT | `regel`: `TAG_8`, `TAG_10`, `RUHEZEIT`, `PAUSE`, `BLOCK_6`, `SONNTAG`, `FEIERTAG`; `schwere`: `WARNUNG`, `VERSTOSS`; `status`: `OFFEN`, `BEGRUENDET`, `ERLEDIGT` |
+| `zeiterfassung_zeitkorrektur` | `zeitpunkt`, `objekt`, `objekt_id`, `aktion`, `mitarbeiter_id`, `vorher`, `nachher`, `grund`, `benutzer_id`, `benutzername`, `vorgaenger_pruefsumme`, `pruefsumme` | JSON Vorher/Nachher, SHA-256 über Inhalt + Vorgänger | `objekt`: `STEMPELUNG`, `ANWESENHEIT`; `aktion`: `KORREKTUR`, `NACHTRAG` |
+| `zeiterfassung_zugriff` | `zeitpunkt`, `benutzer_id`, `benutzername`, `bereich`, `zweck`, `mitarbeiter_id`, `parameter` | Mitarbeiter optional (NULL = Liste über mehrere Personen), JSON-Parameter (Filter, Zeitraum) | `bereich`: `VERSTOESSE`, `TAGE`, `KORREKTUREN`, `LEISTUNG`, `AKKORD`, `API`; `zweck`: `ARBZG`, `LOHN`, `KLAERUNG`, `AUSKUNFT`, `LEISTUNG` |
+| `zeiterfassung_loeschlauf` | `zeitpunkt`, `benutzername`, `stichtage`, `anzahl`, `betriebsvereinbarung` | JSON (Stichtag bzw. Anzahl je Bereich) | Bereiche `anwesenheiten`, `befunde`, `zugriffe`, `korrekturen` |
+
+Das Rechte-Modul `zeitdaten` hat keine eigenen Tabellen (nur Modul-Eintrag und Rechte).
+
+Regeln:
+- Grundlage der Prüfung sind ausschließlich **abgeschlossene** `produktion_anwesenheit`-Datensätze; Arbeitstag =
+  lokales Datum des Kommens. Befunde werden je Lauf abgeglichen: neue angelegt, geänderte Werte bei offenen
+  Befunden aktualisiert, entfallene **offene** Befunde gelöscht; bewertete Befunde (`BEGRUENDET`, `ERLEDIGT`)
+  bleiben unverändert.
+- Eine Betriebsvereinbarung gilt, wenn `status = AKTIV` und heute im Zeitraum `gueltig_ab`–`gueltig_bis` liegt.
+  Nicht-Entwürfe sind im Modell unveränderlich (Statuswechsel nur über den Service) und nicht löschbar.
+- GoBD/Datenschutz: Trigger `zeiterfassung_korrektur_unveraenderlich` und `zeiterfassung_zugriff_unveraenderlich`
+  verbieten UPDATE immer und DELETE außerhalb eines Löschlaufs (Transaktionsvariable `erp.loeschlauf = '1'`, nur vom
+  Löschlauf-Service für die Dauer der Löschung gesetzt); `zeiterfassung_loeschlauf_unveraenderlich` verbietet UPDATE
+  und DELETE ganz. Alle drei stehen in `erp_pruefen` (Pflicht-Trigger), ebenso die Prüfung der Hash-Kette.
+- Löschlauf: löscht `produktion_anwesenheit` (nach `kommen`), `zeiterfassung_verstoss` (nach `datum`),
+  `zeiterfassung_zugriff` und `zeiterfassung_zeitkorrektur` (nach `zeitpunkt`) älter als die jeweilige Frist der
+  aktiven Vereinbarung – ohne Kopie ins Audit-Log; ohne aktive Vereinbarung wird nichts gelöscht.
+  `produktion_stempelung` wird nie gelöscht.
+- Korrekturen an `produktion_anwesenheit` laufen nur über den Service (Pflichtgrund, Überschneidungs- und
+  Zukunftsprüfung); Korrekturen an `produktion_stempelung` werden über das Ereignis `bde.korrigiert` protokolliert.
+- Migrationen `zeiterfassung 0001_initial` und `0002_gobd_trigger` (nur neue Tabellen und Trigger, keine Änderung an
+  bestehenden Tabellen oder Daten).
+
 ## Beleg-Status
 
 ```mermaid

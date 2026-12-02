@@ -153,7 +153,9 @@ class SchemaUndBudgetTests(_Basis):
             if not hasattr(viewset, "list") or prefix.startswith("shop/") or prefix == "versand/lvs":
                 continue  # Shop-API (eigene Authentifizierung) und LVS-Schnittstelle sind keine Listen
             with self.subTest(prefix=prefix):
-                d = self.get(f"/api/v1/{prefix}/", seitengroesse=5)
+                # Zeiterfassungs-Einzeldaten verlangen eine Zweckangabe (Zweckbindung, Feature 11)
+                extra = {"zweck": "ARBZG"} if prefix.startswith("zeiterfassung/") else {}
+                d = self.get(f"/api/v1/{prefix}/", seitengroesse=5, **extra)
                 self.assertEqual(set(d), SCHLUESSEL, prefix)
                 self.assertLessEqual(len(d["results"]), 5)
 

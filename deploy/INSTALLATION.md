@@ -1603,3 +1603,76 @@ Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
   deaktiviert. `erp_pruefen` meldet einen fehlenden Trigger.
 - **API:** Neue Endpunkte unter `/api/v1/workflows/` (`definitionen`, `vorgaenge`, `aufgaben`, `vertretungen`).
   Bestehende Endpunkte bleiben unverändert.
+
+## 29. Betriebsrat & Zeiterfassungs-Compliance (P4 / Feature 11)
+
+Keine neuen Pakete. Das Update bringt das neue Modul `zeiterfassung` und das reine Rechte-Modul `zeitdaten`
+(ohne Tabellen) mit zwei Migrationen:
+
+- `zeiterfassung 0001_initial`: neue Tabellen `zeiterfassung_betriebsvereinbarung`, `zeiterfassung_pruefungslauf`,
+  `zeiterfassung_verstoss`, `zeiterfassung_zeitkorrektur`, `zeiterfassung_zugriff` und `zeiterfassung_loeschlauf`.
+- `zeiterfassung 0002_gobd_trigger`: Datenbank-Trigger `zeiterfassung_korrektur_unveraenderlich`,
+  `zeiterfassung_zugriff_unveraenderlich` (UPDATE verboten, DELETE nur im Löschlauf) und
+  `zeiterfassung_loeschlauf_unveraenderlich` (UPDATE/DELETE verboten).
+
+Bestehende Tabellen und Daten werden nicht verändert; Anwesenheiten und Stempelungen bleiben, wie sie sind.
+**Solange keine Betriebsvereinbarung in Kraft ist, wird nichts gelöscht** – die Prüfung und die Protokolle laufen
+trotzdem. `erp_grunddaten` ergänzt die Module, die Rechte in den Standardprofilen, das neue Profil „Betriebsrat" und
+die Zeitpläne „ArbZG-Prüfung der Stempelzeiten" und „Löschfristen Zeitdaten" (je täglich).
+
+Neue optionale Einstellungen (in `deploy/.env.example` dokumentiert):
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_ZEIT_MINDESTGRUPPE` | `5` | Mindestgruppengröße der anonymisierten Auswertung, solange keine Betriebsvereinbarung in Kraft ist (mindestens 2) |
+| `ERP_ZEIT_PRUEFUNG_TAGE` | `14` | Zeitraum (Tage rückwirkend) des täglichen ArbZG-Prüflaufs |
+| `ERP_FEIERTAGE_LAND` | `BY` | (bestehend) Bundesland für gesetzliche Feiertage – jetzt auch für die Feiertagsprüfung |
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+
+# Module, Rechte, Profil „Betriebsrat" und Zeitpläne anlegen
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+# optional: Rollen-Standard-Dashboards neu setzen (Widget „ArbZG-Befunde"; überschreibt angepasste Rollen-Standards)
+# sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_dashboard_standards --zuruecksetzen
+# Prüfung: Pflicht-Trigger und Hash-Kette des Korrekturprotokolls
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+# erster Prüflauf für die letzten 14 Tage (läuft sonst täglich über den Worker)
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_arbzg_pruefen
+# Löschfristen nur anzeigen (ohne zu löschen)
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_zeit_loeschfristen --trocken
+
+# Docker Compose (migrate und collectstatic laufen beim Start des Containers)
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Hinweise
+
+- **Mitbestimmung:** Technische Einrichtungen zur Verhaltens- und Leistungskontrolle sind nach § 87 Abs. 1 Nr. 6
+  BetrVG mitbestimmungspflichtig. Vor dem produktiven Einsatz die Betriebsvereinbarung unter *Zeiterfassung &
+  Compliance → Betriebsvereinbarungen* als Entwurf erfassen (Gültigkeit, Funktionen, Mindestgruppe, Fristen) und erst
+  nach Unterzeichnung **in Kraft setzen** (Recht „freigeben"). Leistungsprofile bleiben ohne entsprechende
+  Vereinbarung gesperrt.
+- **Rechte:** Personenbezogene Auswertungen erfordern das Recht `zeitdaten` lesen (Standard: Administrator, Leitung,
+  Fertigungsleitung). Bestehende eigene Gruppen erhalten es nicht automatisch. Betriebsratsmitgliedern die Gruppe
+  „Betriebsrat" zuweisen. Jeder Benutzer, der am Mitarbeiterstamm im Feld „Benutzer" verknüpft ist, sieht
+  seine eigenen Zeiten unter „Meine Arbeitszeiten".
+- **Worker:** Prüflauf und Löschfristen laufen über den Hintergrund-Worker (`erp-worker` bzw. Container `worker`).
+  Zeitpläne unter *Verwaltung → Hintergrundaufträge* prüfen.
+- **Aufbewahrung:** § 16 Abs. 2 ArbZG verlangt mindestens 2 Jahre für Arbeitszeitnachweise, Lohnunterlagen 6 Jahre
+  (§ 257 HGB, § 147 AO). Vor dem ersten echten Löschlauf die Vorschau (`--trocken` bzw. *Zeiterfassung & Compliance → Löschläufe → Vorschau*)
+  kontrollieren; gelöschte Daten lassen sich nur aus einer Datensicherung wiederherstellen.
+- **GoBD:** Korrektur-, Zugriffs- und Löschprotokoll sind per Trigger unveränderlich; `erp_pruefen` meldet fehlende
+  Trigger und Brüche der Hash-Kette.
+- **API:** Neue Endpunkte unter `/api/v1/zeiterfassung/` (`vereinbarungen`, `auswertung`, `pruefungslaeufe`,
+  `befunde`, `korrekturen`, `zugriffe`, `meine-zeiten`). Bestehende Endpunkte bleiben unverändert.

@@ -11334,6 +11334,936 @@ paths:
               schema:
                 $ref: '#/components/schemas/Workflowinstanz'
           description: ''
+  /api/v1/zeiterfassung/auswertung/:
+    get:
+      operationId: zeiterfassung_auswertung_retrieve
+      description: |-
+        Befunde je Gruppe (Lohngruppe) und Regel – ohne Personenbezug, Gruppen unter der Mindestgruppengröße
+        zusammengefasst bzw. unterdrückt (Export für den Betriebsrat).
+      parameters:
+      - in: query
+        name: bis
+        schema:
+          type: string
+          format: date
+        description: 'Ende (JJJJ-MM-TT); Standard: heute'
+      - in: query
+        name: von
+        schema:
+          type: string
+          format: date
+        description: 'Beginn (JJJJ-MM-TT); Standard: Monatsanfang vor 2 Monaten'
+      tags:
+      - zeiterfassung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZeitAuswertung'
+          description: ''
+  /api/v1/zeiterfassung/befunde/:
+    get:
+      operationId: zeiterfassung_befunde_list
+      description: ArbZG-Befunde je Mitarbeiter (personenbezogen). Pflichtparameter
+        ``zweck``.
+      parameters:
+      - name: datum_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: datum_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: mitarbeiter
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: mitarbeiter__personalnummer, mitarbeiter__nachname,
+          text.'
+        schema:
+          type: string
+      - name: regel
+        required: false
+        in: query
+        description: 'Zulässig: TAG_8, TAG_10, RUHEZEIT, PAUSE, BLOCK_6, SONNTAG,
+          FEIERTAG. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: schwere
+        required: false
+        in: query
+        description: 'Zulässig: WARNUNG, VERSTOSS. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: datum, regel, status.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: OFFEN, BEGRUENDET, ERLEDIGT. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - in: query
+        name: zweck
+        schema:
+          type: string
+          enum:
+          - ARBZG
+          - AUSKUNFT
+          - KLAERUNG
+          - LEISTUNG
+          - LOHN
+        description: 'Pflicht: Zweck des Zugriffs (Zweckbindung, wird protokolliert).
+          LEISTUNG nur mit Betriebsvereinbarung.'
+        required: true
+      tags:
+      - zeiterfassung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVerstossList'
+          description: ''
+  /api/v1/zeiterfassung/befunde/{id}/:
+    get:
+      operationId: zeiterfassung_befunde_retrieve
+      description: ArbZG-Befunde je Mitarbeiter (personenbezogen). Pflichtparameter
+        ``zweck``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der ArbZG-Befund identifiziert.
+        required: true
+      - in: query
+        name: zweck
+        schema:
+          type: string
+          enum:
+          - ARBZG
+          - AUSKUNFT
+          - KLAERUNG
+          - LEISTUNG
+          - LOHN
+        description: 'Pflicht: Zweck des Zugriffs (Zweckbindung, wird protokolliert).
+          LEISTUNG nur mit Betriebsvereinbarung.'
+        required: true
+      tags:
+      - zeiterfassung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verstoss'
+          description: ''
+    put:
+      operationId: zeiterfassung_befunde_update
+      description: ArbZG-Befunde je Mitarbeiter (personenbezogen). Pflichtparameter
+        ``zweck``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der ArbZG-Befund identifiziert.
+        required: true
+      tags:
+      - zeiterfassung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Verstoss'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Verstoss'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Verstoss'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verstoss'
+          description: ''
+  /api/v1/zeiterfassung/befunde/{id}/bewerten/:
+    post:
+      operationId: zeiterfassung_befunde_bewerten_create
+      description: |-
+        Stellungnahme zum Befund (BEGRUENDET/ERLEDIGT mit Pflichttext; OFFEN setzt zurück) – zusätzlich Recht
+        „zeiterfassung“ ändern.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der ArbZG-Befund identifiziert.
+        required: true
+      tags:
+      - zeiterfassung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Bewertung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Bewertung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Bewertung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verstoss'
+          description: ''
+  /api/v1/zeiterfassung/korrekturen/:
+    get:
+      operationId: zeiterfassung_korrekturen_list
+      description: Unveränderliches Korrekturprotokoll (Hash-Kette). Pflichtparameter
+        ``zweck``.
+      parameters:
+      - name: aktion
+        required: false
+        in: query
+        description: 'Zulässig: KORREKTUR, NACHTRAG. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: datum_bis
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: datum_von
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: mitarbeiter
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: objekt
+        required: false
+        in: query
+        description: 'Zulässig: STEMPELUNG, ANWESENHEIT. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt.'
+        schema:
+          type: string
+      - in: query
+        name: zweck
+        schema:
+          type: string
+          enum:
+          - ARBZG
+          - AUSKUNFT
+          - KLAERUNG
+          - LEISTUNG
+          - LOHN
+        description: 'Pflicht: Zweck des Zugriffs (Zweckbindung, wird protokolliert).
+          LEISTUNG nur mit Betriebsvereinbarung.'
+        required: true
+      tags:
+      - zeiterfassung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedZeitkorrekturList'
+          description: ''
+  /api/v1/zeiterfassung/korrekturen/{id}/:
+    get:
+      operationId: zeiterfassung_korrekturen_retrieve
+      description: Unveränderliches Korrekturprotokoll (Hash-Kette). Pflichtparameter
+        ``zweck``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Zeitkorrektur identifiziert.
+        required: true
+      - in: query
+        name: zweck
+        schema:
+          type: string
+          enum:
+          - ARBZG
+          - AUSKUNFT
+          - KLAERUNG
+          - LEISTUNG
+          - LOHN
+        description: 'Pflicht: Zweck des Zugriffs (Zweckbindung, wird protokolliert).
+          LEISTUNG nur mit Betriebsvereinbarung.'
+        required: true
+      tags:
+      - zeiterfassung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zeitkorrektur'
+          description: ''
+    put:
+      operationId: zeiterfassung_korrekturen_update
+      description: Unveränderliches Korrekturprotokoll (Hash-Kette). Pflichtparameter
+        ``zweck``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Zeitkorrektur identifiziert.
+        required: true
+      tags:
+      - zeiterfassung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Zeitkorrektur'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Zeitkorrektur'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Zeitkorrektur'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zeitkorrektur'
+          description: ''
+  /api/v1/zeiterfassung/meine-zeiten/:
+    get:
+      operationId: zeiterfassung_meine_zeiten_retrieve
+      description: |-
+        Eigene Arbeitstage (Beginn, Ende, Arbeitszeit, Pausen, Befunde) und Korrekturen – nur für Benutzer mit
+        verknüpftem Personalstamm (sonst 404).
+      parameters:
+      - in: query
+        name: bis
+        schema:
+          type: string
+          format: date
+        description: 'Ende (JJJJ-MM-TT); Standard: heute'
+      - in: query
+        name: von
+        schema:
+          type: string
+          format: date
+        description: 'Beginn (JJJJ-MM-TT); Standard: Monatsanfang vor 2 Monaten'
+      tags:
+      - zeiterfassung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeineZeiten'
+          description: ''
+  /api/v1/zeiterfassung/pruefungslaeufe/:
+    get:
+      operationId: zeiterfassung_pruefungslaeufe_list
+      description: 'ArbZG-Prüfläufe. POST prüft den Zeitraum (Standard: letzte 14
+        Tage) synchron und gleicht die Befunde ab.'
+      parameters:
+      - name: datum_bis
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: datum_von
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: gestartet_am.'
+        schema:
+          type: string
+      tags:
+      - zeiterfassung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPruefungslaufList'
+          description: ''
+    post:
+      operationId: zeiterfassung_pruefungslaeufe_create
+      description: 'ArbZG-Prüfläufe. POST prüft den Zeitraum (Standard: letzte 14
+        Tage) synchron und gleicht die Befunde ab.'
+      tags:
+      - zeiterfassung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PruefungStart'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PruefungStart'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PruefungStart'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pruefungslauf'
+          description: ''
+  /api/v1/zeiterfassung/pruefungslaeufe/{id}/:
+    get:
+      operationId: zeiterfassung_pruefungslaeufe_retrieve
+      description: 'ArbZG-Prüfläufe. POST prüft den Zeitraum (Standard: letzte 14
+        Tage) synchron und gleicht die Befunde ab.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der ArbZG-Prüflauf identifiziert.
+        required: true
+      tags:
+      - zeiterfassung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pruefungslauf'
+          description: ''
+    put:
+      operationId: zeiterfassung_pruefungslaeufe_update
+      description: 'ArbZG-Prüfläufe. POST prüft den Zeitraum (Standard: letzte 14
+        Tage) synchron und gleicht die Befunde ab.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der ArbZG-Prüflauf identifiziert.
+        required: true
+      tags:
+      - zeiterfassung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Pruefungslauf'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Pruefungslauf'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Pruefungslauf'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pruefungslauf'
+          description: ''
+  /api/v1/zeiterfassung/vereinbarungen/:
+    get:
+      operationId: zeiterfassung_vereinbarungen_list
+      description: Betriebsvereinbarungen. Anlage als Entwurf; in Kraft gesetzte Fassungen
+        sind unveränderlich (409).
+      parameters:
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: bezeichnung, aktenzeichen.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: gueltig_ab, bezeichnung, status.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: ENTWURF, AKTIV, BEENDET. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - zeiterfassung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBetriebsvereinbarungList'
+          description: ''
+    post:
+      operationId: zeiterfassung_vereinbarungen_create
+      description: Betriebsvereinbarungen. Anlage als Entwurf; in Kraft gesetzte Fassungen
+        sind unveränderlich (409).
+      tags:
+      - zeiterfassung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Betriebsvereinbarung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Betriebsvereinbarung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Betriebsvereinbarung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Betriebsvereinbarung'
+          description: ''
+  /api/v1/zeiterfassung/vereinbarungen/{id}/:
+    get:
+      operationId: zeiterfassung_vereinbarungen_retrieve
+      description: Betriebsvereinbarungen. Anlage als Entwurf; in Kraft gesetzte Fassungen
+        sind unveränderlich (409).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Betriebsvereinbarung identifiziert.
+        required: true
+      tags:
+      - zeiterfassung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Betriebsvereinbarung'
+          description: ''
+    patch:
+      operationId: zeiterfassung_vereinbarungen_partial_update
+      description: Betriebsvereinbarungen. Anlage als Entwurf; in Kraft gesetzte Fassungen
+        sind unveränderlich (409).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Betriebsvereinbarung identifiziert.
+        required: true
+      tags:
+      - zeiterfassung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBetriebsvereinbarung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBetriebsvereinbarung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBetriebsvereinbarung'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Betriebsvereinbarung'
+          description: ''
+    delete:
+      operationId: zeiterfassung_vereinbarungen_destroy
+      description: Betriebsvereinbarungen. Anlage als Entwurf; in Kraft gesetzte Fassungen
+        sind unveränderlich (409).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Betriebsvereinbarung identifiziert.
+        required: true
+      tags:
+      - zeiterfassung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/zeiterfassung/vereinbarungen/{id}/beenden/:
+    post:
+      operationId: zeiterfassung_vereinbarungen_beenden_create
+      description: Betriebsvereinbarungen. Anlage als Entwurf; in Kraft gesetzte Fassungen
+        sind unveränderlich (409).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Betriebsvereinbarung identifiziert.
+        required: true
+      tags:
+      - zeiterfassung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Betriebsvereinbarung'
+          description: ''
+  /api/v1/zeiterfassung/vereinbarungen/{id}/in-kraft/:
+    post:
+      operationId: zeiterfassung_vereinbarungen_in_kraft_create
+      description: Entwurf in Kraft setzen; eine bisher gültige Vereinbarung endet
+        dabei (Recht „freigeben“).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Betriebsvereinbarung identifiziert.
+        required: true
+      tags:
+      - zeiterfassung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Betriebsvereinbarung'
+          description: ''
+  /api/v1/zeiterfassung/zugriffe/:
+    get:
+      operationId: zeiterfassung_zugriffe_list
+      description: Zugriffsprotokoll personenbezogener Auswertungen (unveränderlich).
+      parameters:
+      - name: benutzer
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: bereich
+        required: false
+        in: query
+        description: 'Zulässig: VERSTOESSE, TAGE, KORREKTUREN, LEISTUNG, AKKORD, API.
+          Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: datum_bis
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: datum_von
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: mitarbeiter
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: benutzername.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt.'
+        schema:
+          type: string
+      - name: zweck
+        required: false
+        in: query
+        description: 'Zulässig: ARBZG, LOHN, KLAERUNG, AUSKUNFT, LEISTUNG. Mehrere
+          Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - zeiterfassung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedZugriffList'
+          description: ''
+  /api/v1/zeiterfassung/zugriffe/{id}/:
+    get:
+      operationId: zeiterfassung_zugriffe_retrieve
+      description: Zugriffsprotokoll personenbezogener Auswertungen (unveränderlich).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Zugriff auf personenbezogene
+          Zeitdaten identifiziert.
+        required: true
+      tags:
+      - zeiterfassung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zugriff'
+          description: ''
+    put:
+      operationId: zeiterfassung_zugriffe_update
+      description: Zugriffsprotokoll personenbezogener Auswertungen (unveränderlich).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Zugriff auf personenbezogene
+          Zeitdaten identifiziert.
+        required: true
+      tags:
+      - zeiterfassung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Zugriff'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Zugriff'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Zugriff'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zugriff'
+          description: ''
 components:
   schemas:
     Abbruchgrund:
@@ -12355,6 +13285,16 @@ components:
       - plan_minuten
       - plan_start
       - position
+    ArbzgBefundStatusEnum:
+      enum:
+      - OFFEN
+      - BEGRUENDET
+      - ERLEDIGT
+      type: string
+      description: |-
+        * `OFFEN` - Offen
+        * `BEGRUENDET` - Begründet (Ausnahme)
+        * `ERLEDIGT` - Erledigt
     Art1f2Enum:
       enum:
       - ER
@@ -13123,6 +14063,22 @@ components:
         * `ANFRAGE` - Anfrage
         * `BESTELLUNG` - Bestellung
         * `WARENEINGANG` - Wareneingangsbeleg
+    BereichEnum:
+      enum:
+      - VERSTOESSE
+      - TAGE
+      - KORREKTUREN
+      - LEISTUNG
+      - AKKORD
+      - API
+      type: string
+      description: |-
+        * `VERSTOESSE` - Verstoßliste (personenbezogen)
+        * `TAGE` - Tagesübersicht Mitarbeiter
+        * `KORREKTUREN` - Korrekturprotokoll
+        * `LEISTUNG` - Leistungsprofil
+        * `AKKORD` - Akkord-/Lohnauswertung
+        * `API` - REST-API (personenbezogen)
     Bestand:
       type: object
       properties:
@@ -13493,6 +14449,142 @@ components:
         * `FEIERTAG` - Feiertag
         * `BETRIEBSRUHE` - Betriebsruhe / Betriebsurlaub
         * `ARBEITSTAG` - Zusätzlicher Arbeitstag (Sonderschicht)
+    Betriebsvereinbarung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        bezeichnung:
+          type: string
+          maxLength: 200
+        aktenzeichen:
+          type: string
+          title: Aktenzeichen / Fassung
+          maxLength: 60
+        gueltig_ab:
+          type: string
+          format: date
+          title: Gültig ab
+        gueltig_bis:
+          type: string
+          format: date
+          nullable: true
+          title: Gültig bis
+          description: Leer = unbefristet
+        status:
+          allOf:
+          - $ref: '#/components/schemas/BetriebsvereinbarungStatusEnum'
+          readOnly: true
+        gilt_heute:
+          type: boolean
+          readOnly: true
+        leistungsprofile:
+          type: boolean
+          title: Leistungsprofile zulässig
+          description: Leistungsgrad-Verlauf je Mitarbeiter darf ausgewertet werden
+            (§ 87 Abs. 1 Nr. 6 BetrVG)
+        terminal_warnungen:
+          type: boolean
+          title: Warnungen am Terminal
+          description: Beim Kommen/Gehen auf unterschrittene Ruhezeit bzw. lange Arbeitszeit
+            hinweisen
+        pausen_pauschal:
+          type: boolean
+          title: Feste Pausenregelung
+          description: Pausen werden nicht gestempelt, sondern laut Vereinbarung pauschal
+            abgezogen (§ 4 ArbZG gilt dann als eingehalten; die gesetzliche Mindestpause
+            wird von der Anwesenheit abgezogen)
+        mindestgruppe:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Mindestgruppengröße
+          description: Aggregierte Auswertungen zeigen Gruppen mit weniger Personen
+            nicht an (Anonymisierung)
+        frist_anwesenheit:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Aufbewahrung Anwesenheiten (Monate)
+          description: Kommen/Gehen-Zeiten; § 16 Abs. 2 ArbZG verlangt mindestens
+            24 Monate
+        frist_verstoesse:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Aufbewahrung Verstöße (Monate)
+        frist_zugriffe:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Aufbewahrung Zugriffsprotokoll (Monate)
+        frist_korrekturen:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Aufbewahrung Korrekturprotokoll (Monate)
+          description: 'Lohnunterlagen: 6 Jahre (§ 257 HGB, § 147 AO)'
+        bemerkung:
+          type: string
+          title: Regelungsinhalt / Bemerkung
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Angelegt am
+        in_kraft_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: In Kraft gesetzt von
+        in_kraft_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: In Kraft gesetzt am
+        beendet_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - beendet_am
+      - bezeichnung
+      - erstellt_am
+      - erstellt_von
+      - gilt_heute
+      - gueltig_ab
+      - id
+      - in_kraft_am
+      - in_kraft_von
+      - status
+    BetriebsvereinbarungStatusEnum:
+      enum:
+      - ENTWURF
+      - AKTIV
+      - BEENDET
+      type: string
+      description: |-
+        * `ENTWURF` - Entwurf
+        * `AKTIV` - In Kraft
+        * `BEENDET` - Beendet
+    Bewertung:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ArbzgBefundStatusEnum'
+        stellungnahme:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - status
     BlankEnum:
       enum:
       - ''
@@ -16361,6 +17453,37 @@ components:
           type: string
           format: date
           nullable: true
+    MeineZeiten:
+      type: object
+      properties:
+        mitarbeiter:
+          type: string
+        von:
+          type: string
+          format: date
+        bis:
+          type: string
+          format: date
+        summe_h:
+          type: number
+          format: double
+        tage:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        korrekturen:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - bis
+      - korrekturen
+      - mitarbeiter
+      - summe_h
+      - tage
+      - von
     Melden:
       type: object
       properties:
@@ -16579,6 +17702,14 @@ components:
       description: |-
         * `D` - Debitor (Forderung)
         * `K` - Kreditor (Verbindlichkeit)
+    ObjektEnum:
+      enum:
+      - STEMPELUNG
+      - ANWESENHEIT
+      type: string
+      description: |-
+        * `STEMPELUNG` - Auftragsstempelung
+        * `ANWESENHEIT` - Anwesenheit (Kommen/Gehen)
     OrdersImport:
       type: object
       properties:
@@ -17078,6 +18209,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Betriebskalender'
+    PaginatedBetriebsvereinbarungList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Betriebsvereinbarung'
     PaginatedBuchungList:
       type: object
       required:
@@ -18233,6 +19399,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Projektzuordnung'
+    PaginatedPruefungslaufList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pruefungslauf'
     PaginatedRueckmeldungList:
       type: object
       required:
@@ -18653,6 +19854,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Versandmeldung'
+    PaginatedVerstossList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Verstoss'
     PaginatedVertretungList:
       type: object
       required:
@@ -18828,6 +20064,76 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Workflowprotokoll'
+    PaginatedZeitkorrekturList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Zeitkorrektur'
+    PaginatedZugriffList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Zugriff'
     PatchedAbweichungBearbeiten:
       type: object
       properties:
@@ -19235,6 +20541,110 @@ components:
           title: Stunden je Arbeitsplatz
           description: 'Nur bei zusätzlichem Arbeitstag: Schichtstunden (leer = 8
             h)'
+    PatchedBetriebsvereinbarung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        bezeichnung:
+          type: string
+          maxLength: 200
+        aktenzeichen:
+          type: string
+          title: Aktenzeichen / Fassung
+          maxLength: 60
+        gueltig_ab:
+          type: string
+          format: date
+          title: Gültig ab
+        gueltig_bis:
+          type: string
+          format: date
+          nullable: true
+          title: Gültig bis
+          description: Leer = unbefristet
+        status:
+          allOf:
+          - $ref: '#/components/schemas/BetriebsvereinbarungStatusEnum'
+          readOnly: true
+        gilt_heute:
+          type: boolean
+          readOnly: true
+        leistungsprofile:
+          type: boolean
+          title: Leistungsprofile zulässig
+          description: Leistungsgrad-Verlauf je Mitarbeiter darf ausgewertet werden
+            (§ 87 Abs. 1 Nr. 6 BetrVG)
+        terminal_warnungen:
+          type: boolean
+          title: Warnungen am Terminal
+          description: Beim Kommen/Gehen auf unterschrittene Ruhezeit bzw. lange Arbeitszeit
+            hinweisen
+        pausen_pauschal:
+          type: boolean
+          title: Feste Pausenregelung
+          description: Pausen werden nicht gestempelt, sondern laut Vereinbarung pauschal
+            abgezogen (§ 4 ArbZG gilt dann als eingehalten; die gesetzliche Mindestpause
+            wird von der Anwesenheit abgezogen)
+        mindestgruppe:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Mindestgruppengröße
+          description: Aggregierte Auswertungen zeigen Gruppen mit weniger Personen
+            nicht an (Anonymisierung)
+        frist_anwesenheit:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Aufbewahrung Anwesenheiten (Monate)
+          description: Kommen/Gehen-Zeiten; § 16 Abs. 2 ArbZG verlangt mindestens
+            24 Monate
+        frist_verstoesse:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Aufbewahrung Verstöße (Monate)
+        frist_zugriffe:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Aufbewahrung Zugriffsprotokoll (Monate)
+        frist_korrekturen:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Aufbewahrung Korrekturprotokoll (Monate)
+          description: 'Lohnunterlagen: 6 Jahre (§ 257 HGB, § 147 AO)'
+        bemerkung:
+          type: string
+          title: Regelungsinhalt / Bemerkung
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Angelegt am
+        in_kraft_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: In Kraft gesetzt von
+        in_kraft_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: In Kraft gesetzt am
+        beendet_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
     PatchedCharge:
       type: object
       description: Sperrfelder sind schreibgeschützt – Sperren/Entsperren nur über
@@ -21283,6 +22693,72 @@ components:
         * `anlagen.investition` - Investitionsgenehmigung
         * `dms.rechnung` - Rechnungsfreigabe (DMS)
         * `fibu.eingangsrechnung` - Rechnungsfreigabe (Fibu)
+    PruefungStart:
+      type: object
+      properties:
+        von:
+          type: string
+          format: date
+          nullable: true
+        bis:
+          type: string
+          format: date
+          nullable: true
+    Pruefungslauf:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        von:
+          type: string
+          format: date
+          readOnly: true
+          title: Zeitraum von
+        bis:
+          type: string
+          format: date
+          readOnly: true
+          title: Zeitraum bis
+        gestartet_am:
+          type: string
+          format: date-time
+          readOnly: true
+        gestartet_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        gestartet_von_name:
+          type: string
+          readOnly: true
+        beendet_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        tage:
+          type: integer
+          readOnly: true
+          title: Geprüfte Arbeitstage
+        neu:
+          type: integer
+          readOnly: true
+          title: Neue Befunde
+        entfallen:
+          type: integer
+          readOnly: true
+          title: Entfallene Befunde
+      required:
+      - beendet_am
+      - bis
+      - entfallen
+      - gestartet_am
+      - gestartet_von
+      - gestartet_von_name
+      - id
+      - neu
+      - tage
+      - von
     QsStatusEnum:
       enum:
       - OFFEN
@@ -21293,6 +22769,24 @@ components:
         * `OFFEN` - Prüfung offen
         * `FREIGEGEBEN` - Freigegeben
         * `GESPERRT` - Gesperrt / reklamiert
+    RegelEnum:
+      enum:
+      - TAG_8
+      - TAG_10
+      - RUHEZEIT
+      - PAUSE
+      - BLOCK_6
+      - SONNTAG
+      - FEIERTAG
+      type: string
+      description: |-
+        * `TAG_8` - Arbeitszeit über 8 Stunden
+        * `TAG_10` - Arbeitszeit über 10 Stunden
+        * `RUHEZEIT` - Ruhezeit unter 11 Stunden
+        * `PAUSE` - Ruhepause zu kurz
+        * `BLOCK_6` - Mehr als 6 Stunden ohne Pause
+        * `SONNTAG` - Sonntagsarbeit
+        * `FEIERTAG` - Feiertagsarbeit
     Richtung76bEnum:
       enum:
       - vorwaerts
@@ -22377,6 +23871,99 @@ components:
         * `BEREIT` - Bereit zur Meldung
         * `GEMELDET` - Gemeldet
         * `FEHLER` - Fehler
+    Verstoss:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        mitarbeiter:
+          type: integer
+          readOnly: true
+        personalnummer:
+          type: string
+          readOnly: true
+        mitarbeiter_name:
+          type: string
+          readOnly: true
+        datum:
+          type: string
+          format: date
+          readOnly: true
+          title: Arbeitstag
+        regel:
+          allOf:
+          - $ref: '#/components/schemas/RegelEnum'
+          readOnly: true
+        paragraf:
+          type: string
+          readOnly: true
+        schwere:
+          type: string
+          readOnly: true
+          description: WARNUNG oder VERSTOSS
+        wert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Ist-Wert (h)
+        grenzwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Grenzwert (h)
+        text:
+          type: string
+          readOnly: true
+          title: Befund
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ArbzgBefundStatusEnum'
+          readOnly: true
+        stellungnahme:
+          type: string
+          readOnly: true
+        bearbeitet_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        bearbeitet_von_name:
+          type: string
+          readOnly: true
+        bearbeitet_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        erkannt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        lauf:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - bearbeitet_am
+      - bearbeitet_von
+      - bearbeitet_von_name
+      - datum
+      - erkannt_am
+      - grenzwert
+      - id
+      - lauf
+      - mitarbeiter
+      - mitarbeiter_name
+      - paragraf
+      - personalnummer
+      - regel
+      - schwere
+      - status
+      - stellungnahme
+      - text
+      - wert
     Vertretung:
       type: object
       properties:
@@ -22954,6 +24541,175 @@ components:
           type: string
       required:
       - konto
+    ZeitAuswertung:
+      type: object
+      properties:
+        von:
+          type: string
+          format: date
+        bis:
+          type: string
+          format: date
+        mindestgruppe:
+          type: integer
+        personen:
+          type: integer
+        auswertbar:
+          type: boolean
+        regeln:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        gruppen:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        gesamt:
+          type: object
+          additionalProperties: {}
+        monate:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        unterdrueckt:
+          type: integer
+      required:
+      - auswertbar
+      - bis
+      - gesamt
+      - gruppen
+      - mindestgruppe
+      - monate
+      - personen
+      - regeln
+      - unterdrueckt
+      - von
+    Zeitkorrektur:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+        objekt:
+          allOf:
+          - $ref: '#/components/schemas/ObjektEnum'
+          readOnly: true
+        objekt_id:
+          type: integer
+          readOnly: true
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/ZeitkorrekturAktionEnum'
+          readOnly: true
+        mitarbeiter:
+          type: integer
+          readOnly: true
+        personalnummer:
+          type: string
+          readOnly: true
+        vorher:
+          readOnly: true
+        nachher:
+          readOnly: true
+        grund:
+          type: string
+          readOnly: true
+        benutzername:
+          type: string
+          readOnly: true
+        vorgaenger_pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme Vorgänger
+        pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme
+      required:
+      - aktion
+      - benutzername
+      - grund
+      - id
+      - mitarbeiter
+      - nachher
+      - objekt
+      - objekt_id
+      - personalnummer
+      - pruefsumme
+      - vorgaenger_pruefsumme
+      - vorher
+      - zeitpunkt
+    ZeitkorrekturAktionEnum:
+      enum:
+      - KORREKTUR
+      - NACHTRAG
+      type: string
+      description: |-
+        * `KORREKTUR` - Korrektur
+        * `NACHTRAG` - Nachtrag
+    Zugriff:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        benutzername:
+          type: string
+          readOnly: true
+        bereich:
+          allOf:
+          - $ref: '#/components/schemas/BereichEnum'
+          readOnly: true
+        zweck:
+          allOf:
+          - $ref: '#/components/schemas/ZweckEnum'
+          readOnly: true
+        mitarbeiter:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Betroffener Mitarbeiter
+          description: Leer = mehrere/alle Mitarbeiter
+        parameter:
+          readOnly: true
+      required:
+      - benutzer
+      - benutzername
+      - bereich
+      - id
+      - mitarbeiter
+      - parameter
+      - zeitpunkt
+      - zweck
+    ZweckEnum:
+      enum:
+      - ARBZG
+      - LOHN
+      - KLAERUNG
+      - AUSKUNFT
+      - LEISTUNG
+      type: string
+      description: |-
+        * `ARBZG` - Arbeitszeitkontrolle (§ 16, § 17 ArbZG)
+        * `LOHN` - Lohnabrechnung
+        * `KLAERUNG` - Klärung / Korrektur von Zeitbuchungen
+        * `AUSKUNFT` - Auskunft an den Mitarbeiter (Art. 15 DSGVO)
+        * `LEISTUNG` - Leistungsbeurteilung laut Betriebsvereinbarung
     _AuslastungZeile:
       type: object
       properties:
