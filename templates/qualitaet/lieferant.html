@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Lieferantenqualität {{ partner.name }}{% endblock %}
+{% block content %}
+{% include "qualitaet/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{{ partner.nummer }} {{ partner.name }}</h2>
+  <span class="badge text-bg-{{ status.farbe }}">{{ status.get_status_display }}</span>{% if status.verschaerfte_pruefung %} <span class="badge text-bg-danger"><i class="bi bi-search"></i> verschärfte Eingangsprüfung</span>{% endif %}
+  <div class="ms-auto d-flex flex-wrap gap-2">{% if darf_anlegen %}<a class="btn btn-sm btn-outline-primary" href="{% url 'qualitaet:abweichung_neu' %}?lieferant={{ partner.pk }}"><i class="bi bi-plus"></i> Abweichung</a>{% endif %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'qualitaet:index' %}"><i class="bi bi-arrow-left"></i> Scorecard</a></div></div>
+{% if status.grund %}<div class="alert alert-{{ status.farbe }} small py-2">{{ status.grund }}{% if status.naechste_pruefung %} · Nächste Überprüfung {{ status.naechste_pruefung|date:"d.m.Y" }}{% endif %}</div>{% endif %}
+<div class="row g-2 mb-3">
+  {% with z=kz %}
+  <div class="col-6 col-md-3 col-xl"><div class="card card-body py-2 text-center"><div class="small text-muted">Punkte ({{ von|date:"m/Y" }}–{{ bis|date:"m/Y" }})</div><div class="h4 m-0">{{ z.punkte|default_if_none:"–" }} {% include "qualitaet/_klasse.html" with k=z.klasse %}</div></div></div>
+  <div class="col-6 col-md-3 col-xl"><div class="card card-body py-2 text-center"><div class="small text-muted">Termintreue</div><div class="h5 m-0">{{ z.termintreue|default_if_none:"–" }}{% if z.termintreue is not None %} %{% endif %}</div></div></div>
+  <div class="col-6 col-md-3 col-xl"><div class="card card-body py-2 text-center"><div class="small text-muted">Mengentreue</div><div class="h5 m-0">{{ z.mengentreue|default_if_none:"–" }}{% if z.mengentreue is not None %} %{% endif %}</div></div></div>
+  <div class="col-6 col-md-3 col-xl"><div class="card card-body py-2 text-center"><div class="small text-muted">Qualität / ppm</div><div class="h5 m-0">{{ z.qualitaet|default_if_none:"–" }}{% if z.qualitaet is not None %} %{% endif %} <small class="text-muted">{{ z.ppm|default_if_none:"" }}</small></div></div></div>
+  <div class="col-6 col-md-3 col-xl"><div class="card card-body py-2 text-center"><div class="small text-muted">Preistreue</div><div class="h5 m-0">{{ z.preistreue|default_if_none:"–" }}{% if z.preistreue is not None %} %{% endif %}</div></div></div>
+  <div class="col-6 col-md-3 col-xl"><div class="card card-body py-2 text-center"><div class="small text-muted">Lieferpositionen / Abzug</div><div class="h5 m-0">{{ z.lieferungen|default:0 }} / −{{ z.abzug|default:0 }}</div></div></div>
+  {% endwith %}
+</div>
+<div class="row g-3">
+<div class="col-lg-7">
+  <div class="card mb-3"><div class="card-header small fw-semibold">Monatsverlauf (12 Monate)</div><div class="table-responsive"><table class="table table-sm mb-0 small">
+    <thead class="table-light"><tr><th>Monat</th><th class="text-end">Lief.</th><th class="text-end">Termin</th><th class="text-end">Menge</th><th class="text-end">Qualität</th><th class="text-end">Punkte</th><th>Kl.</th></tr></thead>
+    <tbody>{% for monat, m in verlauf %}<tr><td>{{ monat|date:"m/Y" }}</td>{% if m %}<td class="text-end">{{ m.lieferungen }}</td><td class="text-end">{{ m.termintreue|default_if_none:"–" }}</td><td class="text-end">{{ m.mengentreue|default_if_none:"–" }}</td><td class="text-end">{{ m.qualitaet|default_if_none:"–" }}</td><td class="text-end">{{ m.punkte|default_if_none:"–" }}</td><td>{% include "qualitaet/_klasse.html" with k=m.klasse %}</td>{% else %}<td colspan="6" class="text-muted">keine Lieferungen</td>{% endif %}</tr>{% endfor %}</tbody></table></div></div>
+  <div class="card mb-3"><div class="card-header small fw-semibold d-flex">Abweichungen <a class="ms-auto" href="{% url 'qualitaet:abweichungen' %}?status=alle&lieferant={{ partner.pk }}">alle {{ abweichungen_anzahl }} →</a></div>
+    <table class="table table-sm mb-0 small tabelle-karten"><thead class="table-light"><tr><th>Nr.</th><th>Datum</th><th>Titel</th><th>Schwere</th><th>Status</th></tr></thead>
+    <tbody>{% for a in abweichungen %}<tr><td><a href="{% url 'qualitaet:abweichung' a.pk %}">{{ a.nummer }}</a></td><td>{{ a.erkannt_am|date:"d.m.Y" }}</td><td>{{ a.titel|truncatechars:60 }}</td><td><span class="badge text-bg-{{ a.farbe }}">{{ a.get_schwere_display }}</span></td><td>{% include "qualitaet/_abw_status.html" %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted text-center">Keine Abweichungen.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+<div class="col-lg-5">
+  {% if darf_freigeben %}<div class="card mb-3"><div class="card-header small fw-semibold">Qualitätsstatus ändern</div><div class="card-body">
+    <form method="post" action="{% url 'qualitaet:lieferant_status' partner.pk %}">{% csrf_token %}
+      {% with form=status_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+      <button class="btn btn-sm btn-primary mt-3" onclick="return confirm('Qualitätsstatus des Lieferanten ändern? Gesperrte Lieferanten können nicht mehr bestellt werden.')">Status speichern</button></form></div></div>{% endif %}
+  <div class="card mb-3"><div class="card-header small fw-semibold">Festgeschriebene Bewertungen</div>
+    <ul class="list-group list-group-flush small">{% for b in bewertungen %}<li class="list-group-item d-flex gap-2"><span>{{ b.von|date:"d.m.Y" }}–{{ b.bis|date:"d.m.Y" }}</span><span class="ms-auto">{{ b.punkte|default_if_none:"–" }}</span>{% include "qualitaet/_klasse.html" with k=b.klasse %}</li>
+    {% empty %}<li class="list-group-item text-muted">Noch keine.</li>{% endfor %}</ul></div>
+  <div class="card mb-3"><div class="card-header small fw-semibold">Protokoll</div>
+    <ul class="list-group list-group-flush small">{% for p in protokoll %}<li class="list-group-item"><span class="text-muted">{{ p.zeitpunkt|date:"d.m.Y H:i" }} · {{ p.benutzer|default:"System" }}</span><br>{{ p.text|default:p.get_aktion_display }}{% if p.abweichung %} (<a href="{% url 'qualitaet:abweichung' p.abweichung_id %}">{{ p.abweichung.nummer }}</a>){% endif %}</li>
+    {% empty %}<li class="list-group-item text-muted">Keine Einträge.</li>{% endfor %}</ul></div>
+</div></div>
+{% endblock %}

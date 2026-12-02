@@ -1,0 +1,9 @@
+{% hat_recht "qualitaet" "anlegen" as nav_anlegen %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-award"></i> Lieferantenqualität</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'core:hilfe_artikel' 'lieferantenqualitaet' %}"><i class="bi bi-question-circle"></i> Hilfe</a>
+  {% if nav_anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'qualitaet:abweichung_neu' %}"><i class="bi bi-plus"></i> Neue Abweichung</a>{% endif %}</div></div>
+<ul class="nav nav-tabs small mb-3 flex-nowrap overflow-auto">
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'scorecard' %}active{% endif %}" href="{% url 'qualitaet:index' %}">Scorecard</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'abweichungen' %}active{% endif %}" href="{% url 'qualitaet:abweichungen' %}">Abweichungen</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'bewertungen' %}active{% endif %}" href="{% url 'qualitaet:bewertungen' %}">Festgeschriebene Bewertungen</a></li>
+</ul>

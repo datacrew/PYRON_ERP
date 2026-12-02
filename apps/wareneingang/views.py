@@ -79,6 +79,9 @@ def detail(request, pk):
         "we": we, "positionen": we.positionen.select_related("artikel", "charge", "lagerplatz", "bestellposition",
                                                              "lagerbewegung", "qs_von"),
         "qs_form": QSForm(), "darf_qs": hat_recht(request.user, M, "freigeben"),
+        # Feature 9: Abweichungen/Reklamationen zum Wareneingang
+        "darf_abweichung": hat_recht(request.user, "qualitaet", "anlegen"),
+        "abweichungen": we.abweichungen.all() if hat_recht(request.user, "qualitaet") else [],
     })
 
 

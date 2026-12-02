@@ -21,6 +21,7 @@
 <div class="collapse mb-3" id="storno"><div class="card card-body border-danger">
   <form method="post" action="{% url 'einkauf:aktion' b.pk 'stornieren' %}">{% csrf_token %}{{ storno_form.grund.label_tag }} {{ storno_form.grund }}
     <button class="btn btn-sm btn-danger mt-2">Storno ausführen</button></form></div></div>
+{% if qualitaetsstatus %}<div class="alert alert-{{ qualitaetsstatus.farbe }} small py-2"><i class="bi bi-award"></i> Lieferantenqualität: {{ qualitaetsstatus.get_status_display }}{% if qualitaetsstatus.verschaerfte_pruefung %} · verschärfte Eingangsprüfung (Wareneingang geht in den Sperrbestand){% endif %}{% if qualitaetsstatus.status == "GESPERRT" %} – Bestellungen können nicht freigegeben werden, Anfragen schon{% endif %}{% if qualitaetsstatus.grund %}: {{ qualitaetsstatus.grund }}{% endif %}{% if darf_qualitaet %} <a href="{% url 'qualitaet:lieferant' b.lieferant_id %}">Details</a>{% endif %}</div>{% endif %}
 {% if b.status == "STORNIERT" %}<div class="alert alert-danger">Storniert am {{ b.storniert_am|date:"d.m.Y H:i" }}: {{ b.storno_grund }}</div>{% endif %}
 <div class="row g-3 mb-3">
   <div class="col-lg-6"><div class="card h-100"><div class="card-body"><dl class="row mb-0 small">
