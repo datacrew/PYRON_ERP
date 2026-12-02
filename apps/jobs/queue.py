@@ -265,6 +265,9 @@ STANDARD_ZEITPLAENE = [
      "(Intervalle je Kanal). Ohne aktive Kanäle ohne Wirkung."),
     ("Prognoselauf & Bestellvorschläge", "einkauf.prognoselauf", 1440, False,
      "Berechnet nachts Verbrauchsprognosen und Bestellvorschläge (Feature 12). Bei Bedarf aktivieren."),
+    ("Workflow-Fristen & Eskalation", "workflows.eskalation", 15, True,
+     "Eskaliert überfällige Freigabestufen bzw. erinnert die Genehmiger (Feature 10). Ohne Freigabeketten ohne "
+     "Wirkung."),
 ]
 
 
