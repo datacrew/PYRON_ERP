@@ -673,6 +673,14 @@ def er_skonto(er):
     return er.skonto_prozent, bis, er.skontobetrag or q(er.summe_brutto * er.skonto_prozent / 100)
 
 
+def _workflow_pruefen(er, benutzer):
+    """Freigabekette (Workflows) – greift nur bei aktiver Workflow-Definition für Eingangsrechnungen."""
+    if "apps.workflows" in settings.INSTALLED_APPS:
+        from apps.workflows import sperre
+
+        sperre.pruefen(er, "fibu.eingangsrechnung", FibuFehler, benutzer)
+
+
 def er_buchen(er, benutzer=None):
     """Eingangsrechnung → WE/RE (bzw. Aufwand) + Vorsteuer an Kreditor; Preisdifferenz auf Aufwand; OP."""
     if er.status == Eingangsrechnung.Status.GEBUCHT and er.buchung_id:
@@ -725,6 +733,7 @@ def er_buchen(er, benutzer=None):
     zeilen.insert(0, {"konto": kred, "haben": er.summe_brutto, "partner": er.lieferant, "text": er.lieferant.name})
     aufteilung = [(st.code, n, steuer_soll[st.code] if st.art == "VST" else NULL) for st, n in gruppen.items()]
     with transaction.atomic():
+        _workflow_pruefen(er, benutzer)
         b = buchen(er.rechnungsdatum, er.nummer, f"ER {er.rechnungsnummer} {er.lieferant.name}", zeilen,
                    quelle="eingangsrechnung", quelle_id=er.pk, benutzer=benutzer)
         op_anlegen("K", er.lieferant, b, er.nummer, er.rechnungsdatum, er.summe_brutto,

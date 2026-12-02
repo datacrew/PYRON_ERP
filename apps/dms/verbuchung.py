@@ -13,6 +13,7 @@ Ablauf in einer Transaktion:
 """
 import re
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -88,6 +89,16 @@ def _skonto_felder(f):
             "skontobetrag": E.feldwert(f, "skonto_betrag", "betrag") or E.NULL}
 
 
+def _ohne_fibu_sperre():
+    if "apps.workflows" in settings.INSTALLED_APPS:
+        from apps.workflows import sperre
+
+        return sperre.ausfuehrung()
+    from contextlib import nullcontext
+
+    return nullcontext()
+
+
 def verbuchen(dokument, benutzer=None, begruendung=""):
     """Erkannte und geprüfte Eingangsrechnung verbuchen → fibu.Eingangsrechnung.
 
@@ -101,6 +112,10 @@ def verbuchen(dokument, benutzer=None, begruendung=""):
         if not P.bearbeitbar(dokument):
             raise S.DmsFehler(f"{dokument.nummer} kann im Status „{dokument.get_status_display()}“ nicht verbucht "
                               "werden.")
+        if "apps.workflows" in settings.INSTALLED_APPS:
+            from apps.workflows import sperre
+
+            sperre.pruefen(dokument, "dms.rechnung", S.DmsFehler, benutzer)
         erg = dict(dokument.erkennung or {})
         erg["plausibilitaet"] = E.plausibilitaet(erg, dokument)
         fehler = P.fehler(erg)
@@ -137,7 +152,9 @@ def verbuchen(dokument, benutzer=None, begruendung=""):
             if brutto is not None and abs(er.summe_brutto - brutto) > E.CENT:
                 raise S.DmsFehler(f"Summenabgleich: die Fibu errechnet brutto {er.summe_brutto} €, die Rechnung "
                                   f"weist {brutto} € aus (Rundung/Steuerschlüssel prüfen).")
-            buchung = F.er_buchen(er, benutzer)
+            # Die Freigabe erfolgt im DMS (Prozess „Rechnungsfreigabe (DMS)“) – keine zweite Sperre der Fibu.
+            with _ohne_fibu_sperre():
+                buchung = F.er_buchen(er, benutzer)
         except F.FibuFehler as exc:
             raise S.DmsFehler(f"Fibu: {exc}") from exc
         er.refresh_from_db()
