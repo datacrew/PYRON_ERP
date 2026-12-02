@@ -22,6 +22,9 @@ PFLICHT_TRIGGER = {
     "postfach_versand_unveraenderlich": "postfach_versand",
     "qualitaet_bewertung_unveraenderlich": "qualitaet_lieferantenbewertung",
     "qualitaet_protokoll_unveraenderlich": "qualitaet_qualitaetsprotokoll",
+    "anlagen_afalauf_gobd": "anlagen_afalauf",
+    "anlagen_position_unveraenderlich": "anlagen_afaposition",
+    "anlagen_protokoll_unveraenderlich": "anlagen_anlagenprotokoll",
 }
 
 

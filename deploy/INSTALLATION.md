@@ -1403,3 +1403,77 @@ Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
   Abweichungen werden nie gelöscht, sondern storniert. `erp_pruefen` meldet fehlende Trigger.
 - **API:** Neue Endpunkte unter `/api/v1/qualitaet/` (`abweichungen`, `lieferantenkennzahlen`,
   `lieferantenbewertungen`, `lieferantenstatus`). Bestehende Endpunkte bleiben unverändert.
+
+## 26. Anlagen & Investitionsplanung (P3 / Feature 2)
+
+Keine neuen Pakete. Das Update bringt ein neues Modul mit zwei Migrationen:
+
+- `anlagen 0001_initial`: neue Tabellen `anlagen_anlagenklasse`, `anlagen_investition`, `anlagen_anlage`,
+  `anlagen_afalauf`, `anlagen_afaposition` und `anlagen_anlagenprotokoll`.
+- `anlagen 0002_gobd_trigger`: Datenbank-Trigger `anlagen_position_unveraenderlich`,
+  `anlagen_protokoll_unveraenderlich` (UPDATE/DELETE verboten) und `anlagen_afalauf_gobd` (gebuchte AfA-Läufe nur
+  stornierbar, nie änderbar oder löschbar).
+
+Bestehende Daten bleiben unverändert. `erp_grunddaten` ergänzt neue Konten (SKR03: 0485, 2310, 4822, 4840, 4862;
+SKR04: 0675, 6200, 6230, 6264, 6895), die Nummernkreise `ANLAGE` (`ANL-000001`, ohne Jahr) und `INVESTITION`
+(`IP-JJJJ-0001`), acht Standard-Anlagenklassen passend zum Kontenrahmen des Mandanten sowie die Modulrechte.
+
+Neue optionale Einstellungen (in `deploy/.env.example` dokumentiert):
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_ANLAGEN_GWG_GRENZE` | `800` | bis zu diesem Nettobetrag wird automatisch als GWG sofort abgeschrieben (§ 6 Abs. 2 EStG) |
+| `ERP_ANLAGEN_SAMMELPOSTEN_UNTERGRENZE` / `_OBERGRENZE` | `250` / `1000` | Grenzen des Sammelpostens (§ 6 Abs. 2a EStG) |
+| `ERP_ANLAGEN_ERINNERUNGSWERT` | `0` | Restbuchwert am Ende der Nutzungsdauer (z. B. `1` für 1 € Erinnerungswert) |
+| `ERP_ANLAGEN_DEGRESSIV_FREI` | `0` | `1` = degressive AfA auch außerhalb der steuerlichen Zeitfenster bzw. über dem Höchstsatz |
+| `ERP_ANLAGEN_VIER_AUGEN` | `1` | Investitionen dürfen nicht vom Ersteller selbst genehmigt werden |
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+
+# Konten, Nummernkreise ANLAGE/INVESTITION, Standard-Anlagenklassen und Modulrechte anlegen
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+# optional: Rollen-Standard-Dashboards neu setzen (überschreibt angepasste Rollen-Standards, nicht persönliche Layouts)
+# sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_dashboard_standards --zuruecksetzen
+# Prüfung: Pflicht-Trigger inkl. der drei neuen Anlagen-Trigger vorhanden?
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+
+# Docker Compose (migrate und collectstatic laufen beim Start des Containers)
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Hinweise
+
+- **Rechte:** Neues Modul `anlagen`. `erp_grunddaten` ergänzt die Standardprofile (Buchhaltung: alle Rechte;
+  Leitung: lesen + freigeben). Eigene Gruppen erhalten keine Rechte automatisch – bei Bedarf unter
+  *Verwaltung → Benutzergruppen* vergeben.
+- **Anlagenklassen prüfen:** Vor der ersten Aktivierung unter *Anlagen & Investitionen → Anlagenklassen* Konten und
+  Nutzungsdauern mit dem Steuerberater abstimmen. Bereits vorhandene Klassen werden von `erp_grunddaten` nicht
+  überschrieben.
+- **Kontierung der Eingangsrechnung:** Die Aktivierung einer Anlage bucht keine Anschaffungskosten. Die
+  Eingangsrechnung muss auf das **Bestandskonto** der Anlagenklasse (z. B. SKR03 0210 Maschinen, 0480 GWG) gebucht
+  werden, sonst stimmen Fibu und Anlagenspiegel nicht überein. Danach in der Eingangsrechnung „Als Anlage
+  aktivieren“ wählen.
+- **Altbestand übernehmen:** Anlagen aus einem Vorsystem mit Anschaffungsdatum, Anschaffungskosten,
+  „AfA außerhalb gebucht bis“ und „übernommene kumulierte AfA“ erfassen (Erweiterte Optionen). Die AK und die
+  kumulierte AfA müssen bereits per Eröffnungsbuchung in der Fibu stehen; der AfA-Lauf bucht nur die Monate danach.
+- **AfA-Lauf:** Monatlich unter *Anlagen & Investitionen → AfA-Lauf* (Recht Freigeben). Voraussetzung ist ein
+  angelegtes Geschäftsjahr mit offener Periode; nicht gebuchte Vormonate werden nachgeholt. Vor dem Monats- bzw.
+  Jahresabschluss (Periodenabschluss) laufen lassen.
+- **Dashboard:** Das Widget „Anlagen & Investitionen“ ist Standard bei Leitung und Buchhaltung. Vorhandene
+  Rollen-Standards und persönliche Layouts bleiben unverändert (siehe Abschnitt 25).
+- **GoBD:** AfA-Positionen und Anlagenprotokoll sind per Trigger unveränderlich, gebuchte AfA-Läufe nur stornierbar
+  (jeweils der letzte Lauf). Anlagen werden nie gelöscht, sondern über einen Abgang ausgebucht. `erp_pruefen`
+  meldet fehlende Trigger.
+- **API:** Neue Endpunkte unter `/api/v1/anlagen/` (`anlagen`, `klassen`, `afa-laeufe`, `investitionen`).
+  Bestehende Endpunkte bleiben unverändert.

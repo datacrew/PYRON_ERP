@@ -74,6 +74,10 @@ _KATALOG = [
             "Die Scorecard bewertet Lieferanten nach Termin-, Mengen-, Qualitäts- und Preistreue (Klassen A/B/C). "
             "Abweichungen erfassen Sie im Wareneingang und verfolgen sie bis zum 8D-Abschluss.",
             "qualitaet:index", "qualitaet", hilfe="lieferantenqualitaet", kern=True),
+    Schritt("anlagen_afa", "Anlagen und AfA",
+            "Aktivieren Sie Anlagegüter (auch direkt aus der Eingangsrechnung), buchen Sie monatlich den AfA-Lauf in die "
+            "Fibu und planen Sie Investitionen mit Genehmigung und Plan/Ist-Vergleich.",
+            "anlagen:index", "anlagen", hilfe="anlagen", kern=True),
     Schritt("lager_bestand", "Bestände prüfen",
             "Die Bestandsübersicht zeigt Mengen je Artikel, Lagerort und Charge.",
             "lager:uebersicht", "lager", hilfe="lager", kern=True),
@@ -150,7 +154,7 @@ ALLGEMEIN = ["allgemein_dashboard", "allgemein_hilfe", "allgemein_suche"]
 PROFIL_SCHRITTE = {
     "Administrator": ALLGEMEIN + ["verwaltung_benutzer", "verwaltung_profile", "verwaltung_dashboards",
                                   "verwaltung_module"],
-    "Leitung": ALLGEMEIN + ["reporting_cockpit", "vertrieb_auftrag", "fibu_op", "produktion_fa"],
+    "Leitung": ALLGEMEIN + ["reporting_cockpit", "vertrieb_auftrag", "fibu_op", "produktion_fa", "anlagen_afa"],
     "Sachbearbeiter Einkauf": ALLGEMEIN + ["stammdaten_artikel", "einkauf_bestellung", "einkauf_disposition",
                                            "wareneingang_buchen", "qualitaet_scorecard"],
     "Vertrieb": ALLGEMEIN + ["vertrieb_angebot", "vertrieb_auftrag", "postfach"],
@@ -159,7 +163,7 @@ PROFIL_SCHRITTE = {
     "Terminal": ["bde_terminal", "allgemein_hilfe"],
     "Lagerist": ALLGEMEIN + ["lager_bestand", "wareneingang_buchen", "lager_inventur", "versand_touren"],
     "Buchhaltung": ALLGEMEIN + ["fibu_journal", "fibu_op", "bank_import", "mahnwesen", "sepa_lauf", "abschluss",
-                                "dms_hochladen"],
+                                "anlagen_afa", "dms_hochladen"],
     "Nur Lesen": ALLGEMEIN + ["reporting_cockpit", "dms_hochladen"],
 }
 

@@ -278,6 +278,7 @@ class Command(BaseCommand):
             raise CommandError(f"Keine Buchungsperiode für {d}.")
 
         op_konto = konten[0]
+        offen_vorhanden = False  # mindestens ein offener Posten, unabhängig vom Zufall (Listen-/Budgettests)
         for block in range(0, n, BATCH):
             buchungen, daten = [], []
             for i in range(block + 1, min(n, block + BATCH) + 1):
@@ -295,7 +296,8 @@ class Command(BaseCommand):
                 zeilen += [Buchungszeile(buchung_id=b.pk, position=1, konto_id=soll, soll=betrag, partner_id=p),
                            Buchungszeile(buchung_id=b.pk, position=2, konto_id=haben, haben=betrag)]
                 if self.rnd.random() < 0.1:  # jede zehnte Buchung erzeugt einen offenen Posten
-                    bezahlt = self.rnd.random() < 0.6
+                    bezahlt = self.rnd.random() < 0.6 and offen_vorhanden
+                    offen_vorhanden = offen_vorhanden or not bezahlt
                     posten.append(OffenerPosten(
                         art="D", partner_id=p, konto_id=op_konto, buchung_id=b.pk, belegnr=b.belegnr,
                         belegdatum=b.belegdatum, faellig_am=b.belegdatum + timedelta(days=30), betrag=betrag,

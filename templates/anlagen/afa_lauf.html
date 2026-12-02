@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ lauf }}{% endblock %}
+{% block content %}
+{% include "anlagen/_nav.html" %}
+{% hat_recht "fibu" as darf_fibu %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{{ lauf }}</h2>
+  <span class="badge text-bg-{% if lauf.status == 'GEBUCHT' %}success{% else %}secondary{% endif %}">{{ lauf.get_status_display }}</span>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'anlagen:afa' %}"><i class="bi bi-arrow-left"></i> AfA-Lauf</a></div>
+<div class="card mb-3"><div class="card-body"><dl class="row mb-0 small">
+  <dt class="col-sm-3 col-lg-2">Summe</dt><dd class="col-sm-9 col-lg-4 fw-semibold">{{ lauf.summe|euro }} ({{ lauf.anzahl }} Anlage(n))</dd>
+  <dt class="col-sm-3 col-lg-2">Fibu-Buchung</dt><dd class="col-sm-9 col-lg-4">{% if lauf.buchung %}{% if darf_fibu %}<a href="{% url 'fibu:buchung' lauf.buchung_id %}">{{ lauf.buchung.nummer }}</a>{% else %}{{ lauf.buchung.nummer }}{% endif %}{% else %}–{% endif %}</dd>
+  <dt class="col-sm-3 col-lg-2">Gebucht</dt><dd class="col-sm-9 col-lg-4">{{ lauf.gebucht_am|date:"d.m.Y H:i" }} · {{ lauf.gebucht_von|default:"System" }}</dd>
+  {% if lauf.status == 'STORNIERT' %}<dt class="col-sm-3 col-lg-2">Storniert</dt><dd class="col-sm-9 col-lg-4">{{ lauf.storniert_am|date:"d.m.Y H:i" }} · {{ lauf.storniert_von|default:"–" }} – {{ lauf.storno_grund }}{% if lauf.storno_buchung and darf_fibu %} · <a href="{% url 'fibu:buchung' lauf.storno_buchung_id %}">{{ lauf.storno_buchung.nummer }}</a>{% endif %}</dd>{% endif %}
+</dl></div></div>
+{% if lauf.status == 'GEBUCHT' and darf_stornieren %}{% if ist_letzter %}
+<details class="mb-3"><summary class="btn btn-sm btn-outline-danger">AfA-Lauf stornieren …</summary>
+  <form method="post" action="{% url 'anlagen:afa_storno' lauf.pk %}" class="d-flex flex-wrap gap-2 mt-2">{% csrf_token %}<input class="form-control form-control-sm" name="grund" maxlength="250" placeholder="Stornogrund (Pflicht)" aria-label="Stornogrund" required style="max-width:20rem">
+    <button class="btn btn-sm btn-danger" onclick="return confirm('AfA-Lauf stornieren? Die Fibu-Buchung wird per Gegenbuchung storniert.')">Stornieren</button></form></details>
+{% else %}<p class="small text-muted">Nur der jeweils letzte gebuchte AfA-Lauf kann storniert werden.</p>{% endif %}{% endif %}
+<div class="card mb-3"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Anlage</th><th>Klasse</th><th>Zeitraum</th><th class="text-end">AfA</th><th class="text-end">Buchwert vorher</th><th class="text-end">Buchwert nachher</th></tr></thead>
+<tbody>{% for p in page_obj %}<tr><td><a href="{% url 'anlagen:anlage' p.anlage_id %}">{{ p.anlage.inventarnummer }}</a> {{ p.anlage.bezeichnung }}</td><td>{{ p.anlage.klasse.code }}</td><td>{{ p.von|date:"m/Y" }}–{{ p.bis|date:"m/Y" }}</td><td class="text-end">{{ p.betrag|euro }}</td><td class="text-end">{{ p.buchwert_vorher|euro }}</td><td class="text-end">{{ p.buchwert_nachher|euro }}</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+<div class="card"><div class="card-header small fw-semibold">Protokoll</div>
+  <ul class="list-group list-group-flush small">{% for p in protokoll %}<li class="list-group-item"><span class="text-muted">{{ p.zeitpunkt|date:"d.m.Y H:i" }} · {{ p.benutzer|default:"System" }}</span> – {{ p.text }}</li>{% empty %}<li class="list-group-item text-muted">Keine Einträge.</li>{% endfor %}</ul></div>
+{% endblock %}

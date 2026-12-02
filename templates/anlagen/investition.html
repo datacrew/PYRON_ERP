@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ inv }}{% endblock %}
+{% block content %}
+{% include "anlagen/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{{ inv.nummer }} · {{ inv.titel }}</h2>
+  {% include "anlagen/_inv_status.html" with s=inv.status text=inv.get_status_display %}
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    {% if inv.status in 'GEPLANT GENEHMIGT BESTELLT' and darf_aendern %}<a class="btn btn-sm btn-outline-primary" href="{% url 'anlagen:investition_bearbeiten' inv.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}
+    {% if inv.status in 'GENEHMIGT BESTELLT AKTIVIERT' and darf_anlegen %}<a class="btn btn-sm btn-outline-success" href="{% url 'anlagen:anlage_neu' %}?investition={{ inv.pk }}"><i class="bi bi-plus"></i> Anlage aktivieren</a>{% endif %}
+  </div></div>
+<div class="card mb-3"><div class="card-body"><dl class="row mb-0 small">
+  <dt class="col-sm-3 col-lg-2">Planjahr / Monat</dt><dd class="col-sm-9 col-lg-4">{{ inv.jahr }}{% if inv.monat %} / {{ inv.monat|stringformat:"02d" }}{% endif %}</dd>
+  <dt class="col-sm-3 col-lg-2">Kostenstelle</dt><dd class="col-sm-9 col-lg-4">{{ inv.kostenstelle|default:"–" }}</dd>
+  <dt class="col-sm-3 col-lg-2">Planbetrag</dt><dd class="col-sm-9 col-lg-4 fw-semibold">{{ inv.planbetrag|euro }}</dd>
+  <dt class="col-sm-3 col-lg-2">Ist (aktiviert)</dt><dd class="col-sm-9 col-lg-4">{{ inv.ist|euro }}{% if inv.ist %} <span class="{% if abweichung > 0 %}text-danger{% else %}text-success{% endif %}">({% if abweichung > 0 %}+{% endif %}{{ abweichung|euro }})</span>{% endif %}</dd>
+  <dt class="col-sm-3 col-lg-2">Anlagenklasse</dt><dd class="col-sm-9 col-lg-4">{{ inv.klasse|default:"–" }}</dd>
+  <dt class="col-sm-3 col-lg-2">Priorität</dt><dd class="col-sm-9 col-lg-4">{{ inv.get_prioritaet_display }}</dd>
+  <dt class="col-sm-3 col-lg-2">Verantwortlich</dt><dd class="col-sm-9 col-lg-4">{{ inv.verantwortlich|default:"–" }}</dd>
+  <dt class="col-sm-3 col-lg-2">Bestellung</dt><dd class="col-sm-9 col-lg-4">{% if inv.bestellung %}{{ inv.bestellung.nummer|default:inv.bestellung.pk }} ({{ inv.bestellung.lieferant.name }}){% else %}–{% endif %}</dd>
+  <dt class="col-sm-3 col-lg-2">Erstellt</dt><dd class="col-sm-9 col-lg-4">{{ inv.erstellt_am|date:"d.m.Y" }} · {{ inv.erstellt_von|default:"System" }}</dd>
+  {% if inv.genehmigt_am %}<dt class="col-sm-3 col-lg-2">Genehmigt</dt><dd class="col-sm-9 col-lg-4">{{ inv.genehmigt_am|date:"d.m.Y H:i" }} · {{ inv.genehmigt_von|default:"–" }}</dd>{% endif %}
+  {% if inv.beschreibung %}<dt class="col-sm-3 col-lg-2">Begründung</dt><dd class="col-sm-9 col-lg-10">{{ inv.beschreibung|linebreaksbr }}</dd>{% endif %}
+</dl></div></div>
+{% if aktionen %}<div class="card mb-3"><div class="card-header small fw-semibold">Nächster Schritt</div><div class="card-body d-flex flex-wrap gap-2 align-items-start">
+  {% if 'genehmigen' in aktionen %}<form method="post" action="{% url 'anlagen:investition_aktion' inv.pk 'genehmigen' %}">{% csrf_token %}<button class="btn btn-sm btn-success" onclick="return confirm('Investition über {{ inv.planbetrag|euro }} genehmigen?')"><i class="bi bi-check2-circle"></i> Genehmigen</button></form>{% endif %}
+  {% if 'bestellt' in aktionen %}<form method="post" action="{% url 'anlagen:investition_aktion' inv.pk 'bestellt' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-cart-check"></i> Als bestellt markieren</button></form>{% endif %}
+  {% if 'aktivieren' in aktionen %}<form method="post" action="{% url 'anlagen:investition_aktion' inv.pk 'aktivieren' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-success" {% if not anlagen %}disabled title="Zuerst eine Anlage zu dieser Investition aktivieren"{% endif %}><i class="bi bi-flag"></i> Abschließen (aktiviert)</button></form>{% endif %}
+  {% if 'wiederaufnehmen' in aktionen %}<form method="post" action="{% url 'anlagen:investition_aktion' inv.pk 'wiederaufnehmen' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i> Wieder aufnehmen</button></form>{% endif %}
+  {% if 'zurueckstellen' in aktionen %}<details><summary class="btn btn-sm btn-outline-secondary">Zurück in die Planung …</summary>
+    <form method="post" action="{% url 'anlagen:investition_aktion' inv.pk 'zurueckstellen' %}" class="d-flex flex-wrap gap-2 mt-2">{% csrf_token %}<input class="form-control form-control-sm" name="grund" maxlength="250" placeholder="Grund (Pflicht)" aria-label="Grund" required style="max-width:20rem">
+      <button class="btn btn-sm btn-secondary">Zurückstellen</button></form></details>{% endif %}
+  {% if 'verwerfen' in aktionen %}<details class="ms-md-auto"><summary class="btn btn-sm btn-outline-danger">Verwerfen …</summary>
+    <form method="post" action="{% url 'anlagen:investition_aktion' inv.pk 'verwerfen' %}" class="d-flex flex-wrap gap-2 mt-2">{% csrf_token %}<input class="form-control form-control-sm" name="grund" maxlength="250" placeholder="Grund (Pflicht)" aria-label="Grund" required style="max-width:20rem">
+      <button class="btn btn-sm btn-danger" onclick="return confirm('Investition verwerfen?')">Verwerfen</button></form></details>{% endif %}
+</div></div>{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header small fw-semibold">Aktivierte Anlagen</div>
+  <table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Anlage</th><th>Anschaffung</th><th class="text-end">AK</th></tr></thead>
+  <tbody>{% for a in anlagen %}<tr><td><a href="{% url 'anlagen:anlage' a.pk %}">{{ a.inventarnummer }}</a> {{ a.bezeichnung }}</td><td>{{ a.anschaffungsdatum|date:"d.m.Y" }}</td><td class="text-end">{{ a.anschaffungskosten|euro }}</td></tr>{% empty %}<tr><td colspan="3" class="text-center text-muted">Noch keine Anlage aktiviert.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header small fw-semibold">Plan-AfA je Jahr</div>
+  <table class="table table-sm align-middle mb-0"><tbody>{% for jahr, betrag in plan_afa %}<tr><td>{{ jahr }}</td><td class="text-end">{{ betrag|euro }}</td></tr>{% empty %}<tr><td class="text-muted">Für die Vorschau eine Anlagenklasse hinterlegen.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+<div class="card"><div class="card-header small fw-semibold">Protokoll</div>
+  <ul class="list-group list-group-flush small">{% for p in protokoll %}<li class="list-group-item"><span class="text-muted">{{ p.zeitpunkt|date:"d.m.Y H:i" }} · {{ p.benutzer|default:"System" }}</span> – {{ p.text }}</li>{% empty %}<li class="list-group-item text-muted">Keine Einträge.</li>{% endfor %}</ul></div>
+{% endblock %}

@@ -22,7 +22,8 @@ PROFILE = {
     "Leitung": ("Geschäfts-/Bereichsleitung: liest alle Module inkl. Lohndaten, gibt Belege, Bestellungen, "
                 "Zahlläufe und Fertigungsaufträge frei, voller Zugriff auf Berichte",
                 {"*": [L], "reporting": ALLE, "belege": [L, F], "einkauf": [L, F], "vertrieb": [L, F],
-                 "produktion": [L, F], "fibu_sepa": [L, F], "dms": [L, F], "verwaltung": [L], "qualitaet": [L, F]}),
+                 "produktion": [L, F], "fibu_sepa": [L, F], "dms": [L, F], "verwaltung": [L], "qualitaet": [L, F],
+                 "anlagen": [L, F]}),
     "Sachbearbeiter Einkauf": ("Einkauf, Lieferanten- und Artikelpflege, Bestellungen",
                                {"stammdaten": [L, A, AE], "einkauf": ALLE, "wareneingang": [L, A], "lager": [L],
                                 "belege": [L, A, AE, F], "reporting": [L], "dms": [L, A], "postfach": [L, A],
@@ -45,7 +46,7 @@ PROFILE = {
                     {"stammdaten": [L, AE], "fibu": ALLE, "fibu_bank": ALLE, "fibu_mahnwesen": ALLE,
                      "fibu_sepa": ALLE, "fibu_abschluss": ALLE, "belege": [L, F], "reporting": [L], "lager": [L],
                      "einkauf": [L], "wareneingang": [L], "produktion": [L], "akkord": [L], "dms": ALLE, "qualitaet": [L],
-                     "postfach": [L, A, AE]}),
+                     "postfach": [L, A, AE], "anlagen": ALLE}),
     "Nur Lesen": ("Lesezugriff auf alle Fachmodule (ohne Verwaltung und Lohndaten)", {"*-verwaltung": [L]}),
 }
 
@@ -104,8 +105,8 @@ PROFIL_DASHBOARDS = {
                       ("hinweise", "gross"), ("favoriten", "gross"), ("module", "gross")],
     "Leitung": [("umsatz_monat", "mittel"), ("op_ueberfaellig", "mittel"), ("umsatz_diagramm", "mittel"),
                 ("op_altersstruktur", "mittel"), ("offene_bestellungen", "klein"), ("produktion", "mittel"),
-                ("lager_unterschreitungen", "mittel"), ("lieferantenqualitaet", "mittel"), ("favoriten", "gross"),
-                ("hinweise", "gross")],
+                ("lager_unterschreitungen", "mittel"), ("lieferantenqualitaet", "mittel"), ("anlagen", "mittel"),
+                ("favoriten", "gross"), ("hinweise", "gross")],
     "Sachbearbeiter Einkauf": [("offene_bestellungen", "klein"), ("wareneingaenge_heute", "klein"),
                                ("schnellzugriff", "klein"), ("bestellvorschlaege", "mittel"),
                                ("lager_unterschreitungen", "mittel"), ("lieferantenqualitaet", "mittel"),
@@ -120,8 +121,8 @@ PROFIL_DASHBOARDS = {
                  ("lager_unterschreitungen", "gross"), ("lieferantenqualitaet", "mittel"), ("hinweise", "gross"),
                  ("module", "gross")],
     "Buchhaltung": [("op_ueberfaellig", "mittel"), ("op_altersstruktur", "mittel"), ("sepa_offen", "klein"),
-                    ("dms_eingang", "mittel"), ("postfach_fehler", "klein"), ("hinweise", "gross"),
-                    ("favoriten", "gross"), ("letzte_belege", "gross")],
+                    ("dms_eingang", "mittel"), ("postfach_fehler", "klein"), ("anlagen", "mittel"),
+                    ("hinweise", "gross"), ("favoriten", "gross"), ("letzte_belege", "gross")],
     "Nur Lesen": [("kennzahlen", "gross"), ("favoriten", "gross"), ("module", "gross")],
 }
 

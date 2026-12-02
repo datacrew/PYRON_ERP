@@ -106,7 +106,9 @@ WEITERE_LISTEN = [
     "/fibu/eingangsrechnungen/", "/vertrieb/auftraege/", "/vertrieb/lieferscheine/", "/dms/dokumente/",
     "/verwaltung/audit/", "/fibu/op/?art=K", "/verwaltung/benutzer/", "/api/v1/dms/dokumente/", "/api/v1/stempelungen/",
     "/qualitaet/", "/qualitaet/abweichungen/", "/qualitaet/bewertungen/", "/api/v1/qualitaet/abweichungen/",
-    "/api/v1/qualitaet/lieferantenkennzahlen/",
+    "/api/v1/qualitaet/lieferantenkennzahlen/", "/anlagen/", "/anlagen/?status=alle", "/anlagen/afa/",
+    "/anlagen/investitionen/", "/anlagen/klassen/", "/api/v1/anlagen/anlagen/", "/api/v1/anlagen/investitionen/",
+    "/api/v1/anlagen/afa-laeufe/",
 ]
 
 

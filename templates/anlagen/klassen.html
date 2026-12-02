@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Anlagenklassen{% endblock %}
+{% block content %}
+{% include "anlagen/_nav.html" %}
+<p class="small text-muted">Standardklassen werden bei der Einrichtung (<code>erp_grunddaten</code>) passend zum Kontenrahmen angelegt. Änderungen und weitere Klassen pflegt die Administration im Django-Admin.</p>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Code</th><th>Bezeichnung</th><th>Bestandskonto</th><th>AfA-Konto</th><th>Methode</th><th class="text-end">Nutzungsdauer</th><th>Aktiv</th></tr></thead>
+<tbody>{% for k in klassen %}<tr><td>{{ k.code }}</td><td>{{ k.bezeichnung }}</td><td>{{ k.bestandskonto.nummer }} {{ k.bestandskonto.bezeichnung }}</td><td>{{ k.afa_konto.nummer }} {{ k.afa_konto.bezeichnung }}</td><td>{{ k.get_methode_display }}</td><td class="text-end">{% if k.nutzungsdauer_monate %}{{ k.nutzungsdauer_monate }} Monate{% else %}–{% endif %}</td><td>{% if k.aktiv %}<i class="bi bi-check2"></i>{% else %}–{% endif %}</td></tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Anlagenklassen – <code>python manage.py erp_grunddaten</code> ausführen.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Investitionsplan {{ jahr }}{% endblock %}
+{% block content %}
+{% include "anlagen/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="jahr">Planjahr</label>
+    <select class="form-select form-select-sm" name="jahr" id="jahr">{% for j in jahre %}<option {% if j == jahr %}selected{% endif %}>{{ j }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="status">Status</label>
+    <select class="form-select form-select-sm" name="status" id="status"><option value="">alle</option><option value="offen" {% if f.status == 'offen' %}selected{% endif %}>offen</option>{% for k, t in stati %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="kostenstelle">Kostenstelle</label><input class="form-control form-control-sm" name="kostenstelle" id="kostenstelle" value="{{ f.kostenstelle }}"></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" name="q" id="q" value="{{ f.q }}" placeholder="Nummer, Titel"></div>
+  <div class="col-12 col-md-3"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header small fw-semibold">Budget {{ jahr }} je Kostenstelle</div>
+  <table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Kostenstelle</th><th class="text-end">Plan</th><th class="text-end">Genehmigt</th><th class="text-end">Ist (aktiviert)</th><th class="text-end">Rest</th></tr></thead>
+  <tbody>{% for b in budget %}<tr><td><a href="?jahr={{ jahr }}&kostenstelle={{ b.kostenstelle|urlencode }}">{{ b.kostenstelle|default:"ohne" }}</a></td><td class="text-end">{{ b.plan|euro }}</td><td class="text-end">{{ b.genehmigt|euro }}</td><td class="text-end {% if b.ueberschritten %}text-danger fw-semibold{% endif %}">{{ b.ist|euro }}</td><td class="text-end">{{ b.rest|euro }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Für {{ jahr }} sind keine Investitionen geplant.</td></tr>{% endfor %}</tbody>
+  {% if budget %}<tfoot class="table-light fw-semibold"><tr><td>Summe</td><td class="text-end">{{ gesamt.plan|euro }}</td><td class="text-end">{{ gesamt.genehmigt|euro }}</td><td class="text-end">{{ gesamt.ist|euro }}</td><td class="text-end">{{ gesamt.rest|euro }}</td></tr></tfoot>{% endif %}</table></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header small fw-semibold">Plan-AfA aus offenen Investitionen</div>
+  <table class="table table-sm align-middle mb-0"><tbody>{% for p in plan_afa %}<tr><td>{{ p.jahr }}</td><td class="text-end">{{ p.betrag|euro }}</td></tr>{% endfor %}</tbody></table>
+  <div class="card-footer small text-muted">Geplante, genehmigte und bestellte Investitionen mit Anlagenklasse; Anschaffung im geplanten Monat (sonst Juli).</div></div></div>
+</div>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Nummer</th><th>Titel</th><th>Monat</th><th>Kostenstelle</th><th>Prio</th><th>Status</th><th class="text-end">Plan</th><th class="text-end">Ist</th><th>Verantwortlich</th></tr></thead>
+<tbody>{% for i in page_obj %}<tr>
+  <td class="text-nowrap"><a href="{% url 'anlagen:investition' i.pk %}">{{ i.nummer }}</a></td><td>{{ i.titel }}</td><td>{% if i.monat %}{{ i.monat|stringformat:"02d" }}/{{ i.jahr }}{% else %}{{ i.jahr }}{% endif %}</td>
+  <td>{{ i.kostenstelle|default:"–" }}</td><td>{{ i.prioritaet }}</td><td>{% include "anlagen/_inv_status.html" with s=i.status text=i.get_status_display %}</td>
+  <td class="text-end">{{ i.planbetrag|euro }}</td><td class="text-end {% if i.ist > i.planbetrag %}text-danger{% endif %}">{{ i.ist|euro }}</td><td>{{ i.verantwortlich|default:"–" }}</td>
+</tr>{% empty %}<tr><td colspan="9" class="text-center text-muted">Keine Investitionen gefunden.{% if darf_anlegen %} <a href="{% url 'anlagen:investition_neu' %}">Investition planen</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

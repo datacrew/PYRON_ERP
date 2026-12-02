@@ -16,7 +16,7 @@ Die Finanzbuchhaltung übernimmt Rechnungen aus Vertrieb und Einkauf automatisch
 
 ## Offene Posten und Eingangsrechnungen
 - Die [OP-Liste](url:fibu:op_liste) zeigt offene Forderungen und Verbindlichkeiten mit Fälligkeit.
-- [Eingangsrechnungen](url:fibu:er_liste) werden erfasst oder aus dem DMS übernommen und mit Kontierungsregeln vorkontiert.
+- [Eingangsrechnungen](url:fibu:er_liste) werden erfasst oder aus dem DMS übernommen und mit Kontierungsregeln vorkontiert. Gebuchte Rechnungen über Anlagegüter aktivieren Sie auf der Detailseite mit **Als Anlage aktivieren** – siehe [Anlagen & Investitionen](hilfe:anlagen).
 
 ## Konten
 Das [Kontoblatt](url:fibu:konten) zeigt alle Buchungen und den Saldo eines Kontos.

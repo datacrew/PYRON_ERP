@@ -496,6 +496,61 @@ Regeln:
   `qualitaet_bew_zeitraum`, `qualitaet_prot_lief`; Migrationen `qualitaet 0001_initial` und `0002_gobd_trigger`
   (nur neue Tabellen, keine Datenänderung).
 
+### Anlagen & Investitionsplanung (P3 / Punkt 2, `apps/anlagen`)
+
+```mermaid
+erDiagram
+    Anlagenklasse ||--o{ Anlage : ""
+    Anlagenklasse |o--o{ Investition : ""
+    Konto ||--o{ Anlagenklasse : "Bestands-/AfA-Konto"
+    Investition |o--o{ Anlage : "Ist"
+    Eingangsrechnung |o--o{ Anlage : "Aktivierung"
+    Bestellung |o--o{ Anlage : ""
+    Bestellung |o--o{ Investition : ""
+    AfaLauf ||--o{ AfaPosition : "unveränderlich"
+    Anlage ||--o{ AfaPosition : ""
+    AfaLauf |o--|| Buchung : "Sammelbuchung / Storno"
+    Anlage |o--o| Buchung : "Abgangsbuchung"
+    Anlage |o--o{ Anlagenprotokoll : "unveränderlich"
+    Investition |o--o{ Anlagenprotokoll : ""
+```
+
+| Tabelle | Feld | Typ | Bedeutung |
+|---|---|---|---|
+| `anlagen_anlagenklasse` | `code`, `bezeichnung` | Text (Code eindeutig) | z. B. `MASCHINEN`, `PKW`, `GWG`, `SAMMEL` |
+| | `bestandskonto_id`, `afa_konto_id` | FK → `fibu_konto` (PROTECT) | Kontenpaar der AfA-Buchung |
+| | `methode`, `nutzungsdauer_monate`, `aktiv` | Text, Zahl, Boolean | Vorgaben für neue Anlagen |
+| `anlagen_investition` | `nummer` | Text, eindeutig | Nummernkreis `INVESTITION` (`IP-JJJJ-NNNN`) |
+| | `titel`, `beschreibung`, `jahr`, `monat`, `kostenstelle`, `klasse_id`, `planbetrag`, `prioritaet` | | Planwerte (nur in Geplant/Genehmigt änderbar); Priorität `1`–`3` |
+| | `status` | Text | `GEPLANT`, `GENEHMIGT`, `BESTELLT`, `AKTIVIERT`, `VERWORFEN` |
+| | `verantwortlich_id`, `bestellung_id`, `genehmigt_von_id`, `genehmigt_am`, `erstellt_von_id`, `erstellt_am`, `geaendert_am` | FK, Zeitstempel | Vier-Augen-Prüfung über `erstellt_von` ≠ Genehmiger |
+| `anlagen_anlage` | `inventarnummer` | Text, eindeutig | Nummernkreis `ANLAGE` (`ANL-NNNNNN`, ohne Jahr) |
+| | `bezeichnung`, `klasse_id`, `bestandskonto_id`, `kostenstelle`, `standort`, `seriennummer`, `bemerkung` | | Bestandskonto wird aus der Klasse übernommen |
+| | `anschaffungsdatum`, `anschaffungskosten`, `lieferant_id`, `eingangsrechnung_id`, `bestellung_id`, `investition_id` | Datum, Dezimal (2 NK), FK (PROTECT) | Zugang |
+| | `methode`, `nutzungsdauer_monate`, `degressiv_satz` | Text, Zahl, Dezimal | `LINEAR`, `DEGRESSIV`, `GWG`, `SAMMELPOSTEN`, `KEINE` |
+| | `uebernahme_bis`, `afa_uebernahme` | Datum, Dezimal | Altdatenübernahme (AfA im Vorsystem) |
+| | `afa_bis`, `afa_kumuliert` | Datum, Dezimal | Stand der gebuchten AfA (inkl. Übernahme); Buchwert = AK − kumuliert |
+| | `status`, `abgangsdatum`, `abgangsart`, `erloes`, `abgang_afa`, `abgang_restbuchwert`, `abgang_buchung_id`, `afa_bis_vor_abgang` | | `AKTIV`/`ABGEGANGEN`; Abgangsart `VERKAUF`, `VERSCHROTTUNG`, `SONSTIGES` |
+| `anlagen_afalauf` | `jahr`, `monat`, `status` | Zahl, Text | `GEBUCHT`/`STORNIERT`; partiell eindeutig je Monat für `GEBUCHT` |
+| | `summe`, `anzahl`, `buchung_id`, `gebucht_von_id`, `gebucht_am` | | Sammelbuchung in `fibu_buchung` |
+| | `storno_buchung_id`, `storniert_von_id`, `storniert_am`, `storno_grund` | | nur der letzte Lauf ist stornierbar |
+| `anlagen_afaposition` | `lauf_id`, `anlage_id`, `von`, `bis`, `betrag`, `buchwert_vorher`, `buchwert_nachher`, `afa_bis_vorher` | | AfA je Anlage und Lauf (mehrere Monate bei Nachholung) |
+| `anlagen_anlagenprotokoll` | `anlage_id`, `investition_id`, `lauf_id`, `zeitpunkt`, `benutzer_id`, `aktion`, `text`, `daten` | FK (PROTECT), JSON | `ANGELEGT`, `GEAENDERT`, `AFA`, `AFA_STORNO`, `ABGANG`, `ABGANG_STORNO`, `STATUS` |
+
+Regeln:
+- Die AfA wird nicht vorab gespeichert, sondern je Anlage aus AK, Methode, Nutzungsdauer und Übernahme berechnet
+  (`afa.plan()`, fällige Raten über `afa.faellig()`); der AfA-Lauf schreibt die Monatsraten als `AfaPosition` fest und bucht eine Sammelbuchung je
+  Kontenpaar (Quelle `anlagen_afa`). Storno setzt `afa_bis`/`afa_kumuliert` aus den Positionen zurück.
+- Abgang: Rest-AfA bis Abgangsmonat und Restbuchwert (Konto 2310 bzw. 6895) in einer Buchung (Quelle
+  `anlagen_abgang`); Sammelposten haben keinen Einzelabgang.
+- Bewertungsfelder sind nach der ersten gebuchten AfA gesperrt (`Anlage.stammdaten_gesperrt`).
+- GoBD: Trigger `anlagen_position_unveraenderlich` und `anlagen_protokoll_unveraenderlich` (Funktion
+  `anlagen_unveraenderlich()`) verhindern UPDATE/DELETE, `anlagen_afalauf_gobd` (Funktion `anlagen_afalauf_schutz()`)
+  erlaubt bei gebuchten Läufen nur den Statuswechsel zum Storno und verbietet DELETE; alle drei stehen in
+  `erp_pruefen` (Pflicht-Trigger).
+- Indizes `anlagen_inv_jahr_status`, `anlagen_status_klasse`, `anlagen_anschaffung`; Migrationen `anlagen 0001_initial`
+  und `0002_gobd_trigger` (nur neue Tabellen, keine Datenänderung).
+
 ## Beleg-Status
 
 ```mermaid

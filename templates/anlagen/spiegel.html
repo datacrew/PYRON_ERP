@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Anlagenspiegel {{ jahr }}{% endblock %}
+{% block content %}
+{% include "anlagen/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="jahr">Geschäftsjahr</label>
+    <select class="form-select form-select-sm" name="jahr" id="jahr">{% for j in jahre %}<option {% if j == jahr %}selected{% endif %}>{{ j }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="kostenstelle">Kostenstelle</label><input class="form-control form-control-sm" name="kostenstelle" id="kostenstelle" value="{{ kostenstelle }}"></div>
+  <div class="col-12 col-md-2"><button class="btn btn-sm btn-primary w-100">Anzeigen</button></div>
+  <div class="col-12 col-md-6 small text-muted">Grundlage ist die <b>gebuchte</b> AfA; noch nicht gelaufene Monate sind nicht enthalten. Übernommene Alt-AfA zählt zum Anfangsbestand.</div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-sm align-middle mb-0 small"><thead class="table-light"><tr>
+  <th>Anlagenklasse</th><th class="text-end">Anz.</th><th class="text-end">AK 01.01.</th><th class="text-end">Zugänge</th><th class="text-end">Abgänge</th><th class="text-end">AK 31.12.</th>
+  <th class="text-end">kum. AfA 01.01.</th><th class="text-end">AfA {{ jahr }}</th><th class="text-end">AfA Abgänge</th><th class="text-end">kum. AfA 31.12.</th><th class="text-end">BW 01.01.</th><th class="text-end">BW 31.12.</th></tr></thead>
+<tbody>{% for z in zeilen %}<tr><td class="text-nowrap"><a href="{% url 'anlagen:index' %}?status=alle&klasse={{ z.klasse.pk }}">{{ z.klasse.bezeichnung }}</a></td><td class="text-end">{{ z.anzahl }}</td>
+  <td class="text-end">{{ z.ak_anfang|euro }}</td><td class="text-end">{{ z.zugang|euro }}</td><td class="text-end">{{ z.abgang|euro }}</td><td class="text-end">{{ z.ak_ende|euro }}</td>
+  <td class="text-end">{{ z.kum_anfang|euro }}</td><td class="text-end">{{ z.afa_jahr|euro }}</td><td class="text-end">{{ z.afa_abgang|euro }}</td><td class="text-end">{{ z.kum_ende|euro }}</td>
+  <td class="text-end">{{ z.bw_anfang|euro }}</td><td class="text-end fw-semibold">{{ z.bw_ende|euro }}</td></tr>
+{% empty %}<tr><td colspan="12" class="text-center text-muted">Keine Anlagen im Geschäftsjahr {{ jahr }}.</td></tr>{% endfor %}</tbody>
+{% if zeilen %}<tfoot class="table-light fw-semibold"><tr><td>Summe</td><td class="text-end">{{ summe.anzahl }}</td>
+  <td class="text-end">{{ summe.ak_anfang|euro }}</td><td class="text-end">{{ summe.zugang|euro }}</td><td class="text-end">{{ summe.abgang|euro }}</td><td class="text-end">{{ summe.ak_ende|euro }}</td>
+  <td class="text-end">{{ summe.kum_anfang|euro }}</td><td class="text-end">{{ summe.afa_jahr|euro }}</td><td class="text-end">{{ summe.afa_abgang|euro }}</td><td class="text-end">{{ summe.kum_ende|euro }}</td>
+  <td class="text-end">{{ summe.bw_anfang|euro }}</td><td class="text-end">{{ summe.bw_ende|euro }}</td></tr></tfoot>{% endif %}</table></div></div>
+<p class="small text-muted mt-2">Export als CSV/Excel über <a href="{% url 'reporting:index' %}">Berichte</a> → „Anlagenspiegel“.</p>
+{% endblock %}

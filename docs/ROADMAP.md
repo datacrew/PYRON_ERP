@@ -464,6 +464,31 @@ Die Agenda enthält zu Punkt 9 nur den Titel; Umfang und Standardwerte sind im R
   Mengengewichtung; Abweichungen ohne Wareneingang wirken nur über den Punktabzug; kein Audit-/Zertifikatsmanagement
   (z. B. ISO-Zertifikate mit Ablaufdatum) und keine Lieferantenselbstauskunft
 
+### P3 / Punkt 2 – Investitionsplanung (Anlagen, AfA) (**umgesetzt** auf Branch `feature/investitionsplanung`)
+Die Agenda enthält zu Punkt 2 nur den Titel; Umfang und Standardwerte sind im README dokumentiert.
+- ✅ Neues Modul `apps/anlagen` (Rechte lesen/anlegen/ändern/freigeben/löschen, Menü „Anlagen & Investitionen“);
+  acht Standard-Anlagenklassen mit Konten (SKR03/SKR04) und Nutzungsdauer nach AfA-Tabelle, neue Konten für
+  Sammelposten, Anlagenabgänge und Abschreibungen; Nummernkreise `ANL-` und `IP-`
+- ✅ Anlagenstamm mit Aktivierung aus der Eingangsrechnung, automatische GWG-Erkennung (≤ 800 €), Sammelposten,
+  Altdatenübernahme, Sperre der Bewertungsfelder nach gebuchter AfA
+- ✅ AfA linear (monatsgenau), degressiv mit Wechsel zu linear in den steuerlichen Zeitfenstern (u. a. 07/2025–12/2027
+  3-fach/max. 30 %), GWG, Sammelposten 5 Jahre; AfA-Plan je Anlage
+- ✅ Monatlicher AfA-Lauf als Sammelbuchung in die Fibu (je Kontenpaar, mit Nachholung, Storno des letzten Laufs);
+  Abgang mit AfA bis Abgangsmonat und Restbuchwert auf 2310/6895, Storno
+- ✅ Anlagenspiegel je Klasse auf Basis der gebuchten AfA
+- ✅ Investitionsplan mit Ablauf Geplant → Genehmigt → Bestellt → Aktiviert (Zurückstellen, Verwerfen,
+  Wiederaufnehmen), Vier-Augen-Genehmigung, Budget je Kostenstelle mit Plan/Ist, Plan-AfA für fünf Jahre
+- ✅ GoBD-Trigger für AfA-Positionen, Anlagenprotokoll und AfA-Läufe (in `erp_pruefen` aufgenommen)
+- ✅ Dashboard-Widget, Offene Freigaben, globale Suche, 3 Berichte, Einführungsschritt, Ereignisse, Demodaten,
+  Hilfeseite `hilfe/anlagen.md`
+- ✅ REST-API `anlagen/anlagen`, `anlagen/klassen`, `anlagen/afa-laeufe`, `anlagen/investitionen` nach
+  Feature-19-Konventionen; `docs/schema.yml` neu erzeugt
+- ✅ 41 Tests `apps/anlagen/tests.py` (inkl. Query-Budget ≤ 15 und konstant); Mobil-Check um die Anlagenseiten
+  ergänzt – 80 Aufrufe bei 360/768 px ohne Überlauf
+- offen/Grenzen: keine Teilabgänge/Zuschreibungen, außerplanmäßige AfA ohne eigenen Ablauf, kein Leasing/IFRS,
+  keine Anlagen im Bau mit Teilaktivierung, Investitions-Ist nur aus aktivierten Anlagen (kein Obligo),
+  Kostenstelle als Freitext, Veräußerungserlös ohne Fakturierung
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

@@ -13,7 +13,7 @@ Stückliste und Arbeitsplan, Fehlteilliste, Laufkarte mit Barcode, Betriebsdaten
 Auftragsstempelung am Terminal), Rückmeldungen, Zeitakkord mit Mindestlohngarantie, Materialentnahme,
 Fertigmeldung zu Herstellkosten und Nachkalkulation. Phase 4 ergänzt die **Finanzbuchhaltung**, Phase 5
 **Vertrieb und Versand** (CRM, ZUGFeRD/XRechnung, Shop-API, EDIFACT, Touren, LVS-Adapter) und Phase 6 das
-**Reporting** (Bericht-Registry mit 31 Standardberichten, Management-Cockpit, Excel/CSV/PDF-Export,
+**Reporting** (Bericht-Registry mit 34 Standardberichten, Management-Cockpit, Excel/CSV/PDF-Export,
 Berichtsvarianten, Berichts-API) sowie eine globale Suche (siehe [docs/ROADMAP.md](docs/ROADMAP.md)). Dazu kommt
 das **Dokumentenmanagement (DMS)** mit OCR, Stapelverarbeitung und automatischer Belegerkennung für
 Eingangsrechnungen bis zur Buchung in der Fibu (Abschnitt „Dokumentenmanagement“).
@@ -354,6 +354,82 @@ nennt zu Feature 9 nur den Titel; Umfang und Standardwerte wurden daher wie folg
   `ERP_LQ_AUTO_ABWEICHUNG` (an), `ERP_LQ_C_VERSCHAERFT` (an).
 - Hilfeartikel `hilfe/lieferantenqualitaet.md`. Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 25.
 
+### Anlagen & Investitionsplanung (P3 / Feature 2)
+
+Anlagenbuchhaltung mit monatlicher AfA in die Fibu und Investitionsplanung mit Genehmigung und Plan/Ist-Vergleich.
+Neues Modul **Anlagen & Investitionen** (`apps/anlagen`, Menü **Anlagen & Investitionen**, `/anlagen/`). Die Agenda
+nennt zu Feature 2 nur den Titel; Umfang und Standardwerte wurden daher wie folgt festgelegt.
+
+- **Anlagenklassen** (`/anlagen/klassen/`): `erp_grunddaten` legt acht Standardklassen zum Kontenrahmen an
+  (SKR03/SKR04) – Software (36 Monate), Maschinen (120), Pkw (72), Betriebs- und Geschäftsausstattung (120),
+  EDV-Hardware (12, digitale Wirtschaftsgüter), Büroeinrichtung (156), GWG und Sammelposten – je mit Bestands- und
+  AfA-Konto, Standardmethode und Nutzungsdauer nach amtlicher AfA-Tabelle. Bestehende Klassen bleiben unverändert;
+  neue Konten: 0485/0675 Sammelposten, 2310/6895 Anlagenabgänge, 4822/6200, 4840/6230, 4862/6264.
+- **Anlagen** (`/anlagen/`, Inventarnummer `ANL-000001` ohne Jahr, Filter Status/Klasse/Kostenstelle/Suche,
+  50 je Seite): Aktivierung von Hand oder **direkt aus einer gebuchten Eingangsrechnung** (Button „Als Anlage
+  aktivieren“; Lieferant, Bestellung, Datum und Nettobetrag werden übernommen). Die Aktivierung bucht **keine**
+  Anschaffungskosten – diese laufen über die Eingangsrechnung (Position auf dem Bestandskonto der Klasse).
+  **Methode automatisch:** Anschaffungskosten ≤ 800 € → GWG (Sofortabschreibung im Anschaffungsmonat), sonst die
+  Methode der Klasse; Sammelposten (250–1.000 €) nur bei Wahl der Klasse/Methode. Altdatenübernahme über
+  „AfA außerhalb gebucht bis“ und „übernommene kumulierte AfA“. Detailseite mit AfA-Plan je Jahr, Positionen und
+  Protokoll. Bewertungsfelder (Klasse, Datum, AK, Methode, Nutzungsdauer, Satz, Übernahme) sind nach der ersten
+  gebuchten AfA gesperrt.
+- **AfA-Berechnung** (`apps/anlagen/afa.py`): **linear** monatsgenau pro rata temporis (Anschaffungsmonat zählt voll,
+  kumulative Rundung, Summe exakt), **degressiv** mit automatischem Wechsel zur linearen AfA, sobald diese höher ist –
+  nur in den steuerlichen Zeitfenstern (01/2009–12/2010 und 01/2020–12/2022: 2,5-fach, max. 25 %; 04/2024–12/2024:
+  2-fach, max. 20 %; 07/2025–12/2027: 3-fach, max. 30 %), sonst Fehler (`ERP_ANLAGEN_DEGRESSIV_FREI` schaltet die
+  Prüfung ab). **GWG** im Anschaffungsmonat, **Sammelposten** je 1/5 im Dezember der fünf Jahre ab Anschaffungsjahr
+  (kein Einzelabgang). Erinnerungswert 0 € (`ERP_ANLAGEN_ERINNERUNGSWERT`).
+- **AfA-Lauf** (`/anlagen/afa/`, Recht Freigeben): Vorschau und Buchung eines Monats als **eine Sammelbuchung** zum
+  Monatsende in die Fibu (Soll AfA-Konto / Haben Bestandskonto, je Kontenpaar), **nicht gebuchte Vormonate werden
+  nachgeholt**, je Monat nur ein gebuchter Lauf, nie in die Zukunft, Periode muss offen sein. **Storno** nur des
+  letzten Laufs mit Begründung (Gegenbuchung, Anlagenstände werden zurückgesetzt). Die Seite zeigt den fälligen Monat.
+- **Abgang** (Verkauf, Verschrottung, Sonstiges; Recht Freigeben): die noch nicht gebuchte AfA bis einschließlich
+  Abgangsmonat und die Ausbuchung des Restbuchwerts auf 2310 (SKR04 6895) gegen das Bestandskonto werden in einer
+  Buchung erfasst; ist bereits AfA nach dem Abgangsmonat gebucht, müssen diese Läufe zuerst storniert werden. Der
+  Erlös wird nur informativ erfasst (die Ausgangsrechnung bleibt in der Fakturierung). Sammelposten haben keinen
+  Einzelabgang. Storno des Abgangs mit Begründung (Recht Löschen, Gegenbuchung).
+- **Anlagenspiegel** (`/anlagen/spiegel/`, Geschäftsjahr) je Klasse: AK Anfang, Zugänge, Abgänge, AK Ende,
+  kumulierte AfA Anfang, AfA des Jahres, AfA auf Abgänge, kumulierte AfA Ende, Buchwerte – auf Basis der
+  **gebuchten** AfA (inkl. übernommener Altdaten).
+- **Investitionsplan** (`/anlagen/investitionen/`, Nummer `IP-JJJJ-0001`): Titel, Begründung, Planjahr/-monat,
+  Kostenstelle, Anlagenklasse, Planbetrag, Priorität, Verantwortlicher, Bestellung. Ablauf **Geplant → Genehmigt →
+  Bestellt → Aktiviert** sowie Zurückstellen (zurück in die Planung) und Verwerfen/Wiederaufnehmen, jeweils mit
+  Begründung, wo sinnvoll. **Vier-Augen-Prinzip:** die eigene Investition kann nicht selbst genehmigt werden
+  (`ERP_ANLAGEN_VIER_AUGEN`). Anlagen dürfen nur genehmigte/bestellte Investitionen referenzieren; die erste Anlage
+  setzt die Investition auf „Aktiviert“. **Budget je Kostenstelle** (Plan, genehmigt, Ist = Anschaffungskosten der
+  verknüpften Anlagen, Rest, Überschreitung rot) und **Plan-AfA** der offenen Investitionen für fünf Jahre.
+- **GoBD:** AfA-Positionen und das feldgenaue `Anlagenprotokoll` sind per Datenbank-Trigger unveränderlich;
+  gebuchte AfA-Läufe dürfen nur storniert, nie geändert oder gelöscht werden (Trigger `anlagen_afalauf_gobd`).
+  Alle drei Trigger stehen in `erp_pruefen`. Anlagen werden nie gelöscht.
+- **Rechte** (neues Modul `anlagen`): lesen = ansehen; anlegen = Anlage aktivieren, Investition planen; ändern =
+  bearbeiten, „bestellt“, „aktiviert“; freigeben = AfA-Lauf buchen, Abgang buchen, Investition genehmigen/
+  zurückstellen/verwerfen; löschen = AfA-Lauf und Abgang stornieren. Standardprofile: Buchhaltung alle Rechte,
+  Leitung lesen + freigeben.
+- **Integration:** Dashboard-Widget „Anlagen & Investitionen“ (Anzahl, Buchwert, fälliger AfA-Monat, Plan/genehmigt/
+  Ist des Jahres, offene Genehmigungen; Standard bei Leitung und Buchhaltung), **Offene Freigaben** „Investitionen
+  zur Genehmigung“, **globale Suche** (Gruppe „Anlagen & Investitionen“: Inventarnummer, Bezeichnung, Seriennummer bzw. Nummer/Titel),
+  Berichte `anlagen.spiegel`, `anlagen.afa_vorschau` und `anlagen.investitionsplan` (Plan/Ist), Button in der
+  Eingangsrechnung, Einführungsschritt „Anlagen und AfA“, Ereignisse `anlagen.aktiviert`, `anlagen.afa_gebucht`,
+  `anlagen.abgang`, `anlagen.investition_genehmigt`. Demodaten: drei Anlagen (Maschine, Pkw mit Altdatenübernahme,
+  GWG), ein AfA-Lauf und zwei Investitionen.
+- **REST-API** (Feature-19-Konventionen): `/api/v1/anlagen/anlagen/` (Filter `status`, `klasse`, `methode`,
+  `kostenstelle`, `investition`, `eingangsrechnung`, `angeschafft_von`/`angeschafft_bis`, Suche `q`, Sortierung;
+  `POST` aktivieren, `PATCH` bearbeiten, `GET …/afa-plan/`, `POST …/abgang/`, `POST …/abgang-stornieren/`;
+  `PUT`/`DELETE` → 405), `/api/v1/anlagen/klassen/` (lesen), `/api/v1/anlagen/afa-laeufe/` (lesen,
+  `GET …/vorschau/?jahr=&monat=`, `POST …/buchen/`, `POST …/{id}/stornieren/`) und `/api/v1/anlagen/investitionen/`
+  (Filter `jahr`, `status`, `kostenstelle`, `prioritaet`, `klasse`; `POST`, `PATCH`, Aktionen `genehmigen`,
+  `zurueckstellen`, `bestellt`, `verwerfen`, `wiederaufnehmen`, `aktivieren`). Fachliche Fehler → 409.
+- Einstellungen: `ERP_ANLAGEN_GWG_GRENZE` (800), `ERP_ANLAGEN_SAMMELPOSTEN_UNTERGRENZE` (250),
+  `ERP_ANLAGEN_SAMMELPOSTEN_OBERGRENZE` (1000), `ERP_ANLAGEN_ERINNERUNGSWERT` (0), `ERP_ANLAGEN_DEGRESSIV_FREI` (aus),
+  `ERP_ANLAGEN_VIER_AUGEN` (an).
+- **Grenzen:** keine Teilabgänge und keine Zuschreibungen; außerplanmäßige AfA nur als Konto (4840/6230), ohne
+  eigenen Ablauf; kein Leasing, keine IFRS-/Parallelbewertung, keine Anlagen im Bau mit Teilaktivierung;
+  Investitions-Ist = Anschaffungskosten der verknüpften Anlagen (keine Obligo-Rechnung aus Bestellungen);
+  Kostenstelle als freies Textfeld; Veräußerungserlös ohne automatische Fakturierung; der AfA-Lauf setzt ein
+  angelegtes Geschäftsjahr mit offener Periode voraus.
+- Hilfeartikel `hilfe/anlagen.md`. Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 26.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -440,6 +516,11 @@ einstellbaren Gewichten/Toleranzen, Verlauf, Festschreiben (Snapshot, einmalig, 
 GoBD-Triggern, 8D-Ablauf mit Pflichtfeldern, Schreibschutz, Wiedereröffnen/Stornieren, automatischer Abweichung
 bei QS-Sperre, verschärfter Prüfung, Bestellsperre (Anfragen erlaubt), Rechten, Seiten, PDF, Freigaben, Suche,
 Widget, Berichten, REST-API und Query-Budget (`apps/qualitaet/tests.py`).
+Anlagen & Investitionsplanung (P3 / Feature 2) ergänzt 41 Tests zur AfA-Berechnung (linear pro rata, degressiv mit
+Höchstsätzen und Wechsel, GWG, Sammelposten, Übernahme), Standardklassen, Aktivierung aus der Eingangsrechnung,
+AfA-Lauf mit Nachholung, Gruppierung je Kontenpaar und Storno, Abgang und Abgangsstorno, Feldsperre, GoBD-Triggern,
+Investitionsablauf mit Vier-Augen-Prinzip, Budget/Plan-AfA, Anlagenspiegel, Rechten, Seiten, Suche, Freigaben,
+Widget, Berichten, REST-API und Query-Budget (`apps/anlagen/tests.py`).
 **Aktueller Stand: 680 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
@@ -1121,7 +1202,7 @@ Menü **Reporting** (`apps/reporting`, Recht `reporting`). Ein Bericht ist nur s
 **`reporting.lesen` und Leserecht auf das Quellmodul** des Berichts hat (z. B. `fibu` für OP-Berichte). Reporting
 liest ausschließlich über Querysets/Services der Module und schreibt nur in die eigene Tabelle `Berichtsvariante`.
 
-### Berichtsliste (31 Standardberichte)
+### Berichtsliste (34 Standardberichte)
 | Modul | Berichte (Code) |
 |---|---|
 | Vertrieb | Umsatz nach Monat/Kunde/Artikel/Vertriebsmitarbeiter (`vertrieb.umsatz_*`), Auftragsbestand, Lieferrückstand, Angebotserfolgsquote, ABC-Analyse Kunden |
@@ -1131,6 +1212,7 @@ liest ausschließlich über Querysets/Services der Module und schreibt nur in di
 | Fibu | Offene Posten Debitoren/Kreditoren mit Altersstruktur (nicht fällig/0–30/31–60/61–90/>90 Tage), Liquiditätsübersicht (Bank + erwartete Ein-/Auszahlungen aus OPs), GuV-Monatsvergleich, Deckungsbeitrag einfach (Umsatz − Durchschnitts-EK) |
 | Versand | Touren je Region, Fahrzeugauslastung, Liefertreue gegenüber Kunden |
 | Lieferantenqualität | Lieferanten-Scorecard mit Klassen (`qualitaet.scorecard`), Abweichungen nach Lieferant und Art inkl. Kosten/Gutschrift (`qualitaet.abweichungen`) |
+| Anlagen | Anlagenspiegel je Klasse (`anlagen.spiegel`), AfA-Vorschau bis Stichtag (`anlagen.afa_vorschau`), Investitionsplan Plan/Ist (`anlagen.investitionsplan`) |
 
 Umsatz = festgeschriebene Rechnungen netto abzüglich festgeschriebener Gutschriften (Belegdatum im Zeitraum).
 Filter je Bericht: Zeitraum, Stichtag, Kunde, Lieferant, Artikel, Artikelart, Kostenstelle, Tage, Gruppierung.
