@@ -1,7 +1,7 @@
 """Demodaten für Test und Präsentation (idempotent). NICHT im Produktivsystem ausführen!
 
 Demo-Zugänge (Passwort für alle Fachbenutzer: Demo!2026, Administrator: Admin!2026):
-admin, einkauf, vertrieb, produktion, meister, terminal, lager, buchhaltung, leitung, gast
+admin, einkauf, vertrieb, produktion, meister, terminal, lager, buchhaltung, leitung, gast, betriebsrat
 """
 from datetime import date, timedelta
 from decimal import Decimal
@@ -26,6 +26,7 @@ BENUTZER = [
     ("buchhaltung", "Berta", "Buchhaltung", "Buchhaltung", False),
     ("leitung", "Lena", "Leitung", "Leitung", False),
     ("gast", "Gerd", "Gast", "Nur Lesen", False),
+    ("betriebsrat", "Bettina", "Rat", "Betriebsrat", False),
 ]
 ADMIN_PASSWORT = "Admin!2026"
 DEMO_PASSWORT = "Demo!2026"
@@ -79,7 +80,7 @@ class Command(BaseCommand):
         self._zeiterfassung()
         self.stdout.write(self.style.SUCCESS(
             f"Demodaten bereit. Logins: admin / {ADMIN_PASSWORT}; einkauf, vertrieb, produktion, meister, terminal, lager, "
-            f"buchhaltung, leitung, gast / {DEMO_PASSWORT}"))
+            f"buchhaltung, leitung, gast, betriebsrat / {DEMO_PASSWORT}"))
 
     def _benutzer(self):
         User = get_user_model()

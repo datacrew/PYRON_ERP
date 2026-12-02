@@ -111,7 +111,12 @@ WEITERE_LISTEN = [
     "/api/v1/anlagen/afa-laeufe/", "/projekte/", "/projekte/?status=alle", "/projekte/gantt/",
     "/api/v1/projekte/projekte/", "/api/v1/projekte/meilensteine/", "/workflows/", "/workflows/vorgaenge/",
     "/workflows/definitionen/", "/workflows/vertretungen/", "/api/v1/workflows/vorgaenge/",
-    "/api/v1/workflows/definitionen/", "/api/v1/workflows/aufgaben/",
+    "/api/v1/workflows/definitionen/", "/api/v1/workflows/aufgaben/", "/zeiterfassung/",
+    "/zeiterfassung/befunde/?zweck=ARBZG", "/zeiterfassung/korrekturen/?zweck=KLAERUNG",
+    "/zeiterfassung/vereinbarungen/", "/zeiterfassung/protokoll/zugriffe/", "/zeiterfassung/protokoll/loeschlaeufe/",
+    "/zeiterfassung/meine-zeiten/", "/api/v1/zeiterfassung/vereinbarungen/",
+    "/api/v1/zeiterfassung/befunde/?zweck=ARBZG", "/api/v1/zeiterfassung/korrekturen/?zweck=KLAERUNG",
+    "/api/v1/zeiterfassung/zugriffe/", "/api/v1/zeiterfassung/pruefungslaeufe/",
 ]
 
 

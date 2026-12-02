@@ -407,12 +407,17 @@ def loeschlauf(benutzer=None, heute=None, trocken=False):
         return {name: qs.count() for name, qs in mengen.items()}
     anzahl = {}
     with transaction.atomic():
-        if connection.vendor == "postgresql":
+        pg = connection.vendor == "postgresql"
+        if pg:
             with connection.cursor() as cur:  # gibt die Lösch-Trigger nur für diese Transaktion frei
                 cur.execute("SET LOCAL erp.loeschlauf = '1'")
         for name, qs in mengen.items():
             # _raw_delete: keine Modell-/Signal-Logik → keine Kopie der gelöschten Personendaten im Audit-Log
             anzahl[name] = qs._raw_delete(qs.db) if qs.exists() else 0
+        if pg:  # sofort wieder sperren – auch wenn der Löschlauf in einer äußeren Transaktion läuft
+            # (bei einem Fehler macht das Zurückrollen des Savepoints SET LOCAL ohnehin rückgängig)
+            with connection.cursor() as cur:
+                cur.execute("SET LOCAL erp.loeschlauf = '0'")
         lauf = Loeschlauf.objects.create(
             benutzername=_name(benutzer), stichtage={k: v.isoformat() for k, v in tage.items()},
             anzahl={k: int(v or 0) for k, v in anzahl.items()}, betriebsvereinbarung=str(bv)[:250])

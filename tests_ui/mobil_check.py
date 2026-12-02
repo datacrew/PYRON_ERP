@@ -51,7 +51,10 @@ def seiten(page, basis):
              "/qualitaet/", "/qualitaet/abweichungen/", "/qualitaet/abweichungen/neu/", "/qualitaet/bewertungen/",
              "/anlagen/", "/anlagen/neu/", "/anlagen/afa/", "/anlagen/spiegel/", "/anlagen/investitionen/",
              "/anlagen/investitionen/neu/", "/anlagen/klassen/", "/projekte/", "/projekte/?status=alle",
-             "/projekte/gantt/", "/projekte/neu/"]
+             "/projekte/gantt/", "/projekte/neu/", "/zeiterfassung/", "/zeiterfassung/befunde/",
+             "/zeiterfassung/befunde/?zweck=ARBZG", "/zeiterfassung/korrekturen/?zweck=KLAERUNG&kette=1",
+             "/zeiterfassung/meine-zeiten/", "/zeiterfassung/vereinbarungen/", "/zeiterfassung/vereinbarungen/neu/",
+             "/zeiterfassung/protokoll/zugriffe/", "/zeiterfassung/protokoll/loeschlaeufe/"]
     for start, muster in (("/einkauf/disposition/", "/einkauf/disposition/"), ("/einkauf/prognosen/", "/einkauf/prognosen/")):
         page.goto(basis + start)
         for href in page.locator(f'main a[href^="{muster}"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
@@ -84,6 +87,16 @@ def seiten(page, basis):
         href = href.split("?")[0]
         if href.rstrip("/").split("/")[-1].isdigit():
             liste += [href, href + "bearbeiten/", href + "phasen/neu/", href + "buchungen/neu/"]
+            break
+    page.goto(basis + "/zeiterfassung/befunde/?zweck=ARBZG")
+    link = page.locator('main a[href^="/zeiterfassung/mitarbeiter/"]').first
+    if link.count():
+        href = link.get_attribute("href").split("?")[0]
+        liste += [href + "?zweck=KLAERUNG", href + "nachtragen/"]
+    page.goto(basis + "/zeiterfassung/vereinbarungen/")
+    for href in page.locator('main a[href^="/zeiterfassung/vereinbarungen/"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+        if href.rstrip("/").split("/")[-1].isdigit():
+            liste.append(href)
             break
     page.goto(basis + "/freigaben/")
     for muster in ("/versand/touren/", "/einkauf/bestellungen/"):

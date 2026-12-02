@@ -113,7 +113,8 @@ class Betriebsvereinbarung(models.Model):
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        if self.status != self.Status.ENTWURF:
+        aktuell = Betriebsvereinbarung.objects.filter(pk=self.pk).values_list("status", flat=True).first()
+        if self.status != self.Status.ENTWURF or (aktuell and aktuell != self.Status.ENTWURF):
             raise ZeitFehler("Nur Entwürfe können gelöscht werden.")
         return super().delete(*args, **kwargs)
 
