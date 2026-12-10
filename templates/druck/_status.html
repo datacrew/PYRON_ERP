@@ -1,0 +1,1 @@
+<span class="badge {% if a.status == 'GEDRUCKT' %}bg-success{% elif a.status == 'GESENDET' %}bg-info text-dark{% elif a.status == 'WARTEND' %}bg-warning text-dark{% elif a.status == 'FEHLER' %}bg-danger{% else %}bg-secondary{% endif %}">{{ a.get_status_display }}</span>

@@ -5,6 +5,7 @@
   <h1 class="h4 m-0">{{ beleg }}</h1><span class="badge status-{{ beleg.status }} fs-6">{{ beleg.get_status_display }}</span>
   <div class="ms-auto d-flex gap-2 flex-wrap">
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'belege:pdf' beleg.pk %}" target="_blank"><i class="bi bi-file-earmark-pdf"></i> {% if beleg.pdf %}Archiv-PDF{% else %}PDF-Vorschau{% endif %}</a>
+    {% include "druck/_drucken_button.html" with quelle="beleg" pk=beleg.pk %}
     {% if darf_aendern %}<a class="btn btn-sm btn-outline-primary" href="{% url 'belege:bearbeiten' beleg.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}
     {% if darf_freigeben and beleg.status == "ENTWURF" %}
       <form method="post" action="{% url 'belege:aktion' beleg.pk 'freigeben' %}" onsubmit="return confirm('Beleg freigeben? Danach wird eine Belegnummer vergeben und der Inhalt gesperrt.')">{% csrf_token %}

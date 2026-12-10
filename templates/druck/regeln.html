@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Druckregeln{% endblock %}
+{% block content %}
+{% include "druck/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><p class="small text-muted m-0">Standarddrucker je Belegart. Regeln mit Benutzer überschreiben den Standard für diesen Benutzer; fehlt eine Regel, gilt „Sonstige“.</p>
+  {% if r.aendern %}<a class="btn btn-sm btn-primary ms-auto" href="{% url 'druck:regel_neu' %}"><i class="bi bi-plus"></i> Neue Regel</a>{% endif %}</div>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Belegart</th><th>Benutzer</th><th>Drucker</th><th class="text-end">Kopien</th><th>Schacht</th><th class="text-end">Aktionen</th></tr></thead>
+<tbody>{% for g in page_obj %}<tr>
+  <td data-label="Belegart">{% if r.aendern %}<a href="{% url 'druck:regel_bearbeiten' g.pk %}">{{ g.get_belegart_display }}</a>{% else %}{{ g.get_belegart_display }}{% endif %}</td>
+  <td data-label="Benutzer">{% if g.benutzer %}{{ g.benutzer }}{% else %}<span class="badge bg-primary">Standard</span>{% endif %}</td>
+  <td data-label="Drucker" class="text-break">{{ g.drucker.name }}{% if not g.drucker.aktiv %} <span class="badge bg-secondary">inaktiv</span>{% endif %}</td>
+  <td data-label="Kopien" class="text-end">{{ g.kopien }}</td>
+  <td data-label="Schacht">{{ g.schacht|default:"–" }}</td>
+  <td data-label="Aktionen" class="text-end">{% if r.loeschen %}<form method="post" action="{% url 'druck:regel_loeschen' g.pk %}" onsubmit="return confirm('Druckregel löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" aria-label="Löschen"><i class="bi bi-trash"></i></button></form>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Noch keine Druckregeln.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

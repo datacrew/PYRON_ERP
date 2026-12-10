@@ -14,6 +14,7 @@
 {% for m in mahnungen %}<div class="card mb-3"><div class="card-header bg-white d-flex align-items-center"><span class="fw-semibold">{{ m.partner.name }}</span>&nbsp;<span class="text-muted small">{{ m.stufe.bezeichnung }} · Frist {{ m.frist|date:"d.m.Y" }}</span>
   {% letzter_versand m as lv %}{% if lv %}&nbsp;<a href="{% url 'postfach:versand' lv.pk %}" class="small">{% include "postfach/_status_badge.html" with v=lv %}</a>{% if lv.status == "GESENDET" %} <span class="small text-muted">{{ lv.gesendet_am|date:"d.m.Y H:i" }} an {{ lv.an }}</span>{% endif %}{% endif %}
   <div class="ms-auto d-flex gap-2"><a class="btn btn-sm btn-outline-primary py-0" href="{% url 'fibu:mahnung_pdf' m.pk %}" target="_blank"><i class="bi bi-file-pdf"></i> PDF</a>
+  {% include "druck/_drucken_button.html" with quelle="mahnung" pk=m.pk klein=True %}
   {% if darf_mail and lauf.status == "AUSGEFUEHRT" %}<a class="btn btn-sm btn-outline-primary py-0" href="{% url 'postfach:senden' 'mahnung' m.pk %}"><i class="bi bi-send"></i> E-Mail</a>{% endif %}
   {% if darf and lauf.status == "VORSCHLAG" %}<form method="post">{% csrf_token %}<input type="hidden" name="mahnung" value="{{ m.pk }}"><button name="aktion" value="entfernen" class="btn btn-sm btn-outline-danger py-0">entfernen</button></form>{% endif %}</div></div>
   <div class="table-responsive"><table class="table table-sm mb-0"><thead class="table-light"><tr><th>Beleg</th><th>Fällig</th><th class="text-end">Tage</th><th class="text-end">Offen</th><th class="text-end">Zinsen</th></tr></thead>

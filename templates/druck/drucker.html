@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Drucker{% endblock %}
+{% block content %}
+{% include "druck/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><p class="small text-muted m-0">Warteschlangen des CUPS-Servers mit Papierformat, Schacht und Raw-Modus (Etikettendrucker, ZPL). Treiber und Anschlüsse werden im CUPS eingerichtet.</p>
+  {% if r.aendern and adapter.verfuegbar %}<form method="post" action="{% url 'druck:drucker_importieren' %}" class="ms-auto">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-cloud-download"></i> Aus CUPS übernehmen</button></form>{% endif %}</div>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Bezeichnung</th><th>Warteschlange</th><th>Format / Schacht</th><th>Status</th><th>Aktiv</th><th class="text-end">Aktionen</th></tr></thead>
+<tbody>{% for d in page_obj %}<tr>
+  <td data-label="Bezeichnung" class="text-break">{% if r.aendern %}<a href="{% url 'druck:drucker_bearbeiten' d.pk %}">{{ d.name }}</a>{% else %}{{ d.name }}{% endif %}{% if d.raw %} <span class="badge bg-dark">Raw/ZPL</span>{% endif %}{% if d.duplex %} <span class="badge bg-light text-dark border">Duplex</span>{% endif %}{% if d.standort %}<div class="small text-muted">{{ d.standort }}</div>{% endif %}</td>
+  <td data-label="Warteschlange" class="text-break"><code>{{ d.warteschlange }}</code></td>
+  <td data-label="Format / Schacht" class="small">{{ d.get_papierformat_display }}{% if d.schacht %} · {{ d.schacht }}{% endif %}</td>
+  <td data-label="Status"><span class="badge {% if d.status == 'BEREIT' %}bg-success{% elif d.status == 'BESCHAEFTIGT' %}bg-info text-dark{% elif d.status == 'UNBEKANNT' %}bg-secondary{% else %}bg-danger{% endif %}">{{ d.get_status_display }}</span>{% if d.status_am %}<div class="small text-muted">{{ d.status_am|date:"d.m.Y H:i" }}</div>{% endif %}</td>
+  <td data-label="Aktiv">{% if d.aktiv %}<span class="badge bg-success">aktiv</span>{% else %}<span class="badge bg-secondary">inaktiv</span>{% endif %}</td>
+  <td data-label="Aktionen" class="text-end"><div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+    {% if r.aendern and adapter.verfuegbar %}<form method="post" action="{% url 'druck:drucker_pruefen' d.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" title="Status prüfen"><i class="bi bi-arrow-repeat"></i> Prüfen</button></form>
+    {% if d.aktiv %}<form method="post" action="{% url 'druck:drucker_testseite' d.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" title="Testseite drucken"><i class="bi bi-printer"></i> Testseite</button></form>{% endif %}{% endif %}
+    {% if r.loeschen %}<form method="post" action="{% url 'druck:drucker_loeschen' d.pk %}" onsubmit="return confirm('Drucker löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" title="Löschen" aria-label="Löschen"><i class="bi bi-trash"></i></button></form>{% endif %}
+  </div></td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Noch keine Drucker angelegt.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

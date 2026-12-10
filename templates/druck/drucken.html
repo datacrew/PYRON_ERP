@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Drucken: {{ titel }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 m-0 text-break"><i class="bi bi-printer"></i> Drucken: {{ titel }}</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{{ zurueck }}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+<p class="small text-muted">Belegart: {{ belegart }}.{% if regel %} Standarddrucker: <b>{{ regel.drucker }}</b>, {{ regel.kopien }} Kopie(n){% if regel.schacht %}, Schacht {{ regel.schacht }}{% endif %}.{% else %} Für diese Belegart ist kein Standarddrucker hinterlegt – bitte einen Drucker wählen.{% endif %}
+  Das archivierte Original bleibt unverändert; der Druck wird protokolliert.</p>
+<form method="post" novalidate>{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  <button class="btn btn-primary"><i class="bi bi-printer"></i> Jetzt drucken</button>
+</form>
+{% endblock %}
