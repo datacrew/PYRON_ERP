@@ -8,6 +8,9 @@ python-dotenv>=1.0
 whitenoise>=6.6
 gunicorn>=22
 python-barcode>=0.15
+# Etiketten (P5 Feature A2): QR-Code (segno, BSD) und DataMatrix (ppf-datamatrix, MIT) – reines Python, offline
+segno>=1.6,<2
+ppf-datamatrix>=0.2,<1
 factur-x>=3.0
 lxml>=5.0
 # DMS: Texterkennung (OCR, PDF/A), PDF-Verarbeitung, Barcode-Trennblätter
