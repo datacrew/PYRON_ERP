@@ -1,0 +1,7 @@
+{% load erp %}<div class="d-flex flex-wrap gap-3 mb-2">
+  <div><div class="fs-5 fw-semibold">{{ forderungen|euro }}</div><div class="small text-muted">IC-Forderungen</div></div>
+  <div><div class="fs-5 fw-semibold">{{ verbindlichkeiten|euro }}</div><div class="small text-muted">IC-Verbindlichkeiten</div></div>
+</div>
+<p class="small mb-1">{{ gesellschaften }} verbundene Gesellschaft{{ gesellschaften|pluralize:"en" }} · {{ entwuerfe }} Entwurf{{ entwuerfe|pluralize:"e" }}</p>
+<p class="small mb-2">{% if differenzen %}<i class="bi bi-exclamation-triangle text-warning"></i> <a href="{{ abstimmungen_url }}">{{ differenzen }} Abstimmung{{ differenzen|pluralize:"en" }} mit Differenz</a>{% elif offene_abstimmungen %}<i class="bi bi-hourglass-split text-muted"></i> {{ offene_abstimmungen }} offene Abstimmung{{ offene_abstimmungen|pluralize:"en" }}{% else %}<i class="bi bi-check-circle text-success"></i> Keine offenen Abstimmungen{% endif %}</p>
+<a class="small" href="{{ liste_url }}">Zur Übersicht →</a>

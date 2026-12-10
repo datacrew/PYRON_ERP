@@ -93,6 +93,11 @@ _KATALOG = [
             "aktivierten Funktionen und Aufbewahrungsfristen; Einzelauswertungen erfordern ein eigenes Recht, einen "
             "Zweck und werden protokolliert.",
             "zeiterfassung:index", "zeiterfassung", hilfe="zeiterfassung", kern=True),
+    Schritt("intercompany_verrechnen", "Intercompany verrechnen und abstimmen",
+            "Legen Sie die verbundenen Gesellschaften an – IC-Forderungs- und Verbindlichkeitskonten werden dabei "
+            "eröffnet. Leistungen, Umlagen und Darlehen buchen Sie als IC-Verrechnung, tauschen die Belege per Datei "
+            "mit dem Partner aus und stimmen die Salden zum Stichtag ab.",
+            "intercompany:index", "intercompany", hilfe="intercompany", kern=True),
     Schritt("lager_bestand", "Bestände prüfen",
             "Die Bestandsübersicht zeigt Mengen je Artikel, Lagerort und Charge.",
             "lager:uebersicht", "lager", hilfe="lager", kern=True),
@@ -170,7 +175,8 @@ PROFIL_SCHRITTE = {
     "Administrator": ALLGEMEIN + ["verwaltung_benutzer", "verwaltung_profile", "verwaltung_dashboards",
                                   "verwaltung_module"],
     "Leitung": ALLGEMEIN + ["reporting_cockpit", "vertrieb_auftrag", "fibu_op", "produktion_fa", "anlagen_afa",
-                            "projekte_planen", "workflows_freigaben", "zeiterfassung_compliance"],
+                            "projekte_planen", "workflows_freigaben", "zeiterfassung_compliance",
+                            "intercompany_verrechnen"],
     "Sachbearbeiter Einkauf": ALLGEMEIN + ["stammdaten_artikel", "einkauf_bestellung", "einkauf_disposition",
                                            "wareneingang_buchen", "qualitaet_scorecard"],
     "Vertrieb": ALLGEMEIN + ["vertrieb_angebot", "vertrieb_auftrag", "postfach", "projekte_planen"],
@@ -180,7 +186,7 @@ PROFIL_SCHRITTE = {
     "Terminal": ["bde_terminal", "allgemein_hilfe"],
     "Lagerist": ALLGEMEIN + ["lager_bestand", "wareneingang_buchen", "lager_inventur", "versand_touren"],
     "Buchhaltung": ALLGEMEIN + ["fibu_journal", "fibu_op", "bank_import", "mahnwesen", "sepa_lauf", "abschluss",
-                                "anlagen_afa", "dms_hochladen"],
+                                "anlagen_afa", "dms_hochladen", "intercompany_verrechnen"],
     "Nur Lesen": ALLGEMEIN + ["reporting_cockpit", "dms_hochladen"],
     "Betriebsrat": ALLGEMEIN + ["zeiterfassung_compliance"],
 }

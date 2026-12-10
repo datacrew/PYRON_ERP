@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}IC-Protokoll{% endblock %}
+{% block content %}
+{% include "intercompany/_nav.html" %}
+<form method="get" class="row g-2 mb-3 align-items-end">
+  <div class="col-6 col-lg-3"><label class="form-label small mb-1" for="f-aktion">Aktion</label>
+    <select class="form-select" name="aktion" id="f-aktion"><option value="">Alle</option>{% for k, t in aktionen %}<option value="{{ k }}"{% if f.aktion == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-lg-3"><label class="form-label small mb-1" for="f-q">Suche</label><input class="form-control" name="q" id="f-q" value="{{ f.q }}" placeholder="Vorgang, Text"></div>
+  <div class="col-12 col-lg-3 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Filtern</button><a class="btn btn-outline-secondary" href="{% url 'intercompany:protokoll' %}">Zurücksetzen</a></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Aktion</th><th>Vorgang</th><th>Text</th><th>Benutzer</th></tr></thead>
+<tbody>{% for p in page_obj %}<tr>
+  <td data-label="Zeitpunkt" class="text-nowrap">{{ p.zeitpunkt|date:"d.m.Y H:i" }}</td>
+  <td data-label="Aktion">{{ p.get_aktion_display }}</td>
+  <td data-label="Vorgang" class="text-nowrap">{{ p.objekt }}</td>
+  <td data-label="Text" class="text-break">{{ p.text }}</td>
+  <td data-label="Benutzer">{{ p.benutzer|default:"System" }}</td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Einträge.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+<p class="small text-muted mt-2">Das Protokoll ist eine reine Anfügetabelle (Datenbank-Trigger) – Einträge können weder geändert noch gelöscht werden.</p>
+{% endblock %}

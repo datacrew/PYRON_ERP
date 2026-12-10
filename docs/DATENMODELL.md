@@ -683,6 +683,44 @@ Regeln:
 - Migrationen `zeiterfassung 0001_initial` und `0002_gobd_trigger` (nur neue Tabellen und Trigger, keine Änderung an
   bestehenden Tabellen oder Daten).
 
+### Intercompany-Buchhaltung (P4 / Punkt 13, `apps/intercompany`)
+
+```mermaid
+erDiagram
+    GESCHAEFTSPARTNER |o--o| GESELLSCHAFT : "Debitor/Kreditor der Gesellschaft"
+    KONTO |o--o{ GESELLSCHAFT : "IC-Forderung, IC-Verbindlichkeit, Erlös, Aufwand"
+    GESELLSCHAFT ||--o{ ICVERRECHNUNG : "verrechnet"
+    KONTO ||--o{ ICVERRECHNUNG : "Gegenkonto"
+    ICVERRECHNUNG |o--o| BUCHUNG : "Fibu-Buchung / Storno-Buchung"
+    GESELLSCHAFT ||--o{ ICABSTIMMUNG : "je Stichtag"
+    ICVERRECHNUNG |o--o{ ICPROTOKOLL : "ohne DB-Fremdschlüssel"
+    ICABSTIMMUNG |o--o{ ICPROTOKOLL : "ohne DB-Fremdschlüssel"
+```
+
+| Tabelle | Wichtige Felder | Schlüssel / Typen | Werte |
+|---|---|---|---|
+| `intercompany_gesellschaft` | `kuerzel`, `name`, `ist_eigene`, `partner_id`, `land`, `ust_id`, `beteiligung_prozent`, `konsolidierung`, `organschaft`, `forderungskonto_id`, `verbindlichkeitskonto_id`, `erloeskonto_id`, `aufwandskonto_id`, `aktiv`, `bemerkung`, `angelegt_am` | `kuerzel` unique; `partner` OneToOne (PROTECT); Unique `intercompany_genau_eine_eigene` (höchstens eine eigene Gesellschaft), Check `intercompany_beteiligung_0_100` | `konsolidierung`: `VOLL`, `QUOTE`, `EQUITY`, `KEINE` |
+| `intercompany_icverrechnung` | `nummer`, `gesellschaft_id`, `richtung`, `art`, `datum`, `text`, `gegenkonto_id`, `steuerschluessel`, `betrag_netto`, `betrag_steuer`, `betrag_brutto`, `kostenstelle`, `status`, `herkunft`, `fremdreferenz`, `import_pruefsumme`, `hinweis`, `buchung_id`, `storno_buchung_id`, `storno_grund`, `erstellt_*`, `gebucht_*`, `storniert_*` | `nummer` unique (NULL im Entwurf, IC-JJJJ-nnnnn); Check `intercompany_betrag_positiv`; Unique `intercompany_import_einmalig` (`gesellschaft`, `fremdreferenz` bei Import, nicht storniert); Indizes Status/Datum und Gesellschaft/Datum | `richtung`: `FORDERUNG`, `VERBINDLICHKEIT`; `art`: `LEISTUNG`, `UMLAGE`, `WARE`, `LIZENZ`, `MIETE`, `DARLEHEN`, `ZINSEN`, `SONSTIGES`; `status`: `ENTWURF`, `GEBUCHT`, `STORNIERT`; `herkunft`: `MANUELL`, `IMPORT` |
+| `intercompany_icabstimmung` | `nummer`, `gesellschaft_id`, `stichtag`, `status`, `ergebnis`, `saldo_eigen`, `saldo_partner`, `partner_quelle`, `partner_belege`, `aufstellung`, `begruendung`, `erstellt_*`, `abgeschlossen_*`, `pruefsumme` | Unique `intercompany_abstimmung_je_stichtag` (`gesellschaft`, `stichtag`); JSON Belegliste des Partners und eingefrorene Aufstellung; SHA-256-Siegel | `status`: `OFFEN`, `ABGESCHLOSSEN`; `ergebnis`: leer, `ABGESTIMMT`, `DIFFERENZ`; `partner_quelle`: leer, `MANUELL`, `IMPORT` |
+| `intercompany_icprotokoll` | `zeitpunkt`, `benutzer_id`, `aktion`, `gesellschaft_id`, `verrechnung_id`, `abstimmung_id`, `objekt`, `text` | Verweise ohne DB-Fremdschlüssel (`db_constraint=False`), damit das Löschen eines Entwurfs kein UPDATE im Protokoll auslöst | `aktion`: `ANGELEGT`, `GEAENDERT`, `IMPORTIERT`, `GEBUCHT`, `STORNIERT`, `GELOESCHT`, `EXPORTIERT`, `PARTNERSALDO`, `ABGESCHLOSSEN` |
+
+Regeln:
+- Vorzeichen: Saldo positiv = Forderung gegen die Partnergesellschaft. Eigener Saldo = Salden der IC-Konten der
+  Gesellschaft plus der Personenkonten ihres Geschäftspartners zum Stichtag (aus `fibu_buchung`); Differenz =
+  `saldo_eigen + saldo_partner` (Partnersaldo aus Sicht des Partners).
+- Buchen erzeugt genau eine `fibu_buchung` (Quelle Intercompany) und vergibt die Nummer aus dem Nummernkreis
+  `IC_VERRECHNUNG`; Storno erzeugt eine Gegenbuchung (`storno_buchung_id`). Abstimmungsnummern aus `IC_ABSTIMMUNG`.
+- IC-Konten werden bei Bedarf als Sachkonten in `stammdaten_konto` angelegt (SKR03 1310 ff./0700 ff., SKR04
+  1260 ff./3400 ff.) – per Service, nicht per Migration.
+- Austauschformate (JSON): `PYRON-IC-BELEG` (Belege) und `PYRON-IC-SALDO` (Saldenbestätigung mit Belegliste), Version
+  1, jeweils mit SHA-256-Prüfsumme über den Inhalt.
+- GoBD: Trigger `intercompany_verrechnung_gobd` (Entwürfe frei änderbar/löschbar; gebuchte nur
+  `GEBUCHT → STORNIERT` mit Storno-Buchung und unveränderten Belegdaten; nicht-Entwürfe nie löschbar),
+  `intercompany_abstimmung_gobd` (abgeschlossene Abstimmungen weder änderbar noch löschbar) und
+  `intercompany_protokoll_unveraenderlich` (UPDATE/DELETE verboten). Alle drei stehen in `erp_pruefen`.
+- Migrationen `intercompany 0001_initial` und `0002_gobd_trigger` (nur neue Tabellen und Trigger, keine Änderung an
+  bestehenden Tabellen).
+
 ## Beleg-Status
 
 ```mermaid

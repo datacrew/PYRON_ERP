@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ v.anzeige }}{% endblock %}
+{% block content %}
+{% include "intercompany/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{{ v.anzeige }} {% include "intercompany/_status.html" with s=v.status text=v.get_status_display %}</h2>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+  {% if v.ist_entwurf and r.aendern %}<a class="btn btn-sm btn-outline-primary" href="{% url 'intercompany:verrechnung_bearbeiten' v.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}
+  {% if v.ist_entwurf and r.freigeben %}<form method="post" action="{% url 'intercompany:verrechnung_aktion' v.pk 'buchen' %}" onsubmit="return confirm('{{ v.betrag_brutto|euro|escapejs }} jetzt in die Finanzbuchhaltung buchen? Danach ist die Verrechnung unveränderbar (GoBD).')">{% csrf_token %}<button class="btn btn-sm btn-success"><i class="bi bi-journal-check"></i> Buchen</button></form>{% endif %}
+  {% if v.ist_entwurf and r.loeschen %}<form method="post" action="{% url 'intercompany:verrechnung_aktion' v.pk 'loeschen' %}" onsubmit="return confirm('Entwurf löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Löschen</button></form>{% endif %}
+  {% if v.status == "GEBUCHT" %}<form method="post" action="{% url 'intercompany:verrechnung_aktion' v.pk 'export' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i> IC-Beleg exportieren</button></form>{% endif %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'intercompany:verrechnungen' %}"><i class="bi bi-arrow-left"></i> Zurück</a></div></div>
+{% if v.hinweis %}<div class="alert alert-warning py-2 small">{{ v.hinweis }}</div>{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-body"><dl class="row small mb-0">
+    <dt class="col-sm-4">Gesellschaft</dt><dd class="col-sm-8 text-break">{{ v.gesellschaft }}</dd>
+    <dt class="col-sm-4">Richtung</dt><dd class="col-sm-8">{{ v.get_richtung_display }}</dd>
+    <dt class="col-sm-4">Art</dt><dd class="col-sm-8">{{ v.get_art_display }}</dd>
+    <dt class="col-sm-4">Datum</dt><dd class="col-sm-8">{{ v.datum|date:"d.m.Y" }}</dd>
+    <dt class="col-sm-4">Text</dt><dd class="col-sm-8 text-break">{{ v.text }}</dd>
+    <dt class="col-sm-4">Erlös-/Aufwandskonto</dt><dd class="col-sm-8">{{ v.gegenkonto }}</dd>
+    <dt class="col-sm-4">Steuerschlüssel</dt><dd class="col-sm-8">{{ v.steuerschluessel|default:"ohne Umsatzsteuer" }}</dd>
+    <dt class="col-sm-4">Kostenstelle</dt><dd class="col-sm-8">{{ v.kostenstelle|default:"–" }}</dd>
+    <dt class="col-sm-4">Herkunft</dt><dd class="col-sm-8">{{ v.get_herkunft_display }}{% if v.fremdreferenz %} – Partnernummer {{ v.fremdreferenz }}{% endif %}</dd>
+  </dl></div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-body"><dl class="row small mb-0">
+    <dt class="col-6">Netto</dt><dd class="col-6 text-end">{{ v.betrag_netto|euro }}</dd>
+    <dt class="col-6">Steuer</dt><dd class="col-6 text-end">{{ v.betrag_steuer|euro }}</dd>
+    <dt class="col-6">Brutto</dt><dd class="col-6 text-end fw-semibold">{{ v.betrag_brutto|euro }}</dd>
+    <dt class="col-6">Erfasst</dt><dd class="col-6 text-end">{{ v.erstellt_am|date:"d.m.Y H:i" }} {{ v.erstellt_von|default:"" }}</dd>
+    {% if v.buchung %}<dt class="col-6">Fibu-Buchung</dt><dd class="col-6 text-end">{{ v.buchung.nummer }}<br>{{ v.gebucht_am|date:"d.m.Y H:i" }} {{ v.gebucht_von|default:"" }}</dd>{% endif %}
+    {% if v.storno_buchung %}<dt class="col-6">Storno</dt><dd class="col-6 text-end">{{ v.storno_buchung.nummer }}<br>{{ v.storniert_am|date:"d.m.Y H:i" }} {{ v.storniert_von|default:"" }}</dd>
+    <dt class="col-6">Stornogrund</dt><dd class="col-6 text-end text-break">{{ v.storno_grund }}</dd>{% endif %}
+  </dl></div></div></div>
+</div>
+{% if v.status == "GEBUCHT" and r.freigeben %}<div class="card mb-3"><div class="card-header py-2">Stornieren</div><div class="card-body">
+  <form method="post" action="{% url 'intercompany:verrechnung_aktion' v.pk 'stornieren' %}" class="row g-2 align-items-end" onsubmit="return confirm('{{ v.nummer|escapejs }} per Gegenbuchung stornieren?')">{% csrf_token %}
+    <div class="col-12 col-md-8"><label class="form-label small mb-1" for="grund">Stornogrund *</label><input class="form-control" name="grund" id="grund" required maxlength="300"></div>
+    <div class="col-12 col-md-4"><button class="btn btn-outline-danger"><i class="bi bi-arrow-counterclockwise"></i> Stornieren</button></div></form>
+  <div class="form-text">Die Fibu-Buchung wird per Gegenbuchung storniert; die Verrechnung bleibt als „storniert“ erhalten (GoBD).</div></div></div>{% endif %}
+<div class="card"><div class="card-header py-2">Protokoll</div><ul class="list-group list-group-flush small">{% for p in protokoll %}<li class="list-group-item d-flex flex-wrap gap-2"><span class="text-nowrap">{{ p.zeitpunkt|date:"d.m.Y H:i" }}</span><strong>{{ p.get_aktion_display }}</strong><span class="text-break">{{ p.text }}</span><span class="ms-auto text-muted">{{ p.benutzer|default:"System" }}</span></li>{% empty %}<li class="list-group-item text-muted">Keine Einträge.</li>{% endfor %}</ul></div>
+{% endblock %}

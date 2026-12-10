@@ -31,6 +31,9 @@ PFLICHT_TRIGGER = {
     "zeiterfassung_korrektur_unveraenderlich": "zeiterfassung_zeitkorrektur",
     "zeiterfassung_zugriff_unveraenderlich": "zeiterfassung_zugriff",
     "zeiterfassung_loeschlauf_unveraenderlich": "zeiterfassung_loeschlauf",
+    "intercompany_verrechnung_gobd": "intercompany_icverrechnung",
+    "intercompany_abstimmung_gobd": "intercompany_icabstimmung",
+    "intercompany_protokoll_unveraenderlich": "intercompany_icprotokoll",
 }
 
 

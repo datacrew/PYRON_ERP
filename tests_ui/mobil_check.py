@@ -54,7 +54,10 @@ def seiten(page, basis):
              "/projekte/gantt/", "/projekte/neu/", "/zeiterfassung/", "/zeiterfassung/befunde/",
              "/zeiterfassung/befunde/?zweck=ARBZG", "/zeiterfassung/korrekturen/?zweck=KLAERUNG&kette=1",
              "/zeiterfassung/meine-zeiten/", "/zeiterfassung/vereinbarungen/", "/zeiterfassung/vereinbarungen/neu/",
-             "/zeiterfassung/protokoll/zugriffe/", "/zeiterfassung/protokoll/loeschlaeufe/"]
+             "/zeiterfassung/protokoll/zugriffe/", "/zeiterfassung/protokoll/loeschlaeufe/",
+             "/intercompany/", "/intercompany/gesellschaften/", "/intercompany/gesellschaften/neu/",
+             "/intercompany/verrechnungen/", "/intercompany/verrechnungen/neu/", "/intercompany/austausch/",
+             "/intercompany/abstimmungen/", "/intercompany/eliminierung/", "/intercompany/protokoll/"]
     for start, muster in (("/einkauf/disposition/", "/einkauf/disposition/"), ("/einkauf/prognosen/", "/einkauf/prognosen/")):
         page.goto(basis + start)
         for href in page.locator(f'main a[href^="{muster}"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
@@ -98,6 +101,12 @@ def seiten(page, basis):
         if href.rstrip("/").split("/")[-1].isdigit():
             liste.append(href)
             break
+    for start in ("/intercompany/verrechnungen/", "/intercompany/abstimmungen/"):
+        page.goto(basis + start)
+        for href in page.locator(f'main a[href^="{start}"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+            if href.rstrip("/").split("/")[-1].isdigit():
+                liste.append(href)
+                break
     page.goto(basis + "/freigaben/")
     for muster in ("/versand/touren/", "/einkauf/bestellungen/"):
         link = page.locator(f'main a[href^="{muster}"]').first

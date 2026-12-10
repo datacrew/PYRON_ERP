@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}IC-Belegaustausch{% endblock %}
+{% block content %}
+{% include "intercompany/_nav.html" %}
+<p class="small text-muted">Gebuchte Verrechnungen werden als JSON-Datei mit SHA-256-Prüfsumme an die Partnergesellschaft übergeben. Dort übernimmt der Import sie mit <strong>gespiegelter Richtung</strong> als Entwurf (unsere Forderung = deren Verbindlichkeit). Eigenes Kürzel: <strong>{{ eigene.kuerzel|default:"noch nicht angelegt" }}</strong>.</p>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header py-2"><i class="bi bi-upload"></i> IC-Belege exportieren</div><div class="card-body">
+    <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="modus" value="export">
+      {% with form=export %}{% include "generic/_formfelder.html" %}{% endwith %}
+      <button class="btn btn-primary mt-3"><i class="bi bi-download"></i> Datei erzeugen</button></form>
+    <div class="form-text">Exportiert alle gebuchten (nicht stornierten) Verrechnungen an die gewählte Gesellschaft im Zeitraum.</div></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header py-2"><i class="bi bi-box-arrow-in-down"></i> IC-Belege des Partners importieren</div><div class="card-body">
+    {% if r.anlegen %}<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}<input type="hidden" name="modus" value="import">
+      {% with form=datei %}{% include "generic/_formfelder.html" %}{% endwith %}
+      <button class="btn btn-primary mt-3"><i class="bi bi-box-arrow-in-down"></i> Importieren</button></form>
+    <div class="form-text">Bereits importierte Belege (gleiche Partnernummer) werden übersprungen. Konto und Steuerschlüssel werden aus Sicht der eigenen Gesellschaft vorgeschlagen – bitte vor dem Buchen prüfen.</div>
+    {% else %}<p class="text-muted small mb-0">Für den Import ist das Recht „anlegen“ erforderlich.</p>{% endif %}</div></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Konzerngesellschaften{% endblock %}
+{% block content %}
+{% include "intercompany/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><p class="small text-muted m-0">Konzernkreis: die eigene Gesellschaft (Mandant dieser Installation) und alle verbundenen Unternehmen mit IC-Konten, Konsolidierungsart und Organschaft.</p>
+  {% if r.anlegen %}<a class="btn btn-sm btn-primary ms-auto" href="{% url 'intercompany:gesellschaft_neu' %}"><i class="bi bi-plus"></i> Neue Gesellschaft</a>{% endif %}</div>
+{% if eigene_fehlt %}<div class="alert alert-info py-2 small">Die eigene Gesellschaft wird beim Anlegen der ersten Gesellschaft automatisch aus den Mandantendaten übernommen.</div>{% endif %}
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Kürzel</th><th>Name</th><th>Land</th><th>Geschäftspartner</th><th>Konsolidierung</th><th class="text-end">Quote</th><th>IC-Konten</th><th>Status</th></tr></thead>
+<tbody>{% for g in page_obj %}<tr>
+  <td data-label="Kürzel" class="text-nowrap">{% if r.aendern %}<a href="{% url 'intercompany:gesellschaft_bearbeiten' g.pk %}">{{ g.kuerzel }}</a>{% else %}{{ g.kuerzel }}{% endif %}</td>
+  <td data-label="Name" class="text-break">{{ g.name }}{% if g.ist_eigene %} <span class="badge bg-primary">eigene</span>{% endif %}{% if g.organschaft %} <span class="badge bg-info text-dark">Organschaft</span>{% endif %}</td>
+  <td data-label="Land">{{ g.land }}</td>
+  <td data-label="Geschäftspartner" class="text-break">{{ g.partner.name|default:"–" }}</td>
+  <td data-label="Konsolidierung" class="small">{{ g.get_konsolidierung_display }}</td>
+  <td data-label="Quote" class="text-end">{{ g.beteiligung_prozent|floatformat:2 }} %</td>
+  <td data-label="IC-Konten" class="small">{% if g.ist_eigene %}–{% else %}{{ g.forderungskonto.nummer|default:"?" }} / {{ g.verbindlichkeitskonto.nummer|default:"?" }}{% endif %}</td>
+  <td data-label="Status">{% if g.aktiv %}<span class="badge bg-success">aktiv</span>{% else %}<span class="badge bg-secondary">inaktiv</span>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="8" class="text-center text-muted">Noch keine Gesellschaften angelegt.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

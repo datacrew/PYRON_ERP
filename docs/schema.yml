@@ -4909,6 +4909,1065 @@ paths:
               schema:
                 $ref: '#/components/schemas/Sachkonto'
           description: ''
+  /api/v1/intercompany/abstimmungen/:
+    get:
+      operationId: intercompany_abstimmungen_list
+      description: Saldenabstimmungen je Partner und Stichtag. Abgeschlossene Abstimmungen
+        sind versiegelt (GoBD).
+      parameters:
+      - name: ergebnis
+        required: false
+        in: query
+        description: 'Zulässig: , ABGESTIMMT, DIFFERENZ. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: gesellschaft
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, gesellschaft__kuerzel.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: stichtag, nummer.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: OFFEN, ABGESCHLOSSEN. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: stichtag_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: stichtag_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAbstimmungList'
+          description: ''
+    post:
+      operationId: intercompany_abstimmungen_create
+      description: Saldenabstimmungen je Partner und Stichtag. Abgeschlossene Abstimmungen
+        sind versiegelt (GoBD).
+      tags:
+      - intercompany
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Abstimmung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Abstimmung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Abstimmung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Abstimmung'
+          description: ''
+  /api/v1/intercompany/abstimmungen/{id}/:
+    get:
+      operationId: intercompany_abstimmungen_retrieve
+      description: Saldenabstimmungen je Partner und Stichtag. Abgeschlossene Abstimmungen
+        sind versiegelt (GoBD).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Saldenabstimmung identifiziert.
+        required: true
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Abstimmung'
+          description: ''
+    put:
+      operationId: intercompany_abstimmungen_update
+      description: Saldenabstimmungen je Partner und Stichtag. Abgeschlossene Abstimmungen
+        sind versiegelt (GoBD).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Saldenabstimmung identifiziert.
+        required: true
+      tags:
+      - intercompany
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Abstimmung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Abstimmung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Abstimmung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Abstimmung'
+          description: ''
+    delete:
+      operationId: intercompany_abstimmungen_destroy
+      description: Saldenabstimmungen je Partner und Stichtag. Abgeschlossene Abstimmungen
+        sind versiegelt (GoBD).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Saldenabstimmung identifiziert.
+        required: true
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/intercompany/abstimmungen/{id}/abschliessen/:
+    post:
+      operationId: intercompany_abstimmungen_abschliessen_create
+      description: Abschließen und versiegeln (SHA-256); bei Differenz ist eine Begründung
+        Pflicht.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Saldenabstimmung identifiziert.
+        required: true
+      tags:
+      - intercompany
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Abschluss'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Abschluss'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Abschluss'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Abstimmung'
+          description: ''
+  /api/v1/intercompany/abstimmungen/{id}/aktualisieren/:
+    post:
+      operationId: intercompany_abstimmungen_aktualisieren_create
+      description: Eigenen Saldo neu aus der Fibu ermitteln (nur offene Abstimmungen).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Saldenabstimmung identifiziert.
+        required: true
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Abstimmung'
+          description: ''
+  /api/v1/intercompany/abstimmungen/{id}/differenzen/:
+    get:
+      operationId: intercompany_abstimmungen_differenzen_retrieve
+      description: 'Differenzanalyse (offen: aktuell berechnet; abgeschlossen: eingefrorene
+        Aufstellung).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Saldenabstimmung identifiziert.
+        required: true
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/intercompany/abstimmungen/{id}/partnersaldo/:
+    post:
+      operationId: intercompany_abstimmungen_partnersaldo_create
+      description: Saldenabstimmungen je Partner und Stichtag. Abgeschlossene Abstimmungen
+        sind versiegelt (GoBD).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Saldenabstimmung identifiziert.
+        required: true
+      tags:
+      - intercompany
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Partnersaldo'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Partnersaldo'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Partnersaldo'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Abstimmung'
+          description: ''
+  /api/v1/intercompany/abstimmungen/{id}/saldenbestaetigung/:
+    post:
+      operationId: intercompany_abstimmungen_saldenbestaetigung_create
+      description: Eigene Saldenbestätigung (Saldo und Belegliste) als Austauschdatei
+        für den Partner.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Saldenabstimmung identifiziert.
+        required: true
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ICDateiAntwort'
+          description: ''
+  /api/v1/intercompany/abstimmungen/import/:
+    post:
+      operationId: intercompany_abstimmungen_import_create
+      description: Saldenbestätigung des Partners einlesen (legt die Abstimmung zum
+        Stichtag bei Bedarf an).
+      tags:
+      - intercompany
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ICDateiAnfrage'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ICDateiAnfrage'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ICDateiAnfrage'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Abstimmung'
+          description: ''
+  /api/v1/intercompany/eliminierung/:
+    get:
+      operationId: intercompany_eliminierung_retrieve
+      description: Eliminierungsliste (Schulden- sowie Aufwands-/Ertragskonsolidierung)
+        für einen Zeitraum.
+      parameters:
+      - in: query
+        name: bis
+        schema:
+          type: string
+          format: date
+        description: 'Standard: heute'
+      - in: query
+        name: von
+        schema:
+          type: string
+          format: date
+        description: 'Standard: 1.1. des Jahres'
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/intercompany/gesellschaften/:
+    get:
+      operationId: intercompany_gesellschaften_list
+      description: Konzerngesellschaften. Fehlende IC-Konten werden beim Speichern
+        automatisch eröffnet.
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: ist_eigene
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: konsolidierung
+        required: false
+        in: query
+        description: 'Zulässig: VOLL, QUOTE, EQUITY, KEINE. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: land
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: kuerzel, name, ust_id.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: kuerzel, name, land.'
+        schema:
+          type: string
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGesellschaftList'
+          description: ''
+    post:
+      operationId: intercompany_gesellschaften_create
+      description: Konzerngesellschaften. Fehlende IC-Konten werden beim Speichern
+        automatisch eröffnet.
+      tags:
+      - intercompany
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Gesellschaft'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Gesellschaft'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Gesellschaft'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gesellschaft'
+          description: ''
+  /api/v1/intercompany/gesellschaften/{id}/:
+    get:
+      operationId: intercompany_gesellschaften_retrieve
+      description: Konzerngesellschaften. Fehlende IC-Konten werden beim Speichern
+        automatisch eröffnet.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Konzerngesellschaft identifiziert.
+        required: true
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gesellschaft'
+          description: ''
+    patch:
+      operationId: intercompany_gesellschaften_partial_update
+      description: Konzerngesellschaften. Fehlende IC-Konten werden beim Speichern
+        automatisch eröffnet.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Konzerngesellschaft identifiziert.
+        required: true
+      tags:
+      - intercompany
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGesellschaft'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGesellschaft'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGesellschaft'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gesellschaft'
+          description: ''
+    delete:
+      operationId: intercompany_gesellschaften_destroy
+      description: Konzerngesellschaften. Fehlende IC-Konten werden beim Speichern
+        automatisch eröffnet.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Konzerngesellschaft identifiziert.
+        required: true
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/intercompany/protokoll/:
+    get:
+      operationId: intercompany_protokoll_list
+      description: Unveränderliches IC-Protokoll (nur Anfügen).
+      parameters:
+      - name: abstimmung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: aktion
+        required: false
+        in: query
+        description: 'Zulässig: ANGELEGT, GEAENDERT, IMPORTIERT, GEBUCHT, STORNIERT,
+          GELOESCHT, EXPORTIERT, PARTNERSALDO, ABGESCHLOSSEN. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: bis
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: gesellschaft
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: objekt, text.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt.'
+        schema:
+          type: string
+      - name: verrechnung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: von
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProtokollList'
+          description: ''
+  /api/v1/intercompany/protokoll/{id}/:
+    get:
+      operationId: intercompany_protokoll_retrieve
+      description: Unveränderliches IC-Protokoll (nur Anfügen).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Protokolleintrag identifiziert.
+        required: true
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Protokoll'
+          description: ''
+    put:
+      operationId: intercompany_protokoll_update
+      description: Unveränderliches IC-Protokoll (nur Anfügen).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Protokolleintrag identifiziert.
+        required: true
+      tags:
+      - intercompany
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Protokoll'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Protokoll'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Protokoll'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Protokoll'
+          description: ''
+  /api/v1/intercompany/salden/:
+    get:
+      operationId: intercompany_salden_list
+      description: Salden je Partnergesellschaft zum Stichtag (Soll − Haben; positiv
+        = Forderung gegen den Partner).
+      parameters:
+      - in: query
+        name: stichtag
+        schema:
+          type: string
+          format: date
+        description: 'Standard: heute'
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ICSaldoZeile'
+          description: ''
+  /api/v1/intercompany/verrechnungen/:
+    get:
+      operationId: intercompany_verrechnungen_list
+      description: IC-Verrechnungen. Gebuchte/stornierte Verrechnungen sind unveränderbar
+        (GoBD); Löschen nur für Entwürfe.
+      parameters:
+      - name: art
+        required: false
+        in: query
+        description: 'Zulässig: LEISTUNG, UMLAGE, WARE, LIZENZ, MIETE, DARLEHEN, ZINSEN,
+          SONSTIGES. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: datum_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: datum_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: gesellschaft
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: herkunft
+        required: false
+        in: query
+        description: 'Zulässig: MANUELL, IMPORT. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, text, fremdreferenz, gesellschaft__kuerzel.'
+        schema:
+          type: string
+      - name: richtung
+        required: false
+        in: query
+        description: 'Zulässig: FORDERUNG, VERBINDLICHKEIT. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: datum, nummer, betrag_brutto, status.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: ENTWURF, GEBUCHT, STORNIERT. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVerrechnungList'
+          description: ''
+    post:
+      operationId: intercompany_verrechnungen_create
+      description: IC-Verrechnungen. Gebuchte/stornierte Verrechnungen sind unveränderbar
+        (GoBD); Löschen nur für Entwürfe.
+      tags:
+      - intercompany
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Verrechnung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Verrechnung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Verrechnung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verrechnung'
+          description: ''
+  /api/v1/intercompany/verrechnungen/{id}/:
+    get:
+      operationId: intercompany_verrechnungen_retrieve
+      description: IC-Verrechnungen. Gebuchte/stornierte Verrechnungen sind unveränderbar
+        (GoBD); Löschen nur für Entwürfe.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Verrechnung identifiziert.
+        required: true
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verrechnung'
+          description: ''
+    patch:
+      operationId: intercompany_verrechnungen_partial_update
+      description: IC-Verrechnungen. Gebuchte/stornierte Verrechnungen sind unveränderbar
+        (GoBD); Löschen nur für Entwürfe.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Verrechnung identifiziert.
+        required: true
+      tags:
+      - intercompany
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVerrechnung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVerrechnung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVerrechnung'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verrechnung'
+          description: ''
+    delete:
+      operationId: intercompany_verrechnungen_destroy
+      description: IC-Verrechnungen. Gebuchte/stornierte Verrechnungen sind unveränderbar
+        (GoBD); Löschen nur für Entwürfe.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Verrechnung identifiziert.
+        required: true
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/intercompany/verrechnungen/{id}/buchen/:
+    post:
+      operationId: intercompany_verrechnungen_buchen_create
+      description: Entwurf in die Fibu buchen (vergibt die Nummer IC-JJJJ-nnnnn).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Verrechnung identifiziert.
+        required: true
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verrechnung'
+          description: ''
+  /api/v1/intercompany/verrechnungen/{id}/export/:
+    post:
+      operationId: intercompany_verrechnungen_export_create
+      description: IC-Belegdatei (JSON mit SHA-256-Prüfsumme) für die Partnergesellschaft.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Verrechnung identifiziert.
+        required: true
+      tags:
+      - intercompany
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ICDateiAntwort'
+          description: ''
+  /api/v1/intercompany/verrechnungen/{id}/stornieren/:
+    post:
+      operationId: intercompany_verrechnungen_stornieren_create
+      description: IC-Verrechnungen. Gebuchte/stornierte Verrechnungen sind unveränderbar
+        (GoBD); Löschen nur für Entwürfe.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der IC-Verrechnung identifiziert.
+        required: true
+      tags:
+      - intercompany
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Storno'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Storno'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Storno'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verrechnung'
+          description: ''
+  /api/v1/intercompany/verrechnungen/import/:
+    post:
+      operationId: intercompany_verrechnungen_import_create
+      description: IC-Belegdatei des Partners einlesen → gespiegelte Entwürfe (Dubletten
+        werden übersprungen).
+      tags:
+      - intercompany
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ICDateiAnfrage'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ICDateiAnfrage'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ICDateiAnfrage'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ICImportErgebnis'
+          description: ''
   /api/v1/jobs/:
     get:
       operationId: jobs_list
@@ -12303,6 +13362,117 @@ components:
         * `VERKAUF` - Verkauf
         * `VERSCHROTTUNG` - Verschrottung / Entsorgung
         * `SONSTIGES` - Sonstiger Abgang (Diebstahl, Untergang, Entnahme)
+    Abschluss:
+      type: object
+      properties:
+        begruendung:
+          type: string
+          default: ''
+          maxLength: 4000
+    Abstimmung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        gesellschaft:
+          type: integer
+          title: Partnergesellschaft
+        gesellschaft_kuerzel:
+          type: string
+          readOnly: true
+        stichtag:
+          type: string
+          format: date
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ICAbstimmungStatusEnum'
+          readOnly: true
+        ergebnis:
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/ErgebnisEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        saldo_eigen:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Eigener Saldo
+          description: Soll − Haben aller IC-Konten und Personenkonten des Partners
+            (positiv = Forderung gegen den Partner).
+        saldo_partner:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Saldo laut Partner
+          description: Aus Sicht des Partners (positiv = Forderung des Partners an
+            uns).
+        differenz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        partner_quelle:
+          readOnly: true
+          title: Herkunft Partnersaldo
+          oneOf:
+          - $ref: '#/components/schemas/PartnerQuelleEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        begruendung:
+          type: string
+          readOnly: true
+          title: Begründung der Differenz
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        abgeschlossen_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        abgeschlossen_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        pruefsumme:
+          type: string
+          readOnly: true
+          title: Siegel (SHA-256)
+        siegel_gueltig:
+          type: boolean
+          nullable: true
+          readOnly: true
+      required:
+      - abgeschlossen_am
+      - abgeschlossen_von
+      - begruendung
+      - differenz
+      - ergebnis
+      - erstellt_am
+      - erstellt_von
+      - gesellschaft
+      - gesellschaft_kuerzel
+      - id
+      - nummer
+      - partner_quelle
+      - pruefsumme
+      - saldo_eigen
+      - saldo_partner
+      - siegel_gueltig
+      - status
+      - stichtag
     Abweichung:
       type: object
       properties:
@@ -15463,6 +16633,15 @@ components:
       description: |-
         * `UNTERBRECHUNG` - Unterbrechung
         * `ENDE` - Ende
+    ErgebnisEnum:
+      enum:
+      - ABGESTIMMT
+      - DIFFERENZ
+      type: string
+      description: |-
+        * `` - –
+        * `ABGESTIMMT` - Abgestimmt
+        * `DIFFERENZ` - Mit Differenz abgeschlossen
     FarbeEnum:
       enum:
       - primary
@@ -15735,6 +16914,93 @@ components:
       - adressen
       - id
       - name
+    Gesellschaft:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kuerzel:
+          type: string
+          title: Kürzel
+          description: Eindeutiges Kürzel im Konzern, z. B. „MW-DE“ – muss in allen
+            PYRON-Installationen des Konzerns gleich geschrieben sein (Dateiaustausch).
+          maxLength: 12
+        name:
+          type: string
+          maxLength: 200
+        ist_eigene:
+          type: boolean
+          title: Eigene Gesellschaft
+          description: Die Gesellschaft, deren Bücher in dieser Installation geführt
+            werden.
+        partner:
+          type: integer
+          nullable: true
+          title: Geschäftspartner
+          description: Kunde/Lieferant für Rechnungen an bzw. von dieser Gesellschaft.
+        land:
+          type: string
+          title: Land (ISO)
+          maxLength: 2
+        ust_id:
+          type: string
+          title: USt-IdNr.
+          maxLength: 20
+        konsolidierung:
+          $ref: '#/components/schemas/KonsolidierungEnum'
+        beteiligung_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          title: Beteiligungsquote %
+        organschaft:
+          type: boolean
+          title: Umsatzsteuerliche Organschaft
+          description: Innenumsätze im Organkreis sind nicht steuerbar – Verrechnungen
+            werden ohne Umsatzsteuer vorgeschlagen.
+        forderungskonto:
+          type: integer
+          nullable: true
+          title: IC-Forderungskonto
+          description: 'Leer lassen: wird beim Speichern automatisch angelegt.'
+        forderungskonto_nummer:
+          type: string
+          readOnly: true
+        verbindlichkeitskonto:
+          type: integer
+          nullable: true
+          title: IC-Verbindlichkeitskonto
+          description: 'Leer lassen: wird beim Speichern automatisch angelegt.'
+        verbindlichkeitskonto_nummer:
+          type: string
+          readOnly: true
+        erloeskonto:
+          type: integer
+          nullable: true
+          title: Standard-Erlöskonto
+          description: 'Vorschlag für Verrechnungen an diese Gesellschaft (leer: 8400/4400).'
+        aufwandskonto:
+          type: integer
+          nullable: true
+          title: Standard-Aufwandskonto
+          description: 'Vorschlag für Verrechnungen dieser Gesellschaft an uns (leer:
+            4900/6300).'
+        aktiv:
+          type: boolean
+        bemerkung:
+          type: string
+        angelegt_am:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - angelegt_am
+      - forderungskonto_nummer
+      - id
+      - kuerzel
+      - name
+      - verbindlichkeitskonto_nummer
     Grund:
       type: object
       properties:
@@ -15755,6 +17021,146 @@ components:
         * `STOERUNG` - Störung / Reparatur
         * `PERSONAL` - Personalausfall / Urlaub
         * `SONSTIGES` - Sonstiges
+    HerkunftEnum:
+      enum:
+      - MANUELL
+      - IMPORT
+      type: string
+      description: |-
+        * `MANUELL` - Manuell erfasst
+        * `IMPORT` - IC-Beleg des Partners importiert
+    ICAbstimmungStatusEnum:
+      enum:
+      - OFFEN
+      - ABGESCHLOSSEN
+      type: string
+      description: |-
+        * `OFFEN` - Offen
+        * `ABGESCHLOSSEN` - Abgeschlossen
+    ICDateiAnfrage:
+      type: object
+      properties:
+        datei:
+          type: string
+          format: uri
+          nullable: true
+        inhalt: {}
+    ICDateiAntwort:
+      type: object
+      properties:
+        dateiname:
+          type: string
+        inhalt: {}
+      required:
+      - dateiname
+      - inhalt
+    ICImportErgebnis:
+      type: object
+      properties:
+        gesellschaft:
+          type: string
+        angelegt:
+          type: array
+          items:
+            $ref: '#/components/schemas/Verrechnung'
+        dubletten:
+          type: array
+          items:
+            type: string
+      required:
+      - angelegt
+      - dubletten
+      - gesellschaft
+    ICProtokollAktionEnum:
+      enum:
+      - ANGELEGT
+      - GEAENDERT
+      - IMPORTIERT
+      - GEBUCHT
+      - STORNIERT
+      - GELOESCHT
+      - EXPORTIERT
+      - PARTNERSALDO
+      - ABGESCHLOSSEN
+      type: string
+      description: |-
+        * `ANGELEGT` - Angelegt
+        * `GEAENDERT` - Geändert
+        * `IMPORTIERT` - Importiert
+        * `GEBUCHT` - Gebucht
+        * `STORNIERT` - Storniert
+        * `GELOESCHT` - Entwurf gelöscht
+        * `EXPORTIERT` - Exportiert
+        * `PARTNERSALDO` - Partnersaldo erfasst
+        * `ABGESCHLOSSEN` - Abstimmung abgeschlossen
+    ICSaldoZeile:
+      type: object
+      properties:
+        gesellschaft:
+          type: integer
+        kuerzel:
+          type: string
+        ic_forderung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        ic_verbindlichkeit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        personenkonten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        saldo:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+      required:
+      - gesellschaft
+      - ic_forderung
+      - ic_verbindlichkeit
+      - kuerzel
+      - personenkonten
+      - saldo
+    ICVerrechnungArtEnum:
+      enum:
+      - LEISTUNG
+      - UMLAGE
+      - WARE
+      - LIZENZ
+      - MIETE
+      - DARLEHEN
+      - ZINSEN
+      - SONSTIGES
+      type: string
+      description: |-
+        * `LEISTUNG` - Leistungsverrechnung
+        * `UMLAGE` - Konzernumlage / Kostenumlage
+        * `WARE` - Warenlieferung
+        * `LIZENZ` - Lizenz / Markennutzung
+        * `MIETE` - Miete / Pacht
+        * `DARLEHEN` - Darlehen (Auszahlung/Tilgung)
+        * `ZINSEN` - Darlehenszinsen
+        * `SONSTIGES` - Sonstiges
+    ICVerrechnungRichtungEnum:
+      enum:
+      - FORDERUNG
+      - VERBINDLICHKEIT
+      type: string
+      description: |-
+        * `FORDERUNG` - Wir belasten die Gesellschaft (IC-Forderung, Erlös)
+        * `VERBINDLICHKEIT` - Die Gesellschaft belastet uns (IC-Verbindlichkeit, Aufwand)
+    ICVerrechnungStatusEnum:
+      enum:
+      - ENTWURF
+      - GEBUCHT
+      - STORNIERT
+      type: string
+      description: |-
+        * `ENTWURF` - Entwurf
+        * `GEBUCHT` - Gebucht
+        * `STORNIERT` - Storniert
     Instanzschritt:
       type: object
       properties:
@@ -16568,6 +17974,18 @@ components:
           type: string
           default: ''
           maxLength: 2000
+    KonsolidierungEnum:
+      enum:
+      - VOLL
+      - QUOTE
+      - EQUITY
+      - KEINE
+      type: string
+      description: |-
+        * `VOLL` - Vollkonsolidierung (Tochterunternehmen)
+        * `QUOTE` - Quotenkonsolidierung (Gemeinschaftsunternehmen)
+        * `EQUITY` - Equity-Methode (assoziiertes Unternehmen)
+        * `KEINE` - Nicht konsolidiert
     KontenrahmenEnum:
       enum:
       - SKR03
@@ -17719,6 +19137,41 @@ components:
           type: string
           format: uri
           nullable: true
+    PaginatedAbstimmungList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Abstimmung'
     PaginatedAbweichungList:
       type: object
       required:
@@ -18524,6 +19977,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Geschaeftspartner'
+    PaginatedGesellschaftList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Gesellschaft'
     PaginatedInvestitionList:
       type: object
       required:
@@ -19399,6 +20887,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Projektzuordnung'
+    PaginatedProtokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Protokoll'
     PaginatedPruefungslaufList:
       type: object
       required:
@@ -19819,6 +21342,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Umplanung'
+    PaginatedVerrechnungList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Verrechnung'
     PaginatedVersandmeldungList:
       type: object
       required:
@@ -20134,6 +21692,32 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Zugriff'
+    PartnerQuelleEnum:
+      enum:
+      - MANUELL
+      - IMPORT
+      type: string
+      description: |-
+        * `` - Noch nicht erfasst
+        * `MANUELL` - Manuell erfasst
+        * `IMPORT` - Saldenbestätigung importiert
+    Partnersaldo:
+      type: object
+      properties:
+        saldo_partner:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          description: Saldo aus Sicht des Partners (Soll − Haben).
+        belege:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: 'Optional: Belegliste des Partners [{nummer, fremdreferenz,
+            datum, betrag}].'
+      required:
+      - saldo_partner
     PatchedAbweichungBearbeiten:
       type: object
       properties:
@@ -21002,6 +22586,86 @@ components:
           items:
             $ref: '#/components/schemas/Adresse'
           readOnly: true
+    PatchedGesellschaft:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kuerzel:
+          type: string
+          title: Kürzel
+          description: Eindeutiges Kürzel im Konzern, z. B. „MW-DE“ – muss in allen
+            PYRON-Installationen des Konzerns gleich geschrieben sein (Dateiaustausch).
+          maxLength: 12
+        name:
+          type: string
+          maxLength: 200
+        ist_eigene:
+          type: boolean
+          title: Eigene Gesellschaft
+          description: Die Gesellschaft, deren Bücher in dieser Installation geführt
+            werden.
+        partner:
+          type: integer
+          nullable: true
+          title: Geschäftspartner
+          description: Kunde/Lieferant für Rechnungen an bzw. von dieser Gesellschaft.
+        land:
+          type: string
+          title: Land (ISO)
+          maxLength: 2
+        ust_id:
+          type: string
+          title: USt-IdNr.
+          maxLength: 20
+        konsolidierung:
+          $ref: '#/components/schemas/KonsolidierungEnum'
+        beteiligung_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          title: Beteiligungsquote %
+        organschaft:
+          type: boolean
+          title: Umsatzsteuerliche Organschaft
+          description: Innenumsätze im Organkreis sind nicht steuerbar – Verrechnungen
+            werden ohne Umsatzsteuer vorgeschlagen.
+        forderungskonto:
+          type: integer
+          nullable: true
+          title: IC-Forderungskonto
+          description: 'Leer lassen: wird beim Speichern automatisch angelegt.'
+        forderungskonto_nummer:
+          type: string
+          readOnly: true
+        verbindlichkeitskonto:
+          type: integer
+          nullable: true
+          title: IC-Verbindlichkeitskonto
+          description: 'Leer lassen: wird beim Speichern automatisch angelegt.'
+        verbindlichkeitskonto_nummer:
+          type: string
+          readOnly: true
+        erloeskonto:
+          type: integer
+          nullable: true
+          title: Standard-Erlöskonto
+          description: 'Vorschlag für Verrechnungen an diese Gesellschaft (leer: 8400/4400).'
+        aufwandskonto:
+          type: integer
+          nullable: true
+          title: Standard-Aufwandskonto
+          description: 'Vorschlag für Verrechnungen dieser Gesellschaft an uns (leer:
+            4900/6300).'
+        aktiv:
+          type: boolean
+        bemerkung:
+          type: string
+        angelegt_am:
+          type: string
+          format: date-time
+          readOnly: true
     PatchedInvestitionSchreiben:
       type: object
       properties:
@@ -21707,6 +23371,125 @@ components:
           items:
             $ref: '#/components/schemas/StuecklistenPosition'
           readOnly: true
+    PatchedVerrechnung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+          nullable: true
+        gesellschaft:
+          type: integer
+          title: Partnergesellschaft
+        gesellschaft_kuerzel:
+          type: string
+          readOnly: true
+        richtung:
+          $ref: '#/components/schemas/ICVerrechnungRichtungEnum'
+        art:
+          $ref: '#/components/schemas/ICVerrechnungArtEnum'
+        datum:
+          type: string
+          format: date
+          title: Leistungs-/Belegdatum
+        text:
+          type: string
+          title: Buchungstext
+          maxLength: 200
+        gegenkonto:
+          type: integer
+          title: Erlös-/Aufwandskonto
+        gegenkonto_nummer:
+          type: string
+          readOnly: true
+        steuerschluessel:
+          type: string
+          description: „*“ oder weglassen = Vorschlag; leer = ohne Umsatzsteuer.
+          maxLength: 10
+        betrag_netto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        betrag_steuer:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Steuer
+        betrag_brutto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        kostenstelle:
+          type: string
+          maxLength: 20
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ICVerrechnungStatusEnum'
+          readOnly: true
+          default: ENTWURF
+        herkunft:
+          allOf:
+          - $ref: '#/components/schemas/HerkunftEnum'
+          readOnly: true
+          default: MANUELL
+        fremdreferenz:
+          type: string
+          default: ''
+          title: Nummer beim Partner
+          description: IC-Belegnummer der Partnergesellschaft (bei Import automatisch).
+          maxLength: 40
+        hinweis:
+          type: string
+          readOnly: true
+        buchung:
+          type: integer
+          readOnly: true
+          nullable: true
+        buchung_nummer:
+          type: string
+          readOnly: true
+        storno_buchung:
+          type: integer
+          readOnly: true
+          nullable: true
+        storno_buchung_nummer:
+          type: string
+          readOnly: true
+        storno_grund:
+          type: string
+          readOnly: true
+          title: Stornogrund
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        gebucht_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        gebucht_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        storniert_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        storniert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
     PatchedVorschlagAendern:
       type: object
       properties:
@@ -22681,6 +24464,57 @@ components:
       - art
       - beleg
       - projekt
+    Protokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/ICProtokollAktionEnum'
+          readOnly: true
+        objekt:
+          type: string
+          readOnly: true
+          title: Vorgang
+        text:
+          type: string
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        benutzer_name:
+          type: string
+          readOnly: true
+        gesellschaft:
+          type: integer
+          readOnly: true
+          nullable: true
+        verrechnung:
+          type: integer
+          readOnly: true
+          nullable: true
+        abstimmung:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - abstimmung
+      - aktion
+      - benutzer
+      - benutzer_name
+      - gesellschaft
+      - id
+      - objekt
+      - text
+      - verrechnung
+      - zeitpunkt
     ProzessEnum:
       enum:
       - einkauf.bestellung
@@ -23312,6 +25146,14 @@ components:
       - code
       - id
       - satz
+    Storno:
+      type: object
+      properties:
+        grund:
+          type: string
+          maxLength: 300
+      required:
+      - grund
     Stueckliste:
       type: object
       properties:
@@ -23804,6 +25646,149 @@ components:
           description: OCR/Erkennung direkt im Request ausführen
       required:
       - dateien
+    Verrechnung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+          nullable: true
+        gesellschaft:
+          type: integer
+          title: Partnergesellschaft
+        gesellschaft_kuerzel:
+          type: string
+          readOnly: true
+        richtung:
+          $ref: '#/components/schemas/ICVerrechnungRichtungEnum'
+        art:
+          $ref: '#/components/schemas/ICVerrechnungArtEnum'
+        datum:
+          type: string
+          format: date
+          title: Leistungs-/Belegdatum
+        text:
+          type: string
+          title: Buchungstext
+          maxLength: 200
+        gegenkonto:
+          type: integer
+          title: Erlös-/Aufwandskonto
+        gegenkonto_nummer:
+          type: string
+          readOnly: true
+        steuerschluessel:
+          type: string
+          description: „*“ oder weglassen = Vorschlag; leer = ohne Umsatzsteuer.
+          maxLength: 10
+        betrag_netto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        betrag_steuer:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Steuer
+        betrag_brutto:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        kostenstelle:
+          type: string
+          maxLength: 20
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ICVerrechnungStatusEnum'
+          readOnly: true
+          default: ENTWURF
+        herkunft:
+          allOf:
+          - $ref: '#/components/schemas/HerkunftEnum'
+          readOnly: true
+          default: MANUELL
+        fremdreferenz:
+          type: string
+          default: ''
+          title: Nummer beim Partner
+          description: IC-Belegnummer der Partnergesellschaft (bei Import automatisch).
+          maxLength: 40
+        hinweis:
+          type: string
+          readOnly: true
+        buchung:
+          type: integer
+          readOnly: true
+          nullable: true
+        buchung_nummer:
+          type: string
+          readOnly: true
+        storno_buchung:
+          type: integer
+          readOnly: true
+          nullable: true
+        storno_buchung_nummer:
+          type: string
+          readOnly: true
+        storno_grund:
+          type: string
+          readOnly: true
+          title: Stornogrund
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        gebucht_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        gebucht_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        storniert_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        storniert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - betrag_brutto
+      - betrag_netto
+      - betrag_steuer
+      - buchung
+      - buchung_nummer
+      - erstellt_am
+      - erstellt_von
+      - gebucht_am
+      - gebucht_von
+      - gegenkonto_nummer
+      - gesellschaft
+      - gesellschaft_kuerzel
+      - herkunft
+      - hinweis
+      - id
+      - nummer
+      - status
+      - storniert_am
+      - storniert_von
+      - storno_buchung
+      - storno_buchung_nummer
+      - storno_grund
+      - text
     Versandmeldung:
       type: object
       properties:

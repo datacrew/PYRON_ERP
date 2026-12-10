@@ -1676,3 +1676,61 @@ Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
   Trigger und Brüche der Hash-Kette.
 - **API:** Neue Endpunkte unter `/api/v1/zeiterfassung/` (`vereinbarungen`, `auswertung`, `pruefungslaeufe`,
   `befunde`, `korrekturen`, `zugriffe`, `meine-zeiten`). Bestehende Endpunkte bleiben unverändert.
+
+## 30. Intercompany-Buchhaltung (P4 / Feature 13)
+
+Keine neuen Pakete und keine neuen Einstellungen. Das Update bringt das neue Modul `intercompany` mit zwei
+Migrationen:
+
+- `intercompany 0001_initial`: neue Tabellen `intercompany_gesellschaft`, `intercompany_icverrechnung`,
+  `intercompany_icabstimmung` und `intercompany_icprotokoll`.
+- `intercompany 0002_gobd_trigger`: Datenbank-Trigger `intercompany_verrechnung_gobd` (gebuchte Verrechnungen nur
+  noch stornierbar, nicht löschbar), `intercompany_abstimmung_gobd` (abgeschlossene Abstimmungen versiegelt) und
+  `intercompany_protokoll_unveraenderlich` (UPDATE/DELETE verboten).
+
+Bestehende Tabellen und Daten werden nicht verändert. Die IC-Konten (Sachkonten „Forderungen gegen bzw.
+Verbindlichkeiten gegenüber verbundenen Unternehmen") legt PYRON erst beim Anlegen einer verbundenen Gesellschaft
+an. `erp_grunddaten` ergänzt das Modul, die Rechte in den Standardprofilen (Buchhaltung alle, Leitung lesen +
+freigeben) und die Nummernkreise `IC_VERRECHNUNG` („IC-JJJJ-nnnnn") und `IC_ABSTIMMUNG` („ICA-JJJJ-nnnn").
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+
+# Modul, Rechte und Nummernkreise anlegen
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+# optional: Rollen-Standard-Dashboards neu setzen (Widget „Intercompany"; überschreibt angepasste Rollen-Standards)
+# sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_dashboard_standards --zuruecksetzen
+# Prüfung: Pflicht-Trigger (u. a. die drei Intercompany-Trigger)
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+
+# Docker Compose (migrate und collectstatic laufen beim Start des Containers)
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Hinweise
+
+- **Eine Installation je Gesellschaft:** Jede Konzerngesellschaft arbeitet in ihrer eigenen PYRON-Installation. Das
+  **Kürzel** jeder Gesellschaft (z. B. `MW-PL`) muss in allen Installationen identisch sein, sonst weist der Import
+  die Dateien ab. Beim ersten Aufruf von *Intercompany → Gesellschaften* wird die eigene Gesellschaft aus den
+  Firmendaten angelegt – Kürzel prüfen und mit den Partnern abstimmen.
+- **Konten mit dem Steuerberater abstimmen:** Die vorgeschlagenen IC-Konten (SKR03 1310 ff./0700 ff., SKR04
+  1260 ff./3400 ff.) und die Steuerschlüssel-Vorschläge sind Standardwerte. Abweichende Konten können je
+  Gesellschaft hinterlegt werden, bevor die erste Verrechnung gebucht wird.
+- **Geschäftspartner:** Jede verbundene Gesellschaft braucht einen Geschäftspartner (Debitor/Kreditor); dessen
+  Personenkonten fließen in Saldenabstimmung und Eliminierungsliste ein.
+- **Dateiaustausch:** Beleg- und Saldendateien (JSON mit SHA-256-Prüfsumme) per E-Mail oder gesichertem
+  Austauschordner übertragen; veränderte Dateien werden beim Import abgewiesen.
+- **GoBD:** Gebuchte Verrechnungen, abgeschlossene Abstimmungen und das Protokoll sind per Trigger geschützt;
+  `erp_pruefen` meldet fehlende Trigger.
+- **API:** Neue Endpunkte unter `/api/v1/intercompany/` (`gesellschaften`, `verrechnungen`, `abstimmungen`,
+  `protokoll`, `salden`, `eliminierung`). Bestehende Endpunkte bleiben unverändert.

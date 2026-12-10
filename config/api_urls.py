@@ -36,6 +36,8 @@ from apps.workflows.api import (AufgabeViewSet, VertretungViewSet, Workflowdefin
                                 WorkflowinstanzViewSet)
 from apps.zeiterfassung.api import (AuswertungView, BetriebsvereinbarungViewSet, MeineZeitenView, PruefungslaufViewSet,
                                     VerstossViewSet, ZeitkorrekturViewSet, ZugriffViewSet)
+from apps.intercompany.api import (AbstimmungViewSet, EliminierungView, GesellschaftViewSet, ProtokollViewSet,
+                                   SaldenView, VerrechnungViewSet)
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -73,6 +75,10 @@ router.register("zeiterfassung/pruefungslaeufe", PruefungslaufViewSet, basename=
 router.register("zeiterfassung/befunde", VerstossViewSet, basename="arbzg-befund")
 router.register("zeiterfassung/korrekturen", ZeitkorrekturViewSet, basename="zeitkorrektur")
 router.register("zeiterfassung/zugriffe", ZugriffViewSet, basename="zeitzugriff")
+router.register("intercompany/gesellschaften", GesellschaftViewSet, basename="ic-gesellschaft")
+router.register("intercompany/verrechnungen", VerrechnungViewSet, basename="ic-verrechnung")
+router.register("intercompany/abstimmungen", AbstimmungViewSet, basename="ic-abstimmung")
+router.register("intercompany/protokoll", ProtokollViewSet, basename="ic-protokoll")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")
@@ -114,6 +120,8 @@ urlpatterns = [
     path("kapazitaet/auslastung/", KapazitaetAuslastungView.as_view(), name="kapazitaet-auslastung"),
     path("zeiterfassung/auswertung/", AuswertungView.as_view(), name="zeiterfassung-auswertung"),
     path("zeiterfassung/meine-zeiten/", MeineZeitenView.as_view(), name="zeiterfassung-meine-zeiten"),
+    path("intercompany/salden/", SaldenView.as_view(), name="intercompany-salden"),
+    path("intercompany/eliminierung/", EliminierungView.as_view(), name="intercompany-eliminierung"),
     path("berichte/", BerichtListeView.as_view(), name="berichte"),
     path("berichte/<str:code>/", BerichtAbrufView.as_view(), name="bericht-abruf"),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),

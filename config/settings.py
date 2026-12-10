@@ -85,6 +85,7 @@ ERP_APPS = [
     "apps.bde",
     "apps.akkord",
     "apps.zeiterfassung",
+    "apps.intercompany",
     "apps.zeitdaten",
     "apps.vertrieb",
     "apps.versand",
@@ -420,7 +421,12 @@ SPECTACULAR_SETTINGS = {
     # (z. B. Projekte) Felder namens „aktion“ mit anderen Auswahlwerten mitbringen.
     "ENUM_NAME_OVERRIDES": {"AktionEnum": "apps.produktion.services.AKTIONEN",
                             "BetriebsvereinbarungStatusEnum": "apps.zeiterfassung.models.BV_STATUS",
-                            "ArbzgBefundStatusEnum": "apps.zeiterfassung.models.BEFUND_STATUS"},
+                            "ArbzgBefundStatusEnum": "apps.zeiterfassung.models.BEFUND_STATUS",
+                            "ICVerrechnungStatusEnum": "apps.intercompany.models.ICVerrechnung.Status",
+                            "ICVerrechnungRichtungEnum": "apps.intercompany.models.ICVerrechnung.Richtung",
+                            "ICVerrechnungArtEnum": "apps.intercompany.models.ICVerrechnung.Art",
+                            "ICAbstimmungStatusEnum": "apps.intercompany.models.ICAbstimmung.Status",
+                            "ICProtokollAktionEnum": "apps.intercompany.models.ICProtokoll.Aktion"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)

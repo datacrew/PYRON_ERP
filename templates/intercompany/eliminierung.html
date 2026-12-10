@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}IC-Eliminierung{% endblock %}
+{% block content %}
+{% include "intercompany/_nav.html" %}
+<p class="small text-muted">Vorbereitung der Konzernabschluss-Konsolidierung: Schuldenkonsolidierung (IC-Salden zum Stichtag) und Aufwands-/Ertragskonsolidierung (Innenumsätze im Zeitraum), gewichtet mit der Konsolidierungsquote. Die eigentliche Konsolidierungsbuchung erfolgt im Konzernabschluss (außerhalb PYRON).</p>
+<form method="get" class="row g-2 mb-3 align-items-end">
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="f-von">Von</label><input type="date" class="form-control" name="von" id="f-von" value="{{ erg.von|date:'Y-m-d' }}"></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="f-bis">Bis / Stichtag</label><input type="date" class="form-control" name="bis" id="f-bis" value="{{ erg.bis|date:'Y-m-d' }}"></div>
+  <div class="col-12 col-md-3"><button class="btn btn-primary"><i class="bi bi-calculator"></i> Berechnen</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Gesellschaft</th><th class="text-end">Quote</th><th class="text-end">Forderungen</th><th class="text-end">Verbindlichk.</th><th class="text-end">Innenumsatz</th><th class="text-end">Innenaufwand</th><th class="text-end">Elim. Schulden</th><th class="text-end">Elim. Ergebnis</th></tr></thead>
+<tbody>{% for z in erg.zeilen %}<tr>
+  <td data-label="Gesellschaft" class="text-break"><strong>{{ z.gesellschaft.kuerzel }}</strong> <span class="small text-muted">{{ z.gesellschaft.get_konsolidierung_display }}</span></td>
+  <td data-label="Quote" class="text-end">{{ z.quote|floatformat:2 }} %</td>
+  <td data-label="Forderungen" class="text-end">{{ z.forderungen|euro }}</td>
+  <td data-label="Verbindlichk." class="text-end">{{ z.verbindlichkeiten|euro }}</td>
+  <td data-label="Innenumsatz" class="text-end">{{ z.innenumsatz|euro }}</td>
+  <td data-label="Innenaufwand" class="text-end">{{ z.innenaufwand|euro }}</td>
+  <td data-label="Elim. Schulden" class="text-end">{{ z.zu_eliminieren_schulden|euro }}</td>
+  <td data-label="Elim. Ergebnis" class="text-end">{{ z.zu_eliminieren_ergebnis|euro }}</td>
+</tr>{% empty %}<tr><td colspan="8" class="text-center text-muted">Keine verbundenen Gesellschaften.</td></tr>{% endfor %}</tbody>
+{% if erg.zeilen %}<tfoot class="table-light fw-semibold"><tr><td data-label="Summe">Summe</td><td></td>
+  <td data-label="Forderungen" class="text-end">{{ erg.summe.forderungen|euro }}</td><td data-label="Verbindlichk." class="text-end">{{ erg.summe.verbindlichkeiten|euro }}</td>
+  <td data-label="Innenumsatz" class="text-end">{{ erg.summe.innenumsatz|euro }}</td><td data-label="Innenaufwand" class="text-end">{{ erg.summe.innenaufwand|euro }}</td>
+  <td data-label="Elim. Schulden" class="text-end">{{ erg.summe.zu_eliminieren_schulden|euro }}</td><td data-label="Elim. Ergebnis" class="text-end">{{ erg.summe.zu_eliminieren_ergebnis|euro }}</td></tr></tfoot>{% endif %}
+</table></div>
+<p class="small text-muted mt-2">Equity-Beteiligungen und nicht konsolidierte Gesellschaften erscheinen mit Quote 0 (keine Schulden-/Ertragseliminierung). Zwischenergebniseliminierung und Kapitalkonsolidierung sind nicht Bestandteil. Export als CSV/Excel über <a href="{% url 'reporting:index' %}">Berichte</a> → „IC-Eliminierungsliste“.</p>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}IC-Saldenabstimmung{% endblock %}
+{% block content %}
+{% include "intercompany/_nav.html" %}
+{% if r.anlegen %}<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header py-2">Neue Abstimmung</div><div class="card-body">
+    <form method="post" action="{% url 'intercompany:abstimmung_neu' %}" novalidate>{% csrf_token %}{% with form=neu %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-primary mt-3"><i class="bi bi-plus"></i> Anlegen</button></form></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header py-2">Saldenbestätigung des Partners importieren</div><div class="card-body">
+    <form method="post" action="{% url 'intercompany:saldo_import' %}" enctype="multipart/form-data" novalidate>{% csrf_token %}{% with form=datei %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-outline-primary mt-3"><i class="bi bi-box-arrow-in-down"></i> Importieren</button></form>
+    <div class="form-text">Legt die Abstimmung zum Stichtag bei Bedarf an und übernimmt Partnersaldo und Belegliste.</div></div></div></div>
+</div>{% endif %}
+<form method="get" class="row g-2 mb-3 align-items-end">
+  <div class="col-6 col-lg-3"><label class="form-label small mb-1" for="f-status">Status</label>
+    <select class="form-select" name="status" id="f-status"><option value="">Alle</option>{% for k, t in stati %}<option value="{{ k }}"{% if f.status == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-lg-3"><label class="form-label small mb-1" for="f-ges">Gesellschaft</label>
+    <select class="form-select" name="gesellschaft" id="f-ges"><option value="">Alle</option>{% for g in gesellschaften %}<option value="{{ g.pk }}"{% if f.gesellschaft == g.pk|stringformat:"s" %} selected{% endif %}>{{ g.kuerzel }}</option>{% endfor %}</select></div>
+  <div class="col-12 col-lg-3 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Filtern</button><a class="btn btn-outline-secondary" href="{% url 'intercompany:abstimmungen' %}">Zurücksetzen</a></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Nummer</th><th>Gesellschaft</th><th>Stichtag</th><th class="text-end">Eigener Saldo</th><th class="text-end">Laut Partner</th><th class="text-end">Differenz</th><th>Status</th></tr></thead>
+<tbody>{% for a in page_obj %}<tr>
+  <td data-label="Nummer" class="text-nowrap"><a href="{% url 'intercompany:abstimmung' a.pk %}">{{ a.nummer }}</a></td>
+  <td data-label="Gesellschaft">{{ a.gesellschaft.kuerzel }}</td>
+  <td data-label="Stichtag" class="text-nowrap">{{ a.stichtag|date:"d.m.Y" }}</td>
+  <td data-label="Eigener Saldo" class="text-end">{{ a.saldo_eigen|euro }}</td>
+  <td data-label="Laut Partner" class="text-end">{% if a.saldo_partner is None %}–{% else %}{{ a.saldo_partner|euro }}{% endif %}</td>
+  <td data-label="Differenz" class="text-end {% if a.differenz %}text-danger{% endif %}">{% if a.differenz is None %}–{% else %}{{ a.differenz|euro }}{% endif %}</td>
+  <td data-label="Status">{% include "intercompany/_status.html" with s=a.status text=a.get_status_display %}{% if a.ergebnis %} {% include "intercompany/_status.html" with s=a.ergebnis text=a.get_ergebnis_display %}{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Abstimmungen gefunden.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}
