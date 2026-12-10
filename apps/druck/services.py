@@ -164,7 +164,7 @@ def auftrag_anlegen(*, daten, dateiname, titel, belegart, benutzer, drucker=None
         drucker = regel.drucker
     if not drucker.aktiv:
         raise DruckFehler(f"Drucker „{drucker}“ ist deaktiviert.")
-    kopien = int(kopien or (regel.kopien if regel else 1))
+    kopien = int(kopien) if kopien is not None else (regel.kopien if regel else 1)
     if not 1 <= kopien <= 99:
         raise DruckFehler("Kopienzahl muss zwischen 1 und 99 liegen.")
     raw = bool(raw or drucker.raw)
