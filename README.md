@@ -688,6 +688,48 @@ Saldenbestätigungen werden per Datei ausgetauscht.
   Eliminierungsliste ist nur die Vorbereitung; Darlehen ohne Tilgungs-/Zinsplan.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 30.
 
+### Druckerverwaltung & Druckaufträge über CUPS (P5 / Feature A1)
+
+Neues Modul `apps/druck` (Menü „Druck", Bereich Verwaltung). Belege werden direkt auf Drucker eines **CUPS-Servers**
+gedruckt; **ohne CUPS bleibt alles wie bisher** (PDF-Download, keine Drucken-Schaltflächen).
+
+- **Adapter-Schicht** (`apps/druck/adapter.py`, `ERP_DRUCK_ADAPTER=auto`): pycups, wenn installiert, sonst die
+  Kommandozeile `lp`/`lpstat`/`cancel` (Paket `cups-client`), sonst „aus". CUPS-Server per `ERP_DRUCK_CUPS_SERVER`
+  (leer = lokal). Einheitliche Status- und Fehlermeldungen auf Deutsch.
+- **Drucker** (`/druck/drucker/`): Bezeichnung, CUPS-Warteschlange, Standort, Papierformat (A4/A5/A6/Letter,
+  Etikettenformate), Schacht (`InputSlot`), Duplex, **Raw-Druck (ZPL/EPL)** für Etikettendrucker, aktiv; Status
+  prüfen (Bereit/Druckt/Angehalten/Nicht erreichbar), Testseite (PDF bzw. ZPL-Testetikett), **Übernahme aller
+  Warteschlangen aus CUPS** als inaktive Drucker.
+- **Druckregeln** (`/druck/regeln/`): Standarddrucker mit Kopienzahl und Schacht je Belegart (Lieferschein,
+  Rechnung, Mahnung, Etikett, Sonstige); eine Regel mit Benutzer überschreibt den Standard. Auflösung: Benutzerregel
+  → Standardregel der Belegart → Regel „Sonstige" (nur aktive Drucker). Gutschriften laufen als „Rechnung".
+- **Drucken-Schaltfläche** an Beleg (Rechnung, Gutschrift, Lieferschein …), Lieferschein-Ansicht im Vertrieb und je
+  Mahnung im Mahnlauf → Druckdialog (Drucker, Kopien 1–99, Schacht; vorbelegt aus der Druckregel).
+- **Druckaufträge** (`/druck/auftraege/`): Status *Wartend → Gesendet → Gedruckt* bzw. *Fehler/Abgebrochen*,
+  CUPS-Auftrags-ID, Versuche, Fehlertext; **Wiederholen** (Fehler/abgebrochen) und **Abbrechen** (wartend: Job der
+  Queue, gesendet: in CUPS). Versand als Job `druck.senden` über `apps/jobs`; Zeitplan „Druckstatus abgleichen"
+  (alle 2 min). Standard `ERP_DRUCK_SOFORT=auto`: läuft kein Worker, wird sofort im Request gesendet.
+- **Raw-Druck (vorbereitet):** `services.raw_drucken(drucker, zpl, titel, benutzer)` bzw. API `quelle=raw` sendet
+  ZPL/EPL unverändert an Raw-Drucker – Grundlage für den Etiketten-Designer (A2).
+- **GoBD:** Festgeschriebene Belege werden aus dem PDF-Archiv gedruckt (Archiv nur gelesen, Prüfsumme der Druckdatei
+  = Prüfsumme des Archiv-PDFs), Entwürfe wie in der PDF-Vorschau. Jede Druckdatei liegt als Kopie mit SHA-256 unter
+  `MEDIA_ROOT/druck/` und wird vor dem Senden geprüft. **Druckprotokoll** (`/druck/protokoll/`: wer, was, wann –
+  Anforderung, Versand, Ergebnis, Wiederholung, Abbruch, Drucker-/Regeländerungen) ist per Trigger
+  `druck_protokoll_unveraenderlich` geschützt; `erp_pruefen` prüft ihn.
+- **Rechte:** Modul `druck` – lesen = Listen/Protokoll; anlegen = drucken, eigene Aufträge wiederholen/abbrechen;
+  ändern = Druckerverwaltung (Drucker, Regeln, Testseite, fremde Aufträge); löschen = Drucker ohne Aufträge, Regeln.
+  Standardprofile: Leitung, Einkauf, Vertrieb, Produktion, Fertigungsleitung, Lagerist, Buchhaltung lesen + anlegen;
+  „Nur Lesen" lesen; Druckerverwaltung nur Administrator. Gedruckt werden darf nur, was der Benutzer auch lesen darf
+  (Belege bzw. Mahnwesen).
+- **REST-API** (Konventionen Feature 19): `/api/v1/druck/drucker/` (`.../pruefen/`, `.../testseite/`,
+  `POST .../importieren/`), `/regeln/`, `/auftraege/` (POST = drucken mit `quelle` beleg/mahnung/raw,
+  `.../wiederholen/`, `.../abbrechen/`) und `/protokoll/`. Fachliche Fehler → 409, nur PATCH (PUT → 405).
+- Hilfeartikel `hilfe/druck.md`.
+- **Grenzen:** keine Treiberverwaltung (Warteschlangen/Treiber im CUPS), keine Druckkostenabrechnung, kein
+  Sammeldruck ganzer Listen, Etikettenlayouts erst mit A2; Schacht- und Mediennamen sind treiberabhängig – die
+  Abnahme am echten Drucker erfolgt beim Betreiber.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 31.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -799,7 +841,11 @@ Steuerschlüssel-Vorschlägen, Buchen und Storno in der Fibu, Belegexport/-impor
 Saldenabstimmung mit Saldenbestätigung, Differenzanalyse und Siegel, Eliminierungsliste, GoBD-Triggern, Seiten,
 Rechten, deutschem Zahlenformat, REST-API, Widget, Berichten, Demodaten und Query-Budget
 (`apps/intercompany/tests.py`).
-**Aktueller Stand: 831 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Druckerverwaltung (P5 / Feature A1) ergänzt 44 Tests mit vollständig gemocktem CUPS: Regelauflösung, Versand über
+die Job-Queue, Status-Abgleich, Wiederholen/Abbrechen, Kopien-Grenzen, Raw/ZPL, Prüfsummen-Schutz, GoBD (Druck aus
+dem Archiv-PDF, Beleg unverändert, Protokoll-Trigger), lp/lpstat- und pycups-Adapter, Seiten, Druckdialog für
+Beleg und Mahnung, Rechte, REST-API und Query-Budget (`apps/druck/tests.py`).
+**Aktueller Stand: 875 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---

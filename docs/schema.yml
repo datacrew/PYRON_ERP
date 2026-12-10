@@ -3544,6 +3544,806 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/druck/auftraege/:
+    get:
+      operationId: druck_auftraege_list
+      description: |-
+        Druckaufträge. Anlegen = drucken (Recht „anlegen“); eigene Aufträge wiederholen/abbrechen mit „anlegen“,
+        fremde mit „aendern“.
+      parameters:
+      - name: belegart
+        required: false
+        in: query
+        description: 'Zulässig: LIEFERSCHEIN, RECHNUNG, MAHNUNG, ETIKETT, SONSTIGE.
+          Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: datum_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: datum_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: drucker
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: erstellt_von
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: titel, cups_auftrag.'
+        schema:
+          type: string
+      - name: quelle
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: quelle_id
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: erstellt_am, status, belegart.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: WARTEND, GESENDET, GEDRUCKT, FEHLER, ABGEBROCHEN.
+          Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - druck
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDruckauftragList'
+          description: ''
+    post:
+      operationId: druck_auftraege_create
+      description: |-
+        Druckaufträge. Anlegen = drucken (Recht „anlegen“); eigene Aufträge wiederholen/abbrechen mit „anlegen“,
+        fremde mit „aendern“.
+      tags:
+      - druck
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Druckanfrage'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Druckanfrage'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Druckanfrage'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Druckauftrag'
+          description: ''
+  /api/v1/druck/auftraege/{id}/:
+    get:
+      operationId: druck_auftraege_retrieve
+      description: |-
+        Druckaufträge. Anlegen = drucken (Recht „anlegen“); eigene Aufträge wiederholen/abbrechen mit „anlegen“,
+        fremde mit „aendern“.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Druckauftrag identifiziert.
+        required: true
+      tags:
+      - druck
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Druckauftrag'
+          description: ''
+    put:
+      operationId: druck_auftraege_update
+      description: |-
+        Druckaufträge. Anlegen = drucken (Recht „anlegen“); eigene Aufträge wiederholen/abbrechen mit „anlegen“,
+        fremde mit „aendern“.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Druckauftrag identifiziert.
+        required: true
+      tags:
+      - druck
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Druckauftrag'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Druckauftrag'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Druckauftrag'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Druckauftrag'
+          description: ''
+  /api/v1/druck/auftraege/{id}/abbrechen/:
+    post:
+      operationId: druck_auftraege_abbrechen_create
+      description: Wartenden (Job-Queue) oder gesendeten (CUPS) Auftrag abbrechen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Druckauftrag identifiziert.
+        required: true
+      tags:
+      - druck
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Druckauftrag'
+          description: ''
+  /api/v1/druck/auftraege/{id}/wiederholen/:
+    post:
+      operationId: druck_auftraege_wiederholen_create
+      description: Fehlerhaften oder abgebrochenen Auftrag erneut senden.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Druckauftrag identifiziert.
+        required: true
+      tags:
+      - druck
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Druckauftrag'
+          description: ''
+  /api/v1/druck/drucker/:
+    get:
+      operationId: druck_drucker_list
+      description: Drucker (CUPS-Warteschlangen). Anlegen/Ändern erfordert das Recht
+        „aendern“ (Druckerverwaltung).
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: name, warteschlange, standort, beschreibung.'
+        schema:
+          type: string
+      - name: raw
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: name, warteschlange, standort, status.'
+        schema:
+          type: string
+      - name: standort
+        required: false
+        in: query
+        description: Enthält.
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: UNBEKANNT, BEREIT, BESCHAEFTIGT, GESTOPPT, NICHT_ERREICHBAR.
+          Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - druck
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDruckerList'
+          description: ''
+    post:
+      operationId: druck_drucker_create
+      description: Drucker (CUPS-Warteschlangen). Anlegen/Ändern erfordert das Recht
+        „aendern“ (Druckerverwaltung).
+      tags:
+      - druck
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Drucker'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Drucker'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Drucker'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Drucker'
+          description: ''
+  /api/v1/druck/drucker/{id}/:
+    get:
+      operationId: druck_drucker_retrieve
+      description: Drucker (CUPS-Warteschlangen). Anlegen/Ändern erfordert das Recht
+        „aendern“ (Druckerverwaltung).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Drucker identifiziert.
+        required: true
+      tags:
+      - druck
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Drucker'
+          description: ''
+    patch:
+      operationId: druck_drucker_partial_update
+      description: Drucker (CUPS-Warteschlangen). Anlegen/Ändern erfordert das Recht
+        „aendern“ (Druckerverwaltung).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Drucker identifiziert.
+        required: true
+      tags:
+      - druck
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDrucker'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDrucker'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDrucker'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Drucker'
+          description: ''
+    delete:
+      operationId: druck_drucker_destroy
+      description: Drucker (CUPS-Warteschlangen). Anlegen/Ändern erfordert das Recht
+        „aendern“ (Druckerverwaltung).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Drucker identifiziert.
+        required: true
+      tags:
+      - druck
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/druck/drucker/{id}/pruefen/:
+    post:
+      operationId: druck_drucker_pruefen_create
+      description: Status beim CUPS-Server abfragen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Drucker identifiziert.
+        required: true
+      tags:
+      - druck
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Drucker'
+          description: ''
+  /api/v1/druck/drucker/{id}/testseite/:
+    post:
+      operationId: druck_drucker_testseite_create
+      description: Testseite (bzw. ZPL-Testetikett bei Raw-Druckern) drucken.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Drucker identifiziert.
+        required: true
+      tags:
+      - druck
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Druckauftrag'
+          description: ''
+  /api/v1/druck/drucker/importieren/:
+    post:
+      operationId: druck_drucker_importieren_create
+      description: Fehlende Warteschlangen des CUPS-Servers als inaktive Drucker anlegen.
+      tags:
+      - druck
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DruckImport'
+          description: ''
+  /api/v1/druck/protokoll/:
+    get:
+      operationId: druck_protokoll_list
+      description: Druckprotokoll (wer, was, wann) – nur lesen, unveränderlich.
+      parameters:
+      - name: aktion
+        required: false
+        in: query
+        description: 'Zulässig: ANGELEGT, GESENDET, GEDRUCKT, FEHLER, ABGEBROCHEN,
+          WIEDERHOLT, DRUCKER, REGEL. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: auftrag
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: benutzer
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: datum_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: datum_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: drucker
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: objekt, text.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt, aktion.'
+        schema:
+          type: string
+      tags:
+      - druck
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDruckProtokollList'
+          description: ''
+  /api/v1/druck/protokoll/{id}/:
+    get:
+      operationId: druck_protokoll_retrieve
+      description: Druckprotokoll (wer, was, wann) – nur lesen, unveränderlich.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Druckprotokoll-Eintrag identifiziert.
+        required: true
+      tags:
+      - druck
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DruckProtokoll'
+          description: ''
+    put:
+      operationId: druck_protokoll_update
+      description: Druckprotokoll (wer, was, wann) – nur lesen, unveränderlich.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Druckprotokoll-Eintrag identifiziert.
+        required: true
+      tags:
+      - druck
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DruckProtokoll'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DruckProtokoll'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DruckProtokoll'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DruckProtokoll'
+          description: ''
+  /api/v1/druck/regeln/:
+    get:
+      operationId: druck_regeln_list
+      description: Standarddrucker je Belegart; ``benutzer`` leer = Standard für alle,
+        sonst Überschreibung.
+      parameters:
+      - name: belegart
+        required: false
+        in: query
+        description: 'Zulässig: LIEFERSCHEIN, RECHNUNG, MAHNUNG, ETIKETT, SONSTIGE.
+          Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: benutzer
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: drucker
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: belegart, kopien.'
+        schema:
+          type: string
+      - name: standard
+        required: false
+        in: query
+        description: ja = nur Standardregeln.
+        schema:
+          type: boolean
+      tags:
+      - druck
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDruckregelList'
+          description: ''
+    post:
+      operationId: druck_regeln_create
+      description: Standarddrucker je Belegart; ``benutzer`` leer = Standard für alle,
+        sonst Überschreibung.
+      tags:
+      - druck
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Druckregel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Druckregel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Druckregel'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Druckregel'
+          description: ''
+  /api/v1/druck/regeln/{id}/:
+    get:
+      operationId: druck_regeln_retrieve
+      description: Standarddrucker je Belegart; ``benutzer`` leer = Standard für alle,
+        sonst Überschreibung.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Druckregel identifiziert.
+        required: true
+      tags:
+      - druck
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Druckregel'
+          description: ''
+    patch:
+      operationId: druck_regeln_partial_update
+      description: Standarddrucker je Belegart; ``benutzer`` leer = Standard für alle,
+        sonst Überschreibung.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Druckregel identifiziert.
+        required: true
+      tags:
+      - druck
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDruckregel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDruckregel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDruckregel'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Druckregel'
+          description: ''
+    delete:
+      operationId: druck_regeln_destroy
+      description: Standarddrucker je Belegart; ``benutzer`` leer = Standard für alle,
+        sonst Überschreibung.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Druckregel identifiziert.
+        required: true
+      tags:
+      - druck
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/edi/nachrichten/:
     get:
       operationId: edi_nachrichten_list
@@ -16450,6 +17250,406 @@ components:
       - status_text
       - tags
       - titel
+    DruckBelegartEnum:
+      enum:
+      - LIEFERSCHEIN
+      - RECHNUNG
+      - MAHNUNG
+      - ETIKETT
+      - SONSTIGE
+      type: string
+      description: |-
+        * `LIEFERSCHEIN` - Lieferschein
+        * `RECHNUNG` - Rechnung
+        * `MAHNUNG` - Mahnung
+        * `ETIKETT` - Etikett
+        * `SONSTIGE` - Sonstige
+    DruckImport:
+      type: object
+      properties:
+        neu:
+          type: integer
+      required:
+      - neu
+    DruckPapierformatEnum:
+      enum:
+      - A4
+      - A5
+      - A6
+      - Letter
+      - Custom.100x50mm
+      - Custom.62x29mm
+      - Custom.100x150mm
+      type: string
+      description: |-
+        * `A4` - A4
+        * `A5` - A5
+        * `A6` - A6
+        * `Letter` - US Letter
+        * `Custom.100x50mm` - Etikett 100 × 50 mm
+        * `Custom.62x29mm` - Etikett 62 × 29 mm
+        * `Custom.100x150mm` - Etikett 100 × 150 mm (Versand)
+        * `` - Druckerstandard
+    DruckProtokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/DruckProtokollAktionEnum'
+          readOnly: true
+        objekt:
+          type: string
+          readOnly: true
+          title: Vorgang
+        text:
+          type: string
+          readOnly: true
+        auftrag:
+          type: integer
+          readOnly: true
+          nullable: true
+        drucker:
+          type: integer
+          readOnly: true
+          nullable: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        benutzer_name:
+          type: string
+          readOnly: true
+      required:
+      - aktion
+      - auftrag
+      - benutzer
+      - benutzer_name
+      - drucker
+      - id
+      - objekt
+      - text
+      - zeitpunkt
+    DruckProtokollAktionEnum:
+      enum:
+      - ANGELEGT
+      - GESENDET
+      - GEDRUCKT
+      - FEHLER
+      - ABGEBROCHEN
+      - WIEDERHOLT
+      - DRUCKER
+      - REGEL
+      type: string
+      description: |-
+        * `ANGELEGT` - Druck angefordert
+        * `GESENDET` - An CUPS gesendet
+        * `GEDRUCKT` - Gedruckt
+        * `FEHLER` - Fehler
+        * `ABGEBROCHEN` - Abgebrochen
+        * `WIEDERHOLT` - Wiederholt
+        * `DRUCKER` - Drucker geändert
+        * `REGEL` - Druckregel geändert
+    Druckanfrage:
+      type: object
+      properties:
+        quelle:
+          allOf:
+          - $ref: '#/components/schemas/DruckanfrageQuelleEnum'
+          description: |-
+            beleg (Lieferschein, Rechnung …), mahnung oder raw (ZPL/EPL).
+
+            * `beleg` - beleg
+            * `mahnung` - mahnung
+            * `raw` - raw
+        quelle_id:
+          type: integer
+          minimum: 1
+          description: ID von Beleg bzw. Mahnung.
+        drucker:
+          type: integer
+          nullable: true
+          description: Leer = Standarddrucker laut Druckregel.
+        kopien:
+          type: integer
+          maximum: 99
+          minimum: 1
+        schacht:
+          type: string
+          maxLength: 40
+        raw_inhalt:
+          type: string
+          description: 'Nur bei quelle=raw: Druckdaten, z. B. ZPL.'
+        titel:
+          type: string
+          maxLength: 200
+        belegart:
+          allOf:
+          - $ref: '#/components/schemas/DruckBelegartEnum'
+          default: ETIKETT
+      required:
+      - quelle
+    DruckanfrageQuelleEnum:
+      enum:
+      - beleg
+      - mahnung
+      - raw
+      type: string
+      description: |-
+        * `beleg` - beleg
+        * `mahnung` - mahnung
+        * `raw` - raw
+    Druckauftrag:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        belegart:
+          allOf:
+          - $ref: '#/components/schemas/DruckBelegartEnum'
+          readOnly: true
+        titel:
+          type: string
+          readOnly: true
+        quelle:
+          type: string
+          readOnly: true
+          description: z. B. beleg, mahnung, raw.
+        quelle_id:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Quell-ID
+        drucker:
+          type: integer
+          readOnly: true
+        drucker_name:
+          type: string
+          readOnly: true
+        kopien:
+          type: integer
+          readOnly: true
+        schacht:
+          type: string
+          readOnly: true
+        papierformat:
+          type: string
+          readOnly: true
+        raw:
+          type: boolean
+          readOnly: true
+          title: Raw-Druck
+        dateiname:
+          type: string
+          readOnly: true
+        inhaltstyp:
+          type: string
+          readOnly: true
+        pruefsumme:
+          type: string
+          readOnly: true
+          title: SHA-256
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DruckauftragStatusEnum'
+          readOnly: true
+        cups_auftrag:
+          type: string
+          readOnly: true
+          title: CUPS-Auftrags-ID
+        fehler:
+          type: string
+          readOnly: true
+        versuche:
+          type: integer
+          readOnly: true
+        job:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_von_name:
+          type: string
+          readOnly: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        gesendet_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        abgeschlossen_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - abgeschlossen_am
+      - belegart
+      - cups_auftrag
+      - dateiname
+      - drucker
+      - drucker_name
+      - erstellt_am
+      - erstellt_von
+      - erstellt_von_name
+      - fehler
+      - gesendet_am
+      - id
+      - inhaltstyp
+      - job
+      - kopien
+      - papierformat
+      - pruefsumme
+      - quelle
+      - quelle_id
+      - raw
+      - schacht
+      - status
+      - titel
+      - versuche
+    DruckauftragStatusEnum:
+      enum:
+      - WARTEND
+      - GESENDET
+      - GEDRUCKT
+      - FEHLER
+      - ABGEBROCHEN
+      type: string
+      description: |-
+        * `WARTEND` - Wartend
+        * `GESENDET` - Gesendet
+        * `GEDRUCKT` - Gedruckt
+        * `FEHLER` - Fehler
+        * `ABGEBROCHEN` - Abgebrochen
+    Drucker:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Bezeichnung
+          description: z. B. „Versand Laser 1“.
+          maxLength: 80
+        warteschlange:
+          type: string
+          title: CUPS-Warteschlange
+          description: Name des Druckers im CUPS-Server (wie in „lpstat -p“), z. B.
+            „Versand_Laser“.
+          maxLength: 127
+        standort:
+          type: string
+          maxLength: 80
+        beschreibung:
+          type: string
+          maxLength: 255
+        papierformat:
+          oneOf:
+          - $ref: '#/components/schemas/DruckPapierformatEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        schacht:
+          type: string
+          description: CUPS-Option InputSlot, z. B. „Tray2“ – leer = Druckerstandard.
+          maxLength: 40
+        duplex:
+          type: boolean
+          title: Beidseitig
+        raw:
+          type: boolean
+          title: Raw-Druck (ZPL/EPL)
+          description: 'Etikettendrucker ohne Treiber: Daten werden unverändert gesendet.'
+        aktiv:
+          type: boolean
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DruckerStatusEnum'
+          readOnly: true
+        status_text:
+          type: string
+          readOnly: true
+          title: Statusmeldung
+        status_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Status abgefragt am
+        angelegt_am:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - angelegt_am
+      - id
+      - name
+      - status
+      - status_am
+      - status_text
+      - warteschlange
+    DruckerStatusEnum:
+      enum:
+      - UNBEKANNT
+      - BEREIT
+      - BESCHAEFTIGT
+      - GESTOPPT
+      - NICHT_ERREICHBAR
+      type: string
+      description: |-
+        * `UNBEKANNT` - Unbekannt
+        * `BEREIT` - Bereit
+        * `BESCHAEFTIGT` - Druckt
+        * `GESTOPPT` - Angehalten
+        * `NICHT_ERREICHBAR` - Nicht erreichbar
+    Druckregel:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        belegart:
+          $ref: '#/components/schemas/DruckBelegartEnum'
+        benutzer:
+          type: integer
+          nullable: true
+          description: Leer = Standard für alle; mit Benutzer = Überschreibung für
+            ihn.
+        benutzer_name:
+          type: string
+          readOnly: true
+        drucker:
+          type: integer
+        drucker_name:
+          type: string
+          readOnly: true
+        kopien:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        schacht:
+          type: string
+          description: Überschreibt den Schacht des Druckers, z. B. Briefpapier aus
+            „Tray1“.
+          maxLength: 40
+      required:
+      - belegart
+      - benutzer_name
+      - drucker
+      - drucker_name
+      - id
     EdiNachricht:
       type: object
       properties:
@@ -19872,6 +21072,146 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DokumentListe'
+    PaginatedDruckProtokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DruckProtokoll'
+    PaginatedDruckauftragList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Druckauftrag'
+    PaginatedDruckerList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Drucker'
+    PaginatedDruckregelList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Druckregel'
     PaginatedEdiNachrichtList:
       type: object
       required:
@@ -22423,6 +23763,94 @@ components:
           items:
             $ref: '#/components/schemas/DmsVersion'
           readOnly: true
+    PatchedDrucker:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Bezeichnung
+          description: z. B. „Versand Laser 1“.
+          maxLength: 80
+        warteschlange:
+          type: string
+          title: CUPS-Warteschlange
+          description: Name des Druckers im CUPS-Server (wie in „lpstat -p“), z. B.
+            „Versand_Laser“.
+          maxLength: 127
+        standort:
+          type: string
+          maxLength: 80
+        beschreibung:
+          type: string
+          maxLength: 255
+        papierformat:
+          oneOf:
+          - $ref: '#/components/schemas/DruckPapierformatEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        schacht:
+          type: string
+          description: CUPS-Option InputSlot, z. B. „Tray2“ – leer = Druckerstandard.
+          maxLength: 40
+        duplex:
+          type: boolean
+          title: Beidseitig
+        raw:
+          type: boolean
+          title: Raw-Druck (ZPL/EPL)
+          description: 'Etikettendrucker ohne Treiber: Daten werden unverändert gesendet.'
+        aktiv:
+          type: boolean
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DruckerStatusEnum'
+          readOnly: true
+        status_text:
+          type: string
+          readOnly: true
+          title: Statusmeldung
+        status_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Status abgefragt am
+        angelegt_am:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedDruckregel:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        belegart:
+          $ref: '#/components/schemas/DruckBelegartEnum'
+        benutzer:
+          type: integer
+          nullable: true
+          description: Leer = Standard für alle; mit Benutzer = Überschreibung für
+            ihn.
+        benutzer_name:
+          type: string
+          readOnly: true
+        drucker:
+          type: integer
+        drucker_name:
+          type: string
+          readOnly: true
+        kopien:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        schacht:
+          type: string
+          description: Überschreibt den Schacht des Druckers, z. B. Briefpapier aus
+            „Tray1“.
+          maxLength: 40
     PatchedFertigungsauftrag:
       type: object
       properties:

@@ -590,6 +590,25 @@ eine PYRON-Installation je Konzerngesellschaft, Austausch per Datei.
   nur EUR, vereinfachte Steuervorschläge, keine Konsolidierungsbuchungen, keine Kapitalkonsolidierung und keine
   Zwischenergebniseliminierung, Darlehen ohne Tilgungs-/Zinsplan
 
+### P5 / A1 – Druckerverwaltung & Druckaufträge über CUPS (**umgesetzt** auf Branch `feature/druckverwaltung`)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt A1.
+- ✅ Neues Modul `apps/druck` (Menü „Druck", Recht `druck` lesen/anlegen/ändern/löschen); Fachprofile lesen +
+  anlegen, Druckerverwaltung nur Administrator
+- ✅ Adapter-Schicht pycups bzw. `lp`/`lpstat` (cups-client), CUPS-Server per `ERP_DRUCK_CUPS_SERVER`; ohne CUPS
+  unverändert PDF-Download
+- ✅ Drucker mit Papierformat, Schacht, Duplex, Raw-Modus und Status; Testseite; Übernahme der CUPS-Warteschlangen
+- ✅ Standarddrucker je Belegart (Lieferschein, Rechnung, Mahnung, Etikett, Sonstige) mit Überschreibung je Benutzer
+- ✅ Druckaufträge mit Status, Kopien, Wiederholen/Abbrechen; Versand über `apps/jobs` (`druck.senden`),
+  Statusabgleich alle 2 min (`druck.status`)
+- ✅ Drucken-Schaltflächen an Beleg, Lieferschein und Mahnung; Raw-/ZPL-Druck vorbereitet (API `quelle=raw`)
+- ✅ GoBD: Druck aus dem Archiv-PDF ohne Änderung, Druckdatei mit SHA-256, unveränderliches Druckprotokoll (Trigger,
+  in `erp_pruefen`)
+- ✅ Hilfeseite `hilfe/druck.md`, REST-API `druck/drucker`, `regeln`, `auftraege`, `protokoll`; `docs/schema.yml`
+  neu erzeugt
+- ✅ 44 Tests `apps/druck/tests.py` (CUPS gemockt, Rechte, Trigger, Query-Budget ≤ 15), Druck-Seiten im Mobil-Check
+- offen/Grenzen: keine Treiberverwaltung, keine Druckkostenabrechnung, kein Sammeldruck, Etikettenlayouts erst mit
+  A2; Abnahme am echten Drucker durch den Owner
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

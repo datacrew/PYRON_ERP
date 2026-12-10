@@ -721,6 +721,42 @@ Regeln:
 - Migrationen `intercompany 0001_initial` und `0002_gobd_trigger` (nur neue Tabellen und Trigger, keine Änderung an
   bestehenden Tabellen).
 
+### Druckerverwaltung & Druckaufträge (P5 / Feature A1, `apps/druck`)
+
+```mermaid
+erDiagram
+    DRUCKER ||--o{ DRUCKREGEL : "Standarddrucker"
+    USER |o--o{ DRUCKREGEL : "Überschreibung je Benutzer"
+    DRUCKER ||--o{ DRUCKAUFTRAG : "PROTECT"
+    JOB |o--o{ DRUCKAUFTRAG : "druck.senden"
+    BELEG |o..o{ DRUCKAUFTRAG : "quelle=beleg (ohne FK)"
+    MAHNUNG |o..o{ DRUCKAUFTRAG : "quelle=mahnung (ohne FK)"
+    DRUCKAUFTRAG |o--o{ DRUCKPROTOKOLL : "ohne DB-Fremdschlüssel"
+    DRUCKER |o--o{ DRUCKPROTOKOLL : "ohne DB-Fremdschlüssel"
+```
+
+| Tabelle | Wichtige Felder | Schlüssel / Typen | Werte |
+|---|---|---|---|
+| `druck_drucker` | `name`, `warteschlange`, `standort`, `beschreibung`, `papierformat`, `schacht`, `duplex`, `raw`, `aktiv`, `status`, `status_text`, `status_am`, `angelegt_am` | `name` unique | `papierformat`: `A4`, `A5`, `A6`, `Letter`, `Custom.100x50mm`, `Custom.62x29mm`, `Custom.100x150mm`, leer (Druckerstandard); `status`: `UNBEKANNT`, `BEREIT`, `BESCHAEFTIGT`, `GESTOPPT`, `NICHT_ERREICHBAR` |
+| `druck_druckregel` | `belegart`, `benutzer_id`, `drucker_id`, `kopien`, `schacht` | Unique `druckregel_standard` (`belegart` ohne Benutzer), Unique `druckregel_benutzer` (`belegart`, `benutzer`), Check `druckregel_kopien` (1–99); `drucker` CASCADE | `belegart`: `LIEFERSCHEIN`, `RECHNUNG`, `MAHNUNG`, `ETIKETT`, `SONSTIGE` |
+| `druck_druckauftrag` | `belegart`, `titel`, `quelle`, `quelle_id`, `drucker_id`, `kopien`, `schacht`, `papierformat`, `raw`, `datei`, `dateiname`, `inhaltstyp`, `pruefsumme`, `status`, `cups_auftrag`, `fehler`, `versuche`, `job_id`, `erstellt_von_id`, `erstellt_am`, `gesendet_am`, `abgeschlossen_am` | Check `druckauftrag_kopien` (1–99); Index `druck_auftrag_quelle` (`quelle`, `quelle_id`); Indizes `status`, `erstellt_am`; `drucker` PROTECT, `job` SET NULL | `status`: `WARTEND`, `GESENDET`, `GEDRUCKT`, `FEHLER`, `ABGEBROCHEN`; `quelle`: `beleg`, `mahnung`, `raw`, `test` |
+| `druck_druckprotokoll` | `zeitpunkt`, `benutzer_id`, `aktion`, `auftrag_id`, `drucker_id`, `objekt`, `text` | Verweise ohne DB-Fremdschlüssel (`db_constraint=False`, DO_NOTHING), damit Löschen von Druckern kein UPDATE im Protokoll auslöst | `aktion`: `ANGELEGT`, `GESENDET`, `GEDRUCKT`, `FEHLER`, `ABGEBROCHEN`, `WIEDERHOLT`, `DRUCKER`, `REGEL` |
+
+Regeln:
+- Regelauflösung: Benutzerregel der Belegart → Standardregel der Belegart → Regel `SONSTIGE` (Benutzer vor
+  Standard); Regeln mit inaktivem Drucker werden übersprungen. Beleg-Belegarten: `LIEFERSCHEIN` → Lieferschein,
+  `RECHNUNG`/`GUTSCHRIFT` → Rechnung, übrige → Sonstige.
+- Druckdatei (`datei`, Speicher `MEDIA_ROOT/druck/JJJJ/MM/`) ist eine Kopie mit SHA-256 (`pruefsumme`); vor dem
+  Senden wird die Prüfsumme verglichen, Abweichung → `FEHLER`. Bei festgeschriebenen Belegen ist es das
+  unveränderte Archiv-PDF (`belege_beleg.pdf` wird nur gelesen).
+- Statuswechsel: `WARTEND → GESENDET` (Job `druck.senden`), `GESENDET → GEDRUCKT/FEHLER/ABGEBROCHEN`
+  (Statusabgleich, Job `druck.status`), `WARTEND/GESENDET → ABGEBROCHEN` (Benutzer), `FEHLER/ABGEBROCHEN → WARTEND`
+  (Wiederholen, `versuche` +1).
+- GoBD: Trigger `druck_protokoll_unveraenderlich` (Funktion `druck_unveraenderlich()`, UPDATE/DELETE auf
+  `druck_druckprotokoll` verboten); steht in `erp_pruefen`.
+- Migrationen `druck 0001_initial` und `0002_gobd_trigger` (nur neue Tabellen und Trigger, keine Änderung an
+  bestehenden Tabellen).
+
 ## Beleg-Status
 
 ```mermaid

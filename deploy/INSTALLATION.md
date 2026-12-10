@@ -1734,3 +1734,106 @@ Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
   `erp_pruefen` meldet fehlende Trigger.
 - **API:** Neue Endpunkte unter `/api/v1/intercompany/` (`gesellschaften`, `verrechnungen`, `abstimmungen`,
   `protokoll`, `salden`, `eliminierung`). Bestehende Endpunkte bleiben unverändert.
+
+
+## 31. Drucken über CUPS – Druckerverwaltung & Druckaufträge (P5 / Feature A1)
+
+PYRON druckt Lieferscheine, Rechnungen, Mahnungen und (vorbereitet) ZPL-Etiketten direkt auf Drucker eines
+**CUPS-Servers**. Treiber, Anschlüsse und Warteschlangen richtet der Administrator im CUPS ein; PYRON verwaltet
+keine Treiber. **Ohne CUPS ändert sich nichts:** die Drucken-Schaltflächen bleiben ausgeblendet, Belege werden wie
+bisher als PDF heruntergeladen.
+
+Das Update bringt das neue Modul `druck` mit zwei Migrationen:
+
+- `druck 0001_initial`: neue Tabellen `druck_drucker`, `druck_druckregel`, `druck_druckauftrag` und
+  `druck_druckprotokoll`.
+- `druck 0002_gobd_trigger`: Datenbank-Trigger `druck_protokoll_unveraenderlich` (Druckprotokoll: UPDATE/DELETE
+  verboten). `erp_pruefen` prüft ihn als Pflicht-Trigger.
+
+Bestehende Tabellen und Daten – insbesondere archivierte Beleg-PDFs – werden nicht verändert. `erp_grunddaten`
+ergänzt das Modul, das Recht `druck` in den Standardprofilen und den Zeitplan „Druckstatus abgleichen“ (alle
+2 Minuten, Job `druck.status`).
+
+### Pakete
+
+Das ERP spricht CUPS über einen von zwei Wegen an (Auswahl automatisch, `ERP_DRUCK_ADAPTER=auto`):
+
+1. **Kommandozeile `lp`/`lpstat`/`cancel`** aus dem Paket `cups-client` (Standard, keine Python-Abhängigkeit).
+   `install.sh` und das Docker-Image installieren `cups-client` ab diesem Update mit.
+2. **pycups** (optional, Python-Bibliothek, wird bevorzugt, wenn installiert) – braucht zum Bauen `libcups2-dev` und
+   `gcc`. pycups steht bewusst **nicht** in `requirements.txt`.
+
+```bash
+# Native Installation: Client-Werkzeuge (falls nicht schon durch install.sh vorhanden)
+sudo apt-get install -y cups-client
+# optional pycups statt Kommandozeile
+sudo apt-get install -y libcups2-dev gcc
+sudo -u erp /opt/erp/venv/bin/pip install "pycups>=2.0"
+
+# Optional: CUPS-Server auf demselben Rechner (Drucker per Weboberfläche http://localhost:631 einrichten)
+sudo apt-get install -y cups
+sudo usermod -aG lpadmin <admin-benutzer>
+```
+
+### Einstellungen (`.env`)
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_DRUCK_ADAPTER` | `auto` | `auto` = pycups, sonst `lp`, sonst aus; `pycups`, `lp` fest; `aus` = nur PDF-Download |
+| `ERP_DRUCK_CUPS_SERVER` | leer | `host`, `host:port` oder Socket-Pfad; leer = lokaler CUPS bzw. Umgebungsvariable `CUPS_SERVER` |
+| `ERP_DRUCK_SOFORT` | `auto` | `auto` = über den Worker, wenn einer läuft, sonst sofort im Request; `ja` = immer sofort; `nein` = nur Worker |
+| `ERP_DRUCK_TIMEOUT` | `30` | Zeitlimit (Sekunden) für Aufrufe von `lp`/`lpstat` |
+
+**Docker:** Im Container läuft kein CUPS-Dienst. `ERP_DRUCK_CUPS_SERVER` auf den CUPS-Server im Netz setzen (z. B.
+`druckserver.firma.local:631`). Der CUPS-Server muss Aufträge aus dem Netz annehmen (`cupsctl --share-printers`
+bzw. `Listen`/`Allow` in `cupsd.conf`) und Port **631/TCP** vom ERP-Host aus erreichbar sein (Firewall).
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo apt-get install -y cups-client
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+sudo systemctl restart erp erp-worker
+# Prüfung: Pflicht-Trigger (u. a. druck_protokoll_unveraenderlich) und Erreichbarkeit des CUPS-Servers
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+lpstat -h "${ERP_DRUCK_CUPS_SERVER:-localhost}" -p
+
+# Docker Compose (Image neu bauen wegen cups-client)
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+docker compose -f deploy/docker-compose.prod.yml exec app lpstat -h druckserver.firma.local:631 -p
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Einrichtung in PYRON
+
+1. *Druck → Drucker → Aus CUPS übernehmen* legt alle Warteschlangen des Servers als **inaktive** Drucker an (oder
+   *Neuer Drucker* mit dem Warteschlangennamen aus `lpstat -p`). Papierformat, Schacht (`InputSlot`), Duplex
+   festlegen, **Status prüfen**, **Testseite** drucken, dann aktivieren.
+2. *Druck → Druckregeln:* Standarddrucker je Belegart (Lieferschein, Rechnung, Mahnung, Etikett, Sonstige) –
+   mindestens eine Regel „Sonstige“ als Rückfallebene; Regeln mit Benutzer überschreiben den Standard.
+3. Etikettendrucker (Zebra o. Ä.) als **Raw-Drucker** anlegen (in CUPS als Raw-Warteschlange ohne Treiber); sie
+   erhalten ZPL/EPL unverändert und drucken keine PDFs.
+
+### Hinweise
+
+- **Rechte:** Modul `druck` – lesen = Listen und Protokoll; anlegen = drucken sowie eigene Aufträge wiederholen/
+  abbrechen; ändern = Druckerverwaltung (Drucker, Regeln, Testseite, Aufträge anderer Benutzer); löschen = Drucker
+  ohne Aufträge und Regeln. Standardprofile: Leitung, Einkauf, Vertrieb, Produktion, Fertigungsleitung, Lagerist
+  und Buchhaltung lesen + anlegen; die Druckerverwaltung (ändern/löschen) hat standardmäßig nur der Administrator.
+- **Worker:** Druckaufträge laufen als Job `druck.senden` über die Job-Queue. Läuft kein Worker, sendet PYRON im
+  Standard `ERP_DRUCK_SOFORT=auto` direkt im Request – Drucken funktioniert also auch ohne Worker; der
+  Statusabgleich (gedruckt/Fehler) braucht den Worker bzw. den Zeitplan.
+- **GoBD:** Festgeschriebene Belege werden aus dem PDF-Archiv gedruckt, das Archiv wird nur gelesen. Jede Druckdatei
+  wird mit SHA-256-Prüfsumme als Kopie unter `MEDIA_ROOT/druck/` abgelegt (in der Datensicherung enthalten) und vor
+  dem Senden geprüft. Das Druckprotokoll (wer, was, wann) ist per Trigger unveränderlich.
+- **Abnahme:** Die Tests mocken CUPS vollständig; die Abnahme am echten Drucker (Schacht-/Medien-Namen sind
+  treiberabhängig, z. B. `Tray2` vs. `Cassette2`) erfolgt beim Betreiber.
+- **API:** Neue Endpunkte unter `/api/v1/druck/` (`drucker`, `regeln`, `auftraege`, `protokoll`). Bestehende
+  Endpunkte bleiben unverändert.

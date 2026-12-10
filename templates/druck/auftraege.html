@@ -10,7 +10,7 @@
   <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="f-drucker">Drucker</label>
     <select class="form-select" name="drucker" id="f-drucker"><option value="">Alle</option>{% for pk, name in drucker_liste %}<option value="{{ pk }}"{% if f.drucker == pk|stringformat:"s" %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
   <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="f-q">Suche</label><input class="form-control" name="q" id="f-q" value="{{ f.q }}" placeholder="Titel, CUPS-ID"></div>
-  <div class="col-12 col-lg-1 form-check ms-2 mb-2"><input class="form-check-input" type="checkbox" name="meine" value="1" id="f-meine"{% if f.meine %} checked{% endif %}><label class="form-check-label small" for="f-meine">nur meine</label></div>
+  <div class="col-12 col-lg-1"><div class="form-check ms-1 mb-2"><input class="form-check-input" type="checkbox" name="meine" value="1" id="f-meine"{% if f.meine %} checked{% endif %}><label class="form-check-label small" for="f-meine">nur meine</label></div></div>
   <div class="col-12 col-lg-3 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Filtern</button><a class="btn btn-outline-secondary" href="{% url 'druck:auftraege' %}">Zurücksetzen</a></div>
 </form>
 <div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
