@@ -78,6 +78,7 @@ class Command(BaseCommand):
         self._projekte(partner)
         self._workflows()
         self._zeiterfassung()
+        self._intercompany()
         self.stdout.write(self.style.SUCCESS(
             f"Demodaten bereit. Logins: admin / {ADMIN_PASSWORT}; einkauf, vertrieb, produktion, meister, terminal, lager, "
             f"buchhaltung, leitung, gast, betriebsrat / {DEMO_PASSWORT}"))
@@ -524,6 +525,61 @@ class Command(BaseCommand):
                 Z.anwesenheit_korrigieren(vergessen, kommen=vergessen.kommen, gehen=t(werktage[1], "14:45"),
                                           grund="Gehen-Buchung vergessen, laut Schichtbuch 14:45", benutzer=admin)
         Z.pruefung_ausfuehren(werktage[0] - timedelta(days=1), heute - timedelta(days=1), admin)
+
+    def _intercompany(self):
+        """P4 Feature 13: Konzernkreis mit Tochter (Organschaft, Vollkonsolidierung) und EU-Gemeinschaftsunternehmen
+        (Quote 50 %), gebuchte Verrechnungen (Umlage, Lizenz, Warenlieferung, Leistung des Partners), ein Entwurf,
+        eine abgestimmte und eine offene Saldenabstimmung mit Differenz (nur einmalig)."""
+        from datetime import timedelta
+        from decimal import Decimal
+
+        from django.utils import timezone
+
+        from apps.intercompany import services as IC
+        from apps.intercompany.models import Gesellschaft, ICVerrechnung
+        from apps.stammdaten.models import Geschaeftspartner, Zahlungsbedingung
+
+        if Gesellschaft.objects.filter(ist_eigene=False).exists():
+            return
+        admin = get_user_model().objects.get(username="admin")
+        heute = timezone.localdate()
+        zb = Zahlungsbedingung.objects.order_by("pk").first()
+        IC.eigene_gesellschaft()
+        ges = {}
+        for kuerzel, name, land, ustid, quote, kons, organ in [
+            ("MW-SVC", "Musterwerk Service GmbH", "DE", "DE287654321", "100", Gesellschaft.Konsolidierung.VOLL, True),
+            ("MW-PL", "Musterwerk Polska Sp. z o.o.", "PL", "PL5260001246", "50", Gesellschaft.Konsolidierung.QUOTE,
+             False),
+        ]:
+            p, _ = Geschaeftspartner.objects.get_or_create(name=name, defaults={
+                "ist_kunde": True, "ist_lieferant": True, "ust_id": ustid, "zahlungsbedingung": zb,
+                "email": f"buchhaltung@{kuerzel.lower()}.example"})
+            ges[kuerzel] = IC.gesellschaft_speichern(Gesellschaft(
+                kuerzel=kuerzel, name=name, land=land, ust_id=ustid, partner=p, beteiligung_prozent=Decimal(quote),
+                konsolidierung=kons, organschaft=organ), admin)
+        F, V, A = ICVerrechnung.Richtung.FORDERUNG, ICVerrechnung.Richtung.VERBINDLICHKEIT, ICVerrechnung.Art
+        stichtag = heute - timedelta(days=heute.day)  # Ende Vormonat
+        vorgaenge = [  # (Gesellschaft, Richtung, Art, Tage vor Stichtag, Text, Netto, buchen)
+            ("MW-SVC", F, A.UMLAGE, 20, "Konzernumlage Verwaltung", "12500.00", True),
+            ("MW-SVC", V, A.LEISTUNG, 12, "Wartung Maschinenpark", "3800.00", True),
+            ("MW-PL", F, A.WARE, 15, "Lieferung Lagerböcke F-5000", "18400.00", True),
+            ("MW-PL", F, A.LIZENZ, 5, "Lizenzgebühr Konstruktionsdaten", "2500.00", True),
+            ("MW-PL", V, A.LEISTUNG, -3, "Montageunterstützung (Entwurf)", "1750.00", False),
+        ]
+        with transaction.atomic():
+            for kuerzel, richtung, art, tage, text, netto, gebucht in vorgaenge:
+                g = ges[kuerzel]
+                v = IC.verrechnung_speichern(ICVerrechnung(
+                    gesellschaft=g, richtung=richtung, art=art, datum=stichtag - timedelta(days=tage), text=text,
+                    gegenkonto=IC.vorschlag_konto(g, richtung, art),
+                    steuerschluessel=IC.vorschlag_steuer(g, richtung, art), betrag_netto=Decimal(netto)), admin)
+                if gebucht:
+                    IC.buchen(v, admin)
+            a = IC.abstimmung_anlegen(ges["MW-SVC"], stichtag, admin)
+            IC.partnersaldo_erfassen(a, -a.saldo_eigen, admin)
+            IC.abschliessen(a, admin)
+            b = IC.abstimmung_anlegen(ges["MW-PL"], stichtag, admin)
+            IC.partnersaldo_erfassen(b, -(b.saldo_eigen - Decimal("2500.00")), admin)  # Lizenz beim Partner fehlt
 
     # ------------------------------------------------------------ Phase 2: Warenfluss
 
