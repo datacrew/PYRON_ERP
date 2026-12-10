@@ -16,7 +16,7 @@ Unter **[Gesellschaften](url:intercompany:gesellschaften)** (Recht „anlegen") 
 | Feld | Bedeutung |
 |---|---|
 | Kürzel | Eindeutige Kurzbezeichnung, z. B. `MW-PL` – identisch in allen Installationen |
-| Geschäftspartner | Optional: der Debitor/Kreditor der Gesellschaft. Dann zählen auch normale Rechnungen und Zahlungen über dessen Personenkonten zum IC-Saldo |
+| Geschäftspartner | Pflicht für verbundene Gesellschaften: der Debitor/Kreditor der Gesellschaft. Normale Rechnungen und Zahlungen über dessen Personenkonten zählen ebenfalls zum IC-Saldo |
 | Land | ISO-Code (DE, AT, PL …) – steuert den Steuerschlüssel-Vorschlag |
 | Konsolidierung | Voll-, Quotenkonsolidierung, Equity-Methode oder keine – bestimmt die Quote in der Eliminierungsliste |
 | Organschaft | Umsatzsteuerliche Organschaft: Innenumsätze sind nicht steuerbar, es wird keine USt vorgeschlagen |
@@ -69,6 +69,9 @@ Mit importierter Belegliste zeigt die **Differenzanalyse**, welche Belege übere
 ## 5. Eliminierungsliste
 Die **[Eliminierungsliste](url:intercompany:eliminierung)** bereitet die Konsolidierung vor: je Partnergesellschaft die IC-Forderungen und -Verbindlichkeiten zum Stichtag (Schuldenkonsolidierung) und die Innenumsätze bzw. den Innenaufwand im Zeitraum (Aufwands- und Ertragskonsolidierung), gewichtet mit der Quote aus der Konsolidierungsart (Vollkonsolidierung 100 %, Quotenkonsolidierung = Beteiligungsquote, Equity/keine = 0 %). Die Konsolidierungsbuchungen selbst erfolgen im Konsolidierungswerkzeug bzw. beim Steuerberater.
 
+## Dashboard und Berichte
+Das Dashboard-Widget **Intercompany** zeigt IC-Forderungen und -Verbindlichkeiten, offene Abstimmungen mit Differenz und nicht gebuchte Entwürfe. Unter **Berichte** stehen drei Standardberichte mit Export nach Excel, CSV und PDF bereit: **IC-Salden je Gesellschaft** (Stichtag), **Eliminierungsliste** (Zeitraum) und **IC-Verrechnungen nach Gesellschaft und Art** (Zeitraum).
+
 ## Protokoll und GoBD
 Das **[Protokoll](url:intercompany:protokoll)** hält jede Aktion unveränderlich fest (Anlage, Änderung, Import, Export, Buchung, Storno, Partnersaldo, Abschluss, Löschung von Entwürfen). Gebuchte Verrechnungen, abgeschlossene Abstimmungen und Protokolleinträge sind in der Datenbank gegen Änderungen geschützt.
 
@@ -77,7 +80,7 @@ Das **[Protokoll](url:intercompany:protokoll)** hält jede Aktion unveränderlic
 |---|---|
 | lesen | Übersicht, Listen, Exporte, Eliminierungsliste, Protokoll |
 | anlegen | Gesellschaften, Verrechnungen, Abstimmungen anlegen, Dateien importieren |
-| aendern | Entwürfe und Gesellschaften ändern, Partnersaldo erfassen |
+| aendern | Entwürfe und Gesellschaften ändern, Partnersaldo manuell erfassen, eigenen Saldo aktualisieren |
 | freigeben | Buchen, Stornieren, Abstimmungen abschließen |
 | loeschen | Entwürfe und offene Abstimmungen löschen |
 

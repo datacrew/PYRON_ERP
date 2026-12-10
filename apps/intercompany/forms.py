@@ -1,5 +1,6 @@
 from django import forms
 
+from apps.core.forms import BootstrapMixin
 from apps.fibu import services as fibu
 from apps.fibu.models import Steuerschluessel
 from apps.stammdaten.models import Geschaeftspartner, Konto
@@ -9,20 +10,12 @@ from .models import Gesellschaft, ICVerrechnung
 AUTO = "*"
 
 
-def _styling(form):
-    for f in form.fields.values():
-        if isinstance(f.widget, forms.CheckboxInput):
-            f.widget.attrs.setdefault("class", "form-check-input")
-        else:
-            f.widget.attrs.setdefault("class", "form-select" if isinstance(f.widget, forms.Select) else "form-control")
-
-
 def _sachkonten():
     return (Konto.objects.filter(kontenrahmen=fibu.rahmen(), aktiv=True)
             .exclude(kontoart__in=["debitor", "kreditor"]).order_by("nummer"))
 
 
-class GesellschaftForm(forms.ModelForm):
+class GesellschaftForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = Gesellschaft
         fields = ["kuerzel", "name", "ist_eigene", "partner", "land", "ust_id", "konsolidierung",
@@ -41,10 +34,10 @@ class GesellschaftForm(forms.ModelForm):
         self.fields["ist_eigene"].help_text = ("Genau eine Gesellschaft – die, deren Bücher in dieser Installation "
                                               "geführt werden (Mandant).")
         self.fields["land"].help_text = "Zweistelliger ISO-Code, z. B. DE, AT, PL, US – steuert den Steuervorschlag."
-        _styling(self)
+        self._bootstrap()  # Bootstrap-Klassen, deutsches Zahlenformat, Datumsfelder
 
 
-class VerrechnungForm(forms.ModelForm):
+class VerrechnungForm(BootstrapMixin, forms.ModelForm):
     steuerschluessel = forms.ChoiceField(label="Steuerschlüssel", required=False)
 
     class Meta:
@@ -70,7 +63,7 @@ class VerrechnungForm(forms.ModelForm):
         if not self.instance.pk:
             self.initial.setdefault("steuerschluessel", AUTO)
         self.fields["betrag_netto"].help_text = "Steuer und Brutto werden beim Speichern berechnet."
-        _styling(self)
+        self._bootstrap()  # Bootstrap-Klassen, deutsches Zahlenformat, Datumsfelder
 
     def clean_betrag_netto(self):
         wert = self.cleaned_data["betrag_netto"]
@@ -103,7 +96,7 @@ class DateiForm(forms.Form):
         self.fields["datei"].widget.attrs.update({"class": "form-control", "accept": ".json,application/json"})
 
 
-class ExportForm(forms.Form):
+class ExportForm(BootstrapMixin, forms.Form):
     gesellschaft = forms.ModelChoiceField(label="Partnergesellschaft", queryset=Gesellschaft.objects.none())
     von = forms.DateField(label="Belegdatum von", widget=forms.DateInput(attrs={"type": "date"}))
     bis = forms.DateField(label="bis", widget=forms.DateInput(attrs={"type": "date"}))
@@ -111,10 +104,10 @@ class ExportForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["gesellschaft"].queryset = Gesellschaft.objects.filter(ist_eigene=False).order_by("kuerzel")
-        _styling(self)
+        self._bootstrap()  # Bootstrap-Klassen, deutsches Zahlenformat, Datumsfelder
 
 
-class AbstimmungForm(forms.Form):
+class AbstimmungForm(BootstrapMixin, forms.Form):
     gesellschaft = forms.ModelChoiceField(label="Partnergesellschaft", queryset=Gesellschaft.objects.none())
     stichtag = forms.DateField(label="Stichtag", widget=forms.DateInput(attrs={"type": "date"}),
                                help_text="Üblich: Monats-, Quartals- oder Jahresende.")
@@ -123,4 +116,4 @@ class AbstimmungForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.fields["gesellschaft"].queryset = (Gesellschaft.objects.filter(ist_eigene=False, aktiv=True)
                                                 .order_by("kuerzel"))
-        _styling(self)
+        self._bootstrap()  # Bootstrap-Klassen, deutsches Zahlenformat, Datumsfelder

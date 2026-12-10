@@ -2,9 +2,10 @@
 
 * lesen     = Konzernkreis, IC-Verrechnungen, Saldenabstimmungen, Protokoll und Konsolidierungsberichte ansehen,
               IC-Belege und Saldenbestätigungen exportieren
-* anlegen   = IC-Verrechnung als Entwurf erfassen, IC-Beleg des Partners importieren, Saldenabstimmung anlegen
-              und Partnersaldo erfassen bzw. Saldenbestätigung des Partners einlesen
-* aendern   = Entwürfe bearbeiten, Konzerngesellschaften pflegen
+* anlegen   = Konzerngesellschaft und IC-Verrechnung (Entwurf) anlegen, IC-Beleg des Partners importieren,
+              Saldenabstimmung anlegen bzw. Saldenbestätigung des Partners einlesen
+* aendern   = Entwürfe und Konzerngesellschaften bearbeiten, Partnersaldo manuell erfassen, eigenen Saldo
+              aktualisieren
 * freigeben = IC-Verrechnung in die Fibu buchen bzw. stornieren, Saldenabstimmung abschließen
 * loeschen  = Entwürfe löschen, unbenutzte Konzerngesellschaften löschen
 
