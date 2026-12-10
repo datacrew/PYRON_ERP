@@ -57,7 +57,9 @@ def seiten(page, basis):
              "/zeiterfassung/protokoll/zugriffe/", "/zeiterfassung/protokoll/loeschlaeufe/",
              "/intercompany/", "/intercompany/gesellschaften/", "/intercompany/gesellschaften/neu/",
              "/intercompany/verrechnungen/", "/intercompany/verrechnungen/neu/", "/intercompany/austausch/",
-             "/intercompany/abstimmungen/", "/intercompany/eliminierung/", "/intercompany/protokoll/"]
+             "/intercompany/abstimmungen/", "/intercompany/eliminierung/", "/intercompany/protokoll/",
+             "/druck/", "/druck/drucker/", "/druck/drucker/neu/", "/druck/regeln/", "/druck/regeln/neu/",
+             "/druck/auftraege/", "/druck/protokoll/"]
     for start, muster in (("/einkauf/disposition/", "/einkauf/disposition/"), ("/einkauf/prognosen/", "/einkauf/prognosen/")):
         page.goto(basis + start)
         for href in page.locator(f'main a[href^="{muster}"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Druckauftrag #{{ a.pk }}{% endblock %}
+{% block content %}
+{% include "druck/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0 text-break">Druckauftrag #{{ a.pk }} · {{ a.titel }}</h2> {% include "druck/_status.html" %}
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'druck:auftrag_datei' a.pk %}" target="_blank"><i class="bi bi-file-earmark"></i> Druckdatei</a>
+    {% if darf_steuern and a.wiederholbar %}<form method="post" action="{% url 'druck:auftrag_aktion' a.pk 'wiederholen' %}">{% csrf_token %}<button class="btn btn-sm btn-primary"><i class="bi bi-arrow-clockwise"></i> Wiederholen</button></form>{% endif %}
+    {% if darf_steuern and a.offen %}<form method="post" action="{% url 'druck:auftrag_aktion' a.pk 'abbrechen' %}" onsubmit="return confirm('Druckauftrag abbrechen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-circle"></i> Abbrechen</button></form>{% endif %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'druck:auftraege' %}"><i class="bi bi-arrow-left"></i> Zurück</a></div></div>
+{% if a.fehler %}<div class="alert alert-danger py-2 small text-break">{{ a.fehler }}</div>{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body"><dl class="row mb-0 small">
+    <dt class="col-5">Belegart</dt><dd class="col-7">{{ a.get_belegart_display }}</dd>
+    <dt class="col-5">Drucker</dt><dd class="col-7">{{ a.drucker.name }} (<code>{{ a.drucker.warteschlange }}</code>)</dd>
+    <dt class="col-5">Kopien</dt><dd class="col-7">{{ a.kopien }}</dd>
+    <dt class="col-5">Papierformat / Schacht</dt><dd class="col-7">{{ a.papierformat|default:"Standard" }} / {{ a.schacht|default:"Standard" }}</dd>
+    <dt class="col-5">Raw-Druck</dt><dd class="col-7">{% if a.raw %}ja ({{ a.inhaltstyp }}){% else %}nein{% endif %}</dd>
+    <dt class="col-5">CUPS-Auftrag</dt><dd class="col-7">{{ a.cups_auftrag|default:"–" }}</dd>
+  </dl></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body"><dl class="row mb-0 small">
+    <dt class="col-5">Angefordert</dt><dd class="col-7">{{ a.erstellt_am|date:"d.m.Y H:i:s" }} · {{ a.erstellt_von|default:"System" }}</dd>
+    <dt class="col-5">Gesendet</dt><dd class="col-7">{{ a.gesendet_am|date:"d.m.Y H:i:s"|default:"–" }}</dd>
+    <dt class="col-5">Abgeschlossen</dt><dd class="col-7">{{ a.abgeschlossen_am|date:"d.m.Y H:i:s"|default:"–" }}</dd>
+    <dt class="col-5">Versuche</dt><dd class="col-7">{{ a.versuche }}</dd>
+    <dt class="col-5">Datei</dt><dd class="col-7 text-break">{{ a.dateiname }}</dd>
+    <dt class="col-5">SHA-256</dt><dd class="col-7 text-break"><code class="small">{{ a.pruefsumme }}</code></dd>
+  </dl></div></div></div>
+</div>
+<div class="card"><div class="card-header bg-white fw-semibold">Verlauf</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Aktion</th><th>Text</th><th>Benutzer</th></tr></thead>
+<tbody>{% for p in protokoll %}<tr><td data-label="Zeitpunkt" class="text-nowrap">{{ p.zeitpunkt|date:"d.m.Y H:i:s" }}</td><td data-label="Aktion">{{ p.get_aktion_display }}</td><td data-label="Text" class="text-break small">{{ p.text }}</td><td data-label="Benutzer">{{ p.benutzer|default:"System" }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-muted text-center">Keine Einträge.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

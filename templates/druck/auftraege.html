@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Druckaufträge{% endblock %}
+{% block content %}
+{% include "druck/_nav.html" %}
+<form method="get" class="row g-2 mb-3 align-items-end">
+  <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="f-status">Status</label>
+    <select class="form-select" name="status" id="f-status"><option value="">Alle</option>{% for k, t in status_liste %}<option value="{{ k }}"{% if f.status == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="f-belegart">Belegart</label>
+    <select class="form-select" name="belegart" id="f-belegart"><option value="">Alle</option>{% for k, t in belegarten %}<option value="{{ k }}"{% if f.belegart == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="f-drucker">Drucker</label>
+    <select class="form-select" name="drucker" id="f-drucker"><option value="">Alle</option>{% for pk, name in drucker_liste %}<option value="{{ pk }}"{% if f.drucker == pk|stringformat:"s" %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="f-q">Suche</label><input class="form-control" name="q" id="f-q" value="{{ f.q }}" placeholder="Titel, CUPS-ID"></div>
+  <div class="col-12 col-lg-1"><div class="form-check ms-1 mb-2"><input class="form-check-input" type="checkbox" name="meine" value="1" id="f-meine"{% if f.meine %} checked{% endif %}><label class="form-check-label small" for="f-meine">nur meine</label></div></div>
+  <div class="col-12 col-lg-3 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Filtern</button><a class="btn btn-outline-secondary" href="{% url 'druck:auftraege' %}">Zurücksetzen</a></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Nr.</th><th>Titel</th><th>Belegart</th><th>Drucker</th><th class="text-end">Kopien</th><th>Status</th><th>Angefordert</th></tr></thead>
+<tbody>{% for a in page_obj %}<tr>
+  <td data-label="Nr."><a href="{% url 'druck:auftrag' a.pk %}">#{{ a.pk }}</a></td>
+  <td data-label="Titel" class="text-break">{{ a.titel }}{% if a.fehler %}<div class="small text-danger text-break">{{ a.fehler|truncatechars:120 }}</div>{% endif %}</td>
+  <td data-label="Belegart">{{ a.get_belegart_display }}</td>
+  <td data-label="Drucker">{{ a.drucker.name }}</td>
+  <td data-label="Kopien" class="text-end">{{ a.kopien }}</td>
+  <td data-label="Status">{% include "druck/_status.html" %}</td>
+  <td data-label="Angefordert" class="small">{{ a.erstellt_am|date:"d.m.Y H:i" }}<br>{{ a.erstellt_von|default:"System" }}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Druckaufträge.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

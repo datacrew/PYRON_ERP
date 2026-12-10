@@ -273,6 +273,9 @@ STANDARD_ZEITPLAENE = [
     ("Löschfristen Zeitdaten", "zeiterfassung.loeschfristen", 1440, True,
      "Wendet die Aufbewahrungsfristen der aktiven Betriebsvereinbarung an (Feature 11). Ohne Vereinbarung ohne "
      "Wirkung."),
+    ("Druckstatus abgleichen", "druck.status", 2, True,
+     "Fragt den Status gesendeter Druckaufträge beim CUPS-Server ab (P5 Feature A1). Ohne offene Aufträge ohne "
+     "Wirkung."),
 ]
 
 

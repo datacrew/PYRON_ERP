@@ -6,11 +6,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
 # Systembibliotheken für WeasyPrint (Pango/HarfBuzz) und Schriften für die PDF-Belege;
 # DMS: Tesseract (deutsch), Ghostscript (PDF/A), Poppler, unpaper/pngquant (OCRmyPDF), zbar (Trennblatt-Barcodes);
 # LDAP/AD: libldap2-dev/libsasl2-dev (Laufzeitbibliotheken + Header für python-ldap)
+# Druck (P5 A1): cups-client (lp/lpstat/cancel) – Druckausgabe über einen CUPS-Server im Netz (ERP_DRUCK_CUPS_SERVER)
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libharfbuzz-subset0 \
         fonts-dejavu fonts-liberation tzdata \
         tesseract-ocr tesseract-ocr-deu ghostscript poppler-utils unpaper pngquant libzbar0 \
-        libldap2-dev libsasl2-dev \
+        libldap2-dev libsasl2-dev cups-client \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

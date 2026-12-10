@@ -100,6 +100,7 @@ ERP_APPS = [
     "apps.dms",
     "apps.postfach",
     "apps.jobs",
+    "apps.druck",
 ]
 
 INSTALLED_APPS = [
@@ -381,6 +382,14 @@ ERP_BASIS_URL = os.environ.get("ERP_BASIS_URL", "")
 ERP_ZEIT_MINDESTGRUPPE = max(int(os.environ.get("ERP_ZEIT_MINDESTGRUPPE") or 5), 2)
 ERP_ZEIT_PRUEFUNG_TAGE = max(int(os.environ.get("ERP_ZEIT_PRUEFUNG_TAGE") or 14), 1)
 
+# Druckerverwaltung (P5 Feature A1): Adapter zum CUPS-Server – auto (pycups, sonst lp/lpstat, sonst aus), pycups,
+# lp oder aus (nur PDF-Download). ERP_DRUCK_CUPS_SERVER: host, host:port oder Socket-Pfad (leer = lokaler Standard
+# bzw. CUPS_SERVER). ERP_DRUCK_SOFORT: auto (über den Worker, falls einer läuft, sonst sofort im Request), ja, nein.
+ERP_DRUCK_ADAPTER = os.environ.get("ERP_DRUCK_ADAPTER", "auto")
+ERP_DRUCK_CUPS_SERVER = os.environ.get("ERP_DRUCK_CUPS_SERVER", "")
+ERP_DRUCK_SOFORT = os.environ.get("ERP_DRUCK_SOFORT", "auto")
+ERP_DRUCK_TIMEOUT = int(os.environ.get("ERP_DRUCK_TIMEOUT") or 30)
+
 # Dreifach-Abgleich Bestellung/Wareneingang/Rechnung: Toleranzen je Position. Eine Preisabweichung gilt erst als
 # Abweichung, wenn sie die Prozent- UND die Betragsgrenze überschreitet (Kleinstbeträge/Rundung).
 ERP_DMS_TOLERANZ_MENGE_PROZENT = os.environ.get("ERP_DMS_TOLERANZ_MENGE_PROZENT", "0")
@@ -426,7 +435,13 @@ SPECTACULAR_SETTINGS = {
                             "ICVerrechnungRichtungEnum": "apps.intercompany.models.ICVerrechnung.Richtung",
                             "ICVerrechnungArtEnum": "apps.intercompany.models.ICVerrechnung.Art",
                             "ICAbstimmungStatusEnum": "apps.intercompany.models.ICAbstimmung.Status",
-                            "ICProtokollAktionEnum": "apps.intercompany.models.ICProtokoll.Aktion"},
+                            "ICProtokollAktionEnum": "apps.intercompany.models.ICProtokoll.Aktion",
+                            "BelegartEnum": "apps.belege.models.Beleg.Belegart",
+                            "DruckBelegartEnum": "apps.druck.models.Belegart",
+                            "DruckPapierformatEnum": "apps.druck.models.Papierformat",
+                            "DruckerStatusEnum": "apps.druck.models.Drucker.Status",
+                            "DruckauftragStatusEnum": "apps.druck.models.Druckauftrag.Status",
+                            "DruckProtokollAktionEnum": "apps.druck.models.DruckProtokoll.Aktion"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)

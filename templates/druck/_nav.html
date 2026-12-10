@@ -1,0 +1,10 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-printer"></i> Drucken</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'core:hilfe_artikel' 'druck' %}"><i class="bi bi-question-circle"></i> Hilfe</a>
+  {% if r.aendern %}<a class="btn btn-sm btn-primary" href="{% url 'druck:drucker_neu' %}"><i class="bi bi-plus"></i> Neuer Drucker</a>{% endif %}</div></div>
+<ul class="nav nav-tabs small mb-3 flex-nowrap overflow-auto">
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'index' %}active{% endif %}" href="{% url 'druck:index' %}">Übersicht</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'auftraege' %}active{% endif %}" href="{% url 'druck:auftraege' %}">Druckaufträge</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'drucker' %}active{% endif %}" href="{% url 'druck:drucker' %}">Drucker</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'regeln' %}active{% endif %}" href="{% url 'druck:regeln' %}">Druckregeln</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'protokoll' %}active{% endif %}" href="{% url 'druck:protokoll' %}">Protokoll</a></li>
+</ul>

@@ -1,0 +1,1 @@
+{% load druck %}{% druck_moeglich as darf_drucken %}{% if darf_drucken %}<a class="btn btn-sm btn-outline-secondary{% if klein %} py-0{% endif %}" href="{% url 'druck:drucken' quelle pk %}" title="An einen Drucker senden"><i class="bi bi-printer"></i> Drucken</a>{% endif %}

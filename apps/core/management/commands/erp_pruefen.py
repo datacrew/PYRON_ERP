@@ -34,6 +34,7 @@ PFLICHT_TRIGGER = {
     "intercompany_verrechnung_gobd": "intercompany_icverrechnung",
     "intercompany_abstimmung_gobd": "intercompany_icabstimmung",
     "intercompany_protokoll_unveraenderlich": "intercompany_icprotokoll",
+    "druck_protokoll_unveraenderlich": "druck_druckprotokoll",
 }
 
 
