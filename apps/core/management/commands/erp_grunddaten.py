@@ -60,6 +60,8 @@ NUMMERNKREISE = [
     ("ANLAGE", "Anlagen (Inventarnummern)", "ANL-", False, 6), ("INVESTITION", "Investitionsplan", "IP-", True, 4),
     ("PROJEKT", "Projekte", "PRJ-", True, 4),
     ("WORKFLOW", "Freigabevorgänge (Workflows)", "WF-", True, 5),
+    # Intercompany (P4 Feature 13) – Verrechnungsnummer erst beim Buchen (lückenlos)
+    ("IC_VERRECHNUNG", "IC-Verrechnungen", "IC-", True, 5), ("IC_ABSTIMMUNG", "IC-Saldenabstimmungen", "ICA-", True, 4),
 ]
 
 

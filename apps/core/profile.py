@@ -24,7 +24,8 @@ PROFILE = {
                 "Zahlläufe und Fertigungsaufträge frei, voller Zugriff auf Berichte",
                 {"*": [L], "reporting": ALLE, "belege": [L, F], "einkauf": [L, F], "vertrieb": [L, F],
                  "produktion": [L, F], "fibu_sepa": [L, F], "dms": [L, F], "verwaltung": [L], "qualitaet": [L, F],
-                 "anlagen": [L, F], "projekte": ALLE, "workflows": ALLE, "zeiterfassung": ALLE}),
+                 "anlagen": [L, F], "projekte": ALLE, "workflows": ALLE, "zeiterfassung": ALLE,
+                 "intercompany": [L, F]}),
     "Sachbearbeiter Einkauf": ("Einkauf, Lieferanten- und Artikelpflege, Bestellungen",
                                {"stammdaten": [L, A, AE], "einkauf": ALLE, "wareneingang": [L, A], "lager": [L],
                                 "belege": [L, A, AE, F], "reporting": [L], "dms": [L, A], "postfach": [L, A],
@@ -49,7 +50,7 @@ PROFILE = {
                      "fibu_sepa": ALLE, "fibu_abschluss": ALLE, "belege": [L, F], "reporting": [L], "lager": [L],
                      "einkauf": [L], "wareneingang": [L], "produktion": [L], "akkord": [L], "dms": ALLE, "qualitaet": [L],
                      "postfach": [L, A, AE], "anlagen": ALLE, "projekte": [L],
-                     "workflows": [L]}),
+                     "workflows": [L], "intercompany": ALLE}),
     "Nur Lesen": ("Lesezugriff auf alle Fachmodule (ohne Verwaltung, Lohndaten und personenbezogene Zeitdaten)",
                   {"*-verwaltung": [L]}),
     "Betriebsrat": ("Mitbestimmung (§ 80, § 87 BetrVG): anonymisierte Arbeitszeit-Auswertung, Betriebsvereinbarungen, "

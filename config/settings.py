@@ -85,6 +85,7 @@ ERP_APPS = [
     "apps.bde",
     "apps.akkord",
     "apps.zeiterfassung",
+    "apps.intercompany",
     "apps.zeitdaten",
     "apps.vertrieb",
     "apps.versand",

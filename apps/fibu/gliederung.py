@@ -14,6 +14,7 @@ AKTIVA = [
     ("B", "B. Umlaufvermögen", [
         ("B.I", "I. Vorräte"),
         ("B.II.1", "II.1. Forderungen aus Lieferungen und Leistungen"),
+        ("B.II.2", "II.2. Forderungen gegen verbundene Unternehmen"),
         ("B.II.4", "II.4. Sonstige Vermögensgegenstände"),
         ("B.IV", "IV. Kassenbestand, Guthaben bei Kreditinstituten"),
     ]),
@@ -31,6 +32,7 @@ PASSIVA = [
     ("P.C", "C. Verbindlichkeiten", [
         ("P.C.2", "2. Verbindlichkeiten gegenüber Kreditinstituten"),
         ("P.C.4", "4. Verbindlichkeiten aus Lieferungen und Leistungen"),
+        ("P.C.6", "6. Verbindlichkeiten gegenüber verbundenen Unternehmen"),
         ("P.C.8", "8. Sonstige Verbindlichkeiten"),
     ]),
     ("P.D", "D. Rechnungsabgrenzungsposten", [("P.D", "Passive Rechnungsabgrenzung")]),
