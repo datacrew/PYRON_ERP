@@ -730,6 +730,51 @@ gedruckt; **ohne CUPS bleibt alles wie bisher** (PDF-Download, keine Drucken-Sch
   Abnahme am echten Drucker erfolgt beim Betreiber.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 31.
 
+### Etiketten-Designer & Etikettendruck (P5 / Feature A2)
+
+Neues Modul `apps/etiketten` (Menü „Etiketten drucken“) plus Rechte-Modul `apps/etiketten_vorlagen`. Etiketten werden im Browser gestaltet
+und über die Druckverwaltung (A1) als PDF oder – auf Raw-Druckern – als ZPL gedruckt.
+
+- **Formate** (`/etiketten/formate/`): Etikettgröße in mm, **Rolle** (ein Etikett je Seite) oder **Bogen** (Spalten ×
+  Zeilen, Seitengröße, Ränder oben/links, Abstände waagerecht/senkrecht; Prüfung, dass das Raster auf die Seite
+  passt). Mitgeliefert (Datenmigration): **100 × 50 mm**, **62 × 29 mm** (Rolle) und **A4-Bogen 3 × 7**
+  (70 × 42,3 mm) – schreibgeschützt, nicht löschbar, aber kopierbar. Eigene Formate sind nur ohne Vorlagen löschbar.
+- **Vorlagen** (`/etiketten/vorlagen/`): je Datenkontext (Artikel, Lagerplatz, Charge/Seriennummer, Wareneingang,
+  Packstück, frei) und Format; Inhalt als **JSON mit Schema-Version** (`schema: 1`). Jede inhaltliche Änderung
+  erzeugt eine neue, unveränderliche **Version** (SHA-256, Kommentar, wer/wann); ältere Versionen sind ansehbar und
+  wiederherstellbar (als neue Version). Vorlagen werden deaktiviert statt gelöscht. Sieben Standardvorlagen
+  (Artikel, Artikel EAN-13 A4-Bogen, Lagerplatz, Charge, Seriennummer, Wareneingang, Packstück) sind schreibgeschützt
+  und kopierbar. **Vorschau als PDF und SVG** (je Version, mit Beispieldaten).
+- **WYSIWYG-Designer** (`/etiketten/vorlagen/<id>/designer/`): Vanilla-JS ohne CDN (`static/etiketten/`), läuft
+  offline. Elemente **Text** (mit Variablen `{artikelnummer}` …), **Variable**, **Linie**, **Rahmen**, **Bild/Logo**
+  (PNG/JPEG/GIF/SVG ≤ 256 KB, eingebettet), Barcodes **Code-128, EAN-13, Code-39, DataMatrix** und **QR-Code**; Ziehen
+  mit Maus/Touch, Raster 0,5 mm, Pfeiltasten, Eigenschaften in mm, Ebenen, Server-Vorschau mit Prüfung
+  (z. B. EAN-Prüfziffer), Speichern mit Kommentar.
+- **Barcodes:** Code-128/Code-39/EAN-13 über `python-barcode` (vorhanden), **QR über `segno`** (BSD),
+  **DataMatrix über `ppf-datamatrix`** (MIT) – beide reines Python, neu in `requirements.txt`. EAN-13 akzeptiert
+  12 Stellen (Prüfziffer wird ergänzt) oder 13 Stellen mit korrekter Prüfziffer.
+- **Drucken** (`/etiketten/drucken/`): Vorlage, Anzahl je Datensatz (1–1000, gesamt höchstens `ERP_ETIKETTEN_MAX`),
+  **Startposition auf dem Bogen** (angebrochene Bögen weiterverwenden), Ausgabe PDF oder ZPL (`ERP_ETIKETTEN_ZPL_DPI`,
+  Standard 203 dpi), Ziel Download oder Drucker (Druckregel „Etikett“ aus A1 vorbelegt; Raw-Drucker erhalten
+  automatisch ZPL). ZPL umfasst Text, Linien/Rahmen, alle Barcodes und QR; Bilder werden in ZPL weggelassen (Hinweis).
+- **Etikett-Schaltflächen** an Artikel (Stammdaten und Lageransicht), Lagerort (je Lagerplatz bzw. alle Plätze),
+  Charge/Seriennummer, Wareneingang (ein Etikett je Position) und Lieferschein (Packstück-Etiketten 1 … n).
+  Datenquellen-Resolver je Kontext lesen nur und prüfen das Leserecht auf die Quelle.
+- **GoBD:** Versionen (`etiketten_version_unveraenderlich`) und Etikettenprotokoll (`etiketten_druck_unveraenderlich`,
+  wer, was, wann, Vorlagenversion, Anzahl, Startposition, Ausgabe, Druckauftrag, SHA-256) sind per Trigger
+  unveränderlich und stehen in `erp_pruefen`. Auch Downloads werden protokolliert (`/etiketten/protokoll/`).
+- **Rechte:** Modul `etiketten` – lesen = Vorlagen/Vorschau/Protokoll, anlegen = drucken (an Drucker zusätzlich
+  `druck`/anlegen); Modul `etiketten_vorlagen` – Vorlagen und Formate pflegen (anlegen/ändern/löschen), standardmäßig
+  nur Administrator. Fachprofile mit Druckrecht erhalten `etiketten` lesen + anlegen, „Nur Lesen“ lesen.
+- **REST-API:** `/api/v1/etiketten/formate/` (`.../kopieren/`), `/vorlagen/` (`.../versionen/`,
+  `.../wiederherstellen/`, `.../vorschau/?art=svg|pdf`, `.../kopieren/`, `.../drucken/`, `variablen/`) und
+  `/protokoll/`. Fachliche Fehler → 409, Standardobjekte → 409, nur PATCH, Vorlagen ohne DELETE.
+- Hilfeartikel `hilfe/etiketten.md`.
+- **Grenzen:** keine Bedingungslogik/Formeln in Vorlagen (v1), ZPL nur Text/Linie/Rahmen/Barcode/QR (keine Bilder,
+  Schrift = Druckerschrift `^A0`), keine Drehung von Elementen, `{seriennummer}` nur bei Chargen der Art
+  Seriennummer gefüllt; Abnahme am echten Etikettendrucker beim Betreiber.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 32.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -845,7 +890,12 @@ Druckerverwaltung (P5 / Feature A1) ergänzt 44 Tests mit vollständig gemocktem
 die Job-Queue, Status-Abgleich, Wiederholen/Abbrechen, Kopien-Grenzen, Raw/ZPL, Prüfsummen-Schutz, GoBD (Druck aus
 dem Archiv-PDF, Beleg unverändert, Protokoll-Trigger), lp/lpstat- und pycups-Adapter, Seiten, Druckdialog für
 Beleg und Mahnung, Rechte, REST-API und Query-Budget (`apps/druck/tests.py`).
-**Aktueller Stand: 875 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Etiketten (P5 / Feature A2) ergänzt 41 Tests: Formate und Standardschutz, Versionierung und GoBD-Trigger,
+Rendering je Barcode (Code-128, EAN-13, Code-39, DataMatrix, QR; optional Rückdekodierung mit zxing-cpp),
+EAN-13-Prüfziffer, Variablen, PDF/SVG, ZPL, Startposition, Datenquellen-Resolver mit Demodaten, Rechte
+(Pflegen ≠ Drucken), Druck über A1 (PDF/ZPL, Protokoll), Oberfläche inkl. Offline-Designer, REST-API und
+Query-Budget (`apps/etiketten/tests.py`).
+**Aktueller Stand: 916 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---
