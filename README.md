@@ -629,6 +629,65 @@ festgelegt. Grundlage sind die bestehenden Anwesenheiten (Kommen/Gehen am BDE-Te
   zusätzlich über die Mindestgruppe begrenzt). Keine Rechtsberatung – die Regeln bilden das ArbZG vereinfacht ab.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 29.
 
+### Intercompany-Buchhaltung (P4 / Feature 13)
+
+Neues Modul `apps/intercompany` (Menü „Intercompany", Bereich Finanzen). Die Agenda nennt zu Punkt 13 nur den Titel;
+Umfang und Standardwerte sind hier festgelegt. **Grundannahme:** Jede Konzerngesellschaft führt ihre Bücher in ihrer
+**eigenen PYRON-Installation** (eigener Mandant); die Gesellschaften erkennen sich am **Kürzel**, Belege und
+Saldenbestätigungen werden per Datei ausgetauscht.
+
+- **Gesellschaften** (`/intercompany/gesellschaften/`): Kürzel, Name, Geschäftspartner (Pflicht für verbundene
+  Gesellschaften – dessen Personenkonten zählen zum IC-Saldo), Land, USt-IdNr., Beteiligungsquote,
+  Konsolidierungsart (Voll/Quote/Equity/keine), umsatzsteuerliche Organschaft, IC-Konten und Vorgabekonten. Die
+  eigene Gesellschaft wird beim ersten Aufruf aus den Firmendaten angelegt. Leere IC-Konten eröffnet PYRON je
+  Gesellschaft automatisch (Forderungen SKR03 ab 1310 / SKR04 ab 1260, Verbindlichkeiten SKR03 ab 0700 / SKR04 ab
+  3400; belegte Nummern werden übersprungen) – vor dem ersten Buchen mit dem Steuerberater abstimmen.
+- **IC-Verrechnungen** (`/intercompany/verrechnungen/`): Richtung (Forderung = IC-Forderung an Erlös + USt,
+  Verbindlichkeit = Aufwand + Vorsteuer an IC-Verbindlichkeit), Art (Leistung, Umlage, Ware, Lizenz, Miete,
+  Darlehen, Zinsen, Sonstiges), Netto/Steuer/Brutto, Kostenstelle. Konto- und Steuerschlüssel-Vorschlag nach Art,
+  Land und Organschaft (Inland U19/V19, EU-Waren IGL/IGE19, EU-Leistung nicht steuerbar/RC19, Drittland AUS bzw.
+  ohne, Darlehen/Zinsen/Organschaft ohne USt). Lebenszyklus *Entwurf → Gebucht → Storniert*: Buchen (Recht
+  „freigeben") vergibt **IC-JJJJ-nnnnn** und erzeugt die Fibu-Buchung, danach unveränderbar; Storno nur mit
+  Begründung und Gegenbuchung.
+- **Belegaustausch** (`/intercompany/austausch/`): Export gebuchter Verrechnungen (einzeln oder je Gesellschaft und
+  Zeitraum) als JSON-Datei (`PYRON-IC-BELEG`) mit SHA-256-Prüfsumme; Import bei der Partnergesellschaft prüft
+  Prüfsumme, Absender und Empfänger und legt die Belege **gespiegelt als Entwurf** an (Partnernummer als Referenz,
+  Dubletten werden übersprungen, Hinweis bei abweichendem Brutto).
+- **Saldenabstimmung** (`/intercompany/abstimmungen/`, **ICA-JJJJ-nnnn**): eigener Saldo aus der Fibu (IC-Konten +
+  Personenkonten des Partners) zum Stichtag, Partnersaldo manuell oder per importierter **Saldenbestätigung**
+  (`PYRON-IC-SALDO`), Differenz = eigener Saldo + Partnersaldo, **Differenzanalyse** auf Belegebene (übereinstimmend,
+  Betragsabweichung, nur bei einer Seite, Rest aus direkten Fibu-Buchungen). **Abschließen** (Recht „freigeben")
+  friert die Aufstellung ein und versiegelt sie mit SHA-256; bei Differenz Begründung Pflicht. Eine Abstimmung je
+  Gesellschaft und Stichtag.
+- **Eliminierungsliste** (`/intercompany/eliminierung/`): je Partner IC-Forderungen/-Verbindlichkeiten zum Stichtag
+  (Schuldenkonsolidierung) und Innenumsatz/-aufwand im Zeitraum (Aufwands- und Ertragskonsolidierung), gewichtet mit
+  der Quote aus der Konsolidierungsart (Voll 100 %, Quote = Beteiligung, Equity/keine 0 %).
+- **GoBD:** Gebuchte/stornierte Verrechnungen, abgeschlossene Abstimmungen und das Protokoll
+  (`/intercompany/protokoll/`, jede Aktion inkl. Import/Export) sind per Datenbank-Trigger geschützt; `erp_pruefen`
+  prüft die drei Trigger.
+- **Rechte:** Modul `intercompany` – lesen = Listen, Exporte, Eliminierungsliste, Protokoll; anlegen = Gesellschaft,
+  Verrechnung, Abstimmung, Import; ändern = Entwürfe/Gesellschaften, Partnersaldo manuell, Saldo aktualisieren;
+  freigeben = Buchen, Stornieren, Abschließen; löschen = Entwürfe und offene Abstimmungen. Standardprofile:
+  Buchhaltung alle Rechte, Leitung lesen + freigeben.
+- **Weiteres:** Dashboard-Widget „Intercompany" (IC-Forderungen/-Verbindlichkeiten, offene Differenzen, Entwürfe;
+  Standard bei Leitung und Buchhaltung),
+  drei Standardberichte (`intercompany.salden`, `intercompany.eliminierung`, `intercompany.verrechnungen`),
+  Einführungsschritt „Intercompany verrechnen und abstimmen", Nummernkreise `IC_VERRECHNUNG`/`IC_ABSTIMMUNG`,
+  Hilfeartikel `hilfe/intercompany.md`. Demodaten: Tochter „MW-SVC" (Inland, Organschaft, Vollkonsolidierung) und „MW-PL" (Polen, 50 %
+  Quotenkonsolidierung), vier gebuchte Verrechnungen und ein Entwurf, eine abgestimmte und eine offene Abstimmung
+  mit Differenz.
+- **REST-API** (Konventionen Feature 19): `/api/v1/intercompany/gesellschaften/`, `/verrechnungen/` (PATCH/DELETE nur
+  Entwürfe, `POST .../{id}/buchen/`, `.../stornieren/`, `.../export/`, `POST .../import/`), `/abstimmungen/`
+  (`.../partnersaldo/`, `.../aktualisieren/`, `GET .../differenzen/`, `.../abschliessen/`,
+  `.../saldenbestaetigung/`, `POST .../import/`), `/protokoll/`, `/salden/?stichtag=` und
+  `/eliminierung/?von=&bis=`. Fachliche Fehler → 409.
+- **Grenzen:** eine buchende Gesellschaft je Installation (kein Mehrmandanten-Konzern in einer Datenbank);
+  Belegaustausch per Datei statt Live-Schnittstelle; nur EUR (keine Fremdwährungsumrechnung); Steuerschlüssel sind
+  vereinfachte Vorschläge (keine Sonderfälle wie Grundstücksleistungen, keine Verrechnungspreisdokumentation);
+  keine Konsolidierungsbuchungen, keine Kapitalkonsolidierung und keine Zwischenergebniseliminierung – die
+  Eliminierungsliste ist nur die Vorbereitung; Darlehen ohne Tilgungs-/Zinsplan.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 30.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -735,7 +794,12 @@ Ruhezeit, Pausen, 6-h-Block, Sonn-/Feiertage, feste Pausenregelung, Nachtschicht
 Lebenszyklus und Unveränderlichkeit der Betriebsvereinbarung, Zweckabfrage und Zugriffsprotokoll, Mindestgruppe und
 CSV-Export ohne Personenbezug, Leistungsprofil nur mit BV, „Meine Arbeitszeiten", Hash-Kette und DB-Triggern,
 Löschlauf nach Fristen, REST-API, Widget, Demodaten und Query-Budget (`apps/zeiterfassung/tests.py`).
-**Aktueller Stand: 804 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Intercompany-Buchhaltung (P4 / Feature 13) ergänzt 27 Tests zu Gesellschaften und automatischen IC-Konten,
+Steuerschlüssel-Vorschlägen, Buchen und Storno in der Fibu, Belegexport/-import mit Prüfsumme und Dublettenschutz,
+Saldenabstimmung mit Saldenbestätigung, Differenzanalyse und Siegel, Eliminierungsliste, GoBD-Triggern, Seiten,
+Rechten, deutschem Zahlenformat, REST-API, Widget, Berichten, Demodaten und Query-Budget
+(`apps/intercompany/tests.py`).
+**Aktueller Stand: 831 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---

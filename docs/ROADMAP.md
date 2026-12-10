@@ -564,6 +564,32 @@ Die Agenda enthält zu Punkt 11 nur den Titel; Umfang und Standardwerte sind im 
   abgebildet; Auftragsstempelungen werden weder geprüft noch gelöscht; Gruppenbildung nur nach Lohngruppe; keine
   Überstunden-/Arbeitszeitkonten (kein HR-Modul); keine Rechtsberatung
 
+### P4 / Punkt 13 – Intercompany-Buchhaltung (**umgesetzt** auf Branch `feature/intercompany`)
+Die Agenda enthält zu Punkt 13 nur den Titel; Umfang und Standardwerte sind im README dokumentiert. Grundannahme:
+eine PYRON-Installation je Konzerngesellschaft, Austausch per Datei.
+- ✅ Neues Modul `apps/intercompany` (Menü „Intercompany", Rechte lesen/anlegen/ändern/freigeben/löschen);
+  Buchhaltung alle Rechte, Leitung lesen + freigeben
+- ✅ Gesellschaften mit Kürzel, Geschäftspartner, Land, Beteiligungsquote, Konsolidierungsart und Organschaft;
+  eigene Gesellschaft aus den Firmendaten; automatische IC-Forderungs-/Verbindlichkeitskonten je Gesellschaft
+  (SKR03/SKR04)
+- ✅ IC-Verrechnungen (Leistung, Umlage, Ware, Lizenz, Miete, Darlehen, Zinsen) mit Konto- und
+  Steuerschlüssel-Vorschlag (Inland, EU, Drittland, Organschaft), Buchen in die Fibu (IC-JJJJ-nnnnn), Storno mit
+  Gegenbuchung
+- ✅ Belegaustausch per JSON-Datei mit SHA-256-Prüfsumme; Import legt gespiegelte Entwürfe an (Dublettenschutz)
+- ✅ Saldenabstimmung zum Stichtag (ICA-JJJJ-nnnn) mit Partnersaldo manuell oder per Saldenbestätigung,
+  Differenzanalyse auf Belegebene, Abschluss mit Begründungspflicht und SHA-256-Siegel
+- ✅ Eliminierungsliste (Schulden- sowie Aufwands-/Ertragskonsolidierung, gewichtet nach Konsolidierungsart)
+- ✅ GoBD: DB-Trigger für gebuchte Verrechnungen, abgeschlossene Abstimmungen und das Protokoll (in `erp_pruefen`)
+- ✅ Dashboard-Widget „Intercompany", drei Standardberichte, Einführungsschritt, Hilfeseite
+  `hilfe/intercompany.md`, Demodaten (zwei verbundene Gesellschaften, Verrechnungen, Abstimmungen)
+- ✅ REST-API `intercompany/gesellschaften`, `verrechnungen`, `abstimmungen`, `protokoll`, `salden`,
+  `eliminierung`; `docs/schema.yml` neu erzeugt
+- ✅ 27 Tests `apps/intercompany/tests.py` (inkl. Rechte-, Trigger- und Query-Budget-Tests ≤ 15), Mobil-Check
+  360/768 px ohne Überlauf (auch Altlast `/einkauf/prognosen` geprüft – kein Überlauf)
+- offen/Grenzen: kein Mehrmandanten-Konzern in einer Datenbank, keine Live-Schnittstelle zwischen Installationen,
+  nur EUR, vereinfachte Steuervorschläge, keine Konsolidierungsbuchungen, keine Kapitalkonsolidierung und keine
+  Zwischenergebniseliminierung, Darlehen ohne Tilgungs-/Zinsplan
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.
