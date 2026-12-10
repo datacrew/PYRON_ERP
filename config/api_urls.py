@@ -38,6 +38,8 @@ from apps.zeiterfassung.api import (AuswertungView, BetriebsvereinbarungViewSet,
                                     VerstossViewSet, ZeitkorrekturViewSet, ZugriffViewSet)
 from apps.intercompany.api import (AbstimmungViewSet, EliminierungView, GesellschaftViewSet, ProtokollViewSet,
                                    SaldenView, VerrechnungViewSet)
+from apps.druck.api import DruckauftragViewSet, DruckerViewSet, DruckregelViewSet
+from apps.druck.api import ProtokollViewSet as DruckProtokollViewSet
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -79,6 +81,10 @@ router.register("intercompany/gesellschaften", GesellschaftViewSet, basename="ic
 router.register("intercompany/verrechnungen", VerrechnungViewSet, basename="ic-verrechnung")
 router.register("intercompany/abstimmungen", AbstimmungViewSet, basename="ic-abstimmung")
 router.register("intercompany/protokoll", ProtokollViewSet, basename="ic-protokoll")
+router.register("druck/drucker", DruckerViewSet, basename="druck-drucker")
+router.register("druck/regeln", DruckregelViewSet, basename="druck-regel")
+router.register("druck/auftraege", DruckauftragViewSet, basename="druck-auftrag")
+router.register("druck/protokoll", DruckProtokollViewSet, basename="druck-protokoll")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")

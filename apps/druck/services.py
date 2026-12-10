@@ -127,6 +127,10 @@ QUELLEN = {
 }
 
 
+class KeinRecht(DruckFehler):
+    """Kein Leserecht auf die Druckquelle (Oberfläche/API: HTTP 403)."""
+
+
 def quelle_holen(code, pk, user):
     q = QUELLEN.get(code)
     if q is None:
@@ -136,7 +140,7 @@ def quelle_holen(code, pk, user):
     except Exception as exc:  # noqa: BLE001 – DoesNotExist/ValueError
         raise DruckFehler(f"Druckquelle {code} #{pk} nicht gefunden.") from exc
     if not q.darf(user, obj):
-        raise DruckFehler("Keine Berechtigung, diesen Beleg zu lesen.")
+        raise KeinRecht("Keine Berechtigung, diesen Beleg zu lesen.")
     return q, obj
 
 

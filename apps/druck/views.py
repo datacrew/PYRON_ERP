@@ -265,9 +265,9 @@ def protokoll(request):
 def drucken(request, quelle, pk):
     try:
         q, obj = services.quelle_holen(quelle, pk, request.user)
+    except services.KeinRecht as exc:
+        raise PermissionDenied(str(exc)) from exc
     except DruckFehler as exc:
-        if "Berechtigung" in str(exc):
-            raise PermissionDenied(str(exc)) from exc
         raise Http404(str(exc)) from exc
     zurueck = q.zurueck(obj)
     if not services.adapter().verfuegbar:

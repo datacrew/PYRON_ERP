@@ -435,7 +435,13 @@ SPECTACULAR_SETTINGS = {
                             "ICVerrechnungRichtungEnum": "apps.intercompany.models.ICVerrechnung.Richtung",
                             "ICVerrechnungArtEnum": "apps.intercompany.models.ICVerrechnung.Art",
                             "ICAbstimmungStatusEnum": "apps.intercompany.models.ICAbstimmung.Status",
-                            "ICProtokollAktionEnum": "apps.intercompany.models.ICProtokoll.Aktion"},
+                            "ICProtokollAktionEnum": "apps.intercompany.models.ICProtokoll.Aktion",
+                            "BelegartEnum": "apps.belege.models.Beleg.Belegart",
+                            "DruckBelegartEnum": "apps.druck.models.Belegart",
+                            "DruckPapierformatEnum": "apps.druck.models.Papierformat",
+                            "DruckerStatusEnum": "apps.druck.models.Drucker.Status",
+                            "DruckauftragStatusEnum": "apps.druck.models.Druckauftrag.Status",
+                            "DruckProtokollAktionEnum": "apps.druck.models.DruckProtokoll.Aktion"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)
