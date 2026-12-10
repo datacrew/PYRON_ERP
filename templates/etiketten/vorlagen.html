@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Etikettenvorlagen{% endblock %}
+{% block content %}
+{% include "etiketten/_nav.html" %}
+<form method="get" class="row g-2 mb-3 align-items-end">
+  <div class="col-6 col-lg-3"><label class="form-label small mb-1" for="f-kontext">Datenkontext</label>
+    <select class="form-select" name="kontext" id="f-kontext"><option value="">Alle</option>{% for k, t in kontexte %}<option value="{{ k }}"{% if f.kontext == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-lg-3"><label class="form-label small mb-1" for="f-q">Suche</label><input class="form-control" name="q" id="f-q" value="{{ f.q }}" placeholder="Bezeichnung"></div>
+  <div class="col-12 col-lg-2"><div class="form-check"><input class="form-check-input" type="checkbox" name="inaktiv" value="1" id="f-inaktiv"{% if f.inaktiv %} checked{% endif %}><label class="form-check-label" for="f-inaktiv">auch inaktive</label></div></div>
+  <div class="col-12 col-lg-3 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Filtern</button><a class="btn btn-outline-secondary" href="{% url 'etiketten:vorlagen' %}">Zurücksetzen</a></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Bezeichnung</th><th>Kontext</th><th>Format</th><th>Version</th><th class="text-end">Aktionen</th></tr></thead>
+<tbody>{% for v in page_obj %}<tr>
+  <td data-label="Bezeichnung" class="text-break"><a href="{% url 'etiketten:vorlage' v.pk %}">{{ v.name }}</a>{% if v.standard %} <span class="badge bg-light text-dark border">Standard</span>{% endif %}{% if not v.aktiv %} <span class="badge bg-secondary">inaktiv</span>{% endif %}{% if v.beschreibung %}<div class="small text-muted">{{ v.beschreibung }}</div>{% endif %}</td>
+  <td data-label="Kontext">{{ v.get_kontext_display }}</td>
+  <td data-label="Format" class="small">{{ v.format }}</td>
+  <td data-label="Version">v{{ v.version }}<div class="small text-muted">{{ v.geaendert_am|date:"d.m.Y H:i" }}{% if v.geaendert_von %} · {{ v.geaendert_von }}{% endif %}</div></td>
+  <td data-label="Aktionen" class="text-end"><div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'etiketten:vorschau' v.pk 'pdf' %}" target="_blank" rel="noopener" title="PDF-Vorschau"><i class="bi bi-file-pdf"></i> Vorschau</a>
+    {% if r.pflegen and not v.standard %}<a class="btn btn-sm btn-outline-primary" href="{% url 'etiketten:designer' v.pk %}"><i class="bi bi-pencil-square"></i> Designer</a>{% endif %}
+    {% if r.drucken and v.aktiv %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'etiketten:drucken' %}?vorlage={{ v.pk }}" title="Drucken" aria-label="Drucken"><i class="bi bi-printer"></i></a>{% endif %}
+  </div></td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Vorlagen gefunden.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

@@ -1,0 +1,20 @@
+/* Etiketten-Designer (P5 / A2) – lokal ausgeliefert, ohne CDN. */
+.ed-buehne-rahmen { background: repeating-conic-gradient(#eef0f3 0% 25%, #f8f9fb 0% 50%) 50% / 16px 16px;
+  border: 1px solid #dee2e6; border-radius: .375rem; padding: 8px; overflow: auto; max-width: 100%; }
+.ed-buehne { position: relative; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); margin: 0 auto;
+  touch-action: none; outline: none; }
+.ed-buehne:focus-visible { box-shadow: 0 0 0 3px rgba(13, 110, 253, .4); }
+.ed-bild { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none !important; pointer-events: none;
+  user-select: none; }
+.ed-ebenen { position: absolute; inset: 0; }
+.ed-element { position: absolute; border: 1px dashed rgba(13, 110, 253, .35); cursor: move; touch-action: none;
+  box-sizing: border-box; }
+.ed-element:hover { border-color: rgba(13, 110, 253, .8); }
+.ed-gewaehlt { border: 2px solid #0d6efd; background: rgba(13, 110, 253, .06); z-index: 2; }
+.ed-griff { position: absolute; right: -11px; bottom: -11px; width: 22px; height: 22px; border-radius: 50%;
+  background: #0d6efd; border: 2px solid #fff; cursor: nwse-resize; box-shadow: 0 0 2px rgba(0, 0, 0, .5); }
+@media (pointer: coarse) {
+  .ed-griff { right: -22px; bottom: -22px; width: 44px; height: 44px; background-clip: content-box; padding: 11px; }
+}
+.ed-werkzeuge .form-select { max-width: 100%; }
+.ed-hinweise:empty, .ed-status:empty { display: none; }

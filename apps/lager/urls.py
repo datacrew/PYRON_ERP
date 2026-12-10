@@ -27,6 +27,7 @@ urlpatterns += crud_urls(
     spalten=[("Kürzel", "code"), ("Bezeichnung", "bezeichnung"), ("WE-Standard", "ist_wareneingang"),
              ("Aktiv", "aktiv")],
     inlines=[("Lagerplätze", Lagerplatz, ["code", "bezeichnung", "aktiv"])],
+    zusatz_template="lager/_lagerort_etiketten.html",
 )
 urlpatterns += crud_urls(
     "dispo", ArtikelLager, M,

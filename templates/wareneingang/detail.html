@@ -5,6 +5,7 @@
 <div class="d-flex align-items-center flex-wrap gap-2 mb-3"><h1 class="h4 m-0">{{ we }}</h1>
   {% if we.qs_offen %}<span class="badge bg-warning text-dark">{{ we.qs_offen }} Prüfung(en) offen</span>{% endif %}
   <div class="ms-auto d-flex flex-wrap gap-2">{% if darf_abweichung %}<a class="btn btn-sm btn-outline-danger" href="{% url 'qualitaet:abweichung_neu' %}?wareneingang={{ we.pk }}"><i class="bi bi-exclamation-octagon"></i> Abweichung erfassen</a>{% endif %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'wareneingang:pdf' we.pk %}" target="_blank"><i class="bi bi-file-earmark-pdf"></i> WE-Beleg (PDF)</a>
+  {% include "etiketten/_button.html" with kontext="WARENEINGANG" ids=we.pk text="Etiketten" %}
   <a class="btn btn-sm btn-outline-secondary" href="{% url 'wareneingang:index' %}"><i class="bi bi-arrow-left"></i> Wareneingang</a></div></div>
 <div class="card mb-3"><div class="card-body"><dl class="row mb-0 small">
   <dt class="col-sm-2">Lieferant</dt><dd class="col-sm-4">{{ we.lieferant }}</dd>

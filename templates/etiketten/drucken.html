@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Etiketten drucken{% endblock %}
+{% block content %}
+{% include "etiketten/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">Etiketten drucken: {{ kontext_text }}</h2>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{{ zurueck }}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+<div class="row g-3">
+  <div class="col-12 col-lg-7">
+    <form method="post" novalidate id="etikett-druck">{% csrf_token %}
+      <input type="hidden" name="kontext" value="{{ kontext }}"><input type="hidden" name="zurueck" value="{{ zurueck }}">
+      <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+      <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary"><i class="bi bi-printer"></i> Erzeugen / Drucken</button>
+        <button class="btn btn-outline-secondary" formmethod="get" formnovalidate><i class="bi bi-arrow-repeat"></i> Vorschau aktualisieren</button></div>
+    </form>
+    {% if not drucker %}<p class="small text-muted mt-2">Kein Druckserver/Drucker verfügbar oder kein Recht „Drucken“ im Druckmodul – die Etiketten werden als Datei heruntergeladen.</p>{% endif %}
+  </div>
+  <div class="col-12 col-lg-5"><div class="card"><div class="card-header small fw-semibold">Vorschau{% if anzahl_ds %} (1. von {{ anzahl_ds }} Datensatz-Etikett{{ anzahl_ds|pluralize:"en" }}){% endif %}</div>
+    <div class="card-body text-center bg-light">{% if vorschau %}<img src="{{ vorschau }}" alt="Vorschau" class="img-fluid border bg-white" style="max-height:320px">{% else %}<span class="text-muted small">Keine Datensätze ausgewählt.</span>{% endif %}</div>
+    {% if hinweise %}<div class="card-footer small text-danger">{% for h in hinweise %}<div>{{ h }}</div>{% endfor %}</div>{% endif %}
+    <div class="card-footer small text-muted">{{ vorlage.format }}{% if vorlage.format.ist_bogen %} – {{ vorlage.format.je_seite }} Etiketten je Bogen, Startposition 1 = links oben{% endif %}. Jeder Druck/Download wird protokolliert.</div></div></div>
+</div>
+{% endblock %}

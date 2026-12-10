@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Etiketten{% endblock %}
+{% block content %}
+{% include "etiketten/_nav.html" %}
+<p class="small text-muted">Etiketten werden aus Vorlagen erzeugt und als PDF (über das Druckmodul oder als Download) oder als ZPL für Zebra-Drucker ausgegeben. Datenbezogene Etiketten starten Sie direkt am Artikel, Lagerort, an der Charge, am Wareneingang oder am Lieferschein über die Schaltfläche <i class="bi bi-tag"></i> <b>Etikett</b>.</p>
+<div class="row g-3">
+{% for gruppe, liste in gruppen.items %}
+  <div class="col-12 col-lg-6"><div class="card h-100"><div class="card-header small fw-semibold">{{ gruppe }}</div>
+    <ul class="list-group list-group-flush">{% for v in liste %}
+      <li class="list-group-item d-flex flex-wrap align-items-center gap-2"><div class="me-auto text-break"><a href="{% url 'etiketten:vorlage' v.pk %}">{{ v.name }}</a>{% if v.standard %} <span class="badge bg-light text-dark border">Standard</span>{% endif %}<div class="small text-muted">{{ v.format }} · v{{ v.version }}</div></div>
+        {% if r.drucken %}<a class="btn btn-sm btn-outline-primary" href="{% url 'etiketten:drucken' %}?vorlage={{ v.pk }}"><i class="bi bi-printer"></i> Drucken</a>{% endif %}</li>
+    {% endfor %}</ul></div></div>
+{% empty %}<div class="col-12"><div class="alert alert-info">Noch keine aktiven Vorlagen.</div></div>{% endfor %}
+</div>
+<h2 class="h6 mt-4">Zuletzt gedruckt</h2>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Vorlage</th><th>Anzahl</th><th>Ausgabe</th><th>Benutzer</th></tr></thead>
+<tbody>{% for p in letzte %}<tr><td data-label="Zeitpunkt" class="text-nowrap">{{ p.zeitpunkt|date:"d.m.Y H:i" }}</td><td data-label="Vorlage" class="text-break">{{ p.vorlage_name }} v{{ p.vorlage_version }}</td><td data-label="Anzahl">{{ p.anzahl }}</td><td data-label="Ausgabe">{{ p.get_ausgabe_display }}{% if p.gedruckt %} · Drucker{% else %} · Datei{% endif %}</td><td data-label="Benutzer">{{ p.benutzer|default:"–" }}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-center text-muted">Noch keine Etiketten gedruckt.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

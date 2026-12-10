@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Etikettenformate{% endblock %}
+{% block content %}
+{% include "etiketten/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><p class="small text-muted m-0">Größe in mm, Rolle (ein Etikett je Seite) oder Bogen (Raster mit Rändern und Abständen). Standardformate sind schreibgeschützt – kopieren und anpassen.</p>
+  {% if r.anlegen %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'etiketten:format_neu' %}"><i class="bi bi-plus"></i> Neues Format</a>{% endif %}</div>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Bezeichnung</th><th>Etikett</th><th>Anordnung</th><th>Vorlagen</th><th class="text-end">Aktionen</th></tr></thead>
+<tbody>{% for f in page_obj %}<tr>
+  <td data-label="Bezeichnung" class="text-break">{% if r.pflegen and not f.standard %}<a href="{% url 'etiketten:format_bearbeiten' f.pk %}">{{ f.name }}</a>{% else %}{{ f.name }}{% endif %}{% if f.standard %} <span class="badge bg-light text-dark border">Standard</span>{% endif %}{% if not f.aktiv %} <span class="badge bg-secondary">inaktiv</span>{% endif %}{% if f.beschreibung %}<div class="small text-muted">{{ f.beschreibung }}</div>{% endif %}</td>
+  <td data-label="Etikett" class="text-nowrap">{{ f.breite_mm|floatformat:"-1" }} × {{ f.hoehe_mm|floatformat:"-1" }} mm</td>
+  <td data-label="Anordnung" class="small">{% if f.ist_bogen %}Bogen {{ f.seite_breite_mm|floatformat:"-1" }} × {{ f.seite_hoehe_mm|floatformat:"-1" }} mm, {{ f.spalten }} × {{ f.zeilen }} ({{ f.je_seite }} je Seite){% else %}Rolle{% endif %}</td>
+  <td data-label="Vorlagen">{{ f.anzahl_vorlagen }}</td>
+  <td data-label="Aktionen" class="text-end"><div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+    {% if r.anlegen %}<form method="post" action="{% url 'etiketten:format_kopieren' f.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" title="Kopieren"><i class="bi bi-copy"></i> Kopieren</button></form>{% endif %}
+    {% if r.loeschen and not f.standard and not f.anzahl_vorlagen %}<form method="post" action="{% url 'etiketten:format_loeschen' f.pk %}" onsubmit="return confirm('Format löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" title="Löschen" aria-label="Löschen"><i class="bi bi-trash"></i></button></form>{% endif %}
+  </div></td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Formate.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

@@ -3,7 +3,8 @@
 {% block content %}
 {% hat_recht "vertrieb" "freigeben" as darf_freigeben %}{% hat_recht "edi" "anlegen" as darf_edi %}
 <div class="d-flex align-items-center mb-3 gap-2"><h1 class="h4 m-0">Lieferschein {{ lf.nummer }}</h1>{% include "vertrieb/_status.html" with status=lf.status text=lf.get_status_display %}
-  <div class="ms-auto d-flex gap-2">
+  <div class="ms-auto d-flex flex-wrap gap-2">
+  {% if lf.status != 'STORNIERT' %}{% include "etiketten/_button.html" with kontext="PACKSTUECK" ids=lf.pk text="Packstück-Etiketten" %}{% endif %}
   {% if lf.status in 'ERFASST KOMMISSIONIERUNG KOMMISSIONIERT' and darf_buchen %}<form method="post" action="{% url 'vertrieb:lieferschein_aktion' lf.pk 'buchen' %}">{% csrf_token %}<button class="btn btn-sm btn-primary"><i class="bi bi-box-arrow-right"></i> Warenausgang buchen</button></form>{% endif %}
   {% if lf.beleg.nummer %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'belege:pdf' lf.beleg.pk %}"><i class="bi bi-file-pdf"></i> PDF</a>{% include "druck/_drucken_button.html" with quelle="beleg" pk=lf.beleg.pk %}{% endif %}
   {% if lf.status in 'GEBUCHT VERLADEN ZUGESTELLT' and not lf.rechnung and darf_freigeben %}<form method="post" action="{% url 'vertrieb:lieferschein_aktion' lf.pk 'rechnung' %}">{% csrf_token %}<button class="btn btn-sm btn-success"><i class="bi bi-receipt"></i> Rechnung erstellen</button></form>{% endif %}
