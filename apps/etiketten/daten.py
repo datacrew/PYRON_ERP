@@ -1,0 +1,212 @@
+"""Datenquellen-Resolver je Kontext: Quelldatensätze → Variablen je Etikett.
+
+Jeder Resolver liefert eine Liste von Dicts (ein Dict = ein Etikett). Ein Wareneingang ergibt ein Etikett je
+Position, eine Lieferung ein Etikett je Packstück (1/n). Leserechte auf die Quelle werden geprüft; Quellen werden
+nur gelesen (GoBD). ``VARIABLEN`` ist der Katalog für Designer, Hilfe und API.
+"""
+from decimal import Decimal
+
+from django.utils import timezone
+
+from apps.core.permissions import hat_recht
+
+from .models import EtikettenFehler, Kontext
+
+ALLGEMEIN = {"firma": "Firmenname (Mandant)", "datum": "Druckdatum", "uhrzeit": "Druckuhrzeit"}
+ARTIKEL = {"artikelnummer": "Artikelnummer", "bezeichnung": "Artikelbezeichnung", "beschreibung": "Beschreibung",
+           "ean": "EAN/GTIN", "einheit": "Einheit", "gewicht_kg": "Gewicht (kg)", "menge": "Menge (frei)"}
+CHARGE = {"charge": "Chargen-/Seriennummer", "seriennummer": "Seriennummer (nur Seriennummern)", "mhd": "MHD",
+          "herstelldatum": "Herstelldatum", "lieferant": "Lieferant", "lieferantencharge": "Lieferantencharge"}
+LAGERPLATZ = {"lagerplatz": "Lagerplatz (Code)", "lagerplatz_bezeichnung": "Lagerplatz-Bezeichnung",
+              "lagerort": "Lagerort (Code)", "lagerort_bezeichnung": "Lagerort-Bezeichnung"}
+WARENEINGANG = {"we_nummer": "Wareneingangsnummer", "we_datum": "Datum des Wareneingangs",
+                "lieferschein_nr": "Lieferschein-Nr. des Lieferanten"}
+PACKSTUECK = {"packstueck_nr": "Packstück-Nr.", "packstueck_anzahl": "Anzahl Packstücke",
+              "empfaenger_name": "Empfänger", "empfaenger_strasse": "Straße", "empfaenger_plz": "PLZ",
+              "empfaenger_ort": "Ort", "empfaenger_land": "Land", "lieferschein": "Lieferscheinnummer",
+              "auftragsnummer": "Auftragsnummer", "lieferdatum": "Lieferdatum", "gewicht_kg": "Gewicht (kg)"}
+
+VARIABLEN = {
+    Kontext.ARTIKEL: {**ARTIKEL, **ALLGEMEIN},
+    Kontext.LAGERPLATZ: {**LAGERPLATZ, **ALLGEMEIN},
+    Kontext.CHARGE: {**ARTIKEL, **CHARGE, **ALLGEMEIN},
+    Kontext.WARENEINGANG: {**ARTIKEL, **CHARGE, "lagerplatz": "Lagerplatz (Code)", **WARENEINGANG, **ALLGEMEIN},
+    Kontext.PACKSTUECK: {**PACKSTUECK, **ALLGEMEIN},
+    Kontext.FREI: dict(ALLGEMEIN),
+}
+
+BEISPIEL = {
+    "firma": "Musterfirma GmbH", "artikelnummer": "A-10001", "bezeichnung": "Sechskantschraube M8 × 40 verzinkt",
+    "beschreibung": "DIN 933, Festigkeit 8.8", "ean": "4006381333931", "einheit": "Stk", "gewicht_kg": "0,025",
+    "menge": "100", "charge": "CH-2026-0042", "seriennummer": "SN-000123", "mhd": "31.12.2027",
+    "herstelldatum": "01.12.2026", "lieferant": "Schrauben Müller KG", "lieferantencharge": "L-778",
+    "lagerplatz": "A-01-03", "lagerplatz_bezeichnung": "Regal A, Fach 3", "lagerort": "HL",
+    "lagerort_bezeichnung": "Hauptlager", "we_nummer": "WE-2026-0007", "we_datum": "10.12.2026",
+    "lieferschein_nr": "LS-4711", "packstueck_nr": "1", "packstueck_anzahl": "3",
+    "empfaenger_name": "Kunde Beispiel AG", "empfaenger_strasse": "Hauptstraße 1", "empfaenger_plz": "80331",
+    "empfaenger_ort": "München", "empfaenger_land": "DE", "lieferschein": "LS-2026-0815",
+    "auftragsnummer": "AU-2026-0100", "lieferdatum": "10.12.2026",
+}
+
+RECHT = {Kontext.ARTIKEL: ("stammdaten", "lager"), Kontext.LAGERPLATZ: ("lager",), Kontext.CHARGE: ("lager",),
+         Kontext.WARENEINGANG: ("wareneingang",), Kontext.PACKSTUECK: ("vertrieb",), Kontext.FREI: ()}
+
+
+def _datum(d):
+    return d.strftime("%d.%m.%Y") if d else ""
+
+
+def _zahl(z):
+    if z is None or z == "":
+        return ""
+    z = Decimal(str(z)).normalize()
+    return f"{z:f}".replace(".", ",")
+
+
+def allgemein():
+    from apps.core.models import Mandant
+
+    jetzt = timezone.localtime()
+    m = Mandant.aktuell()
+    return {"firma": getattr(m, "name", "") or "", "datum": _datum(jetzt), "uhrzeit": jetzt.strftime("%H:%M")}
+
+
+def beispiel(kontext):
+    """Beispieldaten für Vorschau/Designer (ein Etikett)."""
+    return [{k: BEISPIEL.get(k, "") for k in VARIABLEN[kontext]} | allgemein()]
+
+
+def _artikel(a):
+    return {"artikelnummer": a.artikelnummer, "bezeichnung": a.bezeichnung, "beschreibung": a.beschreibung or "",
+            "ean": a.ean or "", "einheit": a.einheit.code if a.einheit_id else "",
+            "gewicht_kg": _zahl(a.gewicht_kg), "menge": ""}
+
+
+def _charge(c):
+    if c is None:
+        return {k: "" for k in CHARGE}
+    return {"charge": c.chargennummer, "seriennummer": c.chargennummer if c.art == "SERIENNUMMER" else "",
+            "mhd": _datum(c.mhd), "herstelldatum": _datum(c.herstelldatum),
+            "lieferant": c.lieferant.name if c.lieferant_id else "", "lieferantencharge": c.lieferantencharge or ""}
+
+
+def _sortiert(objekte, ids):
+    """Reihenfolge der übergebenen IDs beibehalten, unbekannte IDs melden."""
+    nach_pk = {o.pk: o for o in objekte}
+    fehlend = [str(i) for i in ids if i not in nach_pk]
+    if fehlend:
+        raise EtikettenFehler(f"Datensatz nicht gefunden: {', '.join(fehlend[:10])}.")
+    return [nach_pk[i] for i in ids]
+
+
+def r_artikel(ids):
+    from apps.stammdaten.models import Artikel
+
+    return [_artikel(a) for a in _sortiert(Artikel.objects.select_related("einheit").filter(pk__in=ids), ids)]
+
+
+def r_lagerplatz(ids):
+    from apps.lager.models import Lagerplatz
+
+    return [{"lagerplatz": p.code, "lagerplatz_bezeichnung": p.bezeichnung or "", "lagerort": p.lagerort.code,
+             "lagerort_bezeichnung": p.lagerort.bezeichnung or ""}
+            for p in _sortiert(Lagerplatz.objects.select_related("lagerort").filter(pk__in=ids), ids)]
+
+
+def r_charge(ids):
+    from apps.lager.models import Charge
+
+    qs = Charge.objects.select_related("artikel__einheit", "lieferant").filter(pk__in=ids)
+    return [_artikel(c.artikel) | _charge(c) for c in _sortiert(qs, ids)]
+
+
+def r_wareneingang(ids):
+    from apps.wareneingang.models import WEPosition
+
+    qs = (WEPosition.objects.select_related("wareneingang__lieferant", "artikel__einheit", "charge__lieferant",
+                                            "lagerplatz").filter(wareneingang_id__in=ids)
+          .order_by("wareneingang_id", "pk"))
+    gefunden = {}
+    for pos in qs:
+        gefunden.setdefault(pos.wareneingang_id, []).append(pos)
+    fehlend = [str(i) for i in ids if i not in gefunden]
+    if fehlend:
+        raise EtikettenFehler(f"Wareneingang ohne Positionen oder nicht gefunden: {', '.join(fehlend[:10])}.")
+    ergebnis = []
+    for we_id in ids:
+        for pos in gefunden[we_id]:
+            we = pos.wareneingang
+            d = _artikel(pos.artikel) | _charge(pos.charge)
+            if not d["lieferant"] and we.lieferant_id:
+                d["lieferant"] = we.lieferant.name
+            d.update(menge=_zahl(pos.menge), einheit=pos.einheit or d["einheit"],
+                     lagerplatz=pos.lagerplatz.code if pos.lagerplatz_id else "", we_nummer=we.nummer or "",
+                     we_datum=_datum(we.datum), lieferschein_nr=we.lieferschein_nr or "")
+            ergebnis.append(d)
+    return ergebnis
+
+
+def r_packstueck(ids):
+    from apps.vertrieb.models import Lieferung
+
+    ergebnis = []
+    qs = Lieferung.objects.select_related("auftrag", "beleg").filter(pk__in=ids)
+    for lf in _sortiert(qs, ids):
+        n = max(int(lf.packstuecke or 0), 1)
+        basis = {"packstueck_anzahl": str(n), "empfaenger_name": lf.name or "", "empfaenger_strasse": lf.strasse or "",
+                 "empfaenger_plz": lf.plz or "", "empfaenger_ort": lf.ort or "", "empfaenger_land": lf.land or "",
+                 "lieferschein": (lf.beleg.nummer if lf.beleg_id else "") or f"LF-{lf.pk}",
+                 "auftragsnummer": lf.auftrag.nummer if lf.auftrag_id else "", "lieferdatum": _datum(lf.lieferdatum),
+                 "gewicht_kg": _zahl(lf.gewicht_kg)}
+        ergebnis.extend(basis | {"packstueck_nr": str(i)} for i in range(1, n + 1))
+    return ergebnis
+
+
+RESOLVER = {Kontext.ARTIKEL: r_artikel, Kontext.LAGERPLATZ: r_lagerplatz, Kontext.CHARGE: r_charge,
+            Kontext.WARENEINGANG: r_wareneingang, Kontext.PACKSTUECK: r_packstueck}
+
+
+class KeinQuellrecht(EtikettenFehler):
+    """Kein Leserecht auf die Datenquelle (HTTP 403)."""
+
+
+def darf_quelle(user, kontext):
+    module = RECHT[kontext]
+    return not module or any(hat_recht(user, m, "lesen") for m in module)
+
+
+def ids_lesen(werte):
+    """IDs aus Liste/kommagetrenntem Text → Liste eindeutiger ganzer Zahlen (Reihenfolge bleibt)."""
+    if werte is None:
+        return []
+    if isinstance(werte, (str, int)):
+        werte = str(werte).replace(";", ",").split(",")
+    ids = []
+    for w in werte:
+        for teil in str(w).split(","):
+            teil = teil.strip()
+            if not teil:
+                continue
+            if not teil.isdigit():
+                raise EtikettenFehler(f"Ungültige Datensatz-ID „{teil}“.")
+            if int(teil) not in ids:
+                ids.append(int(teil))
+    return ids
+
+
+def aufloesen(kontext, ids, user, menge=None):
+    """Variablen je Etikett. ``FREI`` liefert ein leeres Etikett (nur allgemeine Variablen)."""
+    if not darf_quelle(user, kontext):
+        raise KeinQuellrecht(f"Keine Berechtigung, Daten für „{Kontext(kontext).label}“ zu lesen.")
+    basis = allgemein()
+    if kontext == Kontext.FREI:
+        return [dict(basis)]
+    if not ids:
+        raise EtikettenFehler("Keine Datensätze ausgewählt.")
+    datensaetze = RESOLVER[kontext](ids)
+    for d in datensaetze:
+        if menge not in (None, "") and "menge" in VARIABLEN[kontext] and not d.get("menge"):
+            d["menge"] = str(menge)
+        for k, v in basis.items():
+            d.setdefault(k, v)
+    return datensaetze
