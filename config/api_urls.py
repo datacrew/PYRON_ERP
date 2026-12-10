@@ -40,6 +40,7 @@ from apps.intercompany.api import (AbstimmungViewSet, EliminierungView, Gesellsc
                                    SaldenView, VerrechnungViewSet)
 from apps.druck.api import DruckauftragViewSet, DruckerViewSet, DruckregelViewSet
 from apps.druck.api import ProtokollViewSet as DruckProtokollViewSet
+from apps.etiketten.api import EtikettenformatViewSet, EtikettenprotokollViewSet, EtikettenvorlageViewSet
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -85,6 +86,9 @@ router.register("druck/drucker", DruckerViewSet, basename="druck-drucker")
 router.register("druck/regeln", DruckregelViewSet, basename="druck-regel")
 router.register("druck/auftraege", DruckauftragViewSet, basename="druck-auftrag")
 router.register("druck/protokoll", DruckProtokollViewSet, basename="druck-protokoll")
+router.register("etiketten/formate", EtikettenformatViewSet, basename="etiketten-format")
+router.register("etiketten/vorlagen", EtikettenvorlageViewSet, basename="etiketten-vorlage")
+router.register("etiketten/protokoll", EtikettenprotokollViewSet, basename="etiketten-protokoll")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")

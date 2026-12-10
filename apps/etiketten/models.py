@@ -10,6 +10,7 @@
   Vorlagenversion, welcher Druckauftrag), DB-Trigger (0002).
 """
 import hashlib
+from decimal import Decimal
 import json
 
 from django.conf import settings
@@ -101,7 +102,7 @@ class Etikettenformat(models.Model):
                 raise ValidationError("Für Bögen sind Seitenbreite und -höhe Pflicht (A4: 210 × 297 mm).")
             breite = (self.rand_links_mm + self.spalten * self.breite_mm + (self.spalten - 1) * self.abstand_x_mm)
             hoehe = (self.rand_oben_mm + self.zeilen * self.hoehe_mm + (self.zeilen - 1) * self.abstand_y_mm)
-            if breite > self.seite_breite_mm + 0.5 or hoehe > self.seite_hoehe_mm + 0.5:
+            if breite > self.seite_breite_mm + Decimal("0.5") or hoehe > self.seite_hoehe_mm + Decimal("0.5"):
                 raise ValidationError(f"Die Etiketten passen nicht auf die Seite (benötigt {breite:.1f} × "
                                       f"{hoehe:.1f} mm, Seite {self.seite_breite_mm} × {self.seite_hoehe_mm} mm).")
         else:

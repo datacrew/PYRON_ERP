@@ -447,7 +447,10 @@ SPECTACULAR_SETTINGS = {
                             "DruckPapierformatEnum": "apps.druck.models.Papierformat",
                             "DruckerStatusEnum": "apps.druck.models.Drucker.Status",
                             "DruckauftragStatusEnum": "apps.druck.models.Druckauftrag.Status",
-                            "DruckProtokollAktionEnum": "apps.druck.models.DruckProtokoll.Aktion"},
+                            "DruckProtokollAktionEnum": "apps.druck.models.DruckProtokoll.Aktion",
+                            "EtikettenKontextEnum": "apps.etiketten.models.Kontext",
+                            "EtikettenformatArtEnum": "apps.etiketten.models.Etikettenformat.Art",
+                            "EtikettenAusgabeEnum": "apps.etiketten.models.Etikettendruck.Ausgabe"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)
