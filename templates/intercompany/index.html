@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Intercompany{% endblock %}
+{% block content %}
+{% include "intercompany/_nav.html" %}
+{% if not eigene %}<div class="alert alert-info py-2 small">Noch keine Konzerngesellschaften erfasst. Unter <a href="{% url 'intercompany:gesellschaften' %}">Gesellschaften</a> legen Sie die verbundenen Unternehmen an – die eigene Gesellschaft wird dabei aus den Mandantendaten übernommen.</div>{% endif %}
+<div class="row g-2 mb-3">
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Saldo gesamt</div><div class="fs-5 {% if summe < 0 %}text-danger{% endif %}">{{ summe|euro }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Gesellschaften</div><div class="fs-5">{{ salden|length }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Entwürfe</div><div class="fs-5"><a href="{% url 'intercompany:verrechnungen' %}?status=ENTWURF">{{ entwuerfe }}</a></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Offene Abstimmungen</div><div class="fs-5"><a href="{% url 'intercompany:abstimmungen' %}?status=OFFEN">{{ offene|length }}</a></div></div></div></div>
+</div>
+<form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-2"><div><label class="form-label small mb-1" for="f-stichtag">Salden zum Stichtag</label>
+  <input type="date" class="form-control" name="stichtag" id="f-stichtag" value="{{ stichtag|date:'Y-m-d' }}"></div><button class="btn btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Anzeigen</button></form>
+<div class="card mb-3"><div class="card-header py-2">Salden je Partnergesellschaft <span class="small text-muted">(Soll − Haben; positiv = Forderung gegen den Partner)</span></div>
+<table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Gesellschaft</th><th>Konsolidierung</th><th class="text-end">IC-Forderung</th><th class="text-end">IC-Verbindlichkeit</th><th class="text-end">Debitor/Kreditor</th><th class="text-end">Saldo</th><th></th></tr></thead>
+<tbody>{% for z in salden %}<tr>
+  <td data-label="Gesellschaft" class="text-break"><strong>{{ z.gesellschaft.kuerzel }}</strong> {{ z.gesellschaft.name }}{% if not z.gesellschaft.aktiv %} <span class="badge bg-secondary">inaktiv</span>{% endif %}</td>
+  <td data-label="Konsolidierung" class="small">{{ z.gesellschaft.get_konsolidierung_display }}</td>
+  <td data-label="IC-Forderung" class="text-end">{{ z.ic_forderung|euro }}</td>
+  <td data-label="IC-Verbindlichkeit" class="text-end">{{ z.ic_verbindlichkeit|euro }}</td>
+  <td data-label="Debitor/Kreditor" class="text-end">{{ z.personenkonten|euro }}</td>
+  <td data-label="Saldo" class="text-end fw-semibold">{{ z.saldo|euro }}</td>
+  <td class="text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="{% url 'intercompany:verrechnungen' %}?gesellschaft={{ z.gesellschaft.pk }}">Verrechnungen</a></td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine verbundenen Gesellschaften angelegt.</td></tr>{% endfor %}</tbody></table></div>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header py-2">Zuletzt erfasst</div>
+    <ul class="list-group list-group-flush small">{% for v in letzte %}<li class="list-group-item d-flex flex-wrap gap-2"><a href="{% url 'intercompany:verrechnung' v.pk %}">{{ v.anzeige }}</a><span class="text-break">{{ v.gesellschaft.kuerzel }} · {{ v.text }}</span><span class="ms-auto text-nowrap">{{ v.betrag_brutto|euro }} {% include "intercompany/_status.html" with s=v.status text=v.get_status_display %}</span></li>{% empty %}<li class="list-group-item text-muted">Noch keine Verrechnungen.</li>{% endfor %}</ul></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header py-2">Offene Saldenabstimmungen</div>
+    <ul class="list-group list-group-flush small">{% for a in offene %}<li class="list-group-item d-flex flex-wrap gap-2"><a href="{% url 'intercompany:abstimmung' a.pk %}">{{ a.nummer }}</a><span>{{ a.gesellschaft.kuerzel }} · {{ a.stichtag|date:"d.m.Y" }}</span><span class="ms-auto">{% if a.differenz is None %}<span class="text-muted">Partnersaldo fehlt</span>{% elif a.differenz %}<span class="text-danger">Differenz {{ a.differenz|euro }}</span>{% else %}<span class="text-success">ausgeglichen</span>{% endif %}</span></li>{% empty %}<li class="list-group-item text-muted">Keine offenen Abstimmungen.</li>{% endfor %}</ul></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}IC-Verrechnungen{% endblock %}
+{% block content %}
+{% include "intercompany/_nav.html" %}
+<form method="get" class="row g-2 mb-3 align-items-end">
+  <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="f-status">Status</label>
+    <select class="form-select" name="status" id="f-status"><option value="">Alle</option>{% for k, t in stati %}<option value="{{ k }}"{% if f.status == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-lg-3"><label class="form-label small mb-1" for="f-ges">Gesellschaft</label>
+    <select class="form-select" name="gesellschaft" id="f-ges"><option value="">Alle</option>{% for g in gesellschaften %}<option value="{{ g.pk }}"{% if f.gesellschaft == g.pk|stringformat:"s" %} selected{% endif %}>{{ g.kuerzel }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="f-richtung">Richtung</label>
+    <select class="form-select" name="richtung" id="f-richtung"><option value="">Alle</option><option value="FORDERUNG"{% if f.richtung == "FORDERUNG" %} selected{% endif %}>Forderung</option><option value="VERBINDLICHKEIT"{% if f.richtung == "VERBINDLICHKEIT" %} selected{% endif %}>Verbindlichkeit</option></select></div>
+  <div class="col-6 col-lg-2"><label class="form-label small mb-1" for="f-q">Suche</label>
+    <input class="form-control" name="q" id="f-q" value="{{ f.q }}" placeholder="Nummer, Text"></div>
+  <div class="col-12 col-lg-3 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Filtern</button><a class="btn btn-outline-secondary" href="{% url 'intercompany:verrechnungen' %}">Zurücksetzen</a></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Nummer</th><th>Datum</th><th>Gesellschaft</th><th>Richtung</th><th>Text</th><th>Konto</th><th class="text-end">Brutto</th><th>Status</th></tr></thead>
+<tbody>{% for v in page_obj %}<tr>
+  <td data-label="Nummer" class="text-nowrap"><a href="{% url 'intercompany:verrechnung' v.pk %}">{{ v.anzeige }}</a>{% if v.herkunft == "IMPORT" %} <i class="bi bi-box-arrow-in-down text-muted" title="Importiert ({{ v.fremdreferenz }})"></i>{% endif %}</td>
+  <td data-label="Datum" class="text-nowrap">{{ v.datum|date:"d.m.Y" }}</td>
+  <td data-label="Gesellschaft">{{ v.gesellschaft.kuerzel }}</td>
+  <td data-label="Richtung">{% if v.richtung == "FORDERUNG" %}<span class="text-success">Forderung</span>{% else %}<span class="text-danger">Verbindlichkeit</span>{% endif %}</td>
+  <td data-label="Text" class="text-break">{{ v.text }}{% if v.hinweis %} <i class="bi bi-exclamation-triangle text-warning" title="{{ v.hinweis }}"></i>{% endif %}</td>
+  <td data-label="Konto" class="small">{{ v.gegenkonto.nummer }}{% if v.steuerschluessel %} · {{ v.steuerschluessel }}{% endif %}</td>
+  <td data-label="Brutto" class="text-end text-nowrap">{{ v.betrag_brutto|euro }}</td>
+  <td data-label="Status">{% include "intercompany/_status.html" with s=v.status text=v.get_status_display %}</td>
+</tr>{% empty %}<tr><td colspan="8" class="text-center text-muted">Keine Verrechnungen gefunden.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

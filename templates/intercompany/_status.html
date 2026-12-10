@@ -1,0 +1,1 @@
+{% if s == "GEBUCHT" or s == "ABGESTIMMT" %}<span class="badge bg-success">{{ text }}</span>{% elif s == "ENTWURF" or s == "OFFEN" %}<span class="badge bg-warning text-dark">{{ text }}</span>{% elif s == "STORNIERT" or s == "DIFFERENZ" %}<span class="badge bg-danger">{{ text }}</span>{% else %}<span class="badge bg-secondary">{{ text }}</span>{% endif %}

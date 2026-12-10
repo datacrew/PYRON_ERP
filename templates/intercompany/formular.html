@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ titel }}{% endblock %}
+{% block content %}
+{% include "intercompany/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0 text-break">{{ titel }}</h2>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url zurueck %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+{% if hinweis %}<p class="small text-muted">{{ hinweis }}</p>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  <button class="btn btn-primary"><i class="bi bi-check2"></i> Speichern</button>
+</form>
+{% endblock %}

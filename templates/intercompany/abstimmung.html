@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ a.nummer }}{% endblock %}
+{% block content %}
+{% include "intercompany/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0 text-break">{{ a.nummer }} · {{ a.gesellschaft.kuerzel }} zum {{ a.stichtag|date:"d.m.Y" }} {% include "intercompany/_status.html" with s=a.status text=a.get_status_display %}{% if a.ergebnis %} {% include "intercompany/_status.html" with s=a.ergebnis text=a.get_ergebnis_display %}{% endif %}</h2>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+  <form method="post" action="{% url 'intercompany:abstimmung_aktion' a.pk 'export' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i> Saldenbestätigung exportieren</button></form>
+  {% if offen and r.aendern %}<form method="post" action="{% url 'intercompany:abstimmung_aktion' a.pk 'aktualisieren' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Eigenen Saldo aktualisieren</button></form>{% endif %}
+  {% if offen and r.loeschen %}<form method="post" action="{% url 'intercompany:abstimmung_aktion' a.pk 'loeschen' %}" onsubmit="return confirm('Offene Abstimmung löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Löschen</button></form>{% endif %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'intercompany:abstimmungen' %}"><i class="bi bi-arrow-left"></i> Zurück</a></div></div>
+<div class="row g-2 mb-3">
+  <div class="col-12 col-md-4"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Eigener Saldo (Fibu)</div><div class="fs-5">{{ analyse.saldo_eigen|default:a.saldo_eigen|euro }}</div><div class="small text-muted">positiv = Forderung gegen {{ a.gesellschaft.kuerzel }}</div></div></div></div>
+  <div class="col-12 col-md-4"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Saldo laut Partner</div><div class="fs-5">{% if a.saldo_partner is None %}–{% else %}{{ a.saldo_partner|euro }}{% endif %}</div><div class="small text-muted">aus Partnersicht{% if a.partner_quelle %} · {{ a.get_partner_quelle_display }}{% endif %}</div></div></div></div>
+  <div class="col-12 col-md-4"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Differenz</div><div class="fs-5 {% if analyse.differenz and analyse.differenz != '0.00' %}text-danger{% else %}text-success{% endif %}">{% if analyse.differenz is None %}–{% else %}{{ analyse.differenz|euro }}{% endif %}</div><div class="small text-muted">eigener Saldo + Partnersaldo, 0 = abgestimmt</div></div></div></div>
+</div>
+{% if offen and r.aendern %}<div class="card mb-3"><div class="card-header py-2">Saldo laut Partner erfassen</div><div class="card-body">
+  <form method="post" action="{% url 'intercompany:abstimmung_aktion' a.pk 'partnersaldo' %}" class="row g-2 align-items-end">{% csrf_token %}
+    <div class="col-12 col-md-6"><label class="form-label small mb-1" for="saldo_partner">Saldo aus Sicht des Partners (Soll − Haben)</label><input class="form-control" name="saldo_partner" id="saldo_partner" inputmode="decimal" value="{% if a.saldo_partner is not None %}{{ a.saldo_partner }}{% endif %}" placeholder="z. B. -1.250,00">
+      <div class="form-text">Hat der Partner eine Verbindlichkeit uns gegenüber, ist sein Saldo negativ. Alternativ die Saldenbestätigung des Partners importieren.</div></div>
+    <div class="col-12 col-md-6"><button class="btn btn-outline-primary"><i class="bi bi-check2"></i> Übernehmen</button></div></form></div></div>{% endif %}
+<div class="card mb-3"><div class="card-header py-2">Differenzanalyse</div><div class="card-body small">
+  <p class="mb-2">Eigene IC-Belege: {{ analyse.summe_eigene_belege|euro }} · Direkte Fibu-Buchungen auf IC-/Personenkonten (z. B. Zahlungen): {{ analyse.direkte_buchungen|euro }}</p>
+  {% if analyse.abweichungen %}<h3 class="h6">Betragsabweichungen</h3><ul>{% for p in analyse.abweichungen %}<li>{{ p.eigen.nummer }} ({{ p.eigen.betrag|euro }}) ↔ Partner {{ p.partner.nummer }} ({{ p.partner.betrag|euro }}): Differenz {{ p.differenz|euro }}</li>{% endfor %}</ul>{% endif %}
+  {% if analyse.nur_eigen %}<h3 class="h6">Nur bei uns gebucht</h3><ul>{% for e in analyse.nur_eigen %}<li>{{ e.nummer }} vom {{ e.datum }}: {{ e.betrag|euro }}</li>{% endfor %}</ul>{% endif %}
+  {% if analyse.nur_partner %}<h3 class="h6">Nur beim Partner gebucht</h3><ul>{% for p in analyse.nur_partner %}<li>{{ p.nummer }}{% if p.datum %} vom {{ p.datum }}{% endif %}: {{ p.betrag|euro }}</li>{% endfor %}</ul>{% endif %}
+  {% if analyse.paare %}<p class="mb-0 text-success">{{ analyse.paare|length }} Beleg(e) beidseitig übereinstimmend.</p>{% endif %}
+  {% if not a.partner_belege %}<p class="text-muted mb-0">Ohne importierte Belegliste des Partners ist nur der Saldenvergleich möglich.</p>{% endif %}
+</div></div>
+{% if offen and r.freigeben %}<div class="card mb-3"><div class="card-header py-2">Abschließen</div><div class="card-body">
+  <form method="post" action="{% url 'intercompany:abstimmung_aktion' a.pk 'abschliessen' %}" onsubmit="return confirm('Abstimmung abschließen und versiegeln? Danach sind keine Änderungen mehr möglich.')">{% csrf_token %}
+    <label class="form-label small mb-1" for="begruendung">Begründung der Differenz (Pflicht bei Differenz)</label>
+    <textarea class="form-control mb-2" name="begruendung" id="begruendung" rows="2">{{ a.begruendung }}</textarea>
+    <button class="btn btn-success"><i class="bi bi-lock"></i> Abschließen und versiegeln</button></form></div></div>{% endif %}
+{% if not offen %}<div class="alert {% if siegel_ok %}alert-success{% else %}alert-danger{% endif %} py-2 small">Abgeschlossen am {{ a.abgeschlossen_am|date:"d.m.Y H:i" }} von {{ a.abgeschlossen_von|default:"–" }}. Siegel (SHA-256) {{ a.pruefsumme|truncatechars:20 }} – {% if siegel_ok %}gültig{% else %}UNGÜLTIG (Inhalt verändert){% endif %}.{% if a.begruendung %}<br>Begründung: {{ a.begruendung }}{% endif %}</div>{% endif %}
+<div class="card"><div class="card-header py-2">Protokoll</div><ul class="list-group list-group-flush small">{% for p in protokoll %}<li class="list-group-item d-flex flex-wrap gap-2"><span class="text-nowrap">{{ p.zeitpunkt|date:"d.m.Y H:i" }}</span><strong>{{ p.get_aktion_display }}</strong><span class="text-break">{{ p.text }}</span><span class="ms-auto text-muted">{{ p.benutzer|default:"System" }}</span></li>{% empty %}<li class="list-group-item text-muted">Keine Einträge.</li>{% endfor %}</ul></div>
+{% endblock %}
