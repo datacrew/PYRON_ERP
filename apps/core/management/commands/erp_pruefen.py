@@ -47,6 +47,9 @@ PFLICHT_TRIGGER = {
     "intrastat_meldung_gobd": "intrastat_intrastatmeldung",
     "intrastat_position_gobd": "intrastat_intrastatposition",
     "intrastat_quelle_gobd": "intrastat_intrastatquelle",
+    "kalkulation_bab_gobd": "kalkulation_babperiode",
+    "kalkulation_babzeile_gobd": "kalkulation_babkostenzeile",
+    "kalkulation_kalkulation_gobd": "kalkulation_kalkulation",
 }
 
 

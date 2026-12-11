@@ -106,6 +106,7 @@ ERP_APPS = [
     "apps.rma",
     "apps.zoll",
     "apps.intrastat",
+    "apps.kalkulation",
 ]
 
 INSTALLED_APPS = [
