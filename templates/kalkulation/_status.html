@@ -1,0 +1,1 @@
+<span class="badge text-bg-{% if s.status == 'ABGESCHLOSSEN' or s.status == 'FESTGESCHRIEBEN' %}success{% else %}warning{% endif %}">{{ s.get_status_display }}</span>

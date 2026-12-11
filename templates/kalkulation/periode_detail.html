@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}BAB {{ p.bezeichnung }}{% endblock %}
+{% block content %}
+{% include "kalkulation/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h2 class="h5 m-0">BAB {{ p.bezeichnung }}</h2> {% include "kalkulation/_status.html" with s=p %}
+  <span class="small text-muted">{{ p.get_verfahren_display }}{% if p.berechnet_am %} · berechnet {{ p.berechnet_am|date:"d.m.Y H:i" }}{% endif %}{% if p.abgeschlossen_am %} · abgeschlossen {{ p.abgeschlossen_am|date:"d.m.Y H:i" }}{% if p.abgeschlossen_von %} von {{ p.abgeschlossen_von }}{% endif %}{% endif %}</span>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+  {% if p.ist_entwurf %}
+    {% if darf_anlegen %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'kalkulation:periode_bearbeiten' p.pk %}"><i class="bi bi-gear"></i> Einstellungen</a>
+      <form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="berechnen"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Neu berechnen</button></form>{% endif %}
+    {% if darf_freigeben and not zukunft %}<form method="post" onsubmit="return confirm('BAB abschließen? Danach ist die Periode gesperrt.')">{% csrf_token %}<input type="hidden" name="aktion" value="abschliessen"><button class="btn btn-sm btn-success"><i class="bi bi-lock"></i> Abschließen</button></form>{% endif %}
+    {% if darf_loeschen %}<form method="post" onsubmit="return confirm('Entwurf löschen?')">{% csrf_token %}<input type="hidden" name="aktion" value="loeschen"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Löschen</button></form>{% endif %}
+  {% endif %}
+  </div>
+</div>
+{% if p.pruefsumme %}<p class="small">Prüfsumme SHA-256: <code class="text-break">{{ p.pruefsumme }}</code> {% if p.pruefsumme_ok %}<span class="badge text-bg-success">gültig</span>{% else %}<span class="badge text-bg-danger">ungültig</span>{% endif %}</p>{% endif %}
+{% if p.bemerkung %}<p class="small text-muted">{{ p.bemerkung }}</p>{% endif %}
+{% if erg %}
+{% for h in erg.hinweise %}<div class="alert alert-warning py-1 small mb-2">{{ h }}</div>{% endfor %}
+<div class="card mb-3"><div class="card-header">Betriebsabrechnungsbogen (Gemeinkosten in €)</div>
+<div class="table-responsive"><table class="table table-sm table-bordered mb-0 small text-nowrap">
+<thead class="table-light"><tr><th>Kostenart / Zeile</th>{% for k in erg.kostenstellen %}<th class="text-end" title="{{ k.bezeichnung }}">{{ k.nummer }}<div class="fw-normal text-muted">{{ k.bezeichnung|truncatechars:14 }}</div></th>{% endfor %}<th class="text-end">Summe</th></tr></thead>
+<tbody>{% for z in matrix %}<tr class="{% if z.art == 'summe' %}fw-semibold table-light{% elif z.art == 'umlage' %}fst-italic{% endif %}"><td>{{ z.name }}{% if z.nicht_verteilt %} <span class="badge text-bg-danger">{{ z.nicht_verteilt|euro }} nicht verteilt</span>{% endif %}</td>{% for w in z.werte %}<td class="text-end">{% if w is not None %}{{ w|zahl:2 }}{% endif %}</td>{% endfor %}<td class="text-end">{% if z.summe is not None %}{{ z.summe|zahl:2 }}{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="row g-3 mb-3">
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">Zuschlagsgrundlagen</div><table class="table table-sm mb-0"><tbody>
+  <tr><td>Materialeinzelkosten{% if p.basis_material is not None %} (manuell){% endif %}</td><td class="text-end">{{ erg.basis.material|euro }}</td></tr>
+  <tr><td>Fertigungslöhne{% if p.basis_lohn is not None %} (manuell){% endif %}</td><td class="text-end">{{ erg.basis.lohn|euro }}</td></tr>
+  <tr><td>Gemeinkosten Material / Fertigung</td><td class="text-end">{{ erg.bereiche.MATERIAL|euro }} / {{ erg.bereiche.FERTIGUNG|euro }}</td></tr>
+  <tr class="fw-semibold"><td>Herstellkosten der Erzeugung</td><td class="text-end">{{ erg.basis.hk_erzeugung|euro }}</td></tr>
+  <tr><td>− Bestandsmehrung / + Bestandsminderung</td><td class="text-end">{{ erg.basis.bestandsveraenderung|euro }}</td></tr>
+  <tr class="fw-semibold"><td>Herstellkosten des Umsatzes</td><td class="text-end">{{ erg.basis.hk_umsatz|euro }}</td></tr>
+  <tr><td>Gemeinkosten Verwaltung / Vertrieb</td><td class="text-end">{{ erg.bereiche.VERWALTUNG|euro }} / {{ erg.bereiche.VERTRIEB|euro }}</td></tr>
+</tbody></table></div></div>
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">Ist-Zuschlagssätze</div><table class="table table-sm mb-0"><tbody>
+  {% for art, satz in erg.saetze.items %}<tr><td>{{ satznamen|get_item:art }}</td><td class="text-end fw-semibold">{% if satz %}{{ satz|zahl:2 }} %{% else %}–{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+<div class="card-body">{% if not p.ist_entwurf and darf_freigeben %}
+  {% if uebernommen %}<p class="small text-success mb-2"><i class="bi bi-check2"></i> Sätze wurden bereits übernommen.</p>{% endif %}
+  <form method="post" class="row g-2 align-items-end">{% csrf_token %}<input type="hidden" name="aktion" value="uebernehmen">
+    <div class="col-sm-7"><label class="form-label small mb-1" for="{{ uebernahme_form.gueltig_ab.id_for_label }}">{{ uebernahme_form.gueltig_ab.label }}</label>{{ uebernahme_form.gueltig_ab }}</div>
+    <div class="col-sm-5"><button class="btn btn-sm btn-primary w-100">Als Zuschlagssätze übernehmen</button></div></form>
+  {% elif p.ist_entwurf %}<p class="small text-muted mb-0">Nach dem Abschluss können die Sätze mit Gültigkeitsbeginn (Standard: 1. des Folgemonats) übernommen werden.</p>{% endif %}</div>
+</div></div></div>
+{% if erg.umlagen %}<div class="card mb-3"><div class="card-header">Umlage der Vorkostenstellen</div><table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Vorkostenstelle</th><th class="text-end">Umzulegen</th><th class="text-end">Leistungsmenge</th><th class="text-end">Verrechnungssatz</th><th>Empfänger</th></tr></thead><tbody>
+{% for u in erg.umlagen %}<tr><td data-label="Vorkostenstelle">{{ u.von }}</td><td data-label="Umzulegen" class="text-end">{{ u.gesamt|euro }}</td><td data-label="Menge" class="text-end">{{ u.menge|menge }}</td><td data-label="Verrechnungssatz" class="text-end">{{ u.verrechnungssatz|zahl:4 }} €</td><td data-label="Empfänger" class="small">{% for an, b in u.an.items %}{{ an }}: {{ b|euro }}{% if not forloop.last %}; {% endif %}{% endfor %}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% endif %}
+<div class="card"><div class="card-header d-flex align-items-center">Zusätzliche Kosten (z. B. kalkulatorische Kosten){% if p.ist_entwurf and darf_aendern %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'kalkulation:kostenzeile_neu' p.pk %}"><i class="bi bi-plus"></i> Neu</a>{% endif %}</div>
+<table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Kostenart</th><th>Kostenstelle</th><th>Text</th><th class="text-end">Betrag</th></tr></thead><tbody>
+{% for z in kostenzeilen %}<tr><td data-label="Kostenart">{% if p.ist_entwurf and darf_aendern %}<a href="{% url 'kalkulation:kostenzeile' p.pk z.pk %}">{{ z.kostenart }}</a>{% else %}{{ z.kostenart }}{% endif %}</td><td data-label="Kostenstelle">{{ z.kostenstelle|default:"nach Schlüssel" }}</td><td data-label="Text">{{ z.text }}</td><td data-label="Betrag" class="text-end">{{ z.betrag|euro }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-muted text-center">Keine – alle Kosten stammen aus der Fibu.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Zuschlags- und Stundensätze{% endblock %}
+{% block content %}
+{% include "kalkulation/_nav.html" %}
+<p class="small text-muted">Sätze gelten ab einem Datum; ein neuer Satz beendet den unbefristeten Vorgänger automatisch am Vortag. Festgeschriebene Kalkulationen enthalten die verwendeten Sätze als Momentaufnahme – spätere Änderungen wirken nicht zurück.</p>
+<div class="row g-3">
+<div class="col-xl-6"><div class="card"><div class="card-header">Zuschlagssätze</div>
+<table class="table table-sm table-hover mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zuschlag</th><th class="text-end">Satz</th><th>Gültig</th><th>Herkunft</th></tr></thead><tbody>
+{% for z in zuschlaege %}<tr{% if z.gueltig_bis and z.gueltig_bis < heute %} class="text-muted"{% endif %}><td data-label="Zuschlag">{% if darf_aendern %}<a href="{% url 'kalkulation:satz_bearbeiten' 'zuschlag' z.pk %}">{{ z.get_art_display }}</a>{% else %}{{ z.get_art_display }}{% endif %}</td><td data-label="Satz" class="text-end">{{ z.satz|zahl:2 }} %</td><td data-label="Gültig">{{ z.gueltig_ab|date:"d.m.Y" }} – {{ z.gueltig_bis|date:"d.m.Y"|default:"offen" }}</td><td data-label="Herkunft" class="small">{% if z.quelle %}<a href="{% url 'kalkulation:periode_detail' z.quelle.pk %}">BAB {{ z.quelle.bezeichnung }}</a>{% else %}{{ z.bemerkung|default:"manuell" }}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-muted text-center">Keine Zuschlagssätze.</td></tr>{% endfor %}</tbody></table>
+{% if darf_aendern %}<div class="card-body border-top"><h3 class="h6">Neuer Zuschlagssatz</h3><form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="zuschlag">{% include "generic/_formfelder.html" with form=zform %}<button class="btn btn-sm btn-primary mt-2">Anlegen</button></form></div>{% endif %}
+</div></div>
+<div class="col-xl-6"><div class="card"><div class="card-header">Stundensätze je Arbeitsplatz</div>
+<table class="table table-sm table-hover mb-0 tabelle-karten"><thead class="table-light"><tr><th>Arbeitsplatz</th><th class="text-end">Maschine €/h</th><th class="text-end">Lohn €/h</th><th>Gültig</th></tr></thead><tbody>
+{% for s in stundensaetze %}<tr{% if s.gueltig_bis and s.gueltig_bis < heute %} class="text-muted"{% endif %}><td data-label="Arbeitsplatz">{% if darf_aendern %}<a href="{% url 'kalkulation:satz_bearbeiten' 'stunde' s.pk %}">{{ s.arbeitsplatz.code }}</a>{% else %}{{ s.arbeitsplatz.code }}{% endif %} <span class="small text-muted">{{ s.arbeitsplatz.bezeichnung }}</span></td><td data-label="Maschine €/h" class="text-end">{{ s.maschinensatz|zahl:2 }}</td><td data-label="Lohn €/h" class="text-end">{% if s.lohnsatz is not None %}{{ s.lohnsatz|zahl:2 }}{% else %}Lohngruppe{% endif %}</td><td data-label="Gültig">{{ s.gueltig_ab|date:"d.m.Y" }} – {{ s.gueltig_bis|date:"d.m.Y"|default:"offen" }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-muted text-center">Keine Stundensätze – es gilt der Platzkostensatz aus dem Arbeitsplatzstamm.</td></tr>{% endfor %}</tbody></table>
+{% if darf_aendern %}<div class="card-body border-top"><h3 class="h6">Neuer Stundensatz</h3><form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="stunde">{% include "generic/_formfelder.html" with form=sform %}<button class="btn btn-sm btn-primary mt-2">Anlegen</button></form></div>{% endif %}
+</div></div>
+</div>
+{% endblock %}
