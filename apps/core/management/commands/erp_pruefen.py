@@ -44,6 +44,9 @@ PFLICHT_TRIGGER = {
     "zoll_kalkulation_unveraenderlich": "zoll_einfuhrkalkulation",
     "zoll_kalkpos_unveraenderlich": "zoll_einfuhrkalkulationsposition",
     "zoll_zollsatz_historie": "zoll_zollsatz",
+    "intrastat_meldung_gobd": "intrastat_intrastatmeldung",
+    "intrastat_position_gobd": "intrastat_intrastatposition",
+    "intrastat_quelle_gobd": "intrastat_intrastatquelle",
 }
 
 
