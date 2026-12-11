@@ -467,7 +467,16 @@ SPECTACULAR_SETTINGS = {
                             "RueckgabeStatusEnum": "apps.rma.models.Rueckgabe.Status",
                             "RueckgabeErledigungsartEnum": "apps.rma.models.Rueckgabe.Erledigungsart",
                             "RueckgabeEntscheidungEnum": "apps.rma.models.Rueckgabeposition.Entscheidung",
-                            "RueckgabeprotokollAktionEnum": "apps.rma.models.Rueckgabeprotokoll.Aktion"},
+                            "RueckgabeprotokollAktionEnum": "apps.rma.models.Rueckgabeprotokoll.Aktion",
+                            "KostenstelleBereichEnum": "apps.kalkulation.models.Bereich",
+                            "KostenartArtEnum": "apps.kalkulation.models.Kostenart.Art",
+                            "SatzartEnum": "apps.kalkulation.models.Satzart",
+                            "BABPeriodeVerfahrenEnum": "apps.kalkulation.models.BABPeriode.Verfahren",
+                            # gleiche Auswahl wie Intrastatmeldung.Status -> bestehenden Namen behalten
+                            "IntrastatmeldungStatusEnum": "apps.intrastat.models.Intrastatmeldung.Status",
+                            "BereichEnum": "apps.zeiterfassung.models.Zugriff.Bereich",
+                            "KalkulationArtEnum": "apps.kalkulation.models.Kalkulation.Art",
+                            "KalkulationStatusEnum": "apps.kalkulation.models.Kalkulation.Status"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)
