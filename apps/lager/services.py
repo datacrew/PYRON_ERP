@@ -18,10 +18,9 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from apps.core.events import veroeffentlichen
-from apps.core.nummernkreise import naechste_nummer
 
 from .models import (
-    ArtikelLager, Bestand, Bestandsart, Charge, Inventur, InventurPosition, Lagerbewegung, LagerFehler,
+    ArtikelLager, Bestand, Bestandsart, Charge, Inventur, Lagerbewegung, LagerFehler,
 )
 
 Art = Lagerbewegung.Art
@@ -83,6 +82,8 @@ def buchen(art, artikel, menge, *, nach=None, von=None, charge=None, preis=None,
                           f"1 {artikel.einheit.code} gebucht.")
     if charge is not None:
         _sperre_pruefen(art, charge, von, nach)
+    if quelle != "inventur":
+        _inventursperre_pruefen(artikel, von, nach)
 
     with transaction.atomic():
         ld = lagerdaten(artikel, sperren=True)
@@ -158,6 +159,19 @@ def _sperre_pruefen(art, charge, von, nach):
                           f"bitte zuerst die Chargensperre aufheben.")
 
 
+def _inventursperre_pruefen(artikel, von, nach):
+    """Inventur mit Verfahren „Buchungssperre“ (Feature B2): keine Bewegungen im Umfang einer laufenden Zählung
+    (Lagerort, ggf. Zone und Artikelbereich). Inventurbuchungen selbst sind ausgenommen."""
+    orte = [o for o in (von, nach) if o]
+    sperren = Inventur.objects.filter(lagerort_id__in={o[0].pk for o in orte}, verfahren=Inventur.Verfahren.SPERRE,
+                                      status__in=[Inventur.Status.OFFEN, Inventur.Status.FREIGABE])
+    for inv in sperren:
+        for ort, platz, _art in orte:
+            if ort.pk == inv.lagerort_id and inv.deckt(platz.zone if platz else "", artikel.artikelnummer):
+                raise LagerFehler(f"Lagerort {ort.code}{' Zone ' + inv.zone if inv.zone else ''} ist während der "
+                                  f"Zählung von {inv} für Bestandsbuchungen gesperrt.")
+
+
 # ---------------------------------------------------------------- Komfortfunktionen
 
 def seriennummern_zerlegen(text):
@@ -213,47 +227,19 @@ def unterschreitungen():
 
 # ---------------------------------------------------------------- Inventur
 
-def inventur_anlegen(lagerort, stichtag=None, bezeichnung="", benutzer=None):
-    """Erzeugt eine Zählliste aus allen Beständen (> 0) des Lagerorts."""
-    with transaction.atomic():
-        stichtag = stichtag or timezone.localdate()
-        inv = Inventur.objects.create(nummer=naechste_nummer("INVENTUR", stichtag), lagerort=lagerort,
-                                      stichtag=stichtag, bezeichnung=bezeichnung,
-                                      erstellt_von=benutzer if getattr(benutzer, "pk", None) else None)
-        for b in Bestand.objects.filter(lagerort=lagerort, menge__gt=0).select_related("artikel"):
-            InventurPosition.objects.create(inventur=inv, artikel=b.artikel, lagerplatz=b.lagerplatz,
-                                            charge=b.charge, bestandsart=b.bestandsart, sollmenge=b.menge)
-    return inv
+def inventur_anlegen(lagerort, stichtag=None, bezeichnung="", benutzer=None, **optionen):
+    """Erzeugt eine Inventur mit Zählliste aus den Beständen (> 0) des Lagerorts – siehe `inventur.anlegen`."""
+    from . import inventur
+
+    return inventur.anlegen(lagerort, stichtag, bezeichnung, benutzer, **optionen)
 
 
 def inventur_buchen(inventur, benutzer=None):
-    """Bucht für jede gezählte Position die Differenz zum *aktuellen* Buchbestand als Inventurkorrektur."""
-    with transaction.atomic():
-        inv = Inventur.objects.select_for_update().get(pk=inventur.pk)
-        if inv.status != Inventur.Status.OFFEN:
-            raise LagerFehler(f"{inv} ist bereits gebucht.")
-        anzahl = 0
-        for pos in inv.positionen.select_related("artikel", "charge", "lagerplatz"):
-            if pos.istmenge is None:
-                continue
-            if pos.istmenge < 0:
-                raise LagerFehler(f"Negative Zählmenge bei {pos.artikel.artikelnummer}.")
-            aktuell = Bestand.objects.filter(
-                artikel=pos.artikel, lagerort=inv.lagerort, lagerplatz=pos.lagerplatz, charge=pos.charge,
-                bestandsart=pos.bestandsart).values_list("menge", flat=True).first() or Decimal(0)
-            diff = pos.istmenge - aktuell
-            ort = (inv.lagerort, pos.lagerplatz, pos.bestandsart)
-            if diff:
-                buchen(Art.INVENTUR, pos.artikel, abs(diff), nach=ort if diff > 0 else None,
-                       von=ort if diff < 0 else None, charge=pos.charge, benutzer=benutzer, quelle="inventur",
-                       quelle_id=inv.pk, beleg_nummer=inv.nummer, grund=f"Inventur {inv.nummer}",
-                       buchungsdatum=inv.stichtag)
-                anzahl += 1
-            pos.differenz = diff
-            pos.save(update_fields=["differenz"])
-        inv.status = Inventur.Status.GEBUCHT
-        inv.gebucht_von = benutzer if getattr(benutzer, "pk", None) else None
-        inv.gebucht_am = timezone.now()
-        inv.save()
-    veroeffentlichen("inventur.gebucht", inventur=inv, benutzer=benutzer)
-    return anzahl
+    """Kurzweg für Altaufrufe: schließt eine offene Zählung ab (ungezählte Positionen werden nicht gebucht) und gibt
+    sie frei. Liefert die Anzahl der Korrekturbuchungen."""
+    from . import inventur as inv_service
+
+    inv = Inventur.objects.get(pk=inventur.pk)
+    if inv.status == Inventur.Status.OFFEN:
+        inv_service.zaehlung_abschliessen(inv, benutzer, vollstaendig=False)
+    return inv_service.freigeben(inv, benutzer)

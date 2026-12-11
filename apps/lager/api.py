@@ -19,7 +19,7 @@ from .models import Bestand, Bestandsart, Charge, Lagerbewegung, Lagerort, Lager
 class LagerplatzSerializer(serializers.ModelSerializer):
     class Meta:
         model = Lagerplatz
-        fields = ["id", "code", "bezeichnung", "aktiv"]
+        fields = ["id", "code", "bezeichnung", "zone", "aktiv"]
 
 
 class LagerortSerializer(serializers.ModelSerializer):

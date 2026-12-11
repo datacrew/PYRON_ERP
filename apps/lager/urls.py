@@ -2,7 +2,7 @@ from django.urls import path
 
 from apps.core.generic import crud_urls
 
-from . import views
+from . import views, views_inventur
 from .models import ArtikelLager, Charge, Lagerort, Lagerplatz
 
 app_name = "lager"
@@ -14,9 +14,13 @@ urlpatterns = [
     path("journal/", views.journal, name="journal"),
     path("buchen/<str:art>/", views.buchung, name="buchung"),
     path("umbuchen/", views.umbuchung, name="umbuchung"),
-    path("inventur/", views.inventur_liste, name="inventur_liste"),
-    path("inventur/neu/", views.inventur_neu, name="inventur_neu"),
-    path("inventur/<int:pk>/", views.inventur, name="inventur"),
+    path("inventur/", views_inventur.inventur_liste, name="inventur_liste"),
+    path("inventur/neu/", views_inventur.inventur_neu, name="inventur_neu"),
+    path("inventur/<int:pk>/", views_inventur.inventur, name="inventur"),
+    path("inventur/<int:pk>/aktion/", views_inventur.inventur_aktion, name="inventur_aktion"),
+    path("inventur/<int:pk>/zaehlen/", views_inventur.inventur_zaehlen, name="inventur_zaehlen"),
+    path("inventur/<int:pk>/bewertung/", views_inventur.inventur_bewertung, name="inventur_bewertung"),
+    path("inventur/<int:pk>/protokoll/", views_inventur.inventur_protokoll, name="inventur_protokoll"),
     path("charge/<int:pk>/detail/", views.charge_detail, name="charge_detail"),
     path("charge/<int:pk>/sperre/", views.charge_sperre, name="charge_sperre"),
     path("charge/<int:pk>/rueckruf/", views.charge_rueckruf, name="charge_rueckruf"),
@@ -26,7 +30,7 @@ urlpatterns += crud_urls(
     "lagerort", Lagerort, M, felder=["code", "bezeichnung", "ist_wareneingang", "aktiv", "beschreibung"],
     spalten=[("Kürzel", "code"), ("Bezeichnung", "bezeichnung"), ("WE-Standard", "ist_wareneingang"),
              ("Aktiv", "aktiv")],
-    inlines=[("Lagerplätze", Lagerplatz, ["code", "bezeichnung", "aktiv"])],
+    inlines=[("Lagerplätze", Lagerplatz, ["code", "bezeichnung", "zone", "aktiv"])],
     zusatz_template="lager/_lagerort_etiketten.html",
 )
 urlpatterns += crud_urls(

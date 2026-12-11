@@ -830,6 +830,57 @@ Regeln:
 - Migrationen `rma 0001_initial`, `0002_gobd_trigger` und `0003_grunddaten` (Datenmigration: Gründe-Katalog und
   Nummernkreis `RMA`); keine Änderung an bestehenden Tabellen.
 
+### Inventur-Ausbau (P5 / Feature B2, `apps/lager`)
+
+Baut auf der bestehenden Inventur (`lager_inventur`, `lager_inventurposition`) auf; keine neue App.
+
+```mermaid
+erDiagram
+    LAGERORT ||--o{ INVENTUR : "PROTECT"
+    LAGERORT ||--o{ LAGERPLATZ : ""
+    INVENTUR ||--o{ ZAEHLAUFTRAG : "je Zone"
+    INVENTUR ||--o{ INVENTURPOSITION : "Zählliste"
+    ZAEHLAUFTRAG ||--o{ INVENTURPOSITION : "PROTECT"
+    LAGERPLATZ |o--o{ INVENTURPOSITION : "lagerplatz (zone)"
+    CHARGE |o--o{ INVENTURPOSITION : "Charge/SN"
+    INVENTUR ||--o{ INVENTURPROTOKOLL : "PROTECT, unveränderlich"
+    INVENTURPOSITION |o--o{ INVENTURPROTOKOLL : "PROTECT"
+    LAGERBEWEGUNG |o--o| INVENTURPOSITION : "bewegung (Inventurkorrektur)"
+```
+
+| Tabelle | Wichtige Felder | Schlüssel / Typen | Werte |
+|---|---|---|---|
+| `lager_lagerplatz` (neu: Feld) | `zone` | leer = keine Zone | frei (z. B. `A`, `HOCHREGAL`) |
+| `lager_inventur` (erweitert) | `nummer`, `art`, `lagerort_id`, `zone`, `artikel_praefix`, `stichtag`, `bezeichnung`, `verfahren`, `blindzaehlung`, `zweitzaehlung`, `toleranz_prozent`, `zweitzaehlung_anderer_zaehler`, `status`, `erstellt_von_id`, `abgeschlossen_von_id`/`_am`, `gebucht_von_id`/`_am`, `storniert_von_id`/`_am`, `storno_grund` | `nummer` unique (Nummernkreis `INVENTUR`); Index `lager_inv_ort_status` | `art`: `STICHTAG`, `PERMANENT`; `verfahren`: `FORTSCHREIBUNG`, `SPERRE`; `status`: `OFFEN`, `FREIGABE`, `GEBUCHT`, `STORNIERT` |
+| `lager_zaehlauftrag` (neu) | `inventur_id`, `nummer`, `bezeichnung`, `zone`, `zugewiesen_an_id`, `status`, `abgeschlossen_von_id`, `abgeschlossen_am` | unique (`inventur`, `nummer`) | `status`: `OFFEN`, `ABGESCHLOSSEN` |
+| `lager_inventurposition` (erweitert) | `inventur_id`, `zaehlauftrag_id`, `artikel_id`, `lagerplatz_id`, `charge_id`, `bestandsart`, `nachtrag`, `sollmenge`, `zaehlung1`, `zaehlung1_von_id`/`_am`, `zweitzaehlung_noetig`, `zaehlung2`, `zaehlung2_von_id`/`_am`, `istmenge`, `soll_bei_zaehlung`, `differenz`, `bewertungspreis`, `wert_ist`, `wert_differenz`, `bewegung_id` | Verweise PROTECT | Barcode des Zähletiketts: `INVP-<id>` |
+| `lager_inventurprotokoll` (neu) | `inventur_id`, `position_id`, `aktion`, `zaehlung`, `menge`, `sollmenge`, `wert`, `text`, `benutzer_id`, `zeitpunkt` | PROTECT | `aktion`: `ANGELEGT`, `GEZAEHLT`, `NACHTRAG`, `ZWEITZAEHLUNG`, `AUFTRAG_FERTIG`, `ABGESCHLOSSEN`, `ZURUECK`, `GEBUCHT`, `FREIGEGEBEN`, `STORNIERT` |
+
+Regeln:
+- Status: `OFFEN → FREIGABE` (alle Positionen gezählt, keine Zweitzählung offen; Recht *aendern*),
+  `FREIGABE → OFFEN` (Zurückweisen, Recht *freigeben*), `FREIGABE → GEBUCHT` (Freigabe, Recht *freigeben*),
+  `OFFEN/FREIGABE → STORNIERT` (Recht *loeschen*). Je Lagerort keine zwei laufenden Inventuren mit überlappendem
+  Umfang (Zone, Artikelpräfix).
+- Zählung: `istmenge` = `zaehlung2` falls vorhanden, sonst `zaehlung1`. Zweitzählung wird ausgelöst, wenn
+  |Zählung − Buchbestand| > `toleranz_prozent` % des Buchbestands (0 = jede Abweichung); optional durch eine andere
+  Person als die Erstzählung. Blindzählung: Buchbestand/Werte nur für Benutzer mit Recht *freigeben* sichtbar
+  (Oberfläche und API).
+- Verfahren `FORTSCHREIBUNG`: `soll_bei_zaehlung` = Buchbestand im Moment der Zählung, gebuchte Differenz =
+  `istmenge − soll_bei_zaehlung`. Verfahren `SPERRE`: `lager.services.buchen()` verweigert Bewegungen für Bestände im
+  Umfang einer laufenden Sperr-Inventur (außer Inventurkorrekturen); Differenz = `istmenge −` aktueller Bestand.
+- Freigabe: je Position mit Differenz ≠ 0 eine `lager_lagerbewegung` Art `INVENTUR`, `quelle='inventur'`,
+  `beleg_nummer` = Inventurnummer, Datum = Stichtag (`STICHTAG`) bzw. Freigabedatum (`PERMANENT`).
+  `bewertungspreis` = gleitender Durchschnittspreis (ersatzweise Einkaufspreis) zum Freigabezeitpunkt;
+  `wert_ist = istmenge × preis`, `wert_differenz = differenz × preis`.
+- GoBD (PostgreSQL-Trigger, Migration `lager 0005_inventur_trigger`, alle in `erp_pruefen`):
+  `lager_inventurprotokoll_unveraenderlich` (UPDATE/DELETE verboten), `lager_inventur_festgeschrieben` und
+  `lager_inventurposition_festgeschrieben` (UPDATE/DELETE verboten, sobald die Inventur `GEBUCHT` oder `STORNIERT`
+  ist). Inventurdifferenzen stehen zusätzlich im unveränderlichen Lagerjournal.
+- Etiketten: neuer Datenkontext `INVENTUR` („Zähletikett (Inventur)", Migration `etiketten 0004_kontext_inventur`
+  mit Standardvorlage).
+- Migrationen `lager 0004_inventur_ausbau` (Schema; Datenmigration übernimmt vorhandene Zählmengen als
+  Erstzählung), `lager 0005_inventur_trigger`, `etiketten 0004_kontext_inventur`.
+
 ## Beleg-Status
 
 ```mermaid
@@ -939,7 +990,9 @@ erDiagram
     INVENTUR {
         string nummer UK "INV-"
         date stichtag
-        string status "OFFEN | GEBUCHT"
+        string art "STICHTAG | PERMANENT"
+        string verfahren "FORTSCHREIBUNG | SPERRE"
+        string status "OFFEN | FREIGABE | GEBUCHT | STORNIERT"
     }
     INVENTURPOSITION {
         decimal sollmenge

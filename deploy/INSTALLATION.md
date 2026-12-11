@@ -1990,3 +1990,72 @@ Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
   bis zur Entscheidung im Sperrbestand und ist nicht verfügbar.
 - **API:** Neue Endpunkte unter `/api/v1/rma/` (`rueckgaben`, `gruende`, `protokoll`, `statistik`). Bestehende
   Endpunkte bleiben unverändert.
+
+## 34. Inventur-Ausbau (P5 / Feature B2)
+
+Die vorhandene Inventur im Lager wird zur vollständigen Inventurlösung: Stichtags- und permanente Inventur,
+Zählaufträge je Lagerort/Zone, Blind- und Zweitzählung, mobile Zählung mit Barcode-Scanner (inkl. Chargen und
+Seriennummern), Zähletiketten, Freigabe mit Bewertung zum Bestandspreis, unveränderliches Inventurprotokoll und je
+Inventur wählbar **Buchungssperre** oder **Fortschreibung**.
+
+Das Update bringt drei Migrationen:
+
+- `lager 0004_inventur_ausbau`: neue Felder an `lager_inventur` (Art, Zone, Artikelbereich, Verfahren, Blind-/
+  Zweitzählung, Toleranz, Abschluss/Freigabe/Storno mit Benutzer und Zeitpunkt) und `lager_inventurposition`
+  (Zählauftrag, Erst-/Zweitzählung mit Benutzer und Zeitpunkt, Buchbestand bei Zählung, Bewertungspreis, Werte,
+  Nachtrag), neues Feld `lager_lagerplatz.zone`, neue Tabellen `lager_zaehlauftrag` und `lager_inventurprotokoll`.
+  Vorhandene Inventuren bleiben erhalten (bisherige Zählmengen werden als Erstzählung übernommen; sie gelten als
+  Stichtagsinventur mit Fortschreibung).
+- `lager 0005_inventur_trigger`: Datenbank-Trigger `lager_inventurprotokoll_unveraenderlich` (UPDATE/DELETE auf dem
+  Protokoll verboten), `lager_inventur_festgeschrieben` und `lager_inventurposition_festgeschrieben` (keine Änderung
+  oder Löschung gebuchter bzw. stornierter Inventuren). `erp_pruefen` prüft alle drei.
+- `etiketten 0004_kontext_inventur`: neuer Etiketten-Datenkontext „Zähletikett (Inventur)" mit Standardvorlage
+  (vorhandene Vorlagen bleiben unverändert).
+
+**Neue Python-Pakete gibt es nicht, neue `.env`-Variablen auch nicht.**
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+# Prüfung: Pflicht-Trigger inkl. der drei Inventur-Trigger
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6). **Laufende Inventuren** vor dem Update am
+besten abschließen und buchen.
+
+### Einrichtung in PYRON
+
+1. *Benutzer & Rechte:* Im Modul **Lager** sind Zählen und Freigeben getrennt – *anlegen* (Inventur anlegen,
+   Zählperson zuweisen), *ändern* (zählen, Nachtrag, Zählauftrag/Zählung abschließen), *freigeben* (Freigabe mit
+   Buchung, Zurückweisen; sieht bei Blindzählung den Buchbestand), *löschen* (Storno ohne Buchung). Das Profil
+   **Lagerist** enthält alle Rechte; sollen Zähler nicht freigeben, das Recht *freigeben* in ihrer Rolle entziehen.
+2. *Zonen:* Im Admin unter **Lagerorte → Lagerplätze** das Feld **Zone** pflegen (z. B. `A`, `B`, `HOCHREGAL`).
+   Mit „Zählaufträge je Zone" entsteht je Zone ein eigener Zählauftrag; ohne Zonen gibt es einen Auftrag je
+   Inventur.
+3. *Zähletiketten:* Optional die Standardvorlage „Zähletikett" im Etiketten-Designer an Format und Drucker anpassen
+   (Druck über die Druckverwaltung A1, ohne CUPS als PDF).
+4. *Scanner:* Handscanner im Tastatur-Modus mit Enter-Suffix einrichten; die Zählseite setzt den Fokus automatisch
+   ins Scanfeld.
+
+### Hinweise
+
+- **GoBD:** Jede Zählung, Zweitzählung, jeder Nachtrag, Abschluss und jede Freigabe steht im unveränderlichen
+  Inventurprotokoll; Differenzen werden ausschließlich als Inventurkorrektur ins unveränderliche Lagerjournal
+  gebucht (Quelle `inventur`, Belegnummer = Inventurnummer). Gebuchte Inventuren sind festgeschrieben; Korrekturen
+  nur per Gegenbuchung oder neuer Inventur.
+- **Buchungssperre:** Bei Inventuren mit Verfahren „Buchungssperre" werden Zu-, Ab- und Umbuchungen (auch aus
+  Wareneingang, Versand, Produktion) für den Umfang der Inventur bis zur Freigabe oder zum Storno abgelehnt.
+  Standard ist die Fortschreibung ohne Sperre.
+- **API:** Neue Endpunkte `/api/v1/inventuren/` (mit Aktionen), `/api/v1/inventurpositionen/` und
+  `/api/v1/inventurprotokoll/` (nur lesend). `/api/v1/lagerorte/` liefert zusätzlich die Zone je Lagerplatz.
+  Bestehende Endpunkte bleiben sonst unverändert.

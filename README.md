@@ -821,6 +821,46 @@ Neues Modul `apps/rma` (Menü „Retouren (RMA)“). Kundenretouren laufen volls
   kein automatischer E-Mail-Versand des Retourenscheins (Download/Druck), Gutschrift nur mit Rechnungsbezug.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 33.
 
+### Inventur-Ausbau (P5 / Feature B2)
+
+Die bestehende Inventur in `apps/lager` (Menü **Lager → Inventur**) ist zu einer vollständigen Inventurlösung
+ausgebaut: **Anlegen → Zählen (Zählaufträge, Blind-/Zweitzählung) → Zählung abschließen → Freigabe mit Bewertung**.
+
+- **Inventurarten:** Stichtagsinventur (Buchung zum Stichtag) und permanente Inventur (Buchung zum Freigabedatum),
+  je Lagerort, optional eingeschränkt auf eine **Zone** (neues Feld `Lagerplatz.zone`) und einen Artikelbereich
+  („Artikelnummer beginnt mit"). Keine überlappenden laufenden Inventuren je Lagerort.
+- **Zählaufträge je Zone** mit Zuweisung an eine Zählperson; Abschluss je Auftrag.
+- **Blindzählung** (Standard an): Zähler sehen keinen Buchbestand; Buchbestand, Abweichung, Bewertung und CSV nur
+  mit Recht *freigeben* (auch in der API verdeckt).
+- **Zweitzählung** (Standard an, Toleranz 0 % = jede Abweichung): automatische Markierung bei Abweichung über der
+  Toleranz; optional „durch andere Person". Die Zweitzählung gilt als Ergebnis.
+- **Mobile Zählung mit Barcode-Scan** (`/lager/inventur/<id>/zaehlen/`): Scanfeld mit Autofokus (Hardware-Scanner
+  als Tastatur-Wedge), erkennt Zähletikett `INVP-<id>`, Lagerplatz, Artikelnummer/EAN, Charge und Seriennummer
+  (zählt direkt 1); Karten mit Touch-Zielen ≥ 44 px; **Nachtrag** gefundener Ware (Artikel, Platz, Charge/SN).
+- **Chargen-/SN-Zählung** je Position; chargen-/SN-pflichtige Artikel brauchen beim Nachtrag eine Charge.
+- **Zähletiketten** (A2): neuer Etiketten-Datenkontext „Zähletikett (Inventur)" mit Standardvorlage (Code-128
+  `INVP-…`, Lagerplatz, Artikel, Charge), Druck je Inventur oder Zählauftrag.
+- **Buchungssperre oder Fortschreibung** je Inventur: *Fortschreibung* (Standard) merkt den Buchbestand zum
+  Zählzeitpunkt und bucht `Zählung − Buchbestand bei Zählung`; *Buchungssperre* blockiert in `lager.services.buchen()`
+  alle Bewegungen im Umfang der laufenden Inventur und bucht gegen den aktuellen Bestand.
+- **Freigabe** (Recht *freigeben*, getrennt vom Zählen = *aendern*): Differenzen als Inventurkorrektur ins
+  unveränderliche Lagerjournal (Quelle `inventur`, Beleg = Inventurnummer); **Bewertung zum Bestandspreis**
+  (gleitender Ø, ersatzweise EK) mit Inventurwert und Differenzwert (Seite **Bewertung**, CSV). Zurückweisen zur
+  Nachzählung, Storno nur ohne Buchung (Recht *loeschen*).
+- **GoBD:** unveränderliches **Inventurprotokoll** jeder Zählung, Zweitzählung, jedes Nachtrags, Abschlusses und
+  jeder Freigabe (Seite **Protokoll**, CSV); nach Buchung/Storno sind Inventur und Positionen per DB-Trigger
+  festgeschrieben (`lager_inventurprotokoll_unveraenderlich`, `lager_inventur_festgeschrieben`,
+  `lager_inventurposition_festgeschrieben`, alle in `erp_pruefen`); Admin nur lesend.
+- **REST-API:** `/api/v1/inventuren/` (Filter `status`, `art`, `verfahren`, `lagerort`, `zone`, `stichtag_von/bis`,
+  Suche, Sortierung; POST legt an; Aktionen `zaehlen`, `nachtragen`, `auftrag_abschliessen`, `abschliessen`,
+  `freigeben`, `zurueckweisen`, `stornieren`), `/api/v1/inventurpositionen/` (Filter `inventur`, `zaehlauftrag`,
+  `artikel`, `lagerplatz`, `zweitzaehlung_noetig`, `offen`), `/api/v1/inventurprotokoll/` (nur lesend).
+  Fachfehler → 409, kein DELETE.
+- Hilfeartikel `hilfe/inventur.md`.
+- **Grenzen:** keine Kamera-Barcode-Erkennung im Browser (Hardware-Scanner nötig), keine Offline-Zählung, Bewertung
+  nur zum gleitenden Ø (kein Niederstwert/FIFO), keine automatische Fibu-Buchung der Inventurdifferenzen.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 34.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -946,7 +986,11 @@ Gewährleistungsprüfung (Kulanz), Lagerbuchungen (Sperrbestand, Wiedereinlageru
 mit Lieferanten-Regress (Lieferantenreklamation), Gutschrift über den Belegweg mit Fibu-Buchung und Hashketten,
 Ersatzauftrag, Statistik, Berichte und Dashboard-Kachel, getrennte Rechte, Druck über A1, REST-API, Query-Budget und
 GoBD-Trigger (`apps/rma/tests.py`).
-**Aktueller Stand: 932 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Inventur-Ausbau (P5 / Feature B2) ergänzt 19 Tests: Differenzbuchung, Zweitzählungsauslöser (Toleranz, andere
+Person), Buchungssperre und Fortschreibung, Bewertung zum Bestandspreis, getrennte Rechte (Zählen ≠ Freigeben),
+Blindzählung, Scan-Auflösung (Zähletikett, Lagerplatz, Charge/SN), Nachtrag, GoBD-Trigger, Oberfläche, REST-API und
+Query-Budget (`apps/lager/tests_inventur.py`).
+**Aktueller Stand: 951 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---
@@ -1131,8 +1175,9 @@ Steuersätze, Einheiten, Zahlungsbedingungen.
 - **Chargen**: Chargennummer, Lieferant, Lieferantencharge, Herstelldatum, MHD (optional); bei Artikeln mit
   `chargenpflicht` ist jede Buchung ohne Charge unzulässig. Seriennummern, Qualitätssperre, FEFO und
   Rückverfolgung: siehe „Chargen- und Seriennummernverfolgung (Feature 7)".
-- **Inventur**: Zählliste je Lagerort aus den Buchbeständen (Nummernkreis `INVENTUR`, `INV-`), Zählmengen erfassen,
-  Buchen erzeugt Inventurkorrekturen gegen den *aktuellen* Buchbestand.
+- **Inventur**: Zählliste je Lagerort (optional Zone/Artikelbereich) aus den Buchbeständen (Nummernkreis
+  `INVENTUR`, `INV-`), Stichtags- oder permanente Inventur, Zählaufträge, Blind-/Zweitzählung, mobile Scan-Zählung,
+  Freigabe mit Bewertung, Buchungssperre oder Fortschreibung – siehe „Inventur-Ausbau (P5 / Feature B2)".
 
 ### Einkauf (`apps/einkauf`, Menü **Einkauf**)
 - **Bestellanforderung** (BANF, `BA-`): Artikel, Menge, Bedarfstermin, Begründung; Übernahme mehrerer BANFs in

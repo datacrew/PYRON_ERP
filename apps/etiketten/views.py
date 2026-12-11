@@ -294,6 +294,15 @@ def _ids_aus_request(request, kontext):
 
         ids = ",".join(str(p) for p in Lagerplatz.objects.filter(lagerort_id=int(lagerort), aktiv=True)
                        .order_by("code").values_list("pk", flat=True))
+    inventur = request.GET.get("inventur", "")
+    if kontext == Kontext.INVENTUR and inventur.isdigit() and not ids:
+        from apps.lager.models import InventurPosition
+
+        qs = InventurPosition.objects.filter(inventur_id=int(inventur))
+        if request.GET.get("auftrag", "").isdigit():
+            qs = qs.filter(zaehlauftrag_id=int(request.GET["auftrag"]))
+        ids = ",".join(str(p) for p in qs.order_by("lagerplatz__code", "artikel__artikelnummer", "pk")
+                       .values_list("pk", flat=True))
     return ids
 
 

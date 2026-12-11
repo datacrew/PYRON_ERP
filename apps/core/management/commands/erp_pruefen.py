@@ -1,6 +1,6 @@
 """Integritätsprüfung nach Wiederherstellung oder Update.
 
-Prüft: GoBD-/Lagerjournal-/SEPA-Sperr-/DMS-/Versandprotokoll-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
+Prüft: GoBD-/Lagerjournal-/Inventur-/SEPA-Sperr-/DMS-/Versandprotokoll-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
 Archiv-PDFs) und der Fibu-Buchungen sowie die SHA-256-Siegel aller DMS-Dateiversionen. Exit-Code 1 bei Fehlern.
 
     python manage.py erp_pruefen [--ohne-pdf]
@@ -38,6 +38,9 @@ PFLICHT_TRIGGER = {
     "etiketten_version_unveraenderlich": "etiketten_vorlagenversion",
     "etiketten_druck_unveraenderlich": "etiketten_etikettendruck",
     "rma_protokoll_unveraenderlich": "rma_rueckgabeprotokoll",
+    "lager_inventurprotokoll_unveraenderlich": "lager_inventurprotokoll",
+    "lager_inventur_festgeschrieben": "lager_inventur",
+    "lager_inventurposition_festgeschrieben": "lager_inventurposition",
 }
 
 

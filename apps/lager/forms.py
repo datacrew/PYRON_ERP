@@ -1,11 +1,10 @@
 from django import forms
-from django.forms import modelformset_factory
 from django.utils import timezone
 
-from apps.core.forms import ErpForm, ErpModelForm
+from apps.core.forms import ErpForm
 from apps.stammdaten.models import Artikel
 
-from .models import Bestandsart, InventurPosition, Lagerort, Lagerplatz
+from .models import Bestandsart, Inventur, Lagerort, Lagerplatz
 
 
 def _artikel():
@@ -95,15 +94,33 @@ class UmbuchungForm(ErpForm):
 
 
 class InventurNeuForm(ErpForm):
+    """Neue Inventur (Feature B2). Defaults: Stichtag, Fortschreibung, Blindzählung, Zweitzählung bei jeder
+    Abweichung, Zählaufträge je Zone."""
+
+    feldhilfen = {
+        "art": "Stichtag: Buchung zum Stichtag (Jahresabschluss). Permanent: laufende Zählung, Buchung zum Freigabedatum.",
+        "verfahren": "Sperre: keine Lagerbewegungen im Umfang bis zur Freigabe. Fortschreibung: Bewegungen während "
+                     "der Zählung werden verrechnet.",
+    }
+
     lagerort = forms.ModelChoiceField(label="Lagerort", queryset=Lagerort.objects.filter(aktiv=True))
-    stichtag = forms.DateField(label="Stichtag", initial=timezone.localdate)
+    art = forms.ChoiceField(label="Inventurart", choices=Inventur.Art.choices, initial=Inventur.Art.STICHTAG)
+    stichtag = forms.DateField(label="Stichtag / Zähldatum", initial=timezone.localdate)
     bezeichnung = forms.CharField(label="Bezeichnung", max_length=100, required=False)
+    zone = forms.CharField(label="Nur Zone", max_length=20, required=False,
+                           help_text="Leer = ganzer Lagerort. Zonen werden je Lagerplatz gepflegt.")
+    artikel_praefix = forms.CharField(label="Artikelnummer beginnt mit", max_length=40, required=False)
+    verfahren = forms.ChoiceField(label="Bestandsbuchungen während der Zählung", choices=Inventur.Verfahren.choices,
+                                  initial=Inventur.Verfahren.FORTSCHREIBUNG)
+    blindzaehlung = forms.BooleanField(label="Blindzählung (Buchbestand für Zähler ausblenden)", required=False,
+                                       initial=True)
+    zweitzaehlung = forms.BooleanField(label="Zweitzählung bei Abweichung", required=False, initial=True)
+    toleranz_prozent = forms.DecimalField(label="Toleranz für Zweitzählung (%)", max_digits=5, decimal_places=2,
+                                          min_value=0, initial=0, required=False,
+                                          help_text="0 = jede Abweichung löst eine Zweitzählung aus.")
+    zweitzaehlung_anderer_zaehler = forms.BooleanField(label="Zweitzählung durch andere Person", required=False)
+    auftraege_je_zone = forms.BooleanField(label="Zählaufträge je Zone bilden", required=False, initial=True)
 
 
-class ZaehlForm(ErpModelForm):
-    class Meta:
-        model = InventurPosition
-        fields = ["istmenge"]
-
-
-ZaehlFormSet = modelformset_factory(InventurPosition, form=ZaehlForm, extra=0)
+class GrundForm(ErpForm):
+    grund = forms.CharField(label="Grund", max_length=300)

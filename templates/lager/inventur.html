@@ -1,22 +1,62 @@
 {% extends "base.html" %}
 {% block title %}{{ inventur }}{% endblock %}
 {% block content %}
-<div class="d-flex align-items-center mb-3 gap-2"><h1 class="h4 m-0">{{ inventur }} · {{ inventur.lagerort }}</h1>
-  <span class="badge {% if offen %}bg-secondary{% else %}bg-success{% endif %}">{{ inventur.get_status_display }}</span>
+<div class="d-flex flex-wrap align-items-center mb-2 gap-2"><h1 class="h4 m-0">{{ inventur }} · {{ inventur.lagerort.code }}{% if inventur.zone %} · Zone {{ inventur.zone }}{% endif %}</h1>
+  <span class="badge {% if inventur.status == 'GEBUCHT' %}bg-success{% elif inventur.status == 'FREIGABE' %}bg-info text-dark{% elif inventur.status == 'STORNIERT' %}bg-dark{% else %}bg-secondary{% endif %}">{{ inventur.get_status_display }}</span>
   <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'lager:inventur_liste' %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
-<p class="small text-muted">Stichtag {{ inventur.stichtag|date:"d.m.Y" }} · {{ inventur.bezeichnung }} · Beim Buchen wird die Differenz zwischen Zählmenge und <em>aktuellem</em> Buchbestand als Inventurkorrektur gebucht. Leere Zählmengen werden nicht gebucht.</p>
-<form method="post">{% csrf_token %}{{ formset.management_form }}
-<div class="card mb-3"><table class="table table-sm mb-0">
-  <thead class="table-light"><tr><th>Artikel</th><th>Bezeichnung</th><th>Platz</th><th>Charge</th><th>Bestandsart</th><th class="text-end">Buchbestand</th><th style="width:160px">Gezählt</th><th class="text-end">{% if offen %}Abweichung{% else %}Gebuchte Differenz{% endif %}</th></tr></thead>
-  <tbody>{% for f in formset %}{% with p=f.instance %}
-    <tr><td>{{ p.artikel.artikelnummer }}{{ f.id }}</td><td>{{ p.artikel.bezeichnung }}</td><td>{{ p.lagerplatz.code|default:"" }}</td><td>{{ p.charge.chargennummer|default:"" }}</td>
-      <td>{{ p.get_bestandsart_display }}</td><td class="text-end">{{ p.sollmenge|menge }} {{ p.artikel.einheit.code }}</td>
-      <td>{% if offen and darf_zaehlen %}{{ f.istmenge }}{% for e in f.istmenge.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}{% else %}{{ p.istmenge|menge }}{% endif %}</td>
-      <td class="text-end">{% if offen %}{{ p.abweichung|menge }}{% else %}{{ p.differenz|menge }}{% endif %}</td></tr>
-  {% endwith %}{% empty %}<tr><td colspan="8" class="text-center text-muted">Keine Positionen (Lagerort ohne Bestand).</td></tr>{% endfor %}</tbody></table></div>
-{% if offen %}<div class="d-flex gap-2">
-  {% if darf_zaehlen %}<button class="btn btn-outline-primary" name="speichern"><i class="bi bi-save"></i> Zählung speichern</button>{% endif %}
-  {% if darf_buchen %}<button class="btn btn-success" name="buchen" onclick="return confirm('Inventur buchen? Differenzen werden als Inventurkorrektur ins Journal gebucht.')"><i class="bi bi-check2-all"></i> Inventur buchen</button>{% endif %}
-</div>{% endif %}
+<p class="small text-muted mb-2">{{ inventur.get_art_display }} · Stichtag {{ inventur.stichtag|date:"d.m.Y" }}{% if inventur.bezeichnung %} · {{ inventur.bezeichnung }}{% endif %}{% if inventur.artikel_praefix %} · Artikel {{ inventur.artikel_praefix }}…{% endif %}<br>
+  {{ inventur.get_verfahren_display }} · Blindzählung {{ inventur.blindzaehlung|yesno:"ja,nein" }} · Zweitzählung {% if inventur.zweitzaehlung %}ab {{ inventur.toleranz_prozent|menge }} % Abweichung{% if inventur.zweitzaehlung_anderer_zaehler %} (andere Person){% endif %}{% else %}aus{% endif %}<br>
+  Angelegt {{ inventur.erstellt_am|date:"d.m.Y H:i" }} {{ inventur.erstellt_von|default:"" }}{% if inventur.abgeschlossen_am %} · Zählung abgeschlossen {{ inventur.abgeschlossen_am|date:"d.m.Y H:i" }} {{ inventur.abgeschlossen_von|default:"" }}{% endif %}{% if inventur.gebucht_am %} · Freigegeben {{ inventur.gebucht_am|date:"d.m.Y H:i" }} {{ inventur.gebucht_von|default:"" }}{% endif %}{% if inventur.storniert_am %} · Storniert {{ inventur.storniert_am|date:"d.m.Y H:i" }}: {{ inventur.storno_grund }}{% endif %}</p>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% if offen and darf_zaehlen %}<a class="btn btn-primary" href="{% url 'lager:inventur_zaehlen' inventur.pk %}"><i class="bi bi-upc-scan"></i> Zählen (mobil/Scanner)</a>{% endif %}
+  {% if soll_sichtbar %}<a class="btn btn-outline-secondary" href="{% url 'lager:inventur_bewertung' inventur.pk %}"><i class="bi bi-currency-euro"></i> Bewertung</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'lager:inventur_protokoll' inventur.pk %}"><i class="bi bi-shield-lock"></i> Inventurprotokoll</a>
+  {% include "etiketten/_button.html" with kontext="INVENTUR" inventur=inventur.pk text="Zähletiketten" %}
+</div>
+
+<div class="card mb-3"><div class="card-header bg-white fw-semibold">Zählaufträge</div><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+  <thead class="table-light"><tr><th>Auftrag</th><th>Zone</th><th class="text-end">Offen / Positionen</th><th>Zählperson</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for a in auftraege %}<tr><td><a href="?auftrag={{ a.pk }}">{{ a.nummer|stringformat:"02d" }} {{ a.bezeichnung }}</a></td><td>{{ a.zone|default:"–" }}</td><td class="text-end">{{ a.offen }} / {{ a.anzahl }}</td>
+    <td>{% if benutzer %}<form method="post" action="{% url 'lager:inventur_aktion' inventur.pk %}" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="aktion" value="zuweisen"><input type="hidden" name="auftrag" value="{{ a.pk }}">
+      <select name="benutzer" class="form-select form-select-sm" aria-label="Zählperson"><option value="">–</option>{% for u in benutzer %}<option value="{{ u.pk }}" {% if a.zugewiesen_an_id == u.pk %}selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select>
+      <button class="btn btn-sm btn-outline-secondary" title="Zählperson speichern"><i class="bi bi-check"></i></button></form>{% else %}{{ a.zugewiesen_an|default:"" }}{% endif %}</td>
+    <td>{{ a.get_status_display }}</td>
+    <td class="text-end text-nowrap">{% if offen and darf_zaehlen %}<a class="btn btn-sm btn-outline-primary" href="{% url 'lager:inventur_zaehlen' inventur.pk %}?auftrag={{ a.pk }}" title="Zählen"><i class="bi bi-upc-scan"></i></a>{% if a.status == 'OFFEN' %}
+      <form method="post" action="{% url 'lager:inventur_aktion' inventur.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="aktion" value="auftrag_abschliessen"><input type="hidden" name="auftrag" value="{{ a.pk }}"><button class="btn btn-sm btn-outline-success" title="Zählauftrag abschließen"><i class="bi bi-check2-square"></i></button></form>{% endif %}{% endif %}
+      {% include "etiketten/_button.html" with kontext="INVENTUR" inventur=inventur.pk auftrag=a.pk text="" klein=True %}</td></tr>
+  {% endfor %}</tbody></table></div></div>
+
+<form class="row g-2 mb-2" method="get">
+  {% if f.auftrag %}<input type="hidden" name="auftrag" value="{{ f.auftrag }}">{% endif %}
+  <div class="col-12 col-sm-auto"><input class="form-control form-control-sm" name="q" value="{{ f.q }}" placeholder="Artikel, Platz, Charge …"></div>
+  <div class="col-6 col-sm-auto"><select class="form-select form-select-sm" name="filter"><option value="">alle Positionen</option><option value="offen" {% if f.filter == 'offen' %}selected{% endif %}>noch zu zählen</option><option value="zweit" {% if f.filter == 'zweit' %}selected{% endif %}>mit Zweitzählung</option>{% if soll_sichtbar %}<option value="abweichung" {% if f.filter == 'abweichung' %}selected{% endif %}>mit Abweichung</option>{% endif %}</select></div>
+  <div class="col-6 col-sm-auto"><button class="btn btn-sm btn-outline-primary w-100">Filtern</button></div>
+  {% if f.auftrag or f.q or f.filter %}<div class="col-auto"><a class="btn btn-sm btn-link" href="{% url 'lager:inventur' inventur.pk %}">Filter zurücksetzen</a></div>{% endif %}
 </form>
+{% if not soll_sichtbar %}<div class="alert alert-light border small py-2"><i class="bi bi-eye-slash"></i> Blindzählung: Der Buchbestand wird erst nach Abschluss der Zählung bzw. nur Freigebern angezeigt.</div>{% endif %}
+<form method="post">{% csrf_token %}
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+  <thead class="table-light"><tr><th>Platz</th><th>Artikel</th><th>Charge/SN</th><th>Bestandsart</th>{% if soll_sichtbar %}<th class="text-end">Buchbestand</th>{% endif %}<th class="text-end">1. Zählung</th><th class="text-end">2. Zählung</th><th style="min-width:130px">{% if offen and darf_zaehlen %}Zählen{% else %}Gezählt{% endif %}</th>{% if soll_sichtbar %}<th class="text-end">{% if inventur.status == 'GEBUCHT' %}Gebuchte Differenz{% else %}Abweichung{% endif %}</th>{% endif %}</tr></thead>
+  <tbody>{% for p in page_obj %}
+    <tr{% if p.zweitzaehlung_noetig and p.zaehlung2 is None %} class="table-warning"{% endif %}><td>{{ p.lagerplatz.code|default:"–" }}</td><td><span class="text-nowrap">{{ p.artikel.artikelnummer }}</span> <span class="small text-muted">{{ p.artikel.bezeichnung }}</span>{% if p.nachtrag %} <span class="badge bg-light text-dark border">Nachtrag</span>{% endif %}</td><td>{{ p.charge.chargennummer|default:"" }}</td>
+      <td>{{ p.get_bestandsart_display }}</td>{% if soll_sichtbar %}<td class="text-end">{{ p.sollmenge|menge }}{% if p.soll_bei_zaehlung is not None and p.soll_bei_zaehlung != p.sollmenge %} <span class="small text-muted" title="Buchbestand bei Zählung">({{ p.soll_bei_zaehlung|menge }})</span>{% endif %}</td>{% endif %}
+      <td class="text-end">{{ p.zaehlung1|menge }}</td><td class="text-end">{% if p.zweitzaehlung_noetig %}{% if p.zaehlung2 is None %}<span class="badge bg-warning text-dark">offen</span>{% else %}{{ p.zaehlung2|menge }}{% endif %}{% endif %}</td>
+      <td>{% if offen and darf_zaehlen %}<input type="hidden" name="alt_{{ p.pk }}" value="">
+        <input class="form-control form-control-sm" name="menge_{{ p.pk }}" inputmode="decimal" aria-label="Zählmenge {{ p.artikel.artikelnummer }}" placeholder="{% if p.offene_zaehlung %}{{ p.offene_zaehlung }}. Zählung{% else %}Korrektur{% endif %}">{% else %}{{ p.istmenge|menge }} {{ p.artikel.einheit.code }}{% endif %}</td>
+      {% if soll_sichtbar %}<td class="text-end">{% if inventur.status == 'GEBUCHT' %}{{ p.differenz|menge }}{% else %}{{ p.abweichung|menge }}{% endif %}</td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="9" class="text-center text-muted">Keine Positionen.</td></tr>{% endfor %}</tbody></table></div></div>
+{% include "generic/_seiten.html" %}
+{% if offen and darf_zaehlen and page_obj %}<button class="btn btn-outline-primary mb-3" name="speichern"><i class="bi bi-save"></i> Zählungen speichern</button>{% endif %}
+</form>
+
+<div class="d-flex flex-wrap gap-2">
+  {% if offen and darf_zaehlen %}<form method="post" action="{% url 'lager:inventur_aktion' inventur.pk %}">{% csrf_token %}<input type="hidden" name="aktion" value="abschliessen">
+    <button class="btn btn-info" onclick="return confirm('Zählung abschließen und zur Freigabe geben?')"><i class="bi bi-check2-square"></i> Zählung abschließen</button></form>{% endif %}
+  {% if inventur.status == 'FREIGABE' and darf_freigeben %}<form method="post" action="{% url 'lager:inventur_aktion' inventur.pk %}">{% csrf_token %}<input type="hidden" name="aktion" value="freigeben">
+    <button class="btn btn-success" onclick="return confirm('Inventur freigeben? Differenzen werden zum Bestandspreis als Inventurkorrektur unveränderlich ins Lagerjournal gebucht.')"><i class="bi bi-check2-all"></i> Freigeben und buchen</button></form>
+  <form method="post" action="{% url 'lager:inventur_aktion' inventur.pk %}" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="aktion" value="zurueckweisen">
+    <input class="form-control form-control-sm" name="grund" required placeholder="Grund der Nachzählung" aria-label="Grund der Nachzählung"><button class="btn btn-outline-warning text-nowrap"><i class="bi bi-arrow-counterclockwise"></i> Zurückweisen</button></form>{% endif %}
+  {% if inventur.aktiv and darf_stornieren %}<form method="post" action="{% url 'lager:inventur_aktion' inventur.pk %}" class="d-flex gap-1 ms-auto">{% csrf_token %}<input type="hidden" name="aktion" value="stornieren">
+    <input class="form-control form-control-sm" name="grund" required placeholder="Stornogrund" aria-label="Stornogrund"><button class="btn btn-outline-danger text-nowrap" onclick="return confirm('Inventur stornieren? Es wird nichts gebucht.')"><i class="bi bi-x-circle"></i> Stornieren</button></form>{% endif %}
+</div>
 {% endblock %}

@@ -33,6 +33,7 @@ class Kontext(models.TextChoices):
     CHARGE = "CHARGE", "Charge / Seriennummer"
     WARENEINGANG = "WARENEINGANG", "Wareneingang"
     PACKSTUECK = "PACKSTUECK", "Packstück (Lieferschein)"
+    INVENTUR = "INVENTUR", "Zähletikett (Inventur)"
     FREI = "FREI", "Frei (ohne Datenquelle)"
 
 

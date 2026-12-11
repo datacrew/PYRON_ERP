@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Bewertung {{ inventur }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0">Inventurbewertung {{ inventur }} · {{ inventur.lagerort.code }}</h1>
+  <div class="ms-auto d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="?format=csv"><i class="bi bi-filetype-csv"></i> CSV</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'lager:inventur' inventur.pk %}"><i class="bi bi-arrow-left"></i> Inventur</a></div></div>
+<p class="small text-muted">{% if gebucht %}Festgeschriebene Bewertung zum Bestandspreis (gleitender Durchschnitt) am Freigabezeitpunkt {{ inventur.gebucht_am|date:"d.m.Y H:i" }}.{% else %}Vorschau zum aktuellen Bestandspreis (gleitender Durchschnitt, ersatzweise Einkaufspreis); maßgeblich ist der Preis bei der Freigabe.{% endif %}</p>
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Wert Buchbestand</div><div class="fw-semibold">{{ summen.soll|euro }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Inventurwert</div><div class="fw-semibold">{{ summen.ist|euro }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Mehrbestand / Minderbestand</div><div class="fw-semibold"><span class="text-success">{{ summen.mehr|euro }}</span> / <span class="text-danger">{{ summen.minder|euro }}</span></div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Inventurdifferenz</div><div class="fw-semibold">{{ summen.differenz|euro }}</div></div></div></div>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+  <thead class="table-light"><tr><th>Artikel</th><th>Platz</th><th>Charge/SN</th><th class="text-end">Buchbestand</th><th class="text-end">Gezählt</th><th class="text-end">Differenz</th><th class="text-end">Bestandspreis</th><th class="text-end">Wert Buchbestand</th><th class="text-end">Inventurwert</th><th class="text-end">Wert Differenz</th></tr></thead>
+  <tbody>{% for z in zeilen %}<tr><td><span class="text-nowrap">{{ z.position.artikel.artikelnummer }}</span> <span class="small text-muted">{{ z.position.artikel.bezeichnung }}</span></td>
+    <td>{{ z.position.lagerplatz.code|default:"–" }}</td><td>{{ z.position.charge.chargennummer|default:"" }}</td>
+    <td class="text-end">{{ z.soll|menge }}</td><td class="text-end">{% if z.ist is None %}<span class="text-muted">–</span>{% else %}{{ z.ist|menge }}{% endif %}</td>
+    <td class="text-end">{% if z.differenz is not None %}{{ z.differenz|menge }}{% endif %}</td><td class="text-end">{{ z.preis|zahl }}</td>
+    <td class="text-end">{{ z.wert_soll|euro }}</td><td class="text-end">{% if z.wert_ist is not None %}{{ z.wert_ist|euro }}{% endif %}</td>
+    <td class="text-end{% if z.wert_differenz and z.wert_differenz < 0 %} text-danger{% endif %}">{% if z.wert_differenz is not None %}{{ z.wert_differenz|euro }}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="10" class="text-center text-muted">Keine Positionen.</td></tr>{% endfor %}</tbody>
+  <tfoot class="table-light fw-semibold"><tr><td colspan="7">Summe</td><td class="text-end">{{ summen.soll|euro }}</td><td class="text-end">{{ summen.ist|euro }}</td><td class="text-end">{{ summen.differenz|euro }}</td></tr></tfoot>
+</table></div></div>
+{% endblock %}
