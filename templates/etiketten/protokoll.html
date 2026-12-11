@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Etikettenprotokoll{% endblock %}
+{% block content %}
+{% include "etiketten/_nav.html" %}
+<form method="get" class="row g-2 mb-3 align-items-end">
+  <div class="col-6 col-lg-3"><label class="form-label small mb-1" for="f-kontext">Datenkontext</label>
+    <select class="form-select" name="kontext" id="f-kontext"><option value="">Alle</option>{% for k, t in kontexte %}<option value="{{ k }}"{% if f.kontext == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-lg-3"><label class="form-label small mb-1" for="f-q">Suche</label><input class="form-control" name="q" id="f-q" value="{{ f.q }}" placeholder="Vorlage, IDs"></div>
+  <div class="col-12 col-lg-3 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Filtern</button><a class="btn btn-outline-secondary" href="{% url 'etiketten:protokoll' %}">Zurücksetzen</a></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Vorlage</th><th>Kontext / Datensätze</th><th>Anzahl</th><th>Ausgabe</th><th>Benutzer</th></tr></thead>
+<tbody>{% for p in page_obj %}<tr>
+  <td data-label="Zeitpunkt" class="text-nowrap">{{ p.zeitpunkt|date:"d.m.Y H:i:s" }}</td>
+  <td data-label="Vorlage" class="text-break">{{ p.vorlage_name }} <span class="text-muted">v{{ p.vorlage_version }}</span></td>
+  <td data-label="Kontext / Datensätze" class="text-break small">{{ p.get_kontext_display }}{% if p.objekte %}: {{ p.objekte }}{% endif %}</td>
+  <td data-label="Anzahl">{{ p.anzahl }}{% if p.startposition > 1 %} <span class="small text-muted">ab Pos. {{ p.startposition }}</span>{% endif %}</td>
+  <td data-label="Ausgabe">{{ p.get_ausgabe_display }} · {% if p.druckauftrag_id %}<a href="{% url 'druck:auftrag' p.druckauftrag_id %}">Druckauftrag #{{ p.druckauftrag_id }}</a>{% else %}Download{% endif %}<div class="small text-muted text-break" title="SHA-256 der Ausgabe">{{ p.pruefsumme|truncatechars:20 }}</div></td>
+  <td data-label="Benutzer">{{ p.benutzer|default:"–" }}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine Einträge.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+<p class="small text-muted mt-2">Das Etikettenprotokoll ist eine reine Anfügetabelle (Datenbank-Trigger) – Einträge können weder geändert noch gelöscht werden. Festgehalten werden Vorlage und Version, Datensätze, Anzahl, Ausgabe und die Prüfsumme der erzeugten Datei.</p>
+{% endblock %}

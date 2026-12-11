@@ -59,7 +59,24 @@ def seiten(page, basis):
              "/intercompany/verrechnungen/", "/intercompany/verrechnungen/neu/", "/intercompany/austausch/",
              "/intercompany/abstimmungen/", "/intercompany/eliminierung/", "/intercompany/protokoll/",
              "/druck/", "/druck/drucker/", "/druck/drucker/neu/", "/druck/regeln/", "/druck/regeln/neu/",
-             "/druck/auftraege/", "/druck/protokoll/"]
+             "/druck/auftraege/", "/druck/protokoll/",
+             "/etiketten/", "/etiketten/formate/", "/etiketten/formate/neu/", "/etiketten/vorlagen/",
+             "/etiketten/vorlagen/neu/", "/etiketten/protokoll/"]
+    page.goto(basis + "/etiketten/vorlagen/")
+    vorlagen = [h for h in page.locator('main a[href^="/etiketten/vorlagen/"]').evaluate_all(
+        "els => els.map(e => e.getAttribute('href'))") if h.rstrip("/").split("/")[-1].isdigit()]
+    liste += vorlagen[:1]  # Standardvorlage (schreibgeschützt)
+    designer = page.locator('main a[href$="/designer/"]').first  # nur bei eigenen Vorlagen vorhanden
+    if designer.count():
+        href = designer.get_attribute("href")
+        liste += [href.rsplit("designer/", 1)[0], href]
+    page.goto(basis + "/stammdaten/artikel/")
+    for href in page.locator('main a[href^="/stammdaten/artikel/"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+        teile = href.rstrip("/").split("/")
+        nummer = next((t for t in teile if t.isdigit()), None)
+        if nummer:
+            liste.append(f"/etiketten/drucken/?kontext=ARTIKEL&ids={nummer}")
+            break
     for start, muster in (("/einkauf/disposition/", "/einkauf/disposition/"), ("/einkauf/prognosen/", "/einkauf/prognosen/")):
         page.goto(basis + start)
         for href in page.locator(f'main a[href^="{muster}"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):

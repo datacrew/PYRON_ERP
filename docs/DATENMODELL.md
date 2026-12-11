@@ -757,6 +757,38 @@ Regeln:
 - Migrationen `druck 0001_initial` und `0002_gobd_trigger` (nur neue Tabellen und Trigger, keine Änderung an
   bestehenden Tabellen).
 
+### Etiketten-Designer & Etikettendruck (P5 / Feature A2, `apps/etiketten`)
+
+```mermaid
+erDiagram
+    ETIKETTENFORMAT ||--o{ ETIKETTENVORLAGE : "PROTECT"
+    ETIKETTENVORLAGE ||--o{ VORLAGENVERSION : "PROTECT, unveränderlich"
+    ETIKETTENVORLAGE |o--o{ ETIKETTENVORLAGE : "kopie_von"
+    ETIKETTENVORLAGE |o..o{ ETIKETTENDRUCK : "ohne DB-Fremdschlüssel"
+    DRUCKAUFTRAG |o..o{ ETIKETTENDRUCK : "ohne DB-Fremdschlüssel"
+```
+
+| Tabelle | Wichtige Felder | Schlüssel / Typen | Werte |
+|---|---|---|---|
+| `etiketten_etikettenformat` | `name`, `beschreibung`, `art`, `breite_mm`, `hoehe_mm`, `seite_breite_mm`, `seite_hoehe_mm`, `spalten`, `zeilen`, `abstand_x_mm`, `abstand_y_mm`, `rand_oben_mm`, `rand_links_mm`, `standard`, `aktiv`, `angelegt_am` | `name` unique; Checks `etikettenformat_groesse` (> 0), `etikettenformat_raster` (≥ 1) | `art`: `ROLLE`, `BOGEN`; Maße als Dezimal in mm |
+| `etiketten_etikettenvorlage` | `name`, `beschreibung`, `kontext`, `format_id`, `inhalt` (JSON, aktuelle Version), `version`, `standard`, `aktiv`, `kopie_von_id`, `angelegt_am`, `geaendert_am`, `geaendert_von_id` | `name` unique; `format` PROTECT | `kontext`: `ARTIKEL`, `LAGERPLATZ`, `CHARGE`, `WARENEINGANG`, `PACKSTUECK`, `FREI` |
+| `etiketten_vorlagenversion` | `vorlage_id`, `version`, `schema_version`, `inhalt` (JSON), `format_name`, `pruefsumme` (SHA-256), `kommentar`, `erstellt_von_id`, `erstellt_am` | Unique `etikett_version_eindeutig` (`vorlage`, `version`); `vorlage` PROTECT | `schema_version`: 1 |
+| `etiketten_etikettendruck` | `zeitpunkt`, `benutzer_id`, `vorlage_id`, `vorlage_name`, `vorlage_version`, `kontext`, `objekte`, `anzahl`, `startposition`, `ausgabe`, `gedruckt`, `druckauftrag_id`, `pruefsumme` | Verweise ohne DB-Fremdschlüssel (`db_constraint=False`, DO_NOTHING) | `ausgabe`: `PDF`, `ZPL`; `gedruckt` = an Drucker gesendet (sonst Download) |
+
+Regeln:
+- Inhalt (`schema: 1`): `{"schema": 1, "elemente": [{"id", "typ", "x", "y", "b", "h", ...}]}` mit Maßen in mm;
+  `typ`: `text`, `linie`, `rahmen`, `bild` (data-URI ≤ 256 KB), `barcode` (`symbologie`: `code128`, `ean13`,
+  `code39`, `datamatrix`, `qr`). Variablen `{name}` in `text` und Barcode-`wert` je Kontext (Katalog
+  `apps/etiketten/daten.py`); das Designer-Element „Variable“ ist ein Textelement mit Platzhalter.
+- Jede inhaltliche Änderung (Inhalt oder Format) legt eine neue `vorlagenversion` an und setzt `version`/`inhalt`
+  der Vorlage; Wiederherstellen erzeugt ebenfalls eine neue Version. Standardformate/-vorlagen (`standard=True`) sind
+  schreibgeschützt; eigene Formate nur ohne Vorlagen löschbar; Vorlagen werden nur deaktiviert.
+- GoBD: Trigger `etiketten_version_unveraenderlich` und `etiketten_druck_unveraenderlich` (Funktion
+  `etiketten_unveraenderlich()`, UPDATE/DELETE verboten); beide stehen in `erp_pruefen`.
+- Druck an Drucker über `apps/druck` (Belegart `ETIKETT`, PDF-Druckauftrag bzw. Raw-ZPL), Verweis in `druckauftrag_id`.
+- Migrationen `etiketten 0001_initial`, `0002_gobd_trigger` und `0003_standardvorlagen` (Datenmigration: drei
+  Standardformate, sieben Standardvorlagen mit Version 1); keine Änderung an bestehenden Tabellen.
+
 ## Beleg-Status
 
 ```mermaid

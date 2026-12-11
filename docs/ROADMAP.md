@@ -390,7 +390,7 @@ Reihenfolge laut freigegebener Agenda (`Feature_Agenda_P0-P4.md`): P0 = 5 Rollen
 - offen/Grenzen: keine Seriennummernerfassung im Kommissionier-Dialog des Versands (Charge je Lieferposition
   vorgebbar, sonst FEFO); LVS-Rückmeldungen prüfen die Sperre erst beim Warenausgang über `buchen()`; Inventur zählt
   je Charge ohne Seriennummern-Sonderlogik; Marktplatz-Bestellungen erscheinen in der Rückverfolgung nur über
-  ihre Lieferscheine; kein Etikettendruck (Barcode-Etiketten für Chargen/Seriennummern); Sperre setzt den Bestand
+  ihre Lieferscheine; Etikettendruck für Chargen/Seriennummern seit P5 / A2; Sperre setzt den Bestand
   nicht automatisch in den Sperrbestand um
 
 ### P2 / Punkt 8 – Kapazitäts- & Ressourcenplanung (**erledigt**, PR #16, Branch `feature/kapazitaet`)
@@ -608,6 +608,27 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt A1.
 - ✅ 44 Tests `apps/druck/tests.py` (CUPS gemockt, Rechte, Trigger, Query-Budget ≤ 15), Druck-Seiten im Mobil-Check
 - offen/Grenzen: keine Treiberverwaltung, keine Druckkostenabrechnung, kein Sammeldruck, Etikettenlayouts erst mit
   A2; Abnahme am echten Drucker durch den Owner
+
+### P5 / A2 – Etiketten-Designer & Etikettendruck (**umgesetzt** auf Branch `feature/etiketten`)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt A2.
+- ✅ Neues Modul `apps/etiketten` (Recht `etiketten`: lesen/drucken) und Rechte-Modul `etiketten_vorlagen`
+  (Vorlagen pflegen, nur Administrator) – Pflegen getrennt von Drucken
+- ✅ Formate in mm (Rolle/Bogen, Spalten × Zeilen, Ränder, Abstände); Standardformate 100 × 50, 62 × 29 und A4 3 × 7
+  per Datenmigration – nicht löschbar, kopierbar; sieben Standardvorlagen
+- ✅ Vorlageninhalt als JSON mit Schema-Version, unveränderliche Versionshistorie (SHA-256, Wiederherstellen als neue
+  Version); Vorschau als PDF und SVG
+- ✅ WYSIWYG-Designer offline (Vanilla-JS, ohne CDN): Text, Variablen, Linie, Rahmen, Bild/Logo, Code-128, EAN-13,
+  Code-39, DataMatrix (ppf-datamatrix), QR (segno)
+- ✅ Druck über A1: PDF oder ZPL (Raw-Drucker), Anzahl, Startposition auf dem Bogen; Download ebenfalls protokolliert
+- ✅ Etikett-Schaltflächen an Artikel, Lagerort/Lagerplatz, Charge/Seriennummer, Wareneingang und Lieferschein
+  (Packstücke); Datenquellen-Resolver je Kontext mit Leserecht-Prüfung
+- ✅ GoBD: Trigger für Versionen und Etikettenprotokoll (in `erp_pruefen`)
+- ✅ Hilfeseite `hilfe/etiketten.md`, REST-API `etiketten/formate`, `vorlagen`, `protokoll`; `docs/schema.yml`
+  neu erzeugt
+- ✅ 41 Tests `apps/etiketten/tests.py` (Rendering je Barcode, EAN-Prüfziffer, Variablen, ZPL, Versionierung, Rechte,
+  API, Query-Budget ≤ 15), Etiketten-Seiten im Mobil-Check
+- offen/Grenzen: keine Bedingungslogik in Vorlagen (v1), ZPL ohne Bilder, keine Drehung, `{seriennummer}` nur bei
+  Seriennummern-Chargen; Abnahme am echten Etikettendrucker durch den Owner
 
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger

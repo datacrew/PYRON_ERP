@@ -1837,3 +1837,87 @@ Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
   treiberabhängig, z. B. `Tray2` vs. `Cassette2`) erfolgt beim Betreiber.
 - **API:** Neue Endpunkte unter `/api/v1/druck/` (`drucker`, `regeln`, `auftraege`, `protokoll`). Bestehende
   Endpunkte bleiben unverändert.
+
+## 32. Etiketten-Designer & Etikettendruck (P5 / Feature A2)
+
+PYRON gestaltet Artikel-, Lagerplatz-, Chargen-/Seriennummern-, Wareneingangs- und Packstück-Etiketten im Browser
+und druckt sie über die Druckverwaltung (Abschnitt 31) – als PDF auf normalen Druckern bzw. Etikettendruckern mit
+Treiber oder als **ZPL** auf Raw-Druckern (Zebra o. Ä.). **Ohne CUPS** funktionieren Designer, Vorschau und der
+Download als PDF/ZPL trotzdem.
+
+Das Update bringt das Modul `etiketten` (plus das reine Rechte-Modul `etiketten_vorlagen`) mit drei Migrationen:
+
+- `etiketten 0001_initial`: neue Tabellen `etiketten_etikettenformat`, `etiketten_etikettenvorlage`,
+  `etiketten_vorlagenversion` und `etiketten_etikettendruck`.
+- `etiketten 0002_gobd_trigger`: Datenbank-Trigger `etiketten_version_unveraenderlich` (Versionshistorie) und
+  `etiketten_druck_unveraenderlich` (Etikettenprotokoll) – UPDATE/DELETE verboten. `erp_pruefen` prüft beide.
+- `etiketten 0003_standardvorlagen`: Datenmigration mit den Standardformaten 100 × 50 mm, 62 × 29 mm und
+  A4-Bogen 3 × 7 sowie sieben Standardvorlagen (schreibgeschützt, kopierbar).
+
+Bestehende Tabellen werden nicht verändert. `erp_grunddaten` ergänzt die Module und das Recht `etiketten`
+(lesen + drucken) in den Standardprofilen mit Druckrecht; das Pflegen von Vorlagen (`etiketten_vorlagen`) hat
+standardmäßig nur der Administrator.
+
+### Pakete
+
+Zwei neue, reine Python-Abhängigkeiten in `requirements.txt` (keine Systempakete nötig):
+
+- `segno` (BSD-Lizenz) – QR-Codes,
+- `ppf-datamatrix` (MIT-Lizenz) – DataMatrix.
+
+Code-128, Code-39 und EAN-13 nutzen das bereits vorhandene `python-barcode`, PDF entsteht wie bisher mit WeasyPrint.
+Der Designer läuft vollständig aus `static/etiketten/` (kein CDN) – nach dem Update `collectstatic` ausführen.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/pip install -r /opt/erp/app/requirements.txt
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+sudo systemctl restart erp erp-worker
+# Prüfung: Pflicht-Trigger etiketten_version_unveraenderlich / etiketten_druck_unveraenderlich
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+
+# Docker Compose (Image neu bauen wegen neuer Python-Pakete)
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Einstellungen (`.env`)
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_ETIKETTEN_ZPL_DPI` | `203` | Auflösung des Etikettendruckers für den ZPL-Export (203, 300 oder 600 dpi) |
+| `ERP_ETIKETTEN_MAX` | `1000` | Höchstzahl Etiketten je Druck bzw. Export |
+
+### Einrichtung in PYRON
+
+1. *Druck → Drucker:* Etikettendrucker anlegen – mit Treiber (PDF, Papierformat z. B. `Custom.100x50mm`) oder als
+   **Raw-Drucker** (CUPS-Warteschlange ohne Treiber, erhält ZPL). *Druck → Druckregeln:* Standarddrucker für die
+   Belegart **Etikett** festlegen.
+2. *Etiketten drucken → Formate:* Standardformat kopieren und an das eigene Material anpassen (Größe, Ränder,
+   Abstände; bei Bögen Spalten × Zeilen).
+3. *Etiketten drucken → Vorlagen:* Standardvorlage kopieren, im **Designer** anpassen (Logo, Texte, Barcodes) und
+   speichern; jede Speicherung ist eine neue Version.
+4. Testdruck über die Schaltfläche **Etikett** an einem Artikel, Lagerort, einer Charge, einem Wareneingang oder
+   Lieferschein; bei ZPL ggf. `ERP_ETIKETTEN_ZPL_DPI` an den Drucker anpassen.
+
+### Hinweise
+
+- **Rechte:** Modul `etiketten` – lesen = Vorlagen, Vorschau, Protokoll; anlegen = drucken bzw. PDF/ZPL ausgeben
+  (Senden an einen Drucker erfordert zusätzlich `druck`/anlegen). Modul `etiketten_vorlagen` – Formate und Vorlagen
+  anlegen, ändern, löschen bzw. deaktivieren. Gedruckt werden nur Daten, die der Benutzer auch lesen darf.
+- **GoBD:** Vorlagenänderungen werden versioniert (unveränderliche Versionen mit SHA-256), jeder Druck und jeder
+  Download wird im Etikettenprotokoll festgehalten (wer, was, wann, Vorlagenversion, Anzahl, Ausgabe, Druckauftrag).
+- **ZPL:** Text (Druckerschrift `^A0`, UTF-8 `^CI28`), Linien/Rahmen, Code-128, EAN-13, Code-39, DataMatrix und QR.
+  Bilder/Logos werden in ZPL weggelassen (Hinweis beim Druck) – für Logos PDF über einen Treiber verwenden.
+- **Abnahme:** Die Tests prüfen Rendering, Barcodes und ZPL-Befehle ohne echten Drucker; die Abnahme am
+  Etikettendrucker (Ausrichtung, Dunkelheit, Medienkalibrierung) erfolgt beim Betreiber.
+- **API:** Neue Endpunkte unter `/api/v1/etiketten/` (`formate`, `vorlagen`, `protokoll`). Bestehende Endpunkte
+  bleiben unverändert.

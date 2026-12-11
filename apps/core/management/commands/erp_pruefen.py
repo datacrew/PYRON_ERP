@@ -35,6 +35,8 @@ PFLICHT_TRIGGER = {
     "intercompany_abstimmung_gobd": "intercompany_icabstimmung",
     "intercompany_protokoll_unveraenderlich": "intercompany_icprotokoll",
     "druck_protokoll_unveraenderlich": "druck_druckprotokoll",
+    "etiketten_version_unveraenderlich": "etiketten_vorlagenversion",
+    "etiketten_druck_unveraenderlich": "etiketten_etikettendruck",
 }
 
 

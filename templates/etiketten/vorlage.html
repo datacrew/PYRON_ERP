@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ v.name }}{% endblock %}
+{% block content %}
+{% include "etiketten/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0 text-break">{{ v.name }}{% if v.standard %} <span class="badge bg-light text-dark border">Standard</span>{% endif %}{% if not v.aktiv %} <span class="badge bg-secondary">inaktiv</span>{% endif %}</h2>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'etiketten:vorlagen' %}"><i class="bi bi-arrow-left"></i> Zurück</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'etiketten:vorschau' v.pk 'pdf' %}" target="_blank" rel="noopener"><i class="bi bi-file-pdf"></i> PDF</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'etiketten:vorschau' v.pk 'svg' %}" target="_blank" rel="noopener"><i class="bi bi-filetype-svg"></i> SVG</a>
+    {% if r.pflegen and not v.standard %}<a class="btn btn-sm btn-primary" href="{% url 'etiketten:designer' v.pk %}"><i class="bi bi-pencil-square"></i> Designer</a>{% endif %}
+    {% if r.drucken and v.aktiv %}<a class="btn btn-sm btn-outline-primary" href="{% url 'etiketten:drucken' %}?vorlage={{ v.pk }}"><i class="bi bi-printer"></i> Drucken</a>{% endif %}
+  </div></div>
+<div class="row g-3">
+  <div class="col-12 col-lg-6"><div class="card"><div class="card-header small fw-semibold">Vorschau (Beispieldaten) · {{ v.format }}</div>
+    <div class="card-body text-center bg-light"><img src="{{ vorschau }}" alt="Vorschau {{ v.name }}" class="img-fluid border bg-white" style="max-height:340px"></div>
+    {% if hinweise %}<div class="card-footer small text-danger">{% for h in hinweise %}<div>{{ h }}</div>{% endfor %}</div>{% endif %}</div>
+    <div class="card mt-3"><div class="card-header small fw-semibold">Angaben</div><div class="card-body small">
+      <dl class="row mb-0"><dt class="col-5">Datenkontext</dt><dd class="col-7">{{ v.get_kontext_display }}</dd>
+      <dt class="col-5">Aktuelle Version</dt><dd class="col-7">v{{ v.version }} ({{ v.geaendert_am|date:"d.m.Y H:i" }}{% if v.geaendert_von %}, {{ v.geaendert_von }}{% endif %})</dd>
+      {% if v.kopie_von %}<dt class="col-5">Kopie von</dt><dd class="col-7"><a href="{% url 'etiketten:vorlage' v.kopie_von.pk %}">{{ v.kopie_von }}</a></dd>{% endif %}
+      {% if v.beschreibung %}<dt class="col-5">Beschreibung</dt><dd class="col-7">{{ v.beschreibung }}</dd>{% endif %}</dl>
+      <details class="mt-2"><summary>Verfügbare Variablen</summary><ul class="mb-0 mt-1">{% for k, t in variablen.items %}<li><code>{{ "{" }}{{ k }}{{ "}" }}</code> – {{ t }}</li>{% endfor %}</ul></details>
+    </div></div>
+  </div>
+  <div class="col-12 col-lg-6">
+    {% if form %}<form method="post" novalidate class="card mb-3">{% csrf_token %}<div class="card-header small fw-semibold">Stammdaten</div><div class="card-body">{% include "generic/_formfelder.html" %}
+      <button class="btn btn-primary mt-3"><i class="bi bi-check2"></i> Speichern</button></div></form>{% endif %}
+    {% if v.standard %}<div class="alert alert-info small">Mitgelieferte Standardvorlage: schreibgeschützt. Kopieren Sie die Vorlage, um sie anzupassen.</div>{% endif %}
+    {% if r.anlegen %}<form method="post" action="{% url 'etiketten:vorlage_kopieren' v.pk %}" class="card mb-3">{% csrf_token %}<div class="card-header small fw-semibold">Kopieren</div><div class="card-body">{% include "generic/_formfelder.html" with form=kopierform %}
+      <button class="btn btn-outline-primary mt-3"><i class="bi bi-copy"></i> Kopie anlegen</button></div></form>{% endif %}
+    <div class="card"><div class="card-header small fw-semibold">Versionshistorie</div>
+      <table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Version</th><th>Kommentar</th><th>Format</th><th class="text-end">Aktionen</th></tr></thead>
+      <tbody>{% for ver in versionen %}<tr>
+        <td data-label="Version">v{{ ver.version }}<div class="small text-muted">{{ ver.erstellt_am|date:"d.m.Y H:i" }}{% if ver.erstellt_von %} · {{ ver.erstellt_von }}{% endif %}</div></td>
+        <td data-label="Kommentar" class="small text-break">{{ ver.kommentar }}<div class="text-muted" title="SHA-256">{{ ver.pruefsumme|truncatechars:14 }} · Schema {{ ver.schema_version }}</div></td>
+        <td data-label="Format" class="small text-break">{{ ver.format_name }}</td>
+        <td data-label="Aktionen" class="text-end"><div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'etiketten:vorschau' v.pk 'svg' %}?version={{ ver.version }}" target="_blank" rel="noopener" title="Vorschau dieser Version"><i class="bi bi-eye"></i></a>
+          {% if r.pflegen and not v.standard and ver.version != v.version %}<form method="post" action="{% url 'etiketten:version_wiederherstellen' v.pk ver.version %}" onsubmit="return confirm('Version {{ ver.version }} als neue Version wiederherstellen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" title="Wiederherstellen"><i class="bi bi-arrow-counterclockwise"></i></button></form>{% endif %}
+        </div></td></tr>{% endfor %}</tbody></table>
+      <div class="card-footer small text-muted">Versionen sind unveränderlich (GoBD); Wiederherstellen legt eine neue Version an.</div></div>
+  </div>
+</div>
+{% endblock %}

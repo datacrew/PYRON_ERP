@@ -5177,6 +5177,743 @@ paths:
               schema:
                 $ref: '#/components/schemas/Prognose'
           description: ''
+  /api/v1/etiketten/formate/:
+    get:
+      operationId: etiketten_formate_list
+      description: |-
+        Etikettenformate (Größe in mm, Rolle oder Bogen mit Raster, Ränder, Abstände). Mitgelieferte
+        Standardformate können nicht geändert oder gelöscht, aber kopiert werden.
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: art
+        required: false
+        in: query
+        description: 'Zulässig: ROLLE, BOGEN. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: name, beschreibung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: name, breite_mm, hoehe_mm.'
+        schema:
+          type: string
+      - name: standard
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      tags:
+      - etiketten
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEtikettenformatList'
+          description: ''
+    post:
+      operationId: etiketten_formate_create
+      description: |-
+        Etikettenformate (Größe in mm, Rolle oder Bogen mit Raster, Ränder, Abstände). Mitgelieferte
+        Standardformate können nicht geändert oder gelöscht, aber kopiert werden.
+      tags:
+      - etiketten
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Etikettenformat'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Etikettenformat'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Etikettenformat'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Etikettenformat'
+          description: ''
+  /api/v1/etiketten/formate/{id}/:
+    get:
+      operationId: etiketten_formate_retrieve
+      description: |-
+        Etikettenformate (Größe in mm, Rolle oder Bogen mit Raster, Ränder, Abstände). Mitgelieferte
+        Standardformate können nicht geändert oder gelöscht, aber kopiert werden.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Etikettenformat identifiziert.
+        required: true
+      tags:
+      - etiketten
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Etikettenformat'
+          description: ''
+    patch:
+      operationId: etiketten_formate_partial_update
+      description: |-
+        Etikettenformate (Größe in mm, Rolle oder Bogen mit Raster, Ränder, Abstände). Mitgelieferte
+        Standardformate können nicht geändert oder gelöscht, aber kopiert werden.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Etikettenformat identifiziert.
+        required: true
+      tags:
+      - etiketten
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEtikettenformat'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEtikettenformat'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEtikettenformat'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Etikettenformat'
+          description: ''
+    delete:
+      operationId: etiketten_formate_destroy
+      description: |-
+        Etikettenformate (Größe in mm, Rolle oder Bogen mit Raster, Ränder, Abstände). Mitgelieferte
+        Standardformate können nicht geändert oder gelöscht, aber kopiert werden.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Etikettenformat identifiziert.
+        required: true
+      tags:
+      - etiketten
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/etiketten/formate/{id}/kopieren/:
+    post:
+      operationId: etiketten_formate_kopieren_create
+      description: Format (auch Standardformat) als bearbeitbare Kopie anlegen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Etikettenformat identifiziert.
+        required: true
+      tags:
+      - etiketten
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EtikettenformatKopie'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EtikettenformatKopie'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EtikettenformatKopie'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Etikettenformat'
+          description: ''
+  /api/v1/etiketten/protokoll/:
+    get:
+      operationId: etiketten_protokoll_list
+      description: Etikettenprotokoll (wer hat wann welche Etiketten mit welcher Vorlagenversion
+        ausgegeben) – nur lesen.
+      parameters:
+      - name: ausgabe
+        required: false
+        in: query
+        description: 'Zulässig: PDF, ZPL. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: benutzer
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: datum_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: datum_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: gedruckt
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: kontext
+        required: false
+        in: query
+        description: 'Zulässig: ARTIKEL, LAGERPLATZ, CHARGE, WARENEINGANG, PACKSTUECK,
+          FREI. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: vorlage_name, objekte.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt, anzahl.'
+        schema:
+          type: string
+      - name: vorlage
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      tags:
+      - etiketten
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEtikettendruckList'
+          description: ''
+  /api/v1/etiketten/protokoll/{id}/:
+    get:
+      operationId: etiketten_protokoll_retrieve
+      description: Etikettenprotokoll (wer hat wann welche Etiketten mit welcher Vorlagenversion
+        ausgegeben) – nur lesen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Etikettendruck identifiziert.
+        required: true
+      tags:
+      - etiketten
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Etikettendruck'
+          description: ''
+    put:
+      operationId: etiketten_protokoll_update
+      description: Etikettenprotokoll (wer hat wann welche Etiketten mit welcher Vorlagenversion
+        ausgegeben) – nur lesen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Etikettendruck identifiziert.
+        required: true
+      tags:
+      - etiketten
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Etikettendruck'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Etikettendruck'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Etikettendruck'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Etikettendruck'
+          description: ''
+  /api/v1/etiketten/vorlagen/:
+    get:
+      operationId: etiketten_vorlagen_list
+      description: |-
+        Etikettenvorlagen. Jede inhaltliche Änderung (PATCH mit ``inhalt`` oder ``format``) erzeugt eine neue,
+        unveränderliche Version. Standardvorlagen sind schreibgeschützt (409), aber kopierbar. Vorlagen werden nicht
+        gelöscht, sondern mit ``aktiv=false`` deaktiviert.
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: format
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: kontext
+        required: false
+        in: query
+        description: 'Zulässig: ARTIKEL, LAGERPLATZ, CHARGE, WARENEINGANG, PACKSTUECK,
+          FREI. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: name, beschreibung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: name, kontext, geaendert_am, version.'
+        schema:
+          type: string
+      - name: standard
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      tags:
+      - etiketten
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEtikettenvorlageListeList'
+          description: ''
+    post:
+      operationId: etiketten_vorlagen_create
+      description: |-
+        Etikettenvorlagen. Jede inhaltliche Änderung (PATCH mit ``inhalt`` oder ``format``) erzeugt eine neue,
+        unveränderliche Version. Standardvorlagen sind schreibgeschützt (409), aber kopierbar. Vorlagen werden nicht
+        gelöscht, sondern mit ``aktiv=false`` deaktiviert.
+      tags:
+      - etiketten
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Etikettenvorlage'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Etikettenvorlage'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Etikettenvorlage'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Etikettenvorlage'
+          description: ''
+  /api/v1/etiketten/vorlagen/{id}/:
+    get:
+      operationId: etiketten_vorlagen_retrieve
+      description: |-
+        Etikettenvorlagen. Jede inhaltliche Änderung (PATCH mit ``inhalt`` oder ``format``) erzeugt eine neue,
+        unveränderliche Version. Standardvorlagen sind schreibgeschützt (409), aber kopierbar. Vorlagen werden nicht
+        gelöscht, sondern mit ``aktiv=false`` deaktiviert.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Etikettenvorlage identifiziert.
+        required: true
+      tags:
+      - etiketten
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Etikettenvorlage'
+          description: ''
+    patch:
+      operationId: etiketten_vorlagen_partial_update
+      description: |-
+        Etikettenvorlagen. Jede inhaltliche Änderung (PATCH mit ``inhalt`` oder ``format``) erzeugt eine neue,
+        unveränderliche Version. Standardvorlagen sind schreibgeschützt (409), aber kopierbar. Vorlagen werden nicht
+        gelöscht, sondern mit ``aktiv=false`` deaktiviert.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Etikettenvorlage identifiziert.
+        required: true
+      tags:
+      - etiketten
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEtikettenvorlage'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEtikettenvorlage'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEtikettenvorlage'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Etikettenvorlage'
+          description: ''
+  /api/v1/etiketten/vorlagen/{id}/drucken/:
+    post:
+      operationId: etiketten_vorlagen_drucken_create
+      description: |-
+        Etiketten erzeugen: als Datei (PDF/ZPL Base64) oder über das Druckmodul an einen Drucker. Jede Ausgabe
+        wird im Etikettenprotokoll festgehalten.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Etikettenvorlage identifiziert.
+        required: true
+      tags:
+      - etiketten
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EtikettendruckAnfrage'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EtikettendruckAnfrage'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EtikettendruckAnfrage'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EtikettendruckErgebnis'
+          description: ''
+  /api/v1/etiketten/vorlagen/{id}/kopieren/:
+    post:
+      operationId: etiketten_vorlagen_kopieren_create
+      description: Vorlage (auch Standardvorlage) als bearbeitbare Kopie anlegen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Etikettenvorlage identifiziert.
+        required: true
+      tags:
+      - etiketten
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EtikettenvorlageKopie'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EtikettenvorlageKopie'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EtikettenvorlageKopie'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Etikettenvorlage'
+          description: ''
+  /api/v1/etiketten/vorlagen/{id}/versionen/:
+    get:
+      operationId: etiketten_vorlagen_versionen_list
+      description: Versionshistorie (neueste zuerst, unveränderlich).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Etikettenvorlage identifiziert.
+        required: true
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      tags:
+      - etiketten
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVorlagenVersionList'
+          description: ''
+  /api/v1/etiketten/vorlagen/{id}/vorschau/:
+    get:
+      operationId: etiketten_vorlagen_vorschau_retrieve
+      description: Vorschau mit Beispieldaten als SVG (ein Etikett) oder PDF (Seite
+        im Format der Vorlage).
+      parameters:
+      - in: query
+        name: art
+        schema:
+          type: string
+          enum:
+          - pdf
+          - svg
+        description: 'Standard: svg'
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Etikettenvorlage identifiziert.
+        required: true
+      - in: query
+        name: version
+        schema:
+          type: integer
+        description: Ältere Version anzeigen
+      tags:
+      - etiketten
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            image/svg+xml:
+              schema:
+                type: string
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/etiketten/vorlagen/{id}/wiederherstellen/:
+    post:
+      operationId: etiketten_vorlagen_wiederherstellen_create
+      description: Inhalt einer älteren Version als neue Version übernehmen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Etikettenvorlage identifiziert.
+        required: true
+      tags:
+      - etiketten
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EtikettenWiederherstellen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EtikettenWiederherstellen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EtikettenWiederherstellen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Etikettenvorlage'
+          description: ''
+  /api/v1/etiketten/vorlagen/variablen/:
+    get:
+      operationId: etiketten_vorlagen_variablen_retrieve
+      description: 'Katalog: Variablen je Datenkontext und unterstützte Barcode-Typen.'
+      tags:
+      - etiketten
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EtikettenVariablen'
+          description: ''
   /api/v1/fertigungsauftraege/:
     get:
       operationId: fertigungsauftraege_list
@@ -17842,6 +18579,467 @@ components:
         * `` - –
         * `ABGESTIMMT` - Abgestimmt
         * `DIFFERENZ` - Mit Differenz abgeschlossen
+    EtikettenAusgabeEnum:
+      enum:
+      - PDF
+      - ZPL
+      type: string
+      description: |-
+        * `PDF` - PDF
+        * `ZPL` - ZPL (Zebra)
+    EtikettenKontextEnum:
+      enum:
+      - ARTIKEL
+      - LAGERPLATZ
+      - CHARGE
+      - WARENEINGANG
+      - PACKSTUECK
+      - FREI
+      type: string
+      description: |-
+        * `ARTIKEL` - Artikel
+        * `LAGERPLATZ` - Lagerplatz
+        * `CHARGE` - Charge / Seriennummer
+        * `WARENEINGANG` - Wareneingang
+        * `PACKSTUECK` - Packstück (Lieferschein)
+        * `FREI` - Frei (ohne Datenquelle)
+    EtikettenVariablen:
+      type: object
+      properties:
+        variablen:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: string
+        symbologien:
+          type: object
+          additionalProperties:
+            type: string
+        schema_version:
+          type: integer
+      required:
+      - schema_version
+      - symbologien
+      - variablen
+    EtikettenWiederherstellen:
+      type: object
+      properties:
+        version:
+          type: integer
+      required:
+      - version
+    Etikettendruck:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        benutzer_name:
+          type: string
+          readOnly: true
+        vorlage:
+          type: integer
+          readOnly: true
+          nullable: true
+        vorlage_name:
+          type: string
+          readOnly: true
+          title: Vorlage
+        vorlage_version:
+          type: integer
+          readOnly: true
+          title: Vorlagenversion
+        kontext:
+          allOf:
+          - $ref: '#/components/schemas/EtikettenKontextEnum'
+          readOnly: true
+          title: Datenkontext
+        objekte:
+          type: string
+          readOnly: true
+          title: Datensätze
+          description: IDs der Quelldatensätze.
+        anzahl:
+          type: integer
+          readOnly: true
+          title: Anzahl Etiketten
+        startposition:
+          type: integer
+          readOnly: true
+        ausgabe:
+          allOf:
+          - $ref: '#/components/schemas/EtikettenAusgabeEnum'
+          readOnly: true
+        gedruckt:
+          type: boolean
+          readOnly: true
+          title: An Drucker gesendet
+          description: Nein = als Datei heruntergeladen.
+        druckauftrag:
+          type: integer
+          readOnly: true
+          nullable: true
+        pruefsumme:
+          type: string
+          readOnly: true
+          title: SHA-256 der Ausgabe
+      required:
+      - anzahl
+      - ausgabe
+      - benutzer
+      - benutzer_name
+      - druckauftrag
+      - gedruckt
+      - id
+      - kontext
+      - objekte
+      - pruefsumme
+      - startposition
+      - vorlage
+      - vorlage_name
+      - vorlage_version
+      - zeitpunkt
+    EtikettendruckAnfrage:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: IDs der Quelldatensätze (Artikel, Lagerplatz, Charge, Wareneingang,
+            Lieferung); leer bei Kontext FREI.
+        anzahl:
+          type: integer
+          minimum: 1
+          default: 1
+          description: Etiketten je Datensatz.
+        startposition:
+          type: integer
+          minimum: 1
+          default: 1
+          description: 'Nur Bogen: erstes freies Etikett (1 = links oben).'
+        ausgabe:
+          allOf:
+          - $ref: '#/components/schemas/EtikettenAusgabeEnum'
+          default: PDF
+        ziel:
+          allOf:
+          - $ref: '#/components/schemas/ZielEnum'
+          default: datei
+        drucker:
+          type: integer
+          nullable: true
+          description: Nur ziel=drucker; leer = Druckregel „Etikett“.
+        menge:
+          type: string
+          description: Wert für die Variable {menge}, falls die Quelle keine liefert.
+          maxLength: 40
+    EtikettendruckErgebnis:
+      type: object
+      properties:
+        protokoll:
+          type: integer
+        etiketten:
+          type: integer
+        ausgabe:
+          type: string
+        hinweise:
+          type: array
+          items:
+            type: string
+        dateiname:
+          type: string
+        inhaltstyp:
+          type: string
+        daten_base64:
+          type: string
+          nullable: true
+          description: Nur ziel=datei.
+        druckauftrag:
+          type: integer
+          nullable: true
+          description: Nur ziel=drucker.
+        druckauftrag_status:
+          type: string
+          nullable: true
+      required:
+      - ausgabe
+      - dateiname
+      - daten_base64
+      - druckauftrag
+      - druckauftrag_status
+      - etiketten
+      - hinweise
+      - inhaltstyp
+      - protokoll
+    Etikettenformat:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 80
+        beschreibung:
+          type: string
+          maxLength: 255
+        art:
+          $ref: '#/components/schemas/EtikettenformatArtEnum'
+        breite_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          title: Etikettbreite (mm)
+        hoehe_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          title: Etiketthöhe (mm)
+        seite_breite_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          title: Seitenbreite (mm)
+          description: Nur Bogen, z. B. 210 für A4. Bei Rollen = Etikettbreite.
+        seite_hoehe_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          title: Seitenhöhe (mm)
+          description: Nur Bogen, z. B. 297 für A4.
+        spalten:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        zeilen:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        abstand_x_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Abstand waagerecht (mm)
+        abstand_y_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Abstand senkrecht (mm)
+        rand_oben_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Rand oben (mm)
+        rand_links_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Rand links (mm)
+        je_seite:
+          type: integer
+          readOnly: true
+        standard:
+          type: boolean
+          readOnly: true
+          title: Standardformat
+          description: 'Mitgeliefert: schreibgeschützt, nicht löschbar, aber kopierbar.'
+        aktiv:
+          type: boolean
+        angelegt_am:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - angelegt_am
+      - breite_mm
+      - hoehe_mm
+      - id
+      - je_seite
+      - name
+      - standard
+    EtikettenformatArtEnum:
+      enum:
+      - ROLLE
+      - BOGEN
+      type: string
+      description: |-
+        * `ROLLE` - Rolle (ein Etikett je Seite)
+        * `BOGEN` - Bogen (mehrere Etiketten je Seite)
+    EtikettenformatKopie:
+      type: object
+      properties:
+        name:
+          type: string
+    Etikettenvorlage:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 100
+        beschreibung:
+          type: string
+          maxLength: 255
+        kontext:
+          allOf:
+          - $ref: '#/components/schemas/EtikettenKontextEnum'
+          title: Datenkontext
+          description: |-
+            Bestimmt, welche Variablen zur Verfügung stehen und wo die Vorlage angeboten wird.
+
+            * `ARTIKEL` - Artikel
+            * `LAGERPLATZ` - Lagerplatz
+            * `CHARGE` - Charge / Seriennummer
+            * `WARENEINGANG` - Wareneingang
+            * `PACKSTUECK` - Packstück (Lieferschein)
+            * `FREI` - Frei (ohne Datenquelle)
+        format:
+          type: integer
+        format_name:
+          type: string
+          readOnly: true
+        inhalt:
+          description: 'Versioniertes JSON: {"schema": 1, "elemente": [...]}.'
+        version:
+          type: integer
+          readOnly: true
+          title: Aktuelle Version
+        standard:
+          type: boolean
+          readOnly: true
+          title: Standardvorlage
+        aktiv:
+          type: boolean
+        kopie_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        angelegt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        geaendert_von_name:
+          type: string
+          readOnly: true
+        kommentar:
+          type: string
+          writeOnly: true
+          description: Änderungskommentar für die neue Version.
+          maxLength: 255
+      required:
+      - angelegt_am
+      - format
+      - format_name
+      - geaendert_am
+      - geaendert_von
+      - geaendert_von_name
+      - id
+      - kopie_von
+      - name
+      - standard
+      - version
+    EtikettenvorlageKopie:
+      type: object
+      properties:
+        name:
+          type: string
+    EtikettenvorlageListe:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 100
+        beschreibung:
+          type: string
+          maxLength: 255
+        kontext:
+          allOf:
+          - $ref: '#/components/schemas/EtikettenKontextEnum'
+          title: Datenkontext
+          description: |-
+            Bestimmt, welche Variablen zur Verfügung stehen und wo die Vorlage angeboten wird.
+
+            * `ARTIKEL` - Artikel
+            * `LAGERPLATZ` - Lagerplatz
+            * `CHARGE` - Charge / Seriennummer
+            * `WARENEINGANG` - Wareneingang
+            * `PACKSTUECK` - Packstück (Lieferschein)
+            * `FREI` - Frei (ohne Datenquelle)
+        format:
+          type: integer
+        format_name:
+          type: string
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+          title: Aktuelle Version
+        standard:
+          type: boolean
+          readOnly: true
+          title: Standardvorlage
+        aktiv:
+          type: boolean
+        kopie_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        angelegt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        geaendert_von_name:
+          type: string
+          readOnly: true
+      required:
+      - angelegt_am
+      - format
+      - format_name
+      - geaendert_am
+      - geaendert_von
+      - geaendert_von_name
+      - id
+      - kopie_von
+      - name
+      - standard
+      - version
     FarbeEnum:
       enum:
       - primary
@@ -21247,6 +22445,111 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EdiNachricht'
+    PaginatedEtikettendruckList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Etikettendruck'
+    PaginatedEtikettenformatList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Etikettenformat'
+    PaginatedEtikettenvorlageListeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EtikettenvorlageListe'
     PaginatedFertigungsauftragList:
       type: object
       required:
@@ -22822,6 +24125,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Vertretung'
+    PaginatedVorlagenVersionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/VorlagenVersion'
     PaginatedWareneingangList:
       type: object
       required:
@@ -23851,6 +25189,154 @@ components:
           description: Überschreibt den Schacht des Druckers, z. B. Briefpapier aus
             „Tray1“.
           maxLength: 40
+    PatchedEtikettenformat:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 80
+        beschreibung:
+          type: string
+          maxLength: 255
+        art:
+          $ref: '#/components/schemas/EtikettenformatArtEnum'
+        breite_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          title: Etikettbreite (mm)
+        hoehe_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          title: Etiketthöhe (mm)
+        seite_breite_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          title: Seitenbreite (mm)
+          description: Nur Bogen, z. B. 210 für A4. Bei Rollen = Etikettbreite.
+        seite_hoehe_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+          title: Seitenhöhe (mm)
+          description: Nur Bogen, z. B. 297 für A4.
+        spalten:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        zeilen:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        abstand_x_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Abstand waagerecht (mm)
+        abstand_y_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Abstand senkrecht (mm)
+        rand_oben_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Rand oben (mm)
+        rand_links_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Rand links (mm)
+        je_seite:
+          type: integer
+          readOnly: true
+        standard:
+          type: boolean
+          readOnly: true
+          title: Standardformat
+          description: 'Mitgeliefert: schreibgeschützt, nicht löschbar, aber kopierbar.'
+        aktiv:
+          type: boolean
+        angelegt_am:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedEtikettenvorlage:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 100
+        beschreibung:
+          type: string
+          maxLength: 255
+        kontext:
+          allOf:
+          - $ref: '#/components/schemas/EtikettenKontextEnum'
+          title: Datenkontext
+          description: |-
+            Bestimmt, welche Variablen zur Verfügung stehen und wo die Vorlage angeboten wird.
+
+            * `ARTIKEL` - Artikel
+            * `LAGERPLATZ` - Lagerplatz
+            * `CHARGE` - Charge / Seriennummer
+            * `WARENEINGANG` - Wareneingang
+            * `PACKSTUECK` - Packstück (Lieferschein)
+            * `FREI` - Frei (ohne Datenquelle)
+        format:
+          type: integer
+        format_name:
+          type: string
+          readOnly: true
+        inhalt:
+          description: 'Versioniertes JSON: {"schema": 1, "elemente": [...]}.'
+        version:
+          type: integer
+          readOnly: true
+          title: Aktuelle Version
+        standard:
+          type: boolean
+          readOnly: true
+          title: Standardvorlage
+        aktiv:
+          type: boolean
+        kopie_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        angelegt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        geaendert_von_name:
+          type: string
+          readOnly: true
+        kommentar:
+          type: string
+          writeOnly: true
+          description: Änderungskommentar für die neue Version.
+          maxLength: 255
     PatchedFertigungsauftrag:
       type: object
       properties:
@@ -27424,6 +28910,54 @@ components:
           type: integer
       required:
       - verworfen
+    VorlagenVersion:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        schema_version:
+          type: integer
+          readOnly: true
+        inhalt:
+          readOnly: true
+        format_name:
+          type: string
+          readOnly: true
+          title: Format zum Zeitpunkt
+        pruefsumme:
+          type: string
+          readOnly: true
+          title: SHA-256
+        kommentar:
+          type: string
+          readOnly: true
+          title: Änderungskommentar
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_von_name:
+          type: string
+          readOnly: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - erstellt_am
+      - erstellt_von
+      - erstellt_von_name
+      - format_name
+      - id
+      - inhalt
+      - kommentar
+      - pruefsumme
+      - schema_version
+      - version
     VorschlagIds:
       type: object
       properties:
@@ -28067,6 +29601,14 @@ components:
       description: |-
         * `KORREKTUR` - Korrektur
         * `NACHTRAG` - Nachtrag
+    ZielEnum:
+      enum:
+      - datei
+      - drucker
+      type: string
+      description: |-
+        * `datei` - Datei (Base64)
+        * `drucker` - Drucker
     Zugriff:
       type: object
       properties:

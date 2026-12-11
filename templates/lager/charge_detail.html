@@ -10,6 +10,7 @@
   <a class="btn btn-sm btn-outline-secondary" href="{% url 'lager:artikel' charge.artikel_id %}"><i class="bi bi-box"></i> Artikelbestand</a>
   <a class="btn btn-sm btn-outline-secondary" href="{% url 'lager:charge_bearbeiten' charge.pk %}"><i class="bi bi-pencil"></i> Stammdaten bearbeiten</a>
   <a class="btn btn-sm btn-outline-danger" href="{% url 'lager:charge_rueckruf' charge.pk %}"><i class="bi bi-exclamation-octagon"></i> Rückrufliste</a>
+  {% include "etiketten/_button.html" with kontext="CHARGE" ids=charge.pk %}
 </div>
 <div class="row g-3 mb-3">
   <div class="col-lg-6"><div class="card h-100"><div class="card-header bg-white fw-semibold">Stammdaten</div><div class="card-body">

@@ -101,6 +101,8 @@ ERP_APPS = [
     "apps.postfach",
     "apps.jobs",
     "apps.druck",
+    "apps.etiketten",
+    "apps.etiketten_vorlagen",
 ]
 
 INSTALLED_APPS = [
@@ -390,6 +392,10 @@ ERP_DRUCK_CUPS_SERVER = os.environ.get("ERP_DRUCK_CUPS_SERVER", "")
 ERP_DRUCK_SOFORT = os.environ.get("ERP_DRUCK_SOFORT", "auto")
 ERP_DRUCK_TIMEOUT = int(os.environ.get("ERP_DRUCK_TIMEOUT") or 30)
 
+# Etiketten (P5 Feature A2): Auflösung der ZPL-Ausgabe in dpi (203 oder 300) und maximale Etiketten je Druck.
+ERP_ETIKETTEN_ZPL_DPI = int(os.environ.get("ERP_ETIKETTEN_ZPL_DPI") or 203)
+ERP_ETIKETTEN_MAX = int(os.environ.get("ERP_ETIKETTEN_MAX") or 1000)
+
 # Dreifach-Abgleich Bestellung/Wareneingang/Rechnung: Toleranzen je Position. Eine Preisabweichung gilt erst als
 # Abweichung, wenn sie die Prozent- UND die Betragsgrenze überschreitet (Kleinstbeträge/Rundung).
 ERP_DMS_TOLERANZ_MENGE_PROZENT = os.environ.get("ERP_DMS_TOLERANZ_MENGE_PROZENT", "0")
@@ -441,7 +447,10 @@ SPECTACULAR_SETTINGS = {
                             "DruckPapierformatEnum": "apps.druck.models.Papierformat",
                             "DruckerStatusEnum": "apps.druck.models.Drucker.Status",
                             "DruckauftragStatusEnum": "apps.druck.models.Druckauftrag.Status",
-                            "DruckProtokollAktionEnum": "apps.druck.models.DruckProtokoll.Aktion"},
+                            "DruckProtokollAktionEnum": "apps.druck.models.DruckProtokoll.Aktion",
+                            "EtikettenKontextEnum": "apps.etiketten.models.Kontext",
+                            "EtikettenformatArtEnum": "apps.etiketten.models.Etikettenformat.Art",
+                            "EtikettenAusgabeEnum": "apps.etiketten.models.Etikettendruck.Ausgabe"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)

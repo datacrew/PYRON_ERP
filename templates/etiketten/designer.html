@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Designer: {{ v.name }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'etiketten/designer.css' %}">
+{% include "etiketten/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h2 class="h5 m-0 text-break">Designer: {{ v.name }} <span class="text-muted small">v<span id="ed-version">{{ v.version }}</span> · {{ v.format }}</span></h2>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'etiketten:vorlage' v.pk %}"><i class="bi bi-arrow-left"></i> Zurück</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'etiketten:vorschau' v.pk 'pdf' %}" target="_blank" rel="noopener"><i class="bi bi-file-pdf"></i> PDF (gespeichert)</a></div></div>
+<div id="etikett-designer" class="ed" data-csrf="{{ csrf_token }}">
+  <div class="ed-werkzeuge d-flex flex-wrap gap-1 mb-2" role="toolbar" aria-label="Elemente hinzufügen">
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-neu="text"><i class="bi bi-fonts"></i> Text</button>
+    <select class="form-select form-select-sm w-auto" data-neu="variable" aria-label="Variable einfügen"><option value="">+ Variable …</option>{% for k, t in konfig.variablen.items %}<option value="{{ k }}">{{ t }} {{ "{" }}{{ k }}{{ "}" }}</option>{% endfor %}</select>
+    <select class="form-select form-select-sm w-auto" data-neu="barcode" aria-label="Barcode einfügen"><option value="">+ Barcode …</option>{% for k, t in konfig.symbologien.items %}<option value="{{ k }}">{{ t }}</option>{% endfor %}</select>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-neu="linie"><i class="bi bi-dash-lg"></i> Linie</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-neu="rahmen"><i class="bi bi-square"></i> Rahmen</button>
+    <label class="btn btn-sm btn-outline-secondary mb-0"><i class="bi bi-image"></i> Logo/Bild<input type="file" accept="image/png,image/jpeg,image/gif,image/svg+xml" class="d-none" data-neu="bild"></label>
+    <span class="ms-auto d-flex gap-1 align-items-center"><button type="button" class="btn btn-sm btn-outline-secondary" data-zoom="-1" aria-label="Verkleinern"><i class="bi bi-zoom-out"></i></button><button type="button" class="btn btn-sm btn-outline-secondary" data-zoom="1" aria-label="Vergrößern"><i class="bi bi-zoom-in"></i></button></span>
+  </div>
+  <div class="row g-2">
+    <div class="col-12 col-xl-8"><div class="ed-buehne-rahmen"><div class="ed-buehne" tabindex="0" aria-label="Etikett – Elemente per Drag &amp; Drop verschieben"><img class="ed-bild" alt=""><div class="ed-ebenen"></div></div></div>
+      <div class="small text-muted mt-1">Ziehen zum Verschieben, Ecke rechts unten zum Skalieren, Pfeiltasten verschieben um 0,5 mm (mit Umschalt 5 mm), Entf löscht. Raster 0,5 mm.</div>
+      <div class="ed-hinweise small text-danger mt-1" aria-live="polite"></div></div>
+    <div class="col-12 col-xl-4"><div class="card"><div class="card-header small fw-semibold d-flex align-items-center">Eigenschaften<span class="ms-auto d-flex gap-1"><button type="button" class="btn btn-sm btn-outline-secondary" data-aktion="nach-vorn" title="Nach vorn" aria-label="Nach vorn"><i class="bi bi-layer-forward"></i></button><button type="button" class="btn btn-sm btn-outline-secondary" data-aktion="duplizieren" title="Duplizieren" aria-label="Duplizieren"><i class="bi bi-copy"></i></button><button type="button" class="btn btn-sm btn-outline-danger" data-aktion="loeschen" title="Löschen" aria-label="Element löschen"><i class="bi bi-trash"></i></button></span></div>
+      <div class="card-body ed-eigenschaften small"><p class="text-muted mb-0">Element anklicken, um es zu bearbeiten.</p></div></div>
+      <div class="card mt-2"><div class="card-body">
+        <label class="form-label small mb-1" for="ed-kommentar">Änderungskommentar</label><input class="form-control form-control-sm" id="ed-kommentar" maxlength="255" placeholder="z. B. Logo ergänzt">
+        <button type="button" class="btn btn-primary mt-2 w-100" data-aktion="speichern"><i class="bi bi-check2"></i> Speichern (neue Version)</button>
+        <div class="ed-status small mt-2" aria-live="polite"></div></div></div>
+    </div>
+  </div>
+</div>
+{{ konfig|json_script:"etikett-konfig" }}{{ inhalt|json_script:"etikett-inhalt" }}
+<script src="{% static 'etiketten/designer.js' %}" defer></script>
+{% endblock %}
