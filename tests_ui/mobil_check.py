@@ -105,6 +105,17 @@ def seiten(page, basis):
         if teil.isdigit():
             liste.append(f"/rma/neu/?lieferung={teil}")  # Antrag mit Lieferscheinpositionen
             break
+    liste.append("/lager/inventur/")  # Inventur-Ausbau (B2): Liste, Detail, mobile Zählung, Bewertung, Protokoll
+    page.goto(basis + "/lager/inventur/")
+    for href in page.locator('main a[href^="/lager/inventur/"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+        teil = href.split("?")[0].rstrip("/").split("/")[-1]
+        if teil.isdigit():
+            basis_inv = f"/lager/inventur/{teil}/"
+            liste += [basis_inv, basis_inv + "zaehlen/", basis_inv + "bewertung/", basis_inv + "protokoll/"]
+            pos = page.goto(basis + basis_inv + "zaehlen/") and page.locator('main a[href*="?position="]')
+            if pos and pos.count():
+                liste.append(basis_inv + "zaehlen/" + pos.first.get_attribute("href"))  # Zählkarte mit Mengenfeld
+            break
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):
