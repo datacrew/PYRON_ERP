@@ -44,10 +44,17 @@ def index(request):
         ("Bestellanforderungen", "einkauf:banf_liste", "bi-card-checklist", f"{n_banf} offen"),
         ("Lieferantenkatalog", "einkauf:katalog_liste", "bi-journal-bookmark",
          f"{Lieferantenartikel.objects.filter(katalog.gueltig_filter()).count()} gültige Konditionen"),
+        ("Einfuhrkalkulation", "zoll:kalkulationen", "bi-calculator", _zoll_text()),  # P5 C1
     ]
     return render(request, "einkauf/index.html", {
         "kacheln": kacheln, "naechste": sorted(offen, key=lambda p: (p.termin is None, p.termin))[:10],
     })
+
+
+def _zoll_text():
+    from apps.zoll.models import Einfuhrkalkulation
+
+    return f"{Einfuhrkalkulation.objects.count()} Referenzkalkulationen (Zollwert, Zoll, EUSt)"
 
 
 def _dispo_text():
@@ -209,6 +216,9 @@ def detail(request, pk):
         "darf_freigeben": hat_recht(u, M, "freigeben"),
         "darf_anlegen": hat_recht(u, M, "anlegen"),
         "darf_we": b.ist_offen and hat_recht(u, "wareneingang", "anlegen"),
+        # P5 C1: Einfuhr-Referenzkalkulationen zur Bestellung (Recht Einkauf/Anlegen zum Kalkulieren)
+        "darf_zoll": b.typ != "ANFRAGE" and hat_recht(u, M, "anlegen"),
+        "einfuhrkalkulationen": list(b.einfuhrkalkulationen.order_by("-erstellt_am", "-pk")[:5]),
     })
 
 

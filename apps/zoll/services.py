@@ -413,6 +413,7 @@ def einstandspreise(artikel_id=None, nur_mit_kalkulation=True):
     from apps.lager.models import ArtikelLager
     from apps.stammdaten.models import Artikel
 
+    artikel_id = getattr(artikel_id, "pk", artikel_id)  # Berichtsfilter liefert das Artikelobjekt
     qs = (Einfuhrkalkulationsposition.objects.filter(artikel__isnull=False)
           .order_by("artikel_id", "-kalkulation__erstellt_am", "-kalkulation_id", "-position")
           .distinct("artikel_id").select_related("kalkulation"))
