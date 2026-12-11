@@ -673,6 +673,26 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt B2. Aufb
   gleitender Ø (kein Niederstwertprinzip/FIFO), keine automatische Fibu-Buchung der Inventurdifferenzen, Zonen
   manuell am Lagerplatz pflegen
 
+### P5 / C1 – Zoll-Stammdaten & Referenzkalkulation (**umgesetzt** auf Branch `feature/zoll-kalkulation`)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt C1. Neue App `apps/zoll`.
+- ✅ Artikel: Zolltarifnummer mit Formatprüfung (8/10-stellig, Normalisierung), Ursprungsland, Netto-/Bruttogewicht,
+  Präferenzkennzeichen (Migration `stammdaten 0008`)
+- ✅ Zollsätze je Warennummer (Präfix)/Land mit Gültigkeitszeitraum, Satzprüfung, CSV-Import mit Fehlerzeilen und
+  Prüfmodus
+- ✅ Einfuhr-Referenzkalkulation (Zollwert, Zoll, EUSt, Nebenkosten, Einstandspreis) aus Bestellung, Artikel oder
+  frei; Aufteilung nach Wert/Gewicht, Fremdwährung, Präferenz- und manueller Satz
+- ✅ Artikelbewertung: Referenz-Einstandspreis am Artikel, Bericht `zoll.einstandspreise`
+- ✅ Rechte: Zollsätze pflegen nur mit *stammdaten/aendern*; Kalkulation mit *einkauf/anlegen*
+- ✅ GoBD: Kalkulationen als Referenzwert gekennzeichnet und unveränderbar, Sätze ohne Rückwirkung (drei Trigger in
+  `erp_pruefen`)
+- ✅ Hilfeseite `hilfe/zoll.md`, REST-API `zoll/saetze` (`finden`, `beenden`) und `zoll/kalkulationen`
+  (`berechnen`); `docs/schema.yml` neu erzeugt
+- ✅ 31 Tests `apps/zoll/tests.py` (Rechenbeispiele mit festen Werten, CSV-Fehlerzeilen, Formatprüfung, Rechte, API,
+  Query-Budget ≤ 15, GoBD-Trigger), Zoll-Seiten im Mobil-Check
+- offen/Grenzen: keine EZT-Online-Abfrage, keine ATLAS-Anmeldung, kein Zollbescheid; keine Antidumping-/
+  Ausgleichszölle, Kontingente, Verbrauchsteuern oder Zollwert-Hinzurechnungen; Nebenkosten nicht in der
+  EUSt-Bemessung; Referenz-Einstandspreis ohne Auswirkung auf Lagerbewertung
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

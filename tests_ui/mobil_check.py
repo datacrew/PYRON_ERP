@@ -116,6 +116,15 @@ def seiten(page, basis):
             if pos and pos.count():
                 liste.append(basis_inv + "zaehlen/" + pos.first.get_attribute("href"))  # Zählkarte mit Mengenfeld
             break
+    # Zoll (C1): Sätze, CSV-Import, Kalkulationen inkl. Detail
+    liste += ["/zoll/", "/zoll/saetze/", "/zoll/saetze/neu/", "/zoll/saetze/import/", "/zoll/kalkulationen/",
+              "/zoll/kalkulationen/neu/"]
+    for start in ("/zoll/saetze/", "/zoll/kalkulationen/"):
+        page.goto(basis + start)
+        for href in page.locator(f'main a[href^="{start}"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+            if href.split("?")[0].rstrip("/").split("/")[-1].isdigit():
+                liste.append(href.split("?")[0])
+                break
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):
