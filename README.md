@@ -990,7 +990,7 @@ Inventur-Ausbau (P5 / Feature B2) ergänzt 19 Tests: Differenzbuchung, Zweitzäh
 Person), Buchungssperre und Fortschreibung, Bewertung zum Bestandspreis, getrennte Rechte (Zählen ≠ Freigeben),
 Blindzählung, Scan-Auflösung (Zähletikett, Lagerplatz, Charge/SN), Nachtrag, GoBD-Trigger, Oberfläche, REST-API und
 Query-Budget (`apps/lager/tests_inventur.py`).
-**Aktueller Stand: 932 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+**Aktueller Stand: 951 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---
