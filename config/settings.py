@@ -106,6 +106,7 @@ ERP_APPS = [
     "apps.rma",
     "apps.zoll",
     "apps.intrastat",
+    "apps.paketversand",
 ]
 
 INSTALLED_APPS = [
@@ -394,6 +395,13 @@ ERP_DRUCK_ADAPTER = os.environ.get("ERP_DRUCK_ADAPTER", "auto")
 ERP_DRUCK_CUPS_SERVER = os.environ.get("ERP_DRUCK_CUPS_SERVER", "")
 ERP_DRUCK_SOFORT = os.environ.get("ERP_DRUCK_SOFORT", "auto")
 ERP_DRUCK_TIMEOUT = int(os.environ.get("ERP_DRUCK_TIMEOUT") or 30)
+
+# Paketversand (P5 E1): ERP_VERSAND_ADAPTER = auto (Adapter je Dienstleister, Standard „Mock“) oder mock (erzwingt
+# global den Mock, z. B. Test-/Schulungssystem). ERP_VERSAND_TIMEOUT: Sekunden je Aufruf der Dienstleister-API.
+# Zugangsdaten je Dienstleister optional per Umgebung: ERP_VERSAND_<CODE>_<FELD>, FELD = BENUTZERNAME, PASSWORT,
+# API_SCHLUESSEL, API_GEHEIMNIS, KUNDENNUMMER, ABRECHNUNGSNUMMER (Vorrang vor den verschlüsselt gespeicherten Werten).
+ERP_VERSAND_ADAPTER = os.environ.get("ERP_VERSAND_ADAPTER", "auto")
+ERP_VERSAND_TIMEOUT = float(os.environ.get("ERP_VERSAND_TIMEOUT") or 15)
 
 # Etiketten (P5 Feature A2): Auflösung der ZPL-Ausgabe in dpi (203 oder 300) und maximale Etiketten je Druck.
 ERP_ETIKETTEN_ZPL_DPI = int(os.environ.get("ERP_ETIKETTEN_ZPL_DPI") or 203)

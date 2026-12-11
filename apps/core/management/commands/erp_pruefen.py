@@ -1,6 +1,6 @@
 """Integritätsprüfung nach Wiederherstellung oder Update.
 
-Prüft: GoBD-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
+Prüft: GoBD-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
 Archiv-PDFs) und der Fibu-Buchungen sowie die SHA-256-Siegel aller DMS-Dateiversionen. Exit-Code 1 bei Fehlern.
 
     python manage.py erp_pruefen [--ohne-pdf]
@@ -47,6 +47,10 @@ PFLICHT_TRIGGER = {
     "intrastat_meldung_gobd": "intrastat_intrastatmeldung",
     "intrastat_position_gobd": "intrastat_intrastatposition",
     "intrastat_quelle_gobd": "intrastat_intrastatquelle",
+    "paketversand_protokoll_unveraenderlich": "paketversand_versandprotokoll",
+    "paketversand_ereignis_unveraenderlich": "paketversand_trackingereignis",
+    "paketversand_packstueck_unveraenderlich": "paketversand_packstueck",
+    "paketversand_sendung_gobd": "paketversand_sendung",
 }
 
 

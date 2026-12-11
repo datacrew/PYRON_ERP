@@ -64,6 +64,8 @@ NUMMERNKREISE = [
     ("IC_VERRECHNUNG", "IC-Verrechnungen", "IC-", True, 5), ("IC_ABSTIMMUNG", "IC-Saldenabstimmungen", "ICA-", True, 4),
     # Retouren/RMA (P5 Feature B1)
     ("RMA", "Retouren (RMA)", "RMA-", True, 5),
+    # Paketversand (P5 Feature E1)
+    ("SEND", "Paketversand – Sendungen", "SEND-", True, 5),
 ]
 
 

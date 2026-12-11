@@ -34,6 +34,7 @@ class Kontext(models.TextChoices):
     WARENEINGANG = "WARENEINGANG", "Wareneingang"
     PACKSTUECK = "PACKSTUECK", "Packstück (Lieferschein)"
     INVENTUR = "INVENTUR", "Zähletikett (Inventur)"
+    VERSAND = "VERSAND", "Versandetikett (Paketversand)"
     FREI = "FREI", "Frei (ohne Datenquelle)"
 
 

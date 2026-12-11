@@ -12,9 +12,11 @@ FORMATE = [
      "seite_breite_mm": 210, "seite_hoehe_mm": 297, "spalten": 3, "zeilen": 7, "rand_oben_mm": "0.45",
      "rand_links_mm": 0, "beschreibung": "Universal-Etiketten für Laserdrucker (z. B. Avery Zweckform 3652, "
                                           "Herma 4453), 21 Etiketten je Bogen."},
+    {"name": "Etikett 100 × 150 mm (Versand)", "art": "ROLLE", "breite_mm": 100, "hoehe_mm": 150,
+     "beschreibung": "Versandetikett der Paketdienste (DHL, DPD, UPS, GLS) – Thermodrucker oder Laser-Etikettenbogen."},
 ]
 
-F100, F62, FA4 = (f["name"] for f in FORMATE)
+F100, F62, FA4, F150 = (f["name"] for f in FORMATE)
 
 
 def _t(x, y, b, h, text, groesse=9, fett=False, ausrichtung="links"):
@@ -115,6 +117,33 @@ VORLAGEN = [
          _linie(66, 40, 31),
          _t(66, 42, 31, 4, "Zeichen:", 7))},
 ]
+
+
+VORLAGEN.append(
+    {"name": "Versandetikett 100 × 150", "kontext": "VERSAND", "format": F150,
+     "beschreibung": "Paketversand (E1): ein Etikett je Packstück mit Absender, Empfänger, Dienstleister, Produkt, "
+                     "Paketnummer als Code-128 und DataMatrix sowie Testhinweis bei Mock/Sandbox.",
+     "inhalt": _inhalt(
+         _t(3, 3, 60, 4, "Von: {absender_name}", 7, True),
+         _t(3, 7, 60, 4, "{absender_strasse}, {absender_land}-{absender_plz} {absender_ort}", 7),
+         _t(64, 3, 33, 7, "{dienstleister_code}", 16, True, "rechts"),
+         _t(64, 10, 33, 4, "{produkt}", 8, ausrichtung="rechts"),
+         _linie(3, 15, 94),
+         _t(3, 18, 30, 4, "An:", 8),
+         _t(3, 23, 94, 7, "{empfaenger_name}", 14, True),
+         _t(3, 31, 94, 5, "{empfaenger_zusatz}", 10),
+         _t(3, 37, 94, 6, "{empfaenger_strasse}", 12),
+         _t(3, 44, 94, 8, "{empfaenger_land}-{empfaenger_plz} {empfaenger_ort}", 16, True),
+         _linie(3, 55, 94),
+         _t(3, 58, 60, 5, "Packstück {packstueck_nr}/{packstueck_anzahl} · {gewicht_kg} kg", 10, True),
+         _t(3, 64, 60, 4, "LS {lieferschein} · Auftrag {auftragsnummer}", 8),
+         _t(3, 69, 60, 4, "{versanddatum} · {sendung}", 7),
+         _bc(70, 57, 27, 27, "datamatrix", "{paketnummer}", False),
+         _linie(3, 88, 94),
+         _bc(6, 92, 88, 32, "code128", "{paketnummer}"),
+         _linie(3, 131, 94),
+         _t(3, 134, 94, 6, "{testhinweis}", 12, True, "mitte"),
+         _t(3, 142, 94, 4, "{dienstleister} – Sendung {sendungsnummer}", 7, ausrichtung="mitte"))})
 
 
 def standard_anlegen(apps=None):

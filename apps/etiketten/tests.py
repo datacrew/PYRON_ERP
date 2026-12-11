@@ -43,6 +43,7 @@ from .models import (SCHEMA_VERSION, Etikettendruck, Etikettenformat, EtikettenF
 
 MEDIA = tempfile.mkdtemp(prefix="erp-etiketten-test-")
 F100, F62, FA4 = "Etikett 100 × 50 mm (Rolle)", "Etikett 62 × 29 mm (Rolle)", "A4-Bogen 3 × 7 (70 × 42,3 mm)"
+F150 = "Etikett 100 × 150 mm (Versand)"
 
 try:  # optional: Strichcodes aus dem PDF zurücklesen
     import zxingcpp
@@ -122,7 +123,7 @@ class DemoBasis(Basis):
 class FormatTests(Basis):
     def test_standardformate_und_vorlagen_vorhanden(self):
         self.assertEqual(set(Etikettenformat.objects.filter(standard=True).values_list("name", flat=True)),
-                         {F100, F62, FA4})
+                         {F100, F62, FA4, F150})
         self.assertEqual((self.f100.breite_mm, self.f100.hoehe_mm, self.f100.je_seite), (100, 50, 1))
         self.assertEqual((self.f62.breite_mm, self.f62.hoehe_mm), (62, 29))
         self.assertEqual((self.fa4.spalten, self.fa4.zeilen, self.fa4.je_seite, self.fa4.seite), (3, 7, 21, (210, 297)))
