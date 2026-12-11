@@ -1,6 +1,6 @@
 """Oberfläche Retouren/RMA: Liste, Antrag (aus Lieferschein oder frei), Detail mit Ablauf je Recht, Auswertung."""
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import Http404, HttpResponse
@@ -196,8 +196,7 @@ def aktion(request, pk, aktion):
         raise Http404
     recht, fn, text = AKTIONEN[aktion]
     if not hat_recht(request.user, M, recht):
-        messages.error(request, "Für diese Aktion fehlt Ihnen das Recht.")
-        return redirect("rma:detail", r.pk)
+        raise PermissionDenied(f"Kein Recht „{recht}“ im Modul „{M}“.")
     return _aktion_ausfuehren(request, r, lambda: fn(r, request.user, request.POST), f"{r.nummer} {text}.")
 
 
