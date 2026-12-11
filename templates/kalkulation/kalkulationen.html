@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Kalkulationen{% endblock %}
+{% block content %}
+{% include "kalkulation/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-12 col-md-3"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" name="q" id="q" value="{{ f.q }}" placeholder="Nummer, Artikel, Kunde"></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="art">Art</label><select class="form-select form-select-sm" name="art" id="art"><option value="">alle</option>{% for k, v in arten %}<option value="{{ k }}"{% if f.art == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="status">Status</label><select class="form-select form-select-sm" name="status" id="status"><option value="">alle</option>{% for k, v in stati %}<option value="{{ k }}"{% if f.status == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Art</th><th>Artikel / Bezug</th><th class="text-end">Menge</th><th>Stichtag</th><th class="text-end">Selbstkosten</th><th class="text-end">Listenpreis netto</th><th>Status</th></tr></thead>
+<tbody>{% for k in page_obj %}<tr>
+  <td data-label="Nummer"><a href="{% url 'kalkulation:kalkulation_detail' k.pk %}">{{ k.nummer }}</a></td>
+  <td data-label="Art">{{ k.get_art_display }}</td>
+  <td data-label="Artikel">{{ k.artikel.artikelnummer }} {{ k.artikel.bezeichnung }}{% if k.fertigungsauftrag %}<div class="small text-muted">FA {{ k.fertigungsauftrag.nummer }}</div>{% endif %}{% if k.kunde %}<div class="small text-muted">{{ k.kunde.name }}</div>{% endif %}{% if k.bezeichnung %}<div class="small text-muted">{{ k.bezeichnung }}</div>{% endif %}</td>
+  <td data-label="Menge" class="text-end">{{ k.menge|menge }}</td>
+  <td data-label="Stichtag">{{ k.stichtag|date:"d.m.Y" }}</td>
+  <td data-label="Selbstkosten" class="text-end">{{ k.selbstkosten|euro }}</td>
+  <td data-label="Listenpreis" class="text-end">{{ k.angebotspreis|euro }}</td>
+  <td data-label="Status">{% include "kalkulation/_status.html" with s=k %}</td>
+</tr>{% empty %}<tr><td colspan="8" class="text-center text-muted">Keine Kalkulationen.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

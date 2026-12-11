@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Kalkulationsgrundlagen{% endblock %}
+{% block content %}
+{% include "kalkulation/_nav.html" %}
+<p class="small text-muted">Kostenarten verweisen auf Kontenbereiche der Fibu (Ist-Kosten). Gemeinkosten werden über Verteilungsschlüssel auf Kostenstellen verteilt; Vorkostenstellen werden nach Leistungsmengen auf andere Stellen umgelegt.</p>
+<div class="row g-3">
+<div class="col-xl-6"><div class="card"><div class="card-header d-flex align-items-center">Kostenstellen{% if darf_aendern %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'kalkulation:grundlage_neu' 'kostenstelle' %}"><i class="bi bi-plus"></i> Neu</a>{% endif %}</div>
+<table class="table table-sm table-hover mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Bezeichnung</th><th>Bereich</th><th class="text-end">Reihenfolge</th></tr></thead><tbody>
+{% for k in kostenstellen %}<tr{% if not k.aktiv %} class="text-muted"{% endif %}><td data-label="Nummer">{% if darf_aendern %}<a href="{% url 'kalkulation:grundlage_bearbeiten' 'kostenstelle' k.pk %}">{{ k.nummer }}</a>{% else %}{{ k.nummer }}{% endif %}</td><td data-label="Bezeichnung">{{ k.bezeichnung }}{% if not k.aktiv %} (inaktiv){% endif %}</td><td data-label="Bereich">{{ k.get_bereich_display }}</td><td data-label="Reihenfolge" class="text-end">{{ k.reihenfolge }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-muted text-center">Keine Kostenstellen.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-xl-6"><div class="card"><div class="card-header d-flex align-items-center">Kostenarten{% if darf_aendern %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'kalkulation:grundlage_neu' 'kostenart' %}"><i class="bi bi-plus"></i> Neu</a>{% endif %}</div>
+<table class="table table-sm table-hover mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Bezeichnung</th><th>Art</th><th>Konten</th><th class="text-end">Schlüssel</th></tr></thead><tbody>
+{% for k in kostenarten %}<tr{% if not k.aktiv %} class="text-muted"{% endif %}><td data-label="Nummer">{% if darf_aendern %}<a href="{% url 'kalkulation:grundlage_bearbeiten' 'kostenart' k.pk %}">{{ k.nummer }}</a>{% else %}{{ k.nummer }}{% endif %}</td><td data-label="Bezeichnung">{{ k.bezeichnung }}</td><td data-label="Art">{{ k.get_art_display }}</td><td data-label="Konten">{% if k.konto_von %}{{ k.konto_von }}–{{ k.konto_bis }}{% else %}manuell{% endif %}</td><td data-label="Schlüssel" class="text-end">{% if k.art == 'GEMEINKOSTEN' %}{{ k.anzahl_schluessel }}{% else %}–{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted text-center">Keine Kostenarten.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-xl-6"><div class="card"><div class="card-header d-flex align-items-center">Verteilungsschlüssel{% if darf_aendern %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'kalkulation:grundlage_neu' 'schluessel' %}"><i class="bi bi-plus"></i> Neu</a>{% endif %}</div>
+<table class="table table-sm table-hover mb-0 tabelle-karten"><thead class="table-light"><tr><th>Kostenart</th><th>Kostenstelle</th><th class="text-end">Anteil</th></tr></thead><tbody>
+{% for s in schluessel %}<tr><td data-label="Kostenart">{% if darf_aendern %}<a href="{% url 'kalkulation:grundlage_bearbeiten' 'schluessel' s.pk %}">{{ s.kostenart }}</a>{% else %}{{ s.kostenart }}{% endif %}</td><td data-label="Kostenstelle">{{ s.kostenstelle }}</td><td data-label="Anteil" class="text-end">{{ s.anteil|menge }}</td></tr>
+{% empty %}<tr><td colspan="3" class="text-muted text-center">Keine Schlüssel.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-xl-6"><div class="card"><div class="card-header d-flex align-items-center">Leistungsbeziehungen (je Monat){% if darf_aendern %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'kalkulation:grundlage_neu' 'leistung' %}"><i class="bi bi-plus"></i> Neu</a>{% endif %}</div>
+<table class="table table-sm table-hover mb-0 tabelle-karten"><thead class="table-light"><tr><th>Von (Vorkostenstelle)</th><th>An</th><th class="text-end">Menge</th></tr></thead><tbody>
+{% for l in leistungen %}<tr><td data-label="Von">{% if darf_aendern %}<a href="{% url 'kalkulation:grundlage_bearbeiten' 'leistung' l.pk %}">{{ l.von }}</a>{% else %}{{ l.von }}{% endif %}</td><td data-label="An">{{ l.an }}</td><td data-label="Menge" class="text-end">{{ l.menge|menge }} {{ l.einheit }}</td></tr>
+{% empty %}<tr><td colspan="3" class="text-muted text-center">Keine Leistungsbeziehungen.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

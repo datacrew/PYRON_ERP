@@ -434,6 +434,7 @@ def stundensaetze_gueltig(stichtag, arbeitsplaetze):
 @transaction.atomic
 def saetze_uebernehmen(periode, gueltig_ab=None, benutzer=None):
     """Zuschlagssätze eines abgeschlossenen BAB ab ``gueltig_ab`` (Standard: 1. des Folgemonats) übernehmen."""
+    periode = BABPeriode.objects.get(pk=periode.pk)
     if periode.ist_entwurf:
         raise KalkulationFehler("Sätze können nur aus einem abgeschlossenen BAB übernommen werden.")
     if gueltig_ab is None:
