@@ -105,6 +105,7 @@ ERP_APPS = [
     "apps.etiketten_vorlagen",
     "apps.rma",
     "apps.zoll",
+    "apps.intrastat",
 ]
 
 INSTALLED_APPS = [

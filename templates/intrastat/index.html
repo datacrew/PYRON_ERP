@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Intrastat{% endblock %}
+{% block content %}
+{% include "intrastat/_nav.html" %}
+{% if not einst.melder_id_gueltig %}<div class="alert alert-warning small py-2"><i class="bi bi-exclamation-triangle"></i> Die Melder-ID ist noch nicht vollständig – bitte in den <a href="{% url 'intrastat:einstellungen' %}">Einstellungen</a> Bundesland des Finanzamts, Steuernummer und Unterscheidungsnummer pflegen.</div>{% endif %}
+{% if einst.testmeldung %}<div class="alert alert-info small py-2"><i class="bi bi-info-circle"></i> Testkennzeichen ist gesetzt – Exportdateien werden von Destatis als Testmeldung behandelt.</div>{% endif %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="jahr">Jahr der Schwellenprüfung</label>
+    <select class="form-select form-select-sm" name="jahr" id="jahr" onchange="this.form.submit()">{% for j in jahre %}<option value="{{ j }}"{% if j == jahr %} selected{% endif %}>{{ j }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><button class="btn btn-sm btn-outline-primary w-100">Anzeigen</button></div>
+</form>
+<div class="row g-3 mb-3">{% for s in schwellen %}
+  <div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">{{ s.label }} {{ jahr }} {% if s.pflicht_ab %}<span class="badge text-bg-danger">meldepflichtig ab {{ s.pflicht_ab|stringformat:"02d" }}/{{ jahr }}</span>{% else %}<span class="badge text-bg-secondary">nicht meldepflichtig</span>{% endif %}</h2>
+    <div class="small text-muted mb-2">{{ s.grund }}</div>
+    <dl class="row small mb-2"><dt class="col-7">Meldeschwelle</dt><dd class="col-5 text-end">{{ s.schwelle|euro }}</dd>
+      <dt class="col-7">Vorjahr {{ jahr|add:"-1" }}</dt><dd class="col-5 text-end">{{ s.vorjahr|euro }}</dd>
+      <dt class="col-7">Laufendes Jahr (kumuliert)</dt><dd class="col-5 text-end">{{ s.laufend|euro }}</dd></dl>
+    <div class="progress" role="progressbar" aria-label="Anteil an der Schwelle" aria-valuenow="{{ s.anteil }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar{% if s.anteil >= 100 %} bg-danger{% elif s.anteil >= 80 %} bg-warning{% endif %}" style="width: {{ s.anteil }}%">{{ s.anteil }} %</div></div>
+  </div></div></div>{% endfor %}
+</div>
+<div class="card"><div class="card-header small">Monatsstatus (letzte 12 Monate) – Abgabe bis zum 10. Arbeitstag nach Monatsende (ohne Feiertage gerechnet)</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Monat</th><th>Frist</th><th>Eingang</th><th>Versendung</th></tr></thead>
+<tbody>{% for z in zeilen %}<tr>
+  <td data-label="Monat">{{ z.name }} {{ z.jahr }}{% if not z.vorbei %} <span class="badge text-bg-light">laufend</span>{% endif %}</td>
+  <td data-label="Frist">{{ z.frist|date:"d.m.Y" }}</td>
+  {% for r in z.richtungen %}<td data-label="{% if r.richtung == 'EINGANG' %}Eingang{% else %}Versendung{% endif %}">
+    {% for m in r.meldungen %}<a href="{% url 'intrastat:meldung_detail' m.pk %}">{{ m.nummer }}</a> {% include "intrastat/_status.html" %}<br>{% empty %}
+      {% if r.pflichtig %}<span class="text-danger small">meldepflichtig, keine Meldung</span>{% if darf_anlegen %} <a class="btn btn-sm btn-outline-primary" href="{% url 'intrastat:meldung_neu' %}?richtung={{ r.richtung }}&jahr={{ z.jahr }}&monat={{ z.monat }}">Erzeugen</a>{% endif %}{% else %}<span class="text-muted small">nicht meldepflichtig</span>{% endif %}
+    {% endfor %}</td>{% endfor %}
+</tr>{% endfor %}</tbody></table></div>
+<p class="small text-muted mt-2">Schwellen und Formate vor dem Produktivbetrieb mit Steuerberater bzw. Destatis abstimmen. Die Übermittlung erfolgt manuell per Upload in IDEV.</p>
+{% endblock %}

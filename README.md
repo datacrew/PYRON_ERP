@@ -897,6 +897,43 @@ Neue App `apps/zoll` (Menü **Stammdaten → Zollsätze** und **Einkauf → Einf
   Provisionen) werden nicht berechnet; sonstige Nebenkosten gehen vereinfachend nicht in die EUSt-Bemessung ein.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 35.
 
+### Intrastat-Meldungen (P5 / Feature C2)
+
+Neue App `apps/intrastat` (eigenes Menümodul **Intrastat**, Rechte-Modul `intrastat`).
+
+- **Erfassung:** *Eingang* aus Wareneingangspositionen (Eingangsdatum im Monat, Lieferant mit Sitz in einem anderen
+  EU-Staat laut Haupt-/Rechnungs-/Lieferadresse, ohne zurückgesandte Ware; Wert = Menge × Bestellpreis netto) und
+  *Versendung* aus Lieferscheinen mit gebuchtem Warenausgang (Lieferdatum im Monat, Lieferland EU ≠ DE; Wert =
+  anteiliger Nettobetrag nach Positionsrabatt; USt-IdNr. des Kunden). Merkmale: Warennummer (KN-8 aus der
+  Zolltarifnummer), Partner- und Ursprungsland, Eigenmasse (Nettogewicht, ersatzweise Bruttogewicht mit Hinweis),
+  Rechnungsbetrag, Art des Geschäfts, Verkehrszweig, Bundesland (99 bei Versendung ausländischer Ware),
+  Lieferbedingung (Info). Einzelvorgänge bleiben je Position nachvollziehbar (`Intrastatquelle`).
+- **Aggregation** je Warennummer, Partnerland, Ursprungsland, Art des Geschäfts, Verkehrszweig, Bundesland und
+  USt-IdNr.; Rundung auf volle kg/€ (0 < x < 1 → 1).
+- **Schwellenprüfung** je Richtung (Einstellung, Vorbelegung 3 Mio. €/1 Mio. €): Vorjahr überschritten → ganzes Jahr,
+  sonst ab dem Monat der kumulierten Überschreitung; manuelles „immer meldepflichtig“. Übersicht mit 12-Monats-Status
+  und Abgabefrist (10. Arbeitstag).
+- **Plausibilitätsprüfung** (Fehler sperren den Abschluss): Melder-ID 16-stellig, Mandantenanschrift, Warennummer,
+  Länder, Codes, Eigenmasse, Betrag, USt-IdNr. bei Versendung (Präfix passend zum Land, `QV…` zulässig); Warnungen
+  z. B. für €/kg-Ausreißer und fehlende Meldepflicht.
+- **Export** INSTAT/XML 6.2 (ein Envelope, eine Declaration) und Semikolon-CSV (15 Spalten) für IDEV;
+  Beispieldateien `docs/beispiele/intrastat_*` (Testvergleich).
+- **GoBD:** Abschluss erzeugt beide Dateien, speichert SHA-256 und setzt den Status *abgeschlossen*; die Trigger
+  `intrastat_meldung_gobd`, `intrastat_position_gobd`, `intrastat_quelle_gobd` (in `erp_pruefen`) sperren jede
+  Änderung/Löschung und prüfen die Prüfsummen beim Abschluss. Korrektur nur als **Berichtigungsmeldung** mit Grund
+  und Verweis auf das Original.
+- **Rechte:** lesen = Ansicht/Download; anlegen = erzeugen/neu erfassen/Berichtigung; aendern = Positionen und
+  Einstellungen; freigeben = abschließen; loeschen = Entwurf verwerfen. Profile: Buchhaltung alles, Leitung lesen +
+  freigeben, Einkauf/Vertrieb lesen.
+- **REST-API:** `/api/v1/intrastat/meldungen/` (POST erzeugt; Aktionen `aktualisieren`, `pruefung`, `abschliessen`,
+  `berichtigen`, `xml`, `csv`, `schwellen`; DELETE nur Entwurf) und `/api/v1/intrastat/positionen/` (PATCH im
+  Entwurf). Fachfehler → 409.
+- Hilfeartikel `hilfe/intrastat.md`.
+- **Grenzen:** keine direkte Übermittlung (Upload in IDEV manuell, CSV-Importdefinition einmalig in IDEV anlegen);
+  Formate und Schwellen vor Produktivbetrieb mit Steuerberater/Destatis abgleichen; Retouren, Gutschriften,
+  Lohnveredelung und Dreiecksgeschäfte nicht automatisch; Feiertage in der Abgabefrist nicht berücksichtigt.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 36.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |

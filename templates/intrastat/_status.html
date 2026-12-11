@@ -1,0 +1,1 @@
+<span class="badge text-bg-{% if m.status == 'ABGESCHLOSSEN' %}success{% else %}warning{% endif %}">{{ m.get_status_display }}</span>{% if m.art == 'BERICHTIGUNG' %} <span class="badge text-bg-info">Berichtigung</span>{% endif %}

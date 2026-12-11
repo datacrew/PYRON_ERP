@@ -2134,3 +2134,70 @@ Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
   `/api/v1/zoll/kalkulationen/` (Lesen und Aktion `berechnen`). `/api/v1/artikel/` liefert zusätzlich
   Ursprungsland, Nettogewicht und Präferenz. Bestehende Endpunkte bleiben sonst unverändert.
 - **Grenzen:** Keine Online-Abfrage von EZT/TARIC, keine ATLAS-Zollanmeldung, keine Verarbeitung von Zollbescheiden.
+
+
+## 36. Intrastat-Meldungen (P5 / Feature C2)
+
+Die neue App **Intrastat** erstellt die monatlichen Meldungen über den innergemeinschaftlichen Warenverkehr
+(Eingang aus Wareneingängen, Versendung aus gebuchten Lieferscheinen), prüft Meldeschwellen und Plausibilität und
+erzeugt INSTAT/XML- und CSV-Dateien für den **manuellen** Upload in IDEV. Eine direkte Übermittlung an Destatis
+findet nicht statt.
+
+Das Update bringt drei Migrationen:
+
+- `intrastat 0001_initial`: neue Tabellen `intrastat_intrastateinstellung`, `intrastat_intrastatmeldung`,
+  `intrastat_intrastatposition` und `intrastat_intrastatquelle`.
+- `intrastat 0002_gobd_trigger`: Datenbank-Trigger `intrastat_meldung_gobd` (abgeschlossene Meldungen samt
+  Exportdateien unveränderbar und nicht löschbar; beim Abschluss werden die SHA-256-Prüfsummen geprüft),
+  `intrastat_position_gobd` und `intrastat_quelle_gobd` (Positionen/Vorgänge abgeschlossener Meldungen gesperrt).
+  `erp_pruefen` prüft alle drei.
+- `intrastat 0003_grunddaten`: Nummernkreis `INTRA` (`INTRA-JJJJ-nnnn`, jährlich neu) und der Einstellungsdatensatz.
+
+Das Rechte-Modul **Intrastat** wird beim nächsten `erp_grunddaten` bzw. automatisch über die App-Registrierung
+angelegt; die Standardprofile erhalten: Buchhaltung alle Rechte, Leitung *lesen* + *freigeben*, Sachbearbeiter
+Einkauf und Vertrieb *lesen*.
+
+**Neue Python-Pakete gibt es nicht, neue `.env`-Variablen auch nicht.**
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+# Prüfung: Pflicht-Trigger inkl. der drei Intrastat-Trigger
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Einrichtung in PYRON
+
+1. *Einstellungen* (**Intrastat → Einstellungen**, Recht *ändern*): Bundesland-Schlüssel des Finanzamts,
+   Steuernummer (ohne Trennzeichen) und Unterscheidungsnummer ergeben die 16-stellige **Melder-ID**. Dazu Bundesland
+   des Betriebs, Standard-Art des Geschäfts und -Verkehrszweig, Ansprechpartner, Meldeschwellen (jährlich prüfen)
+   und ggf. „immer meldepflichtig“. Das **Testkennzeichen** bis zur Abstimmung mit Destatis eingeschaltet lassen.
+2. *Mandant:* Firmenname und Anschrift müssen gepflegt sein (gehen in den XML-Umschlag).
+3. *Stammdaten:* Am Artikel Zolltarifnummer (mind. 8 Stellen), Ursprungsland und Nettogewicht pflegen (siehe
+   Abschnitt 35); bei Partnern das Land der Hauptadresse und für Kunden die USt-IdNr.
+4. *IDEV:* Für den CSV-Upload einmalig eine Importdefinition mit den 15 Spalten der Kopfzeile anlegen (siehe
+   `hilfe/intrastat.md` und `docs/beispiele/intrastat_*.csv`); für XML ist keine Definition nötig.
+
+### Hinweise
+
+- **GoBD:** Mit dem Abschluss werden XML und CSV erzeugt, mit SHA-256 archiviert und gesperrt. Korrekturen sind nur
+  über eine **Berichtigungsmeldung** möglich, das Original bleibt unverändert.
+- **API:** Neue Endpunkte `/api/v1/intrastat/meldungen/` (Aktionen `aktualisieren`, `pruefung`, `abschliessen`,
+  `berichtigen`, `xml`, `csv`, `schwellen`) und `/api/v1/intrastat/positionen/` (PATCH im Entwurf). Bestehende
+  Endpunkte bleiben unverändert.
+- **Grenzen:** Keine direkte Übermittlung; Formate (INSTAT/XML 6.2, CSV) und Schwellenwerte vor dem Produktivbetrieb
+  mit Steuerberater bzw. Destatis abgleichen. Retouren, Gutschriften, Lohnveredelung und Dreiecksgeschäfte werden
+  nicht automatisch erfasst (Positionen im Entwurf korrigierbar).

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Intrastat-Meldungen{% endblock %}
+{% block content %}
+{% include "intrastat/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="richtung">Richtung</label><select class="form-select form-select-sm" name="richtung" id="richtung"><option value="">alle</option>{% for k, v in richtungen %}<option value="{{ k }}"{% if f.richtung == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="status">Status</label><select class="form-select form-select-sm" name="status" id="status"><option value="">alle</option>{% for k, v in stati %}<option value="{{ k }}"{% if f.status == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="jahr">Jahr</label><input class="form-control form-control-sm" type="number" name="jahr" id="jahr" value="{{ f.jahr }}"></div>
+  <div class="col-6 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Nummer</th><th>Bezugsmonat</th><th>Richtung</th><th>Status</th><th class="text-end">Positionen</th><th class="text-end">Eigenmasse kg</th><th class="text-end">Rechnungsbetrag</th><th>Abgeschlossen</th></tr></thead>
+<tbody>{% for m in page_obj %}<tr>
+  <td data-label="Nummer"><a href="{% url 'intrastat:meldung_detail' m.pk %}">{{ m.nummer }}</a>{% if m.berichtigt %}<div class="small text-muted">berichtigt {{ m.berichtigt.nummer }}</div>{% endif %}</td>
+  <td data-label="Bezugsmonat">{{ m.monat|stringformat:"02d" }}/{{ m.jahr }}</td>
+  <td data-label="Richtung">{{ m.get_richtung_display }}</td>
+  <td data-label="Status">{% include "intrastat/_status.html" %}</td>
+  <td data-label="Positionen" class="text-end">{{ m.anzahl_positionen }}</td>
+  <td data-label="Eigenmasse kg" class="text-end">{{ m.summe_masse_kg|zahl:0 }}</td>
+  <td data-label="Rechnungsbetrag" class="text-end">{{ m.summe_rechnungsbetrag|euro }}</td>
+  <td data-label="Abgeschlossen">{% if m.abgeschlossen_am %}{{ m.abgeschlossen_am|date:"d.m.Y H:i" }}{% if m.abgeschlossen_von %} – {{ m.abgeschlossen_von }}{% endif %}{% else %}–{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="8" class="text-center text-muted">Keine Meldungen.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

@@ -1552,3 +1552,40 @@ Regeln:
   `zoll_zollsatz_historie` (wirksamer Satz: nur `gueltig_bis` auf ≥ gestern setzbar; abgelaufener Satz gesperrt;
   DELETE nur bei Beginn in der Zukunft).
 
+
+
+### Intrastat-Meldungen (P5 / Feature C2, `apps/intrastat`)
+
+```mermaid
+erDiagram
+    INTRASTATMELDUNG ||--o{ INTRASTATPOSITION : "CASCADE (nur Entwurf)"
+    INTRASTATMELDUNG ||--o{ INTRASTATQUELLE : "CASCADE (nur Entwurf)"
+    INTRASTATPOSITION ||--o{ INTRASTATQUELLE : "Vorgänge der Position"
+    INTRASTATMELDUNG |o--o{ INTRASTATMELDUNG : "berichtigt, PROTECT"
+    WEPOSITION |o--o{ INTRASTATQUELLE : "we_position, PROTECT (Eingang)"
+    LIEFERPOSITION |o--o{ INTRASTATQUELLE : "liefer_position, PROTECT (Versendung)"
+    ARTIKEL ||--o{ INTRASTATQUELLE : "artikel, PROTECT"
+    GESCHAEFTSPARTNER |o--o{ INTRASTATQUELLE : "partner, PROTECT"
+```
+
+| Tabelle | Wichtige Felder | Schlüssel / Typen | Werte |
+|---|---|---|---|
+| `intrastat_intrastateinstellung` (neu, ein Datensatz) | `bundesland_finanzamt`, `steuernummer`, `unterscheidungsnummer`, `region`, `art_des_geschaefts`, `verkehrszweig`, `ansprechpartner`, `telefon`, `email`, `testmeldung`, `schwelle_eingang`, `schwelle_versendung`, `pflicht_eingang`, `pflicht_versendung`, `geaendert_von_id`, `geaendert_am` | Melder-ID (Property) = Bundesland (2) + Steuernummer (11, 10-stellig + „0“) + Unterscheidungsnummer (3) | Defaults: Region `09`, Art `11`, Verkehrszweig `3`, Test an, Schwellen 3 Mio./1 Mio. € |
+| `intrastat_intrastatmeldung` (neu) | `nummer`, `richtung`, `jahr`, `monat`, `art`, `berichtigt_id`, `berichtigungsgrund`, `status`, `anzahl_positionen`, `summe_masse_kg`, `summe_rechnungsbetrag`, `erstellt_von_id`, `erstellt_am`, `erfasst_am`, `abgeschlossen_von_id`, `abgeschlossen_am`, `dateiname`, `xml_datei`, `csv_datei`, `pruefsumme_xml`, `pruefsumme_csv` | unique `nummer` (Nummernkreis `INTRA`, `INTRA-JJJJ-nnnn`); unique (`richtung`, `jahr`, `monat`) für `art = ORIGINAL`; Check `monat` 1–12 | `richtung`: `EINGANG`, `VERSENDUNG` (flowCode A/D); `status`: `ENTWURF`, `ABGESCHLOSSEN`; `art`: `ORIGINAL`, `BERICHTIGUNG` |
+| `intrastat_intrastatposition` (neu) | `meldung_id`, `nr`, `warennummer`, `warenbezeichnung`, `partnerland`, `ursprungsland`, `art_des_geschaefts`, `verkehrszweig`, `region`, `partner_ust_id`, `lieferbedingung`, `masse_kg`, `besondere_einheit`, `menge_besondere_einheit`, `rechnungsbetrag`, `statistischer_wert`, `anzahl_quellen`, `manuell_geaendert` | unique (`meldung`, `nr`) | `region` `99` nur Versendung; Export gerundet auf volle kg/€ |
+| `intrastat_intrastatquelle` (neu) | `meldung_id`, `position_id`, `we_position_id`, `liefer_position_id`, `datum`, `beleg`, `partner_id`, `artikel_id`, `menge`, `masse_kg`, `betrag`, `hinweis` | – | Hinweis z. B. „Eigenmasse aus Bruttogewicht“ |
+
+Regeln:
+- Erfassung (`intrastat.services.vorgaenge`): Eingang = `WEPosition` (nicht zurückgesandt) mit Datum im Monat und
+  Lieferant-Sitzland (Adresse HAUPT > RECHNUNG > sonstige) in `PARTNERLAENDER` (EU ohne DE, plus XI);
+  Versendung = `LieferPosition` mit Lieferstatus gebucht/verladen/zugestellt, Lieferdatum im Monat, `lieferung.land`
+  in `PARTNERLAENDER`. Aggregation je (KN-8, Partnerland, Ursprung, Art, Verkehrszweig, Region, USt-IdNr.).
+- Schwellen (`schwellenpruefung`): Vorjahressumme > Schwelle oder manuell → ab Januar; sonst ab dem Monat, in dem die
+  kumulierte Summe des Jahres die Schwelle überschreitet (Summen per DB-Aggregation je Monat).
+- Abschluss (`abschliessen`): nur nach Monatsende und ohne Plausibilitätsfehler; erzeugt INSTAT/XML 6.2 und CSV,
+  speichert SHA-256 (Hex) und setzt `ABGESCHLOSSEN`. Berichtigung = neue Meldung `art = BERICHTIGUNG` mit
+  `berichtigt_id`, nur bei abgeschlossenem Original und ohne offenen Entwurf im Monat.
+- GoBD (PostgreSQL-Trigger, Migration `intrastat 0002_gobd_trigger`, alle in `erp_pruefen`):
+  `intrastat_meldung_gobd` (abgeschlossene Meldung weder UPDATE noch DELETE; beim Wechsel auf `ABGESCHLOSSEN`
+  müssen beide Dateien gefüllt sein und `pruefsumme_* = encode(sha256(convert_to(datei,'UTF8')),'hex')`),
+  `intrastat_position_gobd` und `intrastat_quelle_gobd` (kein INSERT/UPDATE/DELETE bei abgeschlossener Meldung).
