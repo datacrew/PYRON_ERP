@@ -206,12 +206,12 @@ Ergänzt am 10.12.2026. Schätzungen in Personentagen (PT) als Spanne inkl. Test
 **Aufwand:** 8–12 PT
 
 **Abnahmekriterien:**
-- [ ] Adapter-Schicht für Versanddienstleister (z. B. DHL, DPD, UPS) mit Sendungsanlage, Etikett, Sendungsverfolgung
-- [ ] Versandetikett-Druck über A1/A2, Packstücke an Lieferschein
-- [ ] Tests: Dienstleister-APIs vollständig gemockt, Fehlerfälle (Adresse ungültig, Zeitüberschreitung)
-- [ ] Rechte: Versand-Modulrecht; Zugangsdaten verschlüsselt gespeichert
-- [ ] GoBD: Lieferschein unverändert, Sendungsnummern und Etiketten protokolliert
-- [ ] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
+- [x] Adapter-Schicht für Versanddienstleister (z. B. DHL, DPD, UPS) mit Sendungsanlage, Etikett, Sendungsverfolgung
+- [x] Versandetikett-Druck über A1/A2, Packstücke an Lieferschein
+- [x] Tests: Dienstleister-APIs vollständig gemockt, Fehlerfälle (Adresse ungültig, Zeitüberschreitung)
+- [x] Rechte: Versand-Modulrecht; Zugangsdaten verschlüsselt gespeichert
+- [x] GoBD: Lieferschein unverändert, Sendungsnummern und Etiketten protokolliert
+- [x] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
 
 ### E2 Umsatzsteuer-Voranmeldung, ZM, OSS (ELSTER-Export)
 **Aufwand:** 10–15 PT

@@ -1589,3 +1589,48 @@ Regeln:
   `intrastat_meldung_gobd` (abgeschlossene Meldung weder UPDATE noch DELETE; beim Wechsel auf `ABGESCHLOSSEN`
   müssen beide Dateien gefüllt sein und `pruefsumme_* = encode(sha256(convert_to(datei,'UTF8')),'hex')`),
   `intrastat_position_gobd` und `intrastat_quelle_gobd` (kein INSERT/UPDATE/DELETE bei abgeschlossener Meldung).
+
+### Versanddienstleister & Versandetiketten (P5 / Feature E1, `apps/paketversand`)
+
+```mermaid
+erDiagram
+    LIEFERUNG ||--o{ SENDUNG : "lieferung, PROTECT (related sendungen)"
+    VERSANDDIENSTLEISTER ||--o{ SENDUNG : "dienstleister, PROTECT"
+    SENDUNG ||--o{ PACKSTUECK : "sendung, PROTECT (1..n)"
+    SENDUNG ||--o{ TRACKINGEREIGNIS : "Sendungsverfolgung"
+    SENDUNG |o--o{ VERSANDPROTOKOLL : "sendung (optional)"
+    LIEFERUNG |o--o{ VERSANDPROTOKOLL : "lieferung (optional)"
+    VERSANDDIENSTLEISTER |o--o{ VERSANDPROTOKOLL : "dienstleister (optional)"
+    ETIKETTENVORLAGE |o--o{ VERSANDDIENSTLEISTER : "etikettenvorlage, PROTECT (Kontext VERSAND)"
+```
+
+| Tabelle | Wichtige Felder | Schlüssel / Typen | Werte |
+|---|---|---|---|
+| `paketversand_versanddienstleister` (neu) | `code`, `name`, `adapter`, `sandbox`, `api_url`, `benutzername`, `passwort`, `api_schluessel`, `api_geheimnis`, `kundennummer`, `abrechnungsnummer`, `produkt`, `etikett_format`, `etikettenvorlage_id`, `tracking_url`, `max_gewicht_kg`, `aktiv`, `reihenfolge`, `geaendert_am` | unique `code`; `passwort`/`api_schluessel`/`api_geheimnis` als verschlüsseltes Feld (Präfix `enc1:`, Schlüssel `ERP_MAIL_SCHLUESSEL`) | `adapter`: `MOCK`, `DHL`, `DPD`, `UPS`, `GLS`; `etikett_format`: `PDF`, `ZPL`; `tracking_url` mit Platzhalter `{nummer}`; Default `max_gewicht_kg` 31,5 |
+| `paketversand_sendung` (neu) | `nummer`, `lieferung_id`, `dienstleister_id`, `adapter`, `sandbox`, `produkt`, `status`, `referenz`, `empfaenger_name`, `empfaenger_zusatz`, `empfaenger_strasse`, `empfaenger_plz`, `empfaenger_ort`, `empfaenger_land`, `empfaenger_email`, `empfaenger_telefon`, `gewicht_kg`, `sendungsnummer`, `etikett`, `etikett_format`, `etikett_sha256`, `etikett_quelle`, `tracking_status`, `tracking_aktualisiert`, `zugestellt_am`, `storniert_am`, `storno_grund`, `erstellt_von_id`, `erstellt_am`, `geaendert_am` | unique `nummer` (Nummernkreis `SEND`, `SEND-JJJJ-nnnnn`); Index `sendungsnummer`; Etikett-Datei unter `paketversand/%Y/%m/` | `status`: `ANGELEGT`, `GEDRUCKT`, `UNTERWEGS`, `ZUGESTELLT`, `PROBLEM`, `STORNIERT`; `etikett_quelle`: „Dienstleister“ oder „A2-Vorlage“ |
+| `paketversand_packstueck` (neu) | `sendung_id`, `lfd_nr`, `gewicht_kg`, `laenge_cm`, `breite_cm`, `hoehe_cm`, `inhalt`, `paketnummer` | unique (`sendung`, `lfd_nr`) `paketversand_packstueck_nr` | `lfd_nr` 1..n je Sendung (Packstück-Etikett „1/n“) |
+| `paketversand_trackingereignis` (neu) | `sendung_id`, `zeitpunkt`, `status`, `code`, `text`, `ort`, `erfasst_am` | unique (`sendung`, `zeitpunkt`, `status`, `code`) – doppelte Abfragen legen nichts doppelt an | `status`: `ANGEKUENDIGT`, `UNTERWEGS`, `ZUSTELLUNG`, `ZUGESTELLT`, `PROBLEM`, `RUECKLAUF` |
+| `paketversand_versandprotokoll` (neu) | `zeitpunkt`, `aktion`, `lieferung_id`, `sendung_id`, `dienstleister_id`, `sendungsnummer`, `pruefsumme`, `benutzer_id`, `text`, `daten` (JSON) | nur Anfügen | `aktion`: `ANGELEGT`, `ETIKETT`, `DRUCK`, `TRACKING`, `STORNIERT`, `FEHLER`, `ZUGANG` |
+| `etiketten_etikettenvorlage` (geändert, Migration `etiketten 0005_kontext_versand`) | `kontext` | – | neuer Kontext `VERSAND` (Versandetikett mit Sendungsnummer, Barcode, Empfänger, Packstück „x/n“) |
+
+Regeln:
+- Sendungsanlage (`paketversand.services.sendung_anlegen`): nur für Lieferscheine im Status `KOMMISSIONIERT`,
+  `GEBUCHT` oder `VERLADEN`; je Lieferung höchstens eine aktive Sendung (`ANGELEGT`, `GEDRUCKT`, `UNTERWEGS`,
+  `PROBLEM`), geprüft unter `select_for_update` auf der Lieferung. Der Lieferschein selbst wird nicht verändert;
+  Empfängeranschrift und Gewicht werden in die Sendung kopiert. Packstück-Gewicht ≤ `max_gewicht_kg`.
+- Adapter (`paketversand.adapter`): `MOCK` (Default, ohne Netz), `DHL`, `DPD`, `UPS`, `GLS` über HTTP mit
+  `ERP_VERSAND_TIMEOUT`; Fehler werden als „Adresse ungültig“, „Zeitüberschreitung“ oder Dienstleisterfehler
+  gemeldet und mit Aktion `FEHLER` protokolliert. `ERP_VERSAND_ADAPTER=mock` erzwingt den Mock-Adapter.
+  Zugangsdaten aus `ERP_VERSAND_<CODE>_<FELD>` haben Vorrang vor den gespeicherten (verschlüsselten) Werten.
+- Etikett: vom Dienstleister (PDF/ZPL) oder ersatzweise aus der A2-Vorlage im Kontext `VERSAND`; SHA-256 wird
+  beim Speichern protokolliert und bei jedem Abruf/Druck geprüft. Druck über A1 (Belegart „Etikett“), danach
+  Status `GEDRUCKT`.
+- Sendungsverfolgung: Status aus dem jüngsten Ereignis – `UNTERWEGS`/`ZUSTELLUNG` → `UNTERWEGS`,
+  `ZUGESTELLT` → `ZUGESTELLT` (mit `zugestellt_am`), `PROBLEM`/`RUECKLAUF` → `PROBLEM`; Massenabfrage per
+  `manage.py paketversand_verfolgen --limit 500`.
+- Storno nur bei `ANGELEGT` oder `GEDRUCKT` (beim Dienstleister und lokal, mit Grund); danach neue Sendung möglich.
+- GoBD (PostgreSQL-Trigger, Migration `paketversand 0002_gobd_trigger`, alle in `erp_pruefen`):
+  `paketversand_protokoll_unveraenderlich`, `paketversand_ereignis_unveraenderlich` und
+  `paketversand_packstueck_unveraenderlich` (weder UPDATE noch DELETE); `paketversand_sendung_gobd` (kein DELETE;
+  `nummer`, `lieferung_id`, `dienstleister_id`, `erstellt_am` unveränderbar; `sendungsnummer` und Etikett
+  (`etikett`, `etikett_sha256`) nach dem ersten Setzen unveränderbar; `STORNIERT` ist endgültig).

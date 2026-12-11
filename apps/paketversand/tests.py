@@ -537,7 +537,7 @@ class OberflaecheTests(Basis):
         daten = {"name": "DHL Paket", "adapter": "DHL", "sandbox": "on", "api_url": "", "benutzername": "u",
                  "passwort": "pw-geheim-99", "api_schluessel": "", "api_geheimnis": "", "kundennummer": "",
                  "abrechnungsnummer": "33333333330101", "produkt": "V01PAK", "etikett_format": "PDF",
-                 "etikettenvorlage": "", "tracking_url": self.dhl.tracking_url, "max_gewicht_kg": "31.5",
+                 "etikettenvorlage": "", "tracking_url": self.dhl.tracking_url, "max_gewicht_kg": "31,5",
                  "reihenfolge": "10", "aktiv": "on"}
         self.assertRedirects(self.client.post(url, daten), reverse("paketversand:dienstleister"))
         with connection.cursor() as c:

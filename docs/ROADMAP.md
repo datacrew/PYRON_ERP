@@ -712,6 +712,31 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt C2. Neue
   mit Steuerberater/Destatis abgleichen; Retouren, Gutschriften, Lohnveredelung, Dreiecksgeschäfte nicht automatisch;
   Feiertage in der Abgabefrist nicht berücksichtigt
 
+### P5 / E1 – Versanddienstleister & Versandetiketten (**umgesetzt** auf Branch `feature/versanddienstleister`, PR #PR_E1)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E1. Neue App `apps/paketversand`
+(`apps/versand` mit Touren und Versandlager bleibt unverändert).
+- ✅ Adapter-Schicht `paketversand.adapter` mit Mock (Default, ohne Netz), DHL, DPD, UPS und GLS:
+  Sendungsanlage, Etikett (PDF/ZPL), Sendungsverfolgung und Storno; Sandbox je Dienstleister
+- ✅ Sendung aus dem Lieferschein mit 1..n Packstücken (Vorschlag nach Gewicht und Höchstgewicht),
+  Versandetikett vom Dienstleister oder aus der A2-Vorlage (neuer Kontext „Versand“), Druck über A1
+  (Belegart „Etikett“), Sendungen und Packstücke auf dem Lieferschein sichtbar
+- ✅ Fehlerfälle „Adresse ungültig“, „Zeitüberschreitung“ und Dienstleisterfehler mit verständlicher Meldung
+  und Eintrag im Protokoll
+- ✅ Rechte-Modul `paketversand` (lesen/anlegen/aendern/loeschen), Profile Lagerist, Vertrieb, Leitung;
+  Zugangsdaten verschlüsselt (`enc1:`, Schlüssel `ERP_MAIL_SCHLUESSEL`) oder per Env `ERP_VERSAND_<CODE>_<FELD>`
+- ✅ GoBD: Lieferschein unverändert, unveränderbares Versandprotokoll (Sendungsnummer, Etikett-SHA-256,
+  Druck, Tracking, Storno, Fehler), vier Trigger in `erp_pruefen`
+- ✅ Hilfeseite `hilfe/paketversand.md`, REST-API `paketversand/sendungen`, `paketversand/dienstleister`,
+  `paketversand/protokoll`; `docs/schema.yml` neu erzeugt; Kommando `paketversand_verfolgen`
+- ✅ 28 Tests `apps/paketversand/tests.py` (DHL, DPD, UPS vollständig gemockt, Fehlerfälle, GoBD-Trigger,
+  Verschlüsselung, Rechte, API, Query-Budget ≤ 15) und Versand-Fall in `apps/etiketten/tests.py`;
+  Paketversand-Seiten im Mobil-Check
+- offen/Grenzen: HTTP-Adapter nur gegen gemockte Antworten getestet, Abnahme mit Sandbox-Zugang vor
+  Produktivbetrieb; DHL legt je Packstück eine eigene Sendung an; keine Zoll-/Exportdokumente, keine
+  Abholaufträge, keine Tracking-Webhooks (nur Abfrage); GLS-Etikett vereinfacht. Vom Owner für später
+  vorgemerkte RMA-Folgepunkte (hier nicht umgesetzt): Rücksendeetikett im Etiketten-Modul und E-Mail-Versand des
+  Retourenscheins über das Postfach
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

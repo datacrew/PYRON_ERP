@@ -934,6 +934,49 @@ Neue App `apps/intrastat` (eigenes Menümodul **Intrastat**, Rechte-Modul `intra
   Lohnveredelung und Dreiecksgeschäfte nicht automatisch; Feiertage in der Abgabefrist nicht berücksichtigt.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 36.
 
+### Versanddienstleister & Versandetiketten (P5 / Feature E1)
+
+Neue App `apps/paketversand` (eigenes Menümodul **Paketversand**, Rechte-Modul `paketversand`). Die bestehende App
+`apps/versand` (Touren, Ladelisten, LVS) bleibt unverändert.
+
+- **Adapter-Schicht** (`apps/paketversand/adapter.py`) mit einheitlicher Schnittstelle `anlegen` / `stornieren` /
+  `verfolgen`: **Mock** (Standard, ohne Netzwerk, deterministische Sendungsnummern, simulierte Verfolgung),
+  **DHL** Parcel DE Shipping API v2, **DPD** Cloud Webservice, **UPS** Shipping/Tracking API (OAuth) und **GLS**
+  ShipIT. Fehler werden einheitlich als Fachfehler gemeldet: „Adresse ungültig“ (formale Prüfung vor dem Senden
+  bzw. HTTP 400/422 des Dienstleisters), „Zeitüberschreitung“ (`ERP_VERSAND_TIMEOUT`) und Dienstleisterfehler
+  (Verbindung, Anmeldung, Antwort). `ERP_VERSAND_ADAPTER=mock` erzwingt global den Mock (Test-/Schulungssystem).
+- **Sendung aus dem Lieferschein** (Status *Kommissioniert* bis *Verladen*; Schaltfläche „Paketsendung“ am
+  Lieferschein): Empfänger aus der Lieferanschrift (abweichend erfassbar), **Packstücke** 1..n mit Gewicht/Maßen,
+  Vorschlag nach Gewicht und Höchstgewicht des Dienstleisters; höchstens eine aktive Sendung je Lieferschein.
+  Nummernkreis `SEND` (`SEND-JJJJ-nnnnn`). Am Lieferschein zeigt die Karte „Paketsendungen und Packstücke“ alle
+  Sendungen mit Paketnummern.
+- **Versandetikett** als PDF oder ZPL: Etikett des Dienstleisters unverändert, sonst (Mock) über die neue
+  A2-Etikettenvorlage „Versandetikett 100 × 150“ (Kontext *Versandetikett*, ein Etikett je Packstück, Barcode der
+  Paketnummer). SHA-256 wird gespeichert und bei jedem Abruf geprüft. **Druck über A1** (Druckregel Belegart
+  „Etikett“, ZPL nur an Raw-Drucker) oder Download mit Vermerk „gedruckt“.
+- **Sendungsverfolgung** per Abfrage (Detailseite, API, `manage.py paketversand_verfolgen` für Cron); Ereignisse
+  werden nur angefügt, Status *Unterwegs* / *Zugestellt* / *Zustellproblem* wird abgeleitet. **Storno** mit Grund
+  nur vor der Übergabe, zuerst beim Dienstleister.
+- **Zugangsdaten** je Dienstleister: Passwort, API-Schlüssel und -Geheimnis verschlüsselt (Fernet, Schlüssel
+  `ERP_MAIL_SCHLUESSEL`, Präfix `enc1:`), nur schreibbar, nie angezeigt oder protokolliert; Umgebungsvariablen
+  `ERP_VERSAND_<CODE>_<FELD>` haben Vorrang. Vorbelegt: DHL, DPD, UPS, GLS mit Adapter *Mock* und *Sandbox*.
+- **GoBD:** Der Lieferschein wird nie verändert (Empfänger, Gewicht, Referenz als Kopie in der Sendung). Das
+  `Versandprotokoll` hält Anlage, Etikett (mit SHA-256), Druck, Verfolgung, Storno, Fehler und Änderungen an
+  Zugangsdaten (nur Feldnamen) fest. Trigger `paketversand_protokoll_unveraenderlich`,
+  `paketversand_ereignis_unveraenderlich`, `paketversand_packstueck_unveraenderlich` und `paketversand_sendung_gobd`
+  (keine Löschung; Nummer, Lieferschein, Dienstleister fest; Sendungsnummer und Etikett nach dem Setzen fest;
+  Storno endgültig) – alle in `erp_pruefen`.
+- **Rechte:** lesen = ansehen/Etikett; anlegen = Sendung, Druck, Verfolgung; aendern = Dienstleister/Zugangsdaten;
+  loeschen = Storno. Profile: Lagerist lesen/anlegen/löschen, Vertrieb lesen/anlegen, Leitung lesen.
+- **REST-API:** `/api/v1/paketversand/sendungen/` (POST legt an, ohne `pakete` gilt der Vorschlag; Aktionen
+  `etikett`, `drucken`, `verfolgen`, `stornieren`; kein DELETE), `/api/v1/paketversand/dienstleister/` (GET/PATCH,
+  Geheimnisse nur schreibbar) und `/api/v1/paketversand/protokoll/`. Fachfehler → 409.
+- Hilfeartikel `hilfe/paketversand.md`.
+- **Grenzen:** HTTP-Adapter gegen gemockte Antworten getestet, nicht gegen die Live-Systeme (vor Produktivbetrieb in
+  der Sandbox abnehmen); DHL legt je Packstück eine Sendung an; keine Zoll-/Exportdokumente, Rücksendeetiketten oder
+  Abholaufträge; Verfolgung nur per Abfrage (keine Webhooks); GLS-Etikett vereinfacht ausgewertet.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 38.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |

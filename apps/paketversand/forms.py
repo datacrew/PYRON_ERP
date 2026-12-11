@@ -1,12 +1,14 @@
 """Formulare Paketversand: Sendungserfassung (Kopf/Empfänger) und Pflege der Versanddienstleister."""
 from django import forms
 
+from apps.core.forms import ErpForm, ErpModelForm
+
 from .models import Etikettformat, Versanddienstleister
 
 GEHEIM = ("passwort", "api_schluessel", "api_geheimnis")
 
 
-class SendungForm(forms.Form):
+class SendungForm(ErpForm):
     dienstleister = forms.ModelChoiceField(Versanddienstleister.objects.none(), label="Versanddienstleister")
     produkt = forms.CharField(label="Produkt", max_length=30, required=False,
                               help_text="Leer = Standardprodukt des Dienstleisters.")
@@ -34,7 +36,7 @@ class SendungForm(forms.Form):
         return {k: d.get(k, "") for k in ("name", "zusatz", "strasse", "plz", "ort", "land", "email", "telefon")}
 
 
-class DienstleisterForm(forms.ModelForm):
+class DienstleisterForm(ErpModelForm):
     """Zugangsdaten werden verschlüsselt gespeichert und nie wieder angezeigt; leeres Feld = unverändert."""
 
     passwort = forms.CharField(label="Passwort", required=False, strip=False,
