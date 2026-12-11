@@ -334,7 +334,11 @@ def berechnen(positionen, *, fracht_grenze=0, versicherung=0, fracht_inland=0, n
             hinweise.append(f"Pos. {i}: Ursprungsland {p.ursprungsland} liegt in der EU – Ware mit EU-Ursprung ist "
                             "bei Einfuhr aus einem Drittland i. d. R. nur mit Präferenznachweis zollfrei.")
         zeilen.append({"eingabe": p, "position": i, "warenwert_eur": warenwert_eur, "satz": satz,
-                       "eust_satz": eust_satz, "zollsatz": satz_obj, "praeferenz": praeferenz, "manuell": manuell})
+                       "eust_satz": eust_satz, "zollsatz": satz_obj, "praeferenz": praeferenz, "manuell": manuell,
+                       # gleiche Schlüssel wie Einfuhrkalkulationsposition (gemeinsame Ergebnistabelle)
+                       "bezeichnung": p.bezeichnung, "menge": Decimal(p.menge),
+                       "warennummer": zolltarifnummer_normalisieren(p.warennummer),
+                       "ursprungsland": p.ursprungsland or "", "zollsatz_prozent": satz, "zollsatz_manuell": manuell})
     if fehler:
         raise ZollFehler(" ".join(fehler))
     if aufteilung == Einfuhrkalkulation.Aufteilung.GEWICHT:

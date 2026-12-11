@@ -2,13 +2,13 @@
   <th>Pos.</th><th>Bezeichnung</th><th>Warennr. / Ursprung</th><th class="text-end">Menge</th><th class="text-end">Warenwert €</th><th class="text-end">Fracht+Vers.</th><th class="text-end">Zollwert</th><th class="text-end">Zollsatz</th><th class="text-end">Zoll</th><th class="text-end">EUSt</th><th class="text-end">Einstandswert</th><th class="text-end">Einstandspreis</th></tr></thead>
 <tbody>{% for z in zeilen %}<tr>
   <td data-label="Pos.">{{ z.position }}</td>
-  <td data-label="Bezeichnung">{{ z.bezeichnung|default:z.eingabe.bezeichnung }}</td>
-  <td data-label="Warennr. / Ursprung" class="small">{{ z.warennummer|default:z.eingabe.warennummer|default:"–" }} / {{ z.ursprungsland|default:z.eingabe.ursprungsland|default:"–" }}</td>
-  <td data-label="Menge" class="text-end">{{ z.menge|default:z.eingabe.menge|menge }}</td>
+  <td data-label="Bezeichnung">{{ z.bezeichnung }}</td>
+  <td data-label="Warennr. / Ursprung" class="small">{{ z.warennummer|default:"–" }} / {{ z.ursprungsland|default:"–" }}</td>
+  <td data-label="Menge" class="text-end">{{ z.menge|menge }}</td>
   <td data-label="Warenwert €" class="text-end">{{ z.warenwert_eur|euro }}</td>
   <td data-label="Fracht+Vers." class="text-end small">{{ z.anteil_fracht_grenze|euro }} + {{ z.anteil_versicherung|euro }}</td>
   <td data-label="Zollwert" class="text-end">{{ z.zollwert|euro }}</td>
-  <td data-label="Zollsatz" class="text-end">{% firstof z.zollsatz_prozent z.satz as satz %}{{ satz|zahl:3 }} %{% if z.praeferenz %} <span class="badge text-bg-success">Präf.</span>{% endif %}{% if z.manuell or z.zollsatz_manuell %} <span class="badge text-bg-warning">manuell</span>{% endif %}</td>
+  <td data-label="Zollsatz" class="text-end">{{ z.zollsatz_prozent|zahl:3 }} %{% if z.praeferenz %} <span class="badge text-bg-success">Präf.</span>{% endif %}{% if z.zollsatz_manuell %} <span class="badge text-bg-warning">manuell</span>{% endif %}</td>
   <td data-label="Zoll" class="text-end">{{ z.zoll|euro }}</td>
   <td data-label="EUSt" class="text-end">{{ z.eust|euro }}<div class="small text-muted">{{ z.eust_satz|zahl }} % auf {{ z.eust_bemessung|euro }}</div></td>
   <td data-label="Einstandswert" class="text-end">{{ z.einstandswert|euro }}</td>

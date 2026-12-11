@@ -1,6 +1,7 @@
 from django import forms
 
 from apps.core.forms import ErpForm, ErpModelForm
+from apps.stammdaten.models import zolltarifnummer_normalisieren
 
 from .models import Einfuhrkalkulation, Zollsatz
 
@@ -10,6 +11,19 @@ class ZollsatzForm(ErpModelForm):
         model = Zollsatz
         fields = ["warennummer", "ursprungsland", "drittlandszollsatz", "praeferenzzollsatz", "eust_satz",
                   "gueltig_ab", "gueltig_bis", "quelle", "bemerkung"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Eingabe mit Leerzeichen/Punkten erlaubt („8481 80 81 90“); Länge prüft das Modell nach der Normalisierung
+        self.fields["warennummer"].max_length = 13
+        self.fields["warennummer"].validators = []
+        self.fields["warennummer"].widget.attrs["maxlength"] = 13
+
+    def clean_warennummer(self):
+        return zolltarifnummer_normalisieren(self.cleaned_data.get("warennummer"))
+
+    def clean_ursprungsland(self):
+        return (self.cleaned_data.get("ursprungsland") or "").strip().upper()
 
 
 class BeendenForm(ErpForm):
