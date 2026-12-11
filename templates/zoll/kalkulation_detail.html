@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ k.nummer }}{% endblock %}
+{% block content %}
+{% include "zoll/_nav.html" %}
+<div class="alert alert-warning small py-2"><i class="bi bi-exclamation-triangle"></i> {{ k.hinweis }}</div>
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap align-items-center gap-2"><h2 class="h5 m-0">{{ k.nummer }} {{ k.bezeichnung }}</h2>
+    {% if darf_kalkulieren %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'zoll:kalkulation_neu' %}{% if k.bestellung %}?bestellung={{ k.bestellung_id }}{% endif %}"><i class="bi bi-arrow-repeat"></i> Neu berechnen</a>{% endif %}</div>
+  <dl class="row small mb-0 mt-2">
+    <dt class="col-sm-3">Bestellung</dt><dd class="col-sm-9">{% if k.bestellung %}<a href="{% url 'einkauf:detail' k.bestellung_id %}">{{ k.bestellung.nummer|default:k.bestellung_id }}</a>{% else %}–{% endif %}</dd>
+    <dt class="col-sm-3">Lieferant</dt><dd class="col-sm-9">{{ k.lieferant.name|default:"–" }}</dd>
+    <dt class="col-sm-3">Stichtag der Sätze</dt><dd class="col-sm-9">{{ k.stichtag|date:"d.m.Y" }}</dd>
+    <dt class="col-sm-3">Währung / Kurs</dt><dd class="col-sm-9">{{ k.waehrung }}{% if k.waehrung != "EUR" %} – 1 EUR = {{ k.kurs|zahl:6 }} {{ k.waehrung }}{% endif %}</dd>
+    <dt class="col-sm-3">Kopfkosten</dt><dd class="col-sm-9">Fracht bis Grenze {{ k.fracht_grenze|euro }}, Versicherung {{ k.versicherung|euro }}, Fracht ab Grenze {{ k.fracht_inland|euro }}, Nebenkosten {{ k.nebenkosten|euro }} – verteilt {{ k.get_aufteilung_display }}</dd>
+    <dt class="col-sm-3">Erstellt</dt><dd class="col-sm-9">{{ k.erstellt_am|date:"d.m.Y H:i" }} {% if k.erstellt_von %}von {{ k.erstellt_von }}{% endif %}</dd>
+    {% if k.bemerkung %}<dt class="col-sm-3">Bemerkung</dt><dd class="col-sm-9">{{ k.bemerkung|linebreaksbr }}</dd>{% endif %}
+  </dl>
+</div></div>
+<div class="card">{% include "zoll/_ergebnis_tabelle.html" with zeilen=positionen summen=k %}</div>
+{% endblock %}

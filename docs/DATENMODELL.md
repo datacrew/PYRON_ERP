@@ -99,9 +99,12 @@ erDiagram
         fk steuersatz
         decimal einkaufspreis
         decimal verkaufspreis
-        decimal gewicht_kg
+        decimal gewicht_kg "Bruttogewicht"
+        decimal nettogewicht_kg
         string ean
-        string zolltarifnummer
+        string zolltarifnummer "8/10-stellig (P5 C1)"
+        string ursprungsland "ISO Alpha-2"
+        bool praeferenzberechtigt
     }
     GESCHAEFTSPARTNER {
         string nummer UK "aus Nummernkreis PARTNER"
@@ -1513,3 +1516,39 @@ Regeln:
 ## REST-API-Konventionen (Feature 19)
 Keine neuen Tabellen oder Felder. Filter, Suche und Sortierung der API arbeiten direkt auf den hier beschriebenen
 Feldern (z. B. `belegdatum`, `status`, `partner_id`); als letztes Sortierkriterium dient immer der Primärschlüssel.
+
+### Zoll-Stammdaten & Einfuhr-Referenzkalkulation (P5 / Feature C1, `apps/zoll`)
+
+```mermaid
+erDiagram
+    ARTIKEL |o--o{ EINFUHRKALKULATIONSPOSITION : "artikel, PROTECT"
+    BESTELLUNG |o--o{ EINFUHRKALKULATION : "bestellung, PROTECT"
+    GESCHAEFTSPARTNER |o--o{ EINFUHRKALKULATION : "lieferant, PROTECT"
+    EINFUHRKALKULATION ||--o{ EINFUHRKALKULATIONSPOSITION : "PROTECT, unveränderlich"
+    BESTELLPOSITION |o--o{ EINFUHRKALKULATIONSPOSITION : "bestellposition"
+    ZOLLSATZ |o--o{ EINFUHRKALKULATIONSPOSITION : "zollsatz (verwendeter Satz)"
+```
+
+| Tabelle | Wichtige Felder | Schlüssel / Typen | Werte |
+|---|---|---|---|
+| `stammdaten_artikel` (neu: Felder) | `zolltarifnummer` (Validator 8/10 Ziffern), `ursprungsland`, `nettogewicht_kg`, `praeferenzberechtigt`; `gewicht_kg` heißt jetzt „Bruttogewicht“ | Migration `stammdaten 0008_zoll_stammdaten` normalisiert vorhandene Nummern (Leerzeichen/Punkte entfernt) | `ursprungsland`: ISO-3166 Alpha-2, leer erlaubt |
+| `zoll_zollsatz` (neu) | `warennummer`, `ursprungsland`, `drittlandszollsatz`, `praeferenzzollsatz`, `eust_satz`, `gueltig_ab`, `gueltig_bis`, `quelle`, `bemerkung`, `erfasst_von_id`, `erfasst_am`, `geaendert_am` | unique (`warennummer`, `ursprungsland`, `gueltig_ab`); Check `gueltig_bis ≥ gueltig_ab`, Sätze ≥ 0 | `warennummer`: 2–10 Ziffern (Präfix); `ursprungsland` leer = erga omnes |
+| `zoll_einfuhrkalkulation` (neu) | `bezeichnung`, `bestellung_id`, `lieferant_id`, `stichtag`, `waehrung`, `kurs`, `aufteilung`, `fracht_grenze`, `versicherung`, `fracht_inland`, `nebenkosten`, `warenwert_eur`, `zollwert`, `zoll`, `eust_bemessung`, `eust`, `einstandswert`, `referenzwert`, `bemerkung`, `erstellt_von_id`, `erstellt_am` | Check `referenzwert = true`, `kurs > 0`; Nummer `EK-<id 5-stellig>` (Property) | `aufteilung`: `WERT`, `GEWICHT` |
+| `zoll_einfuhrkalkulationsposition` (neu) | `kalkulation_id`, `position`, `artikel_id`, `bestellposition_id`, `bezeichnung`, `menge`, `warenwert`, `warenwert_eur`, `bruttogewicht_kg`, `warennummer`, `ursprungsland`, `praeferenz`, `zollsatz_id`, `zollsatz_manuell`, `zollsatz_prozent`, `eust_satz`, `anteil_fracht_grenze`, `anteil_versicherung`, `anteil_fracht_inland`, `anteil_nebenkosten`, `zollwert`, `zoll`, `eust_bemessung`, `eust`, `einstandswert`, `einstandspreis` | unique (`kalkulation`, `position`); Check `menge > 0` | Satz und Ergebnis werden als Momentaufnahme gespeichert |
+
+Regeln:
+- Satzfindung (`zoll.services.satz_finden`, eine Abfrage): alle Präfixe der Zolltarifnummer, gültig am Stichtag;
+  Vorrang längste Warennummer → landesspezifisch vor erga omnes → jüngstes `gueltig_ab`. Präferenzsatz nur bei
+  `praeferenzberechtigt` und gepflegtem `praeferenzzollsatz`.
+- Keine Rückwirkung (`satz_anlegen`): Gibt es Sätze für Warennummer/Land, beginnt ein neuer frühestens heute und der
+  laufende endet am Vortag; nur die Ersterfassung darf zurückliegen. `satz_beenden` frühestens zum Vortag.
+- Rechnung je Position (Cent, kaufmännisch): Zollwert = Warenwert ÷ Kurs + Anteil Fracht bis Grenze + Anteil
+  Versicherung; Zoll = Zollwert × Satz; EUSt-Bemessung = Zollwert + Zoll + Anteil Fracht ab Grenze; EUSt =
+  Bemessung × EUSt-Satz; Einstandswert = Zollwert + Fracht ab Grenze + Nebenkosten + Zoll; Einstandspreis =
+  Einstandswert ÷ Menge (4 Nachkommastellen). Kopfkosten nach Warenwert EUR oder Bruttogewicht, Rundungsrest an die
+  Position mit dem größten Schlüssel.
+- GoBD (PostgreSQL-Trigger, Migration `zoll 0002_gobd_trigger`, alle in `erp_pruefen`):
+  `zoll_kalkulation_unveraenderlich` und `zoll_kalkpos_unveraenderlich` (UPDATE/DELETE verboten),
+  `zoll_zollsatz_historie` (wirksamer Satz: nur `gueltig_bis` auf ≥ gestern setzbar; abgelaufener Satz gesperrt;
+  DELETE nur bei Beginn in der Zukunft).
+

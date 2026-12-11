@@ -12,7 +12,8 @@ class ArtikelSerializer(serializers.ModelSerializer):
     class Meta:
         model = Artikel
         fields = ["id", "artikelnummer", "bezeichnung", "beschreibung", "art", "einheit", "einheit_code",
-                  "chargenpflicht", "seriennummernpflicht", "mhd_pflicht", "mindestrestlaufzeit_tage", "steuersatz", "einkaufspreis", "verkaufspreis", "gewicht_kg", "ean", "aktiv"]
+                  "chargenpflicht", "seriennummernpflicht", "mhd_pflicht", "mindestrestlaufzeit_tage", "steuersatz", "einkaufspreis", "verkaufspreis", "gewicht_kg", "nettogewicht_kg", "ean",
+                  "zolltarifnummer", "ursprungsland", "praeferenzberechtigt", "aktiv"]
 
 
 class AdresseSerializer(serializers.ModelSerializer):

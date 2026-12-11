@@ -19,6 +19,7 @@ def index(request):
         ("Steuersätze", "stammdaten:steuersatz_liste", None, "bi-percent"),
         ("Einheiten", "stammdaten:einheit_liste", None, "bi-rulers"),
         ("Zahlungsbedingungen", "stammdaten:zahlungsbedingung_liste", None, "bi-calendar-check"),
+        ("Zollsätze", "zoll:saetze", None, "bi-globe2"),  # P5 C1
     ]
     return render(request, "stammdaten/index.html", {"bereiche": bereiche})
 

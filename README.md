@@ -861,6 +861,42 @@ ausgebaut: **Anlegen → Zählen (Zählaufträge, Blind-/Zweitzählung) → Zäh
   nur zum gleitenden Ø (kein Niederstwert/FIFO), keine automatische Fibu-Buchung der Inventurdifferenzen.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 34.
 
+### Zoll-Stammdaten & Einfuhr-Referenzkalkulation (P5 / Feature C1)
+
+Neue App `apps/zoll` (Menü **Stammdaten → Zollsätze** und **Einkauf → Einfuhrkalkulation**).
+
+- **Artikel:** Zolltarifnummer mit Formatprüfung (8-stellig KN oder 10-stellig TARIC, Leerzeichen/Punkte werden
+  entfernt), **Ursprungsland** (ISO-3166 Alpha-2), **Brutto-** (bisher „Gewicht“) und **Nettogewicht** je Einheit
+  (netto ≤ brutto), Kennzeichen **präferenzberechtigt** (Ursprungsnachweis liegt vor).
+- **Zollsätze** je Warennummer (2–10 Ziffern als Präfix, längste Übereinstimmung gewinnt) und Ursprungsland (leer =
+  erga omnes, landesspezifisch hat Vorrang): Drittlands-, Präferenz- und EUSt-Satz, Gültigkeitszeitraum, Quelle.
+  **Keine Rückwirkung:** Ein neuer Satz beginnt bei vorhandenen Sätzen frühestens heute und beendet den laufenden
+  Satz am Vortag; Beenden frühestens zum Vortag; nur noch nicht wirksame Sätze dürfen korrigiert/gelöscht werden.
+  Satzprüfung („welcher Satz gilt am Stichtag?“).
+- **CSV-Import** mit Vorlage (Semikolon/Komma, UTF-8/Windows-1252, Dezimalkomma), Fehler je Zeile mit Grund,
+  Modus „nur prüfen“.
+- **Einfuhr-Referenzkalkulation** aus Bestellung, Artikel oder frei: Warenwert (mit Kurs) + Fracht bis Grenze +
+  Versicherung = Zollwert → Zoll; EUSt-Bemessung = Zollwert + Zoll + Fracht ab Grenze → EUSt; Einstandswert =
+  Zollwert + Fracht ab Grenze + Nebenkosten + Zoll (ohne EUSt, da Vorsteuer). Kopfkosten nach Wert oder
+  Bruttogewicht verteilt (Rundungsrest an die größte Position), Präferenz- oder manueller Satz je Position.
+  „Berechnen“ als Vorschau, „Speichern“ unveränderbar (Nummer `EK-00001`).
+- **Artikelbewertung:** Referenz-Einstandspreis am Artikel und Bericht `zoll.einstandspreise` (Stamm-EK, gleitender
+  Ø, Referenz-Einstandspreis, Aufschlag). Keine Auswirkung auf Lagerbewertung oder Buchungen.
+- **Rechte:** Zollsätze lesen = *stammdaten/lesen*, pflegen/importieren = *stammdaten/aendern*; Kalkulationen lesen
+  = *einkauf/lesen*, berechnen/speichern = *einkauf/anlegen*.
+- **GoBD:** Kalkulationen sind als Referenzwert gekennzeichnet (Constraint `referenzwert = true`, Hinweis auf jeder
+  Seite) und per Trigger unveränderbar (`zoll_kalkulation_unveraenderlich`, `zoll_kalkpos_unveraenderlich`);
+  Trigger `zoll_zollsatz_historie` sperrt wirksame und abgelaufene Sätze (alle drei in `erp_pruefen`).
+- **REST-API:** `/api/v1/zoll/saetze/` (Filter `warennummer`, `ursprungsland`, `gueltig_am`; POST mit
+  *stammdaten/aendern*; Aktionen `beenden`, `finden`), `/api/v1/zoll/kalkulationen/` (Filter `bestellung`,
+  `lieferant`, `artikel`, `stichtag_von/bis`; POST speichert; Aktion `berechnen` ohne Speichern). Fachfehler → 409,
+  kein PUT/PATCH/DELETE.
+- Hilfeartikel `hilfe/zoll.md`.
+- **Grenzen:** keine automatische EZT-Online-Abfrage, keine ATLAS-Anmeldung; Sätze und Ergebnisse sind Referenzwerte,
+  kein Zollbescheid. Antidumping-/Ausgleichszölle, Kontingente, Verbrauchsteuern und Zollwertanpassungen (Lizenzgebühren,
+  Provisionen) werden nicht berechnet; sonstige Nebenkosten gehen vereinfachend nicht in die EUSt-Bemessung ein.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 35.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -990,7 +1026,11 @@ Inventur-Ausbau (P5 / Feature B2) ergänzt 19 Tests: Differenzbuchung, Zweitzäh
 Person), Buchungssperre und Fortschreibung, Bewertung zum Bestandspreis, getrennte Rechte (Zählen ≠ Freigeben),
 Blindzählung, Scan-Auflösung (Zähletikett, Lagerplatz, Charge/SN), Nachtrag, GoBD-Trigger, Oberfläche, REST-API und
 Query-Budget (`apps/lager/tests_inventur.py`).
-**Aktueller Stand: 951 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Zoll-Stammdaten & Einfuhrkalkulation (P5 / Feature C1) ergänzt 31 Tests: Formatprüfung Zolltarifnummer/Land,
+Satzfindung (Präfix, Land, Stichtag), keine Rückwirkung, GoBD-Trigger, Rechenbeispiele mit festen Erwartungswerten
+(Zollwert, Zoll, EUSt, Einstandswert, Fremdwährung, Gewichtsaufteilung, Rundungsrest, Präferenz), CSV-Import mit
+Fehlerzeilen, Oberfläche, Rechte, REST-API und Query-Budget (`apps/zoll/tests.py`).
+**Aktueller Stand: 982 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Zollsatz {{ satz.warennummer }}{% endblock %}
+{% block content %}
+{% include "zoll/_nav.html" %}
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h5">Zollsatz {{ satz.warennummer }} / {{ satz.ursprungsland|default:"alle Drittländer" }}
+    <span class="badge text-bg-{% if status == 'gültig' %}success{% elif status == 'geplant' %}info{% else %}secondary{% endif %}">{{ status }}</span></h2>
+  <dl class="row small mb-0">
+    <dt class="col-sm-3">Drittlandszollsatz</dt><dd class="col-sm-9">{{ satz.drittlandszollsatz|zahl:3 }} %</dd>
+    <dt class="col-sm-3">Präferenzzollsatz</dt><dd class="col-sm-9">{% if satz.praeferenzzollsatz is not None %}{{ satz.praeferenzzollsatz|zahl:3 }} %{% else %}keine Präferenz{% endif %}</dd>
+    <dt class="col-sm-3">EUSt-Satz</dt><dd class="col-sm-9">{{ satz.eust_satz|zahl }} %</dd>
+    <dt class="col-sm-3">Gültigkeit</dt><dd class="col-sm-9">{{ satz.gueltig_ab|date:"d.m.Y" }} – {{ satz.gueltig_bis|date:"d.m.Y"|default:"offen" }}</dd>
+    <dt class="col-sm-3">Quelle</dt><dd class="col-sm-9">{{ satz.quelle|default:"–" }}</dd>
+    <dt class="col-sm-3">Bemerkung</dt><dd class="col-sm-9">{{ satz.bemerkung|default:"–" }}</dd>
+    <dt class="col-sm-3">Erfasst</dt><dd class="col-sm-9">{{ satz.erfasst_am|date:"d.m.Y H:i" }} {% if satz.erfasst_von %}von {{ satz.erfasst_von }}{% endif %}</dd>
+  </dl>
+</div></div>
+{% if darf_pflegen %}
+  {% if beendbar %}<div class="card mb-3"><div class="card-body"><h3 class="h6">Gültigkeit beenden</h3>
+    <p class="small text-muted">Frühestens zum {{ fruehestens|date:"d.m.Y" }} (keine Rückwirkung). Für einen geänderten Satz besser „Neuer Zollsatz“ mit Beginn ab heute anlegen – der laufende wird dann automatisch beendet.</p>
+    <form method="post" class="row g-2 align-items-end">{% csrf_token %}<input type="hidden" name="aktion" value="beenden">
+      <div class="col-8 col-md-3"><label class="form-label small mb-1" for="id_gueltig_bis">Gültig bis</label>{{ beenden_form.gueltig_bis }}{% for e in beenden_form.gueltig_bis.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+      <div class="col-4 col-md-2"><button class="btn btn-sm btn-outline-danger w-100">Beenden</button></div></form></div></div>{% endif %}
+  {% if aenderbar and korrektur_form %}<div class="card mb-3"><div class="card-body"><h3 class="h6">Noch nicht wirksam – korrigieren</h3>
+    <form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="korrigieren">{% with form=korrektur_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+      <div class="mt-3 d-flex flex-wrap gap-2"><button class="btn btn-primary">Korrektur speichern</button></div></form>
+    {% if darf_loeschen %}<form method="post" class="mt-2" onsubmit="return confirm('Satz wirklich löschen?')">{% csrf_token %}<input type="hidden" name="aktion" value="loeschen"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Löschen</button></form>{% endif %}
+  </div></div>{% endif %}
+{% endif %}
+<div class="card"><div class="card-header small">Verlauf {{ satz.warennummer }} / {{ satz.ursprungsland|default:"alle Drittländer" }}</div>
+<table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Gültig ab</th><th>Gültig bis</th><th class="text-end">Drittland %</th><th class="text-end">Präferenz %</th><th>Quelle</th></tr></thead>
+<tbody>{% for v in verlauf %}<tr{% if v.pk == satz.pk %} class="table-active"{% endif %}>
+  <td data-label="Gültig ab"><a href="{% url 'zoll:satz_detail' v.pk %}">{{ v.gueltig_ab|date:"d.m.Y" }}</a></td><td data-label="Gültig bis">{{ v.gueltig_bis|date:"d.m.Y"|default:"offen" }}</td>
+  <td data-label="Drittland %" class="text-end">{{ v.drittlandszollsatz|zahl:3 }}</td><td data-label="Präferenz %" class="text-end">{% if v.praeferenzzollsatz is not None %}{{ v.praeferenzzollsatz|zahl:3 }}{% else %}–{% endif %}</td>
+  <td data-label="Quelle" class="small">{{ v.quelle|default:"–" }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

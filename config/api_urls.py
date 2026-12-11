@@ -43,6 +43,7 @@ from apps.druck.api import DruckauftragViewSet, DruckerViewSet, DruckregelViewSe
 from apps.druck.api import ProtokollViewSet as DruckProtokollViewSet
 from apps.etiketten.api import EtikettenformatViewSet, EtikettenprotokollViewSet, EtikettenvorlageViewSet
 from apps.rma.api import RMAStatistikView, RueckgabegrundViewSet, RueckgabeprotokollViewSet, RueckgabeViewSet
+from apps.zoll.api import EinfuhrkalkulationViewSet, ZollsatzViewSet
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -94,6 +95,8 @@ router.register("etiketten/protokoll", EtikettenprotokollViewSet, basename="etik
 router.register("rma/rueckgaben", RueckgabeViewSet, basename="rma-rueckgabe")
 router.register("rma/gruende", RueckgabegrundViewSet, basename="rma-grund")
 router.register("rma/protokoll", RueckgabeprotokollViewSet, basename="rma-protokoll")
+router.register("zoll/saetze", ZollsatzViewSet, basename="zoll-satz")
+router.register("zoll/kalkulationen", EinfuhrkalkulationViewSet, basename="zoll-kalkulation")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")

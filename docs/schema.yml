@@ -16050,6 +16050,357 @@ paths:
               schema:
                 $ref: '#/components/schemas/Zugriff'
           description: ''
+  /api/v1/zoll/kalkulationen/:
+    get:
+      operationId: zoll_kalkulationen_list
+      description: Einfuhr-Referenzkalkulationen (Zollwert, Zoll, EUSt, Einstandspreis).
+        Kein Ändern/Löschen (GoBD).
+      parameters:
+      - name: artikel
+        required: false
+        in: query
+        description: Kalkulationen mit diesem Artikel. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: bestellung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: lieferant
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: bezeichnung, bestellung__nummer, lieferant__name.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: erstellt_am, stichtag, einstandswert.'
+        schema:
+          type: string
+      - name: stichtag_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: stichtag_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      tags:
+      - zoll
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEinfuhrkalkulationListeList'
+          description: ''
+    post:
+      operationId: zoll_kalkulationen_create
+      description: Einfuhr-Referenzkalkulationen (Zollwert, Zoll, EUSt, Einstandspreis).
+        Kein Ändern/Löschen (GoBD).
+      tags:
+      - zoll
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EinfuhrkalkulationEingabe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EinfuhrkalkulationEingabe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EinfuhrkalkulationEingabe'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Einfuhrkalkulation'
+          description: ''
+  /api/v1/zoll/kalkulationen/{id}/:
+    get:
+      operationId: zoll_kalkulationen_retrieve
+      description: Einfuhr-Referenzkalkulationen (Zollwert, Zoll, EUSt, Einstandspreis).
+        Kein Ändern/Löschen (GoBD).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Einfuhrkalkulation identifiziert.
+        required: true
+      tags:
+      - zoll
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Einfuhrkalkulation'
+          description: ''
+  /api/v1/zoll/kalkulationen/berechnen/:
+    post:
+      operationId: zoll_kalkulationen_berechnen_create
+      description: Rechnet ohne zu speichern (Vorschau).
+      tags:
+      - zoll
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EinfuhrkalkulationEingabe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EinfuhrkalkulationEingabe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EinfuhrkalkulationEingabe'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Berechnung'
+          description: ''
+  /api/v1/zoll/saetze/:
+    get:
+      operationId: zoll_saetze_list
+      description: Zollsätze je Warennummer/Ursprungsland mit Gültigkeitszeitraum
+        (Referenzwerte, keine EZT-Abfrage).
+      parameters:
+      - name: gueltig_am
+        required: false
+        in: query
+        description: Nur Sätze, die an diesem Tag gelten.
+        schema:
+          type: string
+          format: date
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: warennummer, quelle, bemerkung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: warennummer, ursprungsland, gueltig_ab.'
+        schema:
+          type: string
+      - name: ursprungsland
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: warennummer
+        required: false
+        in: query
+        description: Warennummer beginnt mit …
+        schema:
+          type: string
+      tags:
+      - zoll
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedZollsatzList'
+          description: ''
+    post:
+      operationId: zoll_saetze_create
+      description: Zollsätze je Warennummer/Ursprungsland mit Gültigkeitszeitraum
+        (Referenzwerte, keine EZT-Abfrage).
+      tags:
+      - zoll
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZollsatzAnlegen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ZollsatzAnlegen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ZollsatzAnlegen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zollsatz'
+          description: ''
+  /api/v1/zoll/saetze/{id}/:
+    get:
+      operationId: zoll_saetze_retrieve
+      description: Zollsätze je Warennummer/Ursprungsland mit Gültigkeitszeitraum
+        (Referenzwerte, keine EZT-Abfrage).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Zollsatz identifiziert.
+        required: true
+      tags:
+      - zoll
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zollsatz'
+          description: ''
+  /api/v1/zoll/saetze/{id}/beenden/:
+    post:
+      operationId: zoll_saetze_beenden_create
+      description: Zollsätze je Warennummer/Ursprungsland mit Gültigkeitszeitraum
+        (Referenzwerte, keine EZT-Abfrage).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Zollsatz identifiziert.
+        required: true
+      tags:
+      - zoll
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZollsatzBeenden'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ZollsatzBeenden'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ZollsatzBeenden'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zollsatz'
+          description: ''
+  /api/v1/zoll/saetze/finden/:
+    get:
+      operationId: zoll_saetze_finden_retrieve
+      description: Wirksamen Satz ermitteln (längster Präfix, landesspezifisch vor
+        erga omnes).
+      parameters:
+      - in: query
+        name: stichtag
+        schema:
+          type: string
+          format: date
+        description: 'Standard: heute.'
+      - in: query
+        name: ursprungsland
+        schema:
+          type: string
+        description: ISO-Code des Ursprungslands.
+      - in: query
+        name: warennummer
+        schema:
+          type: string
+        description: Zolltarifnummer (8/10-stellig).
+        required: true
+      tags:
+      - zoll
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zollsatz'
+          description: ''
 components:
   schemas:
     Abbruchgrund:
@@ -17298,11 +17649,29 @@ components:
           format: decimal
           pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
           nullable: true
-          title: Gewicht (kg)
+          title: Bruttogewicht (kg)
+        nettogewicht_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+          nullable: true
+          title: Nettogewicht (kg)
         ean:
           type: string
           title: EAN/GTIN
           maxLength: 14
+        zolltarifnummer:
+          type: string
+          maxLength: 11
+        ursprungsland:
+          type: string
+          title: Ursprungsland (ISO)
+          maxLength: 2
+        praeferenzberechtigt:
+          type: boolean
+          title: Präferenzursprung nachgewiesen
+          description: Ein Ursprungsnachweis (z. B. Lieferantenerklärung, EUR.1, REX)
+            liegt vor → Präferenzzollsatz.
         aktiv:
           type: boolean
       required:
@@ -17475,6 +17844,14 @@ components:
       - ueberfaellig
       - vertretung_fuer
       - vorgang
+    AufteilungEnum:
+      enum:
+      - WERT
+      - GEWICHT
+      type: string
+      description: |-
+        * `WERT` - nach Warenwert
+        * `GEWICHT` - nach Bruttogewicht
     Auftrag:
       type: object
       properties:
@@ -17971,6 +18348,135 @@ components:
         * `ANFRAGE` - Anfrage
         * `BESTELLUNG` - Bestellung
         * `WARENEINGANG` - Wareneingangsbeleg
+    Berechnung:
+      type: object
+      properties:
+        referenzwert:
+          type: boolean
+        hinweis:
+          type: string
+        stichtag:
+          type: string
+          format: date
+        hinweise:
+          type: array
+          items:
+            type: string
+        summen:
+          $ref: '#/components/schemas/BerechnungSummen'
+        positionen:
+          type: array
+          items:
+            $ref: '#/components/schemas/BerechnungPosition'
+      required:
+      - hinweis
+      - hinweise
+      - positionen
+      - referenzwert
+      - stichtag
+      - summen
+    BerechnungPosition:
+      type: object
+      properties:
+        position:
+          type: integer
+        bezeichnung:
+          type: string
+        warennummer:
+          type: string
+        ursprungsland:
+          type: string
+        zollsatz:
+          type: integer
+          nullable: true
+        zollsatz_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+        praeferenz:
+          type: boolean
+        eust_satz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        warenwert_eur:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        zollwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        zoll:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        eust_bemessung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        eust:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        einstandswert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        einstandspreis:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+      required:
+      - bezeichnung
+      - einstandspreis
+      - einstandswert
+      - eust
+      - eust_bemessung
+      - eust_satz
+      - position
+      - praeferenz
+      - ursprungsland
+      - warennummer
+      - warenwert_eur
+      - zoll
+      - zollsatz
+      - zollsatz_prozent
+      - zollwert
+    BerechnungSummen:
+      type: object
+      properties:
+        warenwert_eur:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        zollwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        zoll:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        eust_bemessung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        eust:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        einstandswert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - einstandswert
+      - eust
+      - eust_bemessung
+      - warenwert_eur
+      - zoll
+      - zollwert
     BereichEnum:
       enum:
       - VERSTOESSE
@@ -19695,6 +20201,361 @@ components:
         * `ORDRSP` - ORDRSP (Auftragsbestätigung)
         * `DESADV` - DESADV (Lieferavis)
         * `INVOIC` - INVOIC (Rechnung)
+    Einfuhrkalkulation:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        bezeichnung:
+          type: string
+          readOnly: true
+        bestellung:
+          type: integer
+          readOnly: true
+          nullable: true
+        bestellnummer:
+          type: string
+          readOnly: true
+        lieferant:
+          type: integer
+          readOnly: true
+          nullable: true
+        lieferant_name:
+          type: string
+          readOnly: true
+        stichtag:
+          type: string
+          format: date
+          readOnly: true
+          title: Stichtag der Zollsätze
+        waehrung:
+          type: string
+          readOnly: true
+          title: Währung
+        kurs:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
+          readOnly: true
+          title: Kurs (Fremdwährung je 1 EUR)
+        aufteilung:
+          allOf:
+          - $ref: '#/components/schemas/AufteilungEnum'
+          readOnly: true
+          title: Aufteilung der Kopfkosten
+        fracht_grenze:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Fracht bis EU-Grenze (EUR)
+        versicherung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Versicherung (EUR)
+        fracht_inland:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Fracht ab EU-Grenze bis Bestimmungsort (EUR)
+        nebenkosten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Sonstige Nebenkosten (EUR)
+        warenwert_eur:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Warenwert (EUR)
+        zollwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        zoll:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        eust_bemessung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: EUSt-Bemessungsgrundlage
+        eust:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Einfuhrumsatzsteuer
+        einstandswert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        referenzwert:
+          type: boolean
+          readOnly: true
+          title: Referenzwert (kein Zollbescheid)
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        bemerkung:
+          type: string
+          readOnly: true
+        hinweis:
+          type: string
+          readOnly: true
+        positionen:
+          type: array
+          items:
+            $ref: '#/components/schemas/Kalkulationsposition'
+          readOnly: true
+      required:
+      - aufteilung
+      - bemerkung
+      - bestellnummer
+      - bestellung
+      - bezeichnung
+      - einstandswert
+      - erstellt_am
+      - erstellt_von
+      - eust
+      - eust_bemessung
+      - fracht_grenze
+      - fracht_inland
+      - hinweis
+      - id
+      - kurs
+      - lieferant
+      - lieferant_name
+      - nebenkosten
+      - nummer
+      - positionen
+      - referenzwert
+      - stichtag
+      - versicherung
+      - waehrung
+      - warenwert_eur
+      - zoll
+      - zollwert
+    EinfuhrkalkulationEingabe:
+      type: object
+      description: Ohne ``positionen`` werden mit ``bestellung`` alle Bestellpositionen
+        übernommen.
+      properties:
+        bestellung:
+          type: integer
+          nullable: true
+        lieferant:
+          type: integer
+          nullable: true
+        bezeichnung:
+          type: string
+          default: ''
+          maxLength: 200
+        bemerkung:
+          type: string
+          default: ''
+        stichtag:
+          type: string
+          format: date
+          nullable: true
+          description: Stichtag der Zollsätze; Standard heute.
+        waehrung:
+          type: string
+          default: EUR
+          maxLength: 3
+        kurs:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
+          default: '1.000000'
+          description: Fremdwährung je 1 EUR.
+        aufteilung:
+          allOf:
+          - $ref: '#/components/schemas/AufteilungEnum'
+          default: WERT
+        fracht_grenze:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          default: '0.00'
+        versicherung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          default: '0.00'
+        fracht_inland:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          default: '0.00'
+        nebenkosten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          default: '0.00'
+        positionen:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosEingabe'
+    EinfuhrkalkulationListe:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        bezeichnung:
+          type: string
+          readOnly: true
+        bestellung:
+          type: integer
+          readOnly: true
+          nullable: true
+        bestellnummer:
+          type: string
+          readOnly: true
+        lieferant:
+          type: integer
+          readOnly: true
+          nullable: true
+        lieferant_name:
+          type: string
+          readOnly: true
+        stichtag:
+          type: string
+          format: date
+          readOnly: true
+          title: Stichtag der Zollsätze
+        waehrung:
+          type: string
+          readOnly: true
+          title: Währung
+        kurs:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
+          readOnly: true
+          title: Kurs (Fremdwährung je 1 EUR)
+        aufteilung:
+          allOf:
+          - $ref: '#/components/schemas/AufteilungEnum'
+          readOnly: true
+          title: Aufteilung der Kopfkosten
+        fracht_grenze:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Fracht bis EU-Grenze (EUR)
+        versicherung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Versicherung (EUR)
+        fracht_inland:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Fracht ab EU-Grenze bis Bestimmungsort (EUR)
+        nebenkosten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Sonstige Nebenkosten (EUR)
+        warenwert_eur:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Warenwert (EUR)
+        zollwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        zoll:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        eust_bemessung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: EUSt-Bemessungsgrundlage
+        eust:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Einfuhrumsatzsteuer
+        einstandswert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        referenzwert:
+          type: boolean
+          readOnly: true
+          title: Referenzwert (kein Zollbescheid)
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - aufteilung
+      - bestellnummer
+      - bestellung
+      - bezeichnung
+      - einstandswert
+      - erstellt_am
+      - erstellt_von
+      - eust
+      - eust_bemessung
+      - fracht_grenze
+      - fracht_inland
+      - id
+      - kurs
+      - lieferant
+      - lieferant_name
+      - nebenkosten
+      - nummer
+      - referenzwert
+      - stichtag
+      - versicherung
+      - waehrung
+      - warenwert_eur
+      - zoll
+      - zollwert
     EinkaufBestellPosition:
       type: object
       properties:
@@ -21893,6 +22754,168 @@ components:
         * `ERLEDIGT` - Erledigt
         * `FEHLER` - Fehlgeschlagen
         * `ABGEBROCHEN` - Abgebrochen
+    Kalkulationsposition:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        position:
+          type: integer
+          readOnly: true
+          title: Pos.
+        artikel:
+          type: integer
+          readOnly: true
+          nullable: true
+        artikelnummer:
+          type: string
+          readOnly: true
+        bestellposition:
+          type: integer
+          readOnly: true
+          nullable: true
+        bezeichnung:
+          type: string
+          readOnly: true
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+        warenwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Warenwert (Rechnungswährung)
+        warenwert_eur:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Warenwert (EUR)
+        bruttogewicht_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+          nullable: true
+          title: Bruttogewicht gesamt (kg)
+        warennummer:
+          type: string
+          readOnly: true
+        ursprungsland:
+          type: string
+          readOnly: true
+        praeferenz:
+          type: boolean
+          readOnly: true
+          title: Präferenz angewendet
+        zollsatz:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Zollsatz (Stammdaten)
+        zollsatz_manuell:
+          type: boolean
+          readOnly: true
+          title: Satz manuell vorgegeben
+        zollsatz_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          readOnly: true
+          title: Zollsatz %
+        eust_satz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+          title: EUSt-Satz %
+        anteil_fracht_grenze:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Anteil Fracht bis Grenze
+        anteil_versicherung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        anteil_fracht_inland:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Anteil Fracht ab Grenze
+        anteil_nebenkosten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        zollwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        zoll:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        eust_bemessung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: EUSt-Bemessungsgrundlage
+        eust:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Einfuhrumsatzsteuer
+        einstandswert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        einstandspreis:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          readOnly: true
+          title: Einstandspreis je Einheit
+      required:
+      - anteil_fracht_grenze
+      - anteil_fracht_inland
+      - anteil_nebenkosten
+      - anteil_versicherung
+      - artikel
+      - artikelnummer
+      - bestellposition
+      - bezeichnung
+      - bruttogewicht_kg
+      - einstandspreis
+      - einstandswert
+      - eust
+      - eust_bemessung
+      - eust_satz
+      - id
+      - menge
+      - position
+      - praeferenz
+      - ursprungsland
+      - warennummer
+      - warenwert
+      - warenwert_eur
+      - zoll
+      - zollsatz
+      - zollsatz_manuell
+      - zollsatz_prozent
+      - zollwert
     Kanal:
       type: object
       properties:
@@ -24403,6 +25426,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EdiNachricht'
+    PaginatedEinfuhrkalkulationListeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EinfuhrkalkulationListe'
     PaginatedEtikettendruckList:
       type: object
       required:
@@ -26503,6 +27561,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Zeitkorrektur'
+    PaginatedZollsatzList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Zollsatz'
     PaginatedZugriffList:
       type: object
       required:
@@ -26772,11 +27865,29 @@ components:
           format: decimal
           pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
           nullable: true
-          title: Gewicht (kg)
+          title: Bruttogewicht (kg)
+        nettogewicht_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+          nullable: true
+          title: Nettogewicht (kg)
         ean:
           type: string
           title: EAN/GTIN
           maxLength: 14
+        zolltarifnummer:
+          type: string
+          maxLength: 11
+        ursprungsland:
+          type: string
+          title: Ursprungsland (ISO)
+          maxLength: 2
+        praeferenzberechtigt:
+          type: boolean
+          title: Präferenzursprung nachgewiesen
+          description: Ein Ursprungsnachweis (z. B. Lieferantenerklärung, EUR.1, REX)
+            liegt vor → Präferenzzollsatz.
         aktiv:
           type: boolean
     PatchedAusfallzeit:
@@ -28813,6 +29924,53 @@ components:
       - gebucht
       - jahr
       - monate
+    PosEingabe:
+      type: object
+      properties:
+        artikel:
+          type: integer
+          nullable: true
+          description: Fehlende Zollangaben werden aus dem Artikel übernommen.
+        bestellposition:
+          type: integer
+          nullable: true
+        bezeichnung:
+          type: string
+          default: ''
+          maxLength: 200
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+        warenwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          description: Gesamtwert der Position in Rechnungswährung.
+        warennummer:
+          type: string
+          maxLength: 13
+        ursprungsland:
+          type: string
+          maxLength: 2
+        praeferenzberechtigt:
+          type: boolean
+          nullable: true
+        bruttogewicht_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          nullable: true
+          description: Gesamtgewicht der Position (für Aufteilung nach Gewicht).
+        zollsatz_manuell:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: Überschreibt die Stammdaten (z. B. vZTA).
+      required:
+      - menge
+      - warenwert
     Position:
       type: object
       properties:
@@ -30812,7 +31970,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
           nullable: true
-          title: Gewicht (kg)
+          title: Bruttogewicht (kg)
         preis_netto:
           type: string
           readOnly: true
@@ -32702,6 +33860,149 @@ components:
       description: |-
         * `datei` - Datei (Base64)
         * `drucker` - Drucker
+    Zollsatz:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        warennummer:
+          type: string
+          readOnly: true
+          description: Gilt für alle Zolltarifnummern, die mit diesen Ziffern beginnen;
+            die längste Übereinstimmung gewinnt.
+        ursprungsland:
+          type: string
+          readOnly: true
+          default: ''
+          title: Ursprungsland (ISO)
+          description: Leer = gilt für alle Drittländer (erga omnes).
+        drittlandszollsatz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          readOnly: true
+          title: Drittlandszollsatz %
+        praeferenzzollsatz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          readOnly: true
+          nullable: true
+          title: Präferenzzollsatz %
+          description: Leer = keine Präferenz für dieses Land.
+        eust_satz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+          title: EUSt-Satz %
+        gueltig_ab:
+          type: string
+          format: date
+          readOnly: true
+          title: Gültig ab
+        gueltig_bis:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Gültig bis
+        status:
+          type: string
+          readOnly: true
+        quelle:
+          type: string
+          readOnly: true
+          description: z. B. „EZT-Online, Abruf 01.12.2026“
+        bemerkung:
+          type: string
+          readOnly: true
+        erfasst_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erfasst_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+      required:
+      - bemerkung
+      - drittlandszollsatz
+      - erfasst_am
+      - erfasst_von
+      - eust_satz
+      - geaendert_am
+      - gueltig_ab
+      - gueltig_bis
+      - id
+      - praeferenzzollsatz
+      - quelle
+      - status
+      - ursprungsland
+      - warennummer
+    ZollsatzAnlegen:
+      type: object
+      description: |-
+        Neuer Satz. Gibt es für Warennummer/Land schon Sätze, beginnt er frühestens heute und beendet den laufenden
+        Satz am Vortag (keine Rückwirkung).
+      properties:
+        warennummer:
+          type: string
+          description: 2–10 Ziffern (Präfix gilt für alle Unterpositionen).
+          maxLength: 13
+        ursprungsland:
+          type: string
+          default: ''
+          description: ISO-Code; leer = alle Drittländer (erga omnes).
+          maxLength: 2
+        drittlandszollsatz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+        praeferenzzollsatz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+        eust_satz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          default: '19.00'
+        gueltig_ab:
+          type: string
+          format: date
+        gueltig_bis:
+          type: string
+          format: date
+          nullable: true
+        quelle:
+          type: string
+          default: ''
+          maxLength: 200
+        bemerkung:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - drittlandszollsatz
+      - gueltig_ab
+      - warennummer
+    ZollsatzBeenden:
+      type: object
+      properties:
+        gueltig_bis:
+          type: string
+          format: date
+          description: Frühestens gestern (keine Rückwirkung).
+      required:
+      - gueltig_bis
     Zugriff:
       type: object
       properties:

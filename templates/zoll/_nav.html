@@ -1,0 +1,9 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-globe2"></i> Zoll</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'core:hilfe_artikel' 'zoll' %}"><i class="bi bi-question-circle"></i> Hilfe</a>
+  {% if aktiv == 'saetze' and darf_pflegen %}<a class="btn btn-sm btn-outline-primary" href="{% url 'zoll:satz_import' %}"><i class="bi bi-upload"></i> CSV-Import</a>
+  <a class="btn btn-sm btn-primary" href="{% url 'zoll:satz_neu' %}"><i class="bi bi-plus"></i> Neuer Zollsatz</a>{% endif %}
+  {% if aktiv == 'kalkulationen' and darf_kalkulieren %}<a class="btn btn-sm btn-primary" href="{% url 'zoll:kalkulation_neu' %}"><i class="bi bi-calculator"></i> Neue Kalkulation</a>{% endif %}</div></div>
+<ul class="nav nav-tabs small mb-3 flex-nowrap overflow-auto">
+  {% if darf_saetze %}<li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'saetze' %}active{% endif %}" href="{% url 'zoll:saetze' %}">Zollsätze</a></li>{% endif %}
+  {% if darf_kalkulation %}<li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'kalkulationen' %}active{% endif %}" href="{% url 'zoll:kalkulationen' %}">Einfuhrkalkulationen</a></li>{% endif %}
+</ul>

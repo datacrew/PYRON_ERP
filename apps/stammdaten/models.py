@@ -88,6 +88,26 @@ class Zahlungsbedingung(models.Model):
         return self.bezeichnung
 
 
+ZOLLTARIF_MUSTER = re.compile(r"^(\d{8}|\d{10})$")
+LAND_MUSTER = re.compile(r"^[A-Z]{2}$")
+
+
+def zolltarifnummer_normalisieren(wert):
+    """Leerzeichen, Punkte und Bindestriche entfernen (z. B. „8481 80 81" → „84818081")."""
+    return re.sub(r"[\s.\-]", "", wert or "")
+
+
+def zolltarifnummer_pruefen(wert):
+    """P5 C1: Warennummer 8-stellig (KN, Intrastat) oder 10-stellig (TARIC, Einfuhr)."""
+    if wert and not ZOLLTARIF_MUSTER.match(zolltarifnummer_normalisieren(wert)):
+        raise ValidationError("Zolltarifnummer muss 8-stellig (KN) oder 10-stellig (TARIC) sein, nur Ziffern.")
+
+
+def laendercode_pruefen(wert):
+    if wert and not LAND_MUSTER.match(wert.strip().upper()):
+        raise ValidationError("Ländercode nach ISO 3166-1 Alpha-2 angeben, z. B. CN oder US.")
+
+
 class Artikel(models.Model):
     class Art(models.TextChoices):
         ROHSTOFF = "ROHSTOFF", "Rohstoff"
@@ -110,9 +130,15 @@ class Artikel(models.Model):
     steuersatz = models.ForeignKey(Steuersatz, on_delete=models.PROTECT, verbose_name="Steuersatz")
     einkaufspreis = models.DecimalField("Einkaufspreis (netto)", max_digits=12, decimal_places=4, default=0)
     verkaufspreis = models.DecimalField("Verkaufspreis (netto)", max_digits=12, decimal_places=4, default=0)
-    gewicht_kg = models.DecimalField("Gewicht (kg)", max_digits=10, decimal_places=3, null=True, blank=True)
+    # P5 C1: gewicht_kg ist das Bruttogewicht (mit Verpackung, Basis für Versand); Nettogewicht = Eigenmasse (Zoll/Intrastat)
+    gewicht_kg = models.DecimalField("Bruttogewicht (kg)", max_digits=10, decimal_places=3, null=True, blank=True)
+    nettogewicht_kg = models.DecimalField("Nettogewicht (kg)", max_digits=10, decimal_places=3, null=True, blank=True)
     ean = models.CharField("EAN/GTIN", max_length=14, blank=True)
-    zolltarifnummer = models.CharField("Zolltarifnummer", max_length=11, blank=True)
+    zolltarifnummer = models.CharField("Zolltarifnummer", max_length=11, blank=True, validators=[zolltarifnummer_pruefen])
+    ursprungsland = models.CharField("Ursprungsland (ISO)", max_length=2, blank=True, validators=[laendercode_pruefen])
+    praeferenzberechtigt = models.BooleanField(
+        "Präferenzursprung nachgewiesen", default=False,
+        help_text="Ein Ursprungsnachweis (z. B. Lieferantenerklärung, EUR.1, REX) liegt vor → Präferenzzollsatz.")
     aktiv = models.BooleanField("Aktiv", default=True)
 
     class Meta:
@@ -126,7 +152,14 @@ class Artikel(models.Model):
     def __str__(self):
         return f"{self.artikelnummer} {self.bezeichnung}"
 
+    def clean(self):
+        super().clean()
+        if self.nettogewicht_kg and self.gewicht_kg and self.nettogewicht_kg > self.gewicht_kg:
+            raise ValidationError({"nettogewicht_kg": "Das Nettogewicht darf nicht größer als das Bruttogewicht sein."})
+
     def save(self, *args, **kwargs):
+        self.zolltarifnummer = zolltarifnummer_normalisieren(self.zolltarifnummer)
+        self.ursprungsland = (self.ursprungsland or "").strip().upper()
         if self.seriennummernpflicht or self.mhd_pflicht:  # beides wird an der Charge geführt → Chargenpflicht
             self.chargenpflicht = True
             if kwargs.get("update_fields") is not None:

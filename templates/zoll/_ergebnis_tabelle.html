@@ -1,0 +1,18 @@
+<div class="table-responsive"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Pos.</th><th>Bezeichnung</th><th>Warennr. / Ursprung</th><th class="text-end">Menge</th><th class="text-end">Warenwert €</th><th class="text-end">Fracht+Vers.</th><th class="text-end">Zollwert</th><th class="text-end">Zollsatz</th><th class="text-end">Zoll</th><th class="text-end">EUSt</th><th class="text-end">Einstandswert</th><th class="text-end">Einstandspreis</th></tr></thead>
+<tbody>{% for z in zeilen %}<tr>
+  <td data-label="Pos.">{{ z.position }}</td>
+  <td data-label="Bezeichnung">{{ z.bezeichnung }}</td>
+  <td data-label="Warennr. / Ursprung" class="small">{{ z.warennummer|default:"–" }} / {{ z.ursprungsland|default:"–" }}</td>
+  <td data-label="Menge" class="text-end">{{ z.menge|menge }}</td>
+  <td data-label="Warenwert €" class="text-end">{{ z.warenwert_eur|euro }}</td>
+  <td data-label="Fracht+Vers." class="text-end small">{{ z.anteil_fracht_grenze|euro }} + {{ z.anteil_versicherung|euro }}</td>
+  <td data-label="Zollwert" class="text-end">{{ z.zollwert|euro }}</td>
+  <td data-label="Zollsatz" class="text-end">{{ z.zollsatz_prozent|zahl:3 }} %{% if z.praeferenz %} <span class="badge text-bg-success">Präf.</span>{% endif %}{% if z.zollsatz_manuell %} <span class="badge text-bg-warning">manuell</span>{% endif %}</td>
+  <td data-label="Zoll" class="text-end">{{ z.zoll|euro }}</td>
+  <td data-label="EUSt" class="text-end">{{ z.eust|euro }}<div class="small text-muted">{{ z.eust_satz|zahl }} % auf {{ z.eust_bemessung|euro }}</div></td>
+  <td data-label="Einstandswert" class="text-end">{{ z.einstandswert|euro }}</td>
+  <td data-label="Einstandspreis" class="text-end fw-semibold">{{ z.einstandspreis|zahl:4 }} €</td>
+</tr>{% endfor %}</tbody>
+<tfoot class="table-light fw-semibold"><tr><td colspan="4">Summe</td><td class="text-end">{{ summen.warenwert_eur|euro }}</td><td></td><td class="text-end">{{ summen.zollwert|euro }}</td><td></td><td class="text-end">{{ summen.zoll|euro }}</td><td class="text-end">{{ summen.eust|euro }}</td><td class="text-end">{{ summen.einstandswert|euro }}</td><td></td></tr></tfoot>
+</table></div>

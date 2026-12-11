@@ -2059,3 +2059,78 @@ besten abschließen und buchen.
 - **API:** Neue Endpunkte `/api/v1/inventuren/` (mit Aktionen), `/api/v1/inventurpositionen/` und
   `/api/v1/inventurprotokoll/` (nur lesend). `/api/v1/lagerorte/` liefert zusätzlich die Zone je Lagerplatz.
   Bestehende Endpunkte bleiben sonst unverändert.
+
+
+## 35. Zoll-Stammdaten & Einfuhr-Referenzkalkulation (P5 / Feature C1)
+
+Am Artikel werden Zolltarifnummer (mit Formatprüfung 8-stellig KN bzw. 10-stellig TARIC), Ursprungsland,
+Netto-/Bruttogewicht und Präferenzursprung gepflegt. Zollsätze werden je Warennummer und Ursprungsland mit
+Gültigkeitszeitraum erfasst (einzeln oder per CSV-Import). Die Einfuhr-Referenzkalkulation ermittelt Zollwert,
+Zoll, Einfuhrumsatzsteuer und Nebenkosten – aus einer Bestellung heraus oder frei – und zeigt den
+Referenz-Einstandspreis am Artikel sowie im Bericht „Artikelbewertung: Referenz-Einstandspreise (Einfuhr)".
+
+Das Update bringt drei Migrationen:
+
+- `stammdaten 0008_zoll_stammdaten`: neue Felder `ursprungsland`, `nettogewicht_kg` und `praeferenzberechtigt` an
+  `stammdaten_artikel`; `gewicht_kg` heißt in der Oberfläche jetzt „Bruttogewicht (kg)", `zolltarifnummer` erhält
+  die Formatprüfung. Vorhandene Zolltarifnummern werden normalisiert (Leerzeichen, Punkte und Bindestriche
+  entfernt). Nummern, die danach nicht 8- oder 10-stellig sind, bleiben unverändert in der Datenbank, werden aber
+  beim nächsten Speichern des Artikels abgelehnt – vorher prüfen (siehe unten).
+- `zoll 0001_initial`: neue Tabellen `zoll_zollsatz`, `zoll_einfuhrkalkulation` und
+  `zoll_einfuhrkalkulationsposition`.
+- `zoll 0002_gobd_trigger`: Datenbank-Trigger `zoll_kalkulation_unveraenderlich` und `zoll_kalkpos_unveraenderlich`
+  (gespeicherte Kalkulationen sind unveränderlich) sowie `zoll_zollsatz_historie` (wirksame Sätze nicht löschbar,
+  Sätze und Gültigkeit nicht rückwirkend änderbar, abgelaufene Sätze unveränderbar). `erp_pruefen` prüft alle drei.
+
+**Neue Python-Pakete gibt es nicht, neue `.env`-Variablen auch nicht.**
+
+Vor dem Update optional ungültige Zolltarifnummern ermitteln (PostgreSQL-Shell, z. B. `sudo -u postgres psql erp`):
+
+```sql
+SELECT nummer, zolltarifnummer FROM stammdaten_artikel
+ WHERE zolltarifnummer <> ''
+   AND regexp_replace(zolltarifnummer, '[\s.\-]', '', 'g') !~ '^([0-9]{8}|[0-9]{10})$';
+```
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+# Prüfung: Pflicht-Trigger inkl. der drei Zoll-Trigger
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Einrichtung in PYRON
+
+1. *Benutzer & Rechte:* Zollsätze pflegen, importieren und beenden erfordert das Recht *ändern* im Modul
+   **Stammdaten**; lesen genügt zum Ansehen. Einfuhrkalkulationen anlegen erfordert *anlegen* im Modul **Einkauf**
+   (Profil „Sachbearbeiter Einkauf" enthält beides).
+2. *Zollsätze:* Unter **Stammdaten → Zollsätze** einzeln erfassen oder die CSV-Vorlage herunterladen, befüllen
+   (Semikolon oder Komma, UTF-8 oder Windows-1252, Dezimalkomma erlaubt) und importieren. Fehlerhafte Zeilen werden mit Zeilennummer gemeldet und
+   nicht übernommen; gültige Zeilen werden gespeichert. Die Warennummer darf kürzer als 10 Stellen sein (z. B.
+   Kapitel `8471`) – es gilt die längste Übereinstimmung; ein leeres Ursprungsland gilt für alle Drittländer.
+   Die Sätze bitte aus EZT-Online/TARIC übernehmen und die Quelle mit Abrufdatum eintragen.
+3. *Artikel:* Zolltarifnummer, Ursprungsland, Gewichte und ggf. „Präferenzursprung nachgewiesen" am Artikel pflegen
+   (auch über die Artikel-API). Diese Felder nutzt später auch die Intrastat-Meldung (Feature C2).
+
+### Hinweise
+
+- **GoBD:** Kalkulationen sind **Referenzwerte** (kein Zollbescheid, keine Buchung) und werden mit allen
+  Eingangswerten und den verwendeten Sätzen unveränderlich gespeichert. Zollsätze haben einen Gültigkeitszeitraum;
+  geänderte Sätze werden als neuer Satz mit „Gültig ab" frühestens heute angelegt, der laufende Satz wird dabei
+  automatisch zum Vortag beendet. Rückwirkende
+  Änderungen lehnen Anwendung und Datenbank-Trigger ab.
+- **API:** Neue Endpunkte `/api/v1/zoll/saetze/` (inkl. Aktionen `finden` und `beenden`) und
+  `/api/v1/zoll/kalkulationen/` (Lesen und Aktion `berechnen`). `/api/v1/artikel/` liefert zusätzlich
+  Ursprungsland, Nettogewicht und Präferenz. Bestehende Endpunkte bleiben sonst unverändert.
+- **Grenzen:** Keine Online-Abfrage von EZT/TARIC, keine ATLAS-Zollanmeldung, keine Verarbeitung von Zollbescheiden.

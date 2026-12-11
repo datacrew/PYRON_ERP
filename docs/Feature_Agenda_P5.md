@@ -171,13 +171,13 @@ Ergänzt am 10.12.2026. Schätzungen in Personentagen (PT) als Spanne inkl. Test
 **Aufwand:** 5–8 PT
 
 **Abnahmekriterien:**
-- [ ] Zolltarifnummer mit Formatprüfung (8/10-stellig), Ursprungsland, Netto-/Bruttogewicht, Präferenzkennzeichen am Artikel
-- [ ] Zollsätze je Warennummer/Land pflegbar und per CSV importierbar
-- [ ] Einfuhr-Referenzkalkulation (Zollwert, Zoll, EUSt, Nebenkosten) in Bestellung und Artikelbewertung
-- [ ] Tests: Rechenbeispiele mit festen Erwartungswerten, CSV-Import inkl. Fehlerzeilen, Formatprüfung
-- [ ] Rechte: Zollsätze pflegen nur mit Stammdaten-Änderungsrecht
-- [ ] GoBD: Kalkulationen als Referenzwerte gekennzeichnet, Satzänderungen mit Gültigkeitszeitraum (keine Rückwirkung)
-- [ ] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
+- [x] Zolltarifnummer mit Formatprüfung (8/10-stellig), Ursprungsland, Netto-/Bruttogewicht, Präferenzkennzeichen am Artikel
+- [x] Zollsätze je Warennummer/Land pflegbar und per CSV importierbar
+- [x] Einfuhr-Referenzkalkulation (Zollwert, Zoll, EUSt, Nebenkosten) in Bestellung und Artikelbewertung
+- [x] Tests: Rechenbeispiele mit festen Erwartungswerten, CSV-Import inkl. Fehlerzeilen, Formatprüfung
+- [x] Rechte: Zollsätze pflegen nur mit Stammdaten-Änderungsrecht
+- [x] GoBD: Kalkulationen als Referenzwerte gekennzeichnet, Satzänderungen mit Gültigkeitszeitraum (keine Rückwirkung)
+- [x] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
 
 ### C2 Intrastat-Meldungen
 **Aufwand:** 6–9 PT
