@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Versandprotokoll{% endblock %}
+{% block content %}
+{% include "paketversand/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="aktion">Aktion</label>
+    <select class="form-select form-select-sm" name="aktion" id="aktion"><option value="">alle</option>{% for k, t in aktionen %}<option value="{{ k }}" {% if f.aktion == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="von">Von</label><input class="form-control form-control-sm" type="date" name="von" id="von" value="{{ f.von }}"></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="bis">Bis</label><input class="form-control form-control-sm" type="date" name="bis" id="bis" value="{{ f.bis }}"></div>
+  <div class="col-6 col-md-4"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" type="search" name="q" id="q" value="{{ f.q }}" placeholder="Sendung, Sendungsnr., Lieferschein, Text …"></div>
+  <div class="col-12 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Zeitpunkt</th><th>Aktion</th><th>Sendung</th><th>Lieferschein</th><th>Dienstleister</th><th>Text</th><th>Benutzer</th></tr></thead>
+<tbody>{% for p in page_obj %}<tr>
+  <td data-label="Zeitpunkt">{{ p.zeitpunkt|date:"d.m.Y H:i:s" }}</td>
+  <td data-label="Aktion"><span class="badge text-bg-{% if p.aktion == 'FEHLER' %}danger{% elif p.aktion == 'STORNIERT' %}dark{% else %}light border{% endif %}">{{ p.get_aktion_display }}</span></td>
+  <td data-label="Sendung">{% if p.sendung %}<a href="{% url 'paketversand:detail' p.sendung_id %}">{{ p.sendung.nummer }}</a>{% else %}–{% endif %}{% if p.sendungsnummer %}<div class="small text-muted text-break">{{ p.sendungsnummer }}</div>{% endif %}</td>
+  <td data-label="Lieferschein">{{ p.lieferung.beleg.nummer|default:"–" }}</td>
+  <td data-label="Dienstleister">{{ p.dienstleister.name|default:"–" }}</td>
+  <td data-label="Text" class="text-break">{{ p.text }}{% if p.pruefsumme %}<div class="small text-muted" title="SHA-256">{{ p.pruefsumme|truncatechars:20 }}</div>{% endif %}</td>
+  <td data-label="Benutzer">{{ p.benutzer|default:"System" }}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Einträge.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

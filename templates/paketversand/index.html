@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Paketversand{% endblock %}
+{% block content %}
+{% include "paketversand/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="status">Status</label>
+    <select class="form-select form-select-sm" name="status" id="status"><option value="aktiv" {% if f.status == 'aktiv' %}selected{% endif %}>aktiv (nicht zugestellt)</option><option value="alle" {% if f.status == 'alle' %}selected{% endif %}>alle</option>
+      {% for k, t in stati %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="dienstleister">Dienstleister</label>
+    <select class="form-select form-select-sm" name="dienstleister" id="dienstleister"><option value="">alle</option>{% for d in dienstleister %}<option value="{{ d.pk }}" {% if f.dienstleister == d.pk|stringformat:'s' %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="von">Von</label><input class="form-control form-control-sm" type="date" name="von" id="von" value="{{ f.von }}"></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="bis">Bis</label><input class="form-control form-control-sm" type="date" name="bis" id="bis" value="{{ f.bis }}"></div>
+  <div class="col-8 col-md-3"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" type="search" name="q" id="q" value="{{ f.q }}" placeholder="Nr., Sendungsnr., Lieferschein, Empfänger …"></div>
+  <div class="col-4 col-md-1"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Nr.</th><th>Angelegt</th><th>Lieferschein</th><th>Empfänger</th><th>Dienstleister</th><th>Sendungsnummer</th><th class="text-end">Packst. / kg</th><th>Status</th></tr></thead>
+<tbody>{% for s in page_obj %}<tr>
+  <td data-label="Nr."><a href="{% url 'paketversand:detail' s.pk %}">{{ s.nummer }}</a>{% if s.sandbox %} <span class="badge text-bg-light border" title="Mock/Sandbox – keine echte Sendung">Test</span>{% endif %}</td>
+  <td data-label="Angelegt">{{ s.erstellt_am|date:"d.m.Y H:i" }}</td>
+  <td data-label="Lieferschein">{{ s.lieferung.beleg.nummer|default:s.referenz }}</td>
+  <td data-label="Empfänger">{{ s.empfaenger_name }}<div class="small text-muted">{{ s.empfaenger_land }}-{{ s.empfaenger_plz }} {{ s.empfaenger_ort }}</div></td>
+  <td data-label="Dienstleister">{{ s.dienstleister.name }}</td>
+  <td data-label="Sendungsnummer" class="text-break">{% if s.tracking_link %}<a href="{{ s.tracking_link }}" target="_blank" rel="noopener">{{ s.sendungsnummer }}</a>{% else %}{{ s.sendungsnummer }}{% endif %}</td>
+  <td data-label="Packst. / kg" class="text-end">{{ s.anzahl }} / {{ s.gewicht_kg|zahl }}</td>
+  <td data-label="Status"><span class="badge text-bg-{{ s.farbe }}">{{ s.get_status_display }}</span></td>
+</tr>{% empty %}<tr><td colspan="8" class="text-center text-muted">Keine Sendungen für diesen Filter.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

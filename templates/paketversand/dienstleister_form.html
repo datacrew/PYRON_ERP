@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ dl.name }} bearbeiten{% endblock %}
+{% block content %}
+{% include "paketversand/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{{ dl.code }} · {{ dl.name }}</h2>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'paketversand:dienstleister' %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+<div class="alert alert-secondary small py-2">Umgebungsvariablen wie <code>{{ env_beispiel }}</code> haben Vorrang vor gespeicherten Werten. Geheimnisse werden verschlüsselt (Schlüssel <code>ERP_MAIL_SCHLUESSEL</code>) gespeichert; im Protokoll stehen nur die geänderten Feldnamen.</div>
+<form method="post" novalidate autocomplete="off">{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  <button class="btn btn-primary"><i class="bi bi-check"></i> Speichern</button>
+</form>
+{% endblock %}

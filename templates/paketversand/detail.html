@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Sendung {{ s.nummer }}{% endblock %}
+{% block content %}
+{% include "paketversand/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{{ s.nummer }} · {{ s.empfaenger_name }}</h2>
+  <span class="badge text-bg-{{ s.farbe }}">{{ s.get_status_display }}</span>{% if s.sandbox %} <span class="badge text-bg-light border" title="Mock/Sandbox – keine echte Sendung">Testsendung</span>{% endif %}
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    {% if s.etikett %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'paketversand:etikett' s.pk %}" target="_blank"><i class="bi bi-file-earmark-arrow-down"></i> Etikett ({{ s.etikett_format }})</a>{% endif %}
+    {% if darf_anlegen and s.status != 'STORNIERT' and s.etikett %}
+      {% if darf_druck %}<form method="post" action="{% url 'paketversand:drucken' s.pk %}">{% csrf_token %}<button class="btn btn-sm btn-primary"><i class="bi bi-printer"></i> Etikett drucken</button></form>
+      {% if s.etikett_format == 'PDF' %}{% include "druck/_drucken_button.html" with quelle="paketversand_etikett" pk=s.pk %}{% endif %}{% endif %}
+      {% if s.status == 'ANGELEGT' %}<form method="post" action="{% url 'paketversand:gedruckt' s.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" title="nach Download am Arbeitsplatz gedruckt">Als gedruckt vermerken</button></form>{% endif %}
+    {% endif %}
+    {% if darf_anlegen and s.status != 'STORNIERT' %}<form method="post" action="{% url 'paketversand:verfolgen' s.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Status abfragen</button></form>{% endif %}
+  </div></div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body small"><div class="text-muted">Empfänger</div>
+    <div class="fw-semibold">{{ s.empfaenger_name }}</div>{% if s.empfaenger_zusatz %}{{ s.empfaenger_zusatz }}<br>{% endif %}{{ s.empfaenger_strasse }}<br>{{ s.empfaenger_land }}-{{ s.empfaenger_plz }} {{ s.empfaenger_ort }}
+    {% if s.empfaenger_email or s.empfaenger_telefon %}<div class="text-muted mt-1">{{ s.empfaenger_email }} {{ s.empfaenger_telefon }}</div>{% endif %}</div></div></div>
+  <div class="col-lg-8"><div class="card h-100"><div class="card-body"><dl class="row mb-0 small">
+    <dt class="col-sm-4 col-lg-3">Lieferschein</dt><dd class="col-sm-8 col-lg-3">{% if darf_vertrieb %}<a href="{% url 'vertrieb:lieferschein' s.lieferung_id %}">{{ s.lieferung.nummer }}</a>{% else %}{{ s.lieferung.nummer }}{% endif %}</dd>
+    <dt class="col-sm-4 col-lg-3">Kunde</dt><dd class="col-sm-8 col-lg-3">{{ s.lieferung.auftrag.partner.name }}</dd>
+    <dt class="col-sm-4 col-lg-3">Dienstleister</dt><dd class="col-sm-8 col-lg-3">{{ s.dienstleister.name }}{% if s.produkt %} · {{ s.produkt }}{% endif %} <span class="text-muted">({{ s.get_adapter_display }})</span></dd>
+    <dt class="col-sm-4 col-lg-3">Sendungsnummer</dt><dd class="col-sm-8 col-lg-3 text-break">{% if s.tracking_link %}<a href="{{ s.tracking_link }}" target="_blank" rel="noopener">{{ s.sendungsnummer }}</a>{% else %}{{ s.sendungsnummer|default:"–" }}{% endif %}</dd>
+    <dt class="col-sm-4 col-lg-3">Gewicht</dt><dd class="col-sm-8 col-lg-3">{{ s.gewicht_kg|zahl }} kg · {{ packstuecke|length }} Packst.</dd>
+    <dt class="col-sm-4 col-lg-3">Etikett</dt><dd class="col-sm-8 col-lg-3">{% if s.etikett %}{{ s.etikett_format }} · {{ s.etikett_quelle }}<div class="text-muted text-break" title="SHA-256">{{ s.etikett_sha256|truncatechars:20 }}</div>{% else %}–{% endif %}</dd>
+    <dt class="col-sm-4 col-lg-3">Angelegt</dt><dd class="col-sm-8 col-lg-3">{{ s.erstellt_am|date:"d.m.Y H:i" }} · {{ s.erstellt_von|default:"System" }}</dd>
+    <dt class="col-sm-4 col-lg-3">Verfolgung</dt><dd class="col-sm-8 col-lg-3">{{ s.tracking_status|default:"–" }}{% if s.tracking_aktualisiert %}<div class="text-muted">abgefragt {{ s.tracking_aktualisiert|date:"d.m.Y H:i" }}</div>{% endif %}</dd>
+    {% if s.zugestellt_am %}<dt class="col-sm-4 col-lg-3">Zugestellt</dt><dd class="col-sm-8 col-lg-3">{{ s.zugestellt_am|date:"d.m.Y H:i" }}</dd>{% endif %}
+    {% if s.storniert_am %}<dt class="col-sm-4 col-lg-3">Storniert</dt><dd class="col-sm-8 col-lg-9">{{ s.storniert_am|date:"d.m.Y H:i" }} – {{ s.storno_grund }}</dd>{% endif %}
+  </dl></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-header small fw-semibold">Packstücke</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nr.</th><th class="text-end">Gewicht (kg)</th><th>Maße</th><th>Inhalt</th><th>Paketnummer</th></tr></thead>
+<tbody>{% for p in packstuecke %}<tr><td data-label="Nr.">{{ p.lfd_nr }}</td><td data-label="Gewicht (kg)" class="text-end">{{ p.gewicht_kg|zahl }}</td><td data-label="Maße">{{ p.masse|default:"–" }}</td><td data-label="Inhalt">{{ p.inhalt|default:"–" }}</td><td data-label="Paketnummer" class="text-break">{{ p.paketnummer }}</td></tr>{% endfor %}</tbody></table></div>
+<div class="card mb-3"><div class="card-header small fw-semibold">Sendungsverfolgung</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Status</th><th>Text</th><th>Ort</th></tr></thead>
+<tbody>{% for e in ereignisse %}<tr><td data-label="Zeitpunkt">{{ e.zeitpunkt|date:"d.m.Y H:i" }}</td><td data-label="Status">{{ e.get_status_display }}</td><td data-label="Text">{{ e.text|default:e.code }}</td><td data-label="Ort">{{ e.ort|default:"–" }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-center text-muted">Noch keine Ereignisse – „Status abfragen“ ruft die Verfolgung ab.</td></tr>{% endfor %}</tbody></table></div>
+{% if darf_stornieren and s.stornierbar %}
+<form method="post" action="{% url 'paketversand:stornieren' s.pk %}" class="card mb-3 border-danger-subtle" onsubmit="return confirm('Sendung beim Dienstleister stornieren?')">{% csrf_token %}
+  <div class="card-body row g-2 align-items-end"><div class="col-sm-8"><label class="form-label small mb-1" for="grund">Stornogrund *</label><input class="form-control form-control-sm" name="grund" id="grund" maxlength="300" required></div>
+  <div class="col-sm-4"><button class="btn btn-sm btn-outline-danger w-100">Sendung stornieren</button></div>
+  <div class="col-12 small text-muted">Nur vor der Übergabe an den Dienstleister möglich. Der Lieferschein bleibt unverändert; danach kann eine neue Sendung angelegt werden.</div></div></form>
+{% endif %}
+<div class="card"><div class="card-header small fw-semibold">Protokoll (unveränderbar)</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Aktion</th><th>Text</th><th>Benutzer</th></tr></thead>
+<tbody>{% for p in protokoll %}<tr><td data-label="Zeitpunkt">{{ p.zeitpunkt|date:"d.m.Y H:i:s" }}</td><td data-label="Aktion">{{ p.get_aktion_display }}</td><td data-label="Text" class="text-break">{{ p.text }}{% if p.pruefsumme %}<div class="small text-muted" title="SHA-256">{{ p.pruefsumme|truncatechars:20 }}</div>{% endif %}</td><td data-label="Benutzer">{{ p.benutzer|default:"System" }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

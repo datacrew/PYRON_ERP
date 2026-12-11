@@ -1,0 +1,9 @@
+{% hat_recht "paketversand" "anlegen" as nav_anlegen %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-box-seam"></i> Paketversand</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'core:hilfe_artikel' 'paketversand' %}"><i class="bi bi-question-circle"></i> Hilfe</a>
+  {% if nav_anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'paketversand:neu' %}"><i class="bi bi-plus"></i> Neue Sendung</a>{% endif %}</div></div>
+<ul class="nav nav-tabs small mb-3 flex-nowrap overflow-auto">
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'liste' %}active{% endif %}" href="{% url 'paketversand:index' %}">Sendungen</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'dienstleister' %}active{% endif %}" href="{% url 'paketversand:dienstleister' %}">Versanddienstleister</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'protokoll' %}active{% endif %}" href="{% url 'paketversand:protokoll' %}">Protokoll</a></li>
+</ul>
