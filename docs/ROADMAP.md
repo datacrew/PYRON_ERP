@@ -693,7 +693,7 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt C1. Neue
   Ausgleichszölle, Kontingente, Verbrauchsteuern oder Zollwert-Hinzurechnungen; Nebenkosten nicht in der
   EUSt-Bemessung; Referenz-Einstandspreis ohne Auswirkung auf Lagerbewertung
 
-### P5 / C2 – Intrastat-Meldungen (**umgesetzt** auf Branch `feature/intrastat`)
+### P5 / C2 – Intrastat-Meldungen (**umgesetzt** auf Branch `feature/intrastat`, PR #30)
 Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt C2. Neue App `apps/intrastat`.
 - ✅ Erfassung Eingang (Wareneingang, EU-Lieferant) und Versendung (gebuchte Lieferscheine, EU-Lieferland) mit
   Warennummer, Partner-/Ursprungsland, Eigenmasse, Rechnungsbetrag, Art des Geschäfts, Verkehrszweig, Bundesland,
