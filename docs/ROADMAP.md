@@ -32,7 +32,7 @@ Umgesetzt (Details im README, Abschnitt „Phase 2: Warenfluss“):
 - [x] Bewegungsjournal (Zugang, Abgang, Umbuchung, Inventurkorrektur), unveränderlich per Code und DB-Trigger
 - [x] Gleitender Durchschnittspreis, Bestandswert, Mindest-/Meldebestand mit Hinweis und Event `bestand.unterschritten`
 - [x] Chargenverwaltung (Pflicht bei `chargenpflicht`, Lieferant, Lieferantencharge, MHD, Herstelldatum)
-- [x] Einfache Inventur (Zählliste je Lagerort, Differenzbuchung)
+- [x] Einfache Inventur (Zählliste je Lagerort, Differenzbuchung) – ausgebaut in P5 / B2 (siehe unten)
 - [x] Einkauf: Bestellanforderung, Anfrage → Bestellung, Nummernkreise, Status, Storno, Bestell-PDF,
       Liefertermin-Übersicht, Bestellvorschlag aus Meldebestand
 - [x] Wareneingang gegen Bestellung (Teil-/Rest-/Überlieferung, Preisdifferenzen), Chargenerfassung,
@@ -649,6 +649,29 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt B1.
   GoBD-Trigger), RMA-Seiten im Mobil-Check
 - offen/Grenzen: Rücksendeetikett-Kontext im Etiketten-Designer (A2) als Folgepunkt, E-Mail des Retourenscheins
   über `apps/postfach` als Folgepunkt, kein Kunden-Selbstservice (E8), Gutschrift nur mit Rechnungsbezug
+
+### P5 / B2 – Inventur-Ausbau (**umgesetzt** auf Branch `feature/inventur-ausbau`, PR offen)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt B2. Aufbauend auf der bestehenden Inventur in
+`apps/lager` (keine neue App).
+- ✅ Stichtags- und permanente Inventur je Lagerort, optional Zone (`Lagerplatz.zone`) und Artikelbereich; keine
+  überlappenden laufenden Inventuren
+- ✅ Zählaufträge je Zone mit Zählperson, Blindzählung, Zweitzählung mit Toleranz (optional andere Person),
+  Zurückweisen zur Nachzählung, Freigabe
+- ✅ Mobile Zählung mit Barcode-Scan (Zähletikett, Lagerplatz, Artikel/EAN, Charge, Seriennummer), Nachtrag,
+  Chargen-/SN-Zählung, Touch-Ziele ≥ 44 px
+- ✅ Zähletiketten über A2 (Datenkontext „Zähletikett (Inventur)" mit Standardvorlage)
+- ✅ Bewertung zum Bestandspreis (gleitender Ø, ersatzweise EK), Inventurwert/Differenzwert, CSV
+- ✅ Buchungssperre oder Fortschreibung je Inventur einstellbar
+- ✅ Rechte: Zählen (*aendern*) getrennt von Freigeben (*freigeben*), Storno (*loeschen*)
+- ✅ GoBD: unveränderliches Inventurprotokoll, Festschreibung gebuchter Inventuren per DB-Trigger (alle drei in
+  `erp_pruefen`), Differenzen nur als Inventurkorrektur im Lagerjournal
+- ✅ Hilfeseite `hilfe/inventur.md`, REST-API `inventuren` (mit Aktionen), `inventurpositionen`,
+  `inventurprotokoll`; `docs/schema.yml` neu erzeugt
+- ✅ 19 Tests `apps/lager/tests_inventur.py` (Differenzbuchung, Zweitzählungsauslöser, Sperre/Fortschreibung,
+  Bewertung, Rechte, GoBD, Scan, API, Query-Budget ≤ 15), Inventur-Seiten im Mobil-Check
+- offen/Grenzen: keine Kamera-Barcode-Erkennung im Browser (Hardware-Scanner), keine Offline-Zählung, Bewertung nur
+  gleitender Ø (kein Niederstwertprinzip/FIFO), keine automatische Fibu-Buchung der Inventurdifferenzen, Zonen
+  manuell am Lagerplatz pflegen
 
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger

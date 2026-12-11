@@ -17,8 +17,10 @@ Das Lager zeigt Bestände je Artikel und Lagerort und protokolliert jede Bewegun
 - [Umbuchung](url:lager:umbuchung): Ware von einem Lagerort an einen anderen bewegen; der Gesamtbestand bleibt gleich.
 
 ## Inventur
-1. [Inventur anlegen](url:lager:inventur_liste) und Lagerorte auswählen.
-2. Gezählte Mengen erfassen.
-3. Abschließen – Differenzen werden automatisch als Inventurbuchungen erzeugt.
+1. [Inventur anlegen](url:lager:inventur_liste): Lagerort, Stichtag bzw. permanente Inventur, optional Zone/Artikelbereich.
+2. Zählen – am PC oder mobil mit Barcode-Scanner, je Zählauftrag; bei Abweichungen ggf. Zweitzählung.
+3. Zählung abschließen und freigeben – Differenzen werden bewertet und als Inventurkorrekturen gebucht.
+
+Alle Einzelheiten (Blind-/Zweitzählung, Buchungssperre oder Fortschreibung, Zähletiketten, Protokoll): [Inventur](hilfe:inventur).
 
 > Lagerbewegungen sind unveränderlich. Fehler korrigieren Sie mit einer Gegenbuchung.
