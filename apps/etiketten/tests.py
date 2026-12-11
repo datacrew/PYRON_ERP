@@ -389,6 +389,16 @@ class ResolverTests(DemoBasis):
         self.assertEqual([x["packstueck_nr"] for x in lf], ["1", "2", "3"])
         self.assertEqual(lf[0]["packstueck_anzahl"], "3")
         self.assertEqual(D.aufloesen(Kontext.FREI, [], self.admin)[0].keys(), D.allgemein().keys())
+        pos = self.inventurposition()
+        i = D.aufloesen(Kontext.INVENTUR, [pos.pk], self.admin)[0]
+        self.assertEqual((i["position_code"], i["inventur_nummer"]), (f"INVP-{pos.pk}", pos.inventur.nummer))
+        self.assertNotIn("sollmenge", i)  # Blindzählung: kein Buchbestand auf dem Zähletikett
+
+    def inventurposition(self):
+        from apps.lager import inventur as INV
+
+        inv = INV.anlegen(self.platz.lagerort, benutzer=self.admin)
+        return inv.positionen.select_related("inventur").first()
 
     def test_reihenfolge_ids_und_fehler(self):
         ids = list(Artikel.objects.order_by("-pk").values_list("pk", flat=True)[:3])
@@ -404,7 +414,8 @@ class ResolverTests(DemoBasis):
 
     def test_standardvorlagen_drucken_mit_echten_daten(self):
         faelle = {"ARTIKEL": self.artikel.pk, "CHARGE": self.charge.pk, "LAGERPLATZ": self.platz.pk,
-                  "WARENEINGANG": self.we.pk, "PACKSTUECK": self.lieferung.pk}
+                  "WARENEINGANG": self.we.pk, "PACKSTUECK": self.lieferung.pk,
+                  "INVENTUR": self.inventurposition().pk}
         for v in Etikettenvorlage.objects.filter(standard=True).select_related("format"):
             with self.subTest(v.name):
                 ids = [faelle[v.kontext]]

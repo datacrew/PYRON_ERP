@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Zählen {{ inventur }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h5 m-0"><i class="bi bi-upc-scan"></i> {{ inventur }} · {{ inventur.lagerort.code }}</h1>
+  <a class="btn btn-outline-secondary ms-auto" href="{% url 'lager:inventur' inventur.pk %}"><i class="bi bi-arrow-left"></i> Inventur</a></div>
+{% if not offen %}<div class="alert alert-warning">Die Inventur ist nicht in Zählung ({{ inventur.get_status_display }}).</div>{% else %}
+
+<form method="post" class="mb-3" autocomplete="off">{% csrf_token %}
+  <input type="hidden" name="aktion" value="scan"><input type="hidden" name="platz" value="{{ platz.pk|default:'' }}"><input type="hidden" name="auftrag" value="{{ auftrag }}">
+  <label class="form-label small mb-1" for="scan-code">Scannen: Lagerplatz, Zähletikett, Charge/Seriennummer oder Artikel/EAN</label>
+  <div class="input-group input-group-lg"><input id="scan-code" class="form-control" name="code" required {% if not position and not nachtrag_artikel %}autofocus{% endif %} placeholder="Barcode scannen …" aria-label="Barcode">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-arrow-return-left"></i> OK</button></div>
+</form>
+
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3 small">
+  {% if platz %}<span class="badge bg-primary fs-6">Platz {{ platz.code }}</span><a class="btn btn-outline-secondary btn-sm" href="?auftrag={{ auftrag }}">Platz verlassen</a>{% endif %}
+  {% if auftraege|length > 1 %}<form method="get" class="d-flex gap-1">{% if platz %}<input type="hidden" name="platz" value="{{ platz.pk }}">{% endif %}
+    <select name="auftrag" class="form-select" aria-label="Zählauftrag" onchange="this.form.submit()"><option value="">alle Zählaufträge</option>{% for a in auftraege %}<option value="{{ a.pk }}" {% if auftrag == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.nummer|stringformat:"02d" }} {{ a.bezeichnung }}</option>{% endfor %}</select>
+    <noscript><button class="btn btn-outline-secondary">Wählen</button></noscript></form>{% endif %}
+</div>
+
+{% if position %}
+<div class="card border-primary mb-3"><div class="card-body">
+  <div class="fw-semibold fs-5">{{ position.artikel.artikelnummer }}</div>
+  <div class="text-muted">{{ position.artikel.bezeichnung }}</div>
+  <div class="small mt-1">Platz {{ position.lagerplatz.code|default:"–" }}{% if position.charge %} · {% if position.artikel.seriennummernpflicht %}SN{% else %}Charge{% endif %} {{ position.charge.chargennummer }}{% endif %} · {{ position.get_bestandsart_display }}{% if soll_sichtbar %} · Buchbestand {{ position.sollmenge|menge }}{% endif %}</div>
+  <div class="small">{% if position.zaehlung1 is not None %}1. Zählung: {{ position.zaehlung1|menge }}{% endif %}{% if position.zaehlung2 is not None %} · 2. Zählung: {{ position.zaehlung2|menge }}{% endif %}
+    {% if position.offene_zaehlung == 2 %}<span class="badge bg-warning text-dark">Zweitzählung erforderlich</span>{% endif %}</div>
+  <form method="post" class="mt-2" autocomplete="off">{% csrf_token %}
+    <input type="hidden" name="aktion" value="zaehlen"><input type="hidden" name="position" value="{{ position.pk }}"><input type="hidden" name="platz" value="{{ platz.pk|default:'' }}"><input type="hidden" name="auftrag" value="{{ auftrag }}">
+    <label class="form-label small mb-1" for="zaehl-menge">{% if position.offene_zaehlung %}{{ position.offene_zaehlung }}. Zählung{% else %}Korrektur der Zählung{% endif %} in {{ position.artikel.einheit.code }}</label>
+    <input id="zaehl-menge" class="form-control form-control-lg mb-2" name="menge" inputmode="decimal" required autofocus aria-label="Gezählte Menge">
+    {% if position.zaehlung1 is not None %}<div class="d-flex gap-3 mb-2">
+      <div class="form-check"><input class="form-check-input" type="radio" name="modus" id="modus-setzen" value="setzen" checked><label class="form-check-label" for="modus-setzen">Menge setzen</label></div>
+      <div class="form-check"><input class="form-check-input" type="radio" name="modus" id="modus-add" value="addieren"><label class="form-check-label" for="modus-add">hinzuzählen</label></div></div>
+    {% else %}<input type="hidden" name="modus" value="setzen">{% endif %}
+    <div class="d-flex gap-2"><button class="btn btn-success btn-lg flex-fill"><i class="bi bi-check-lg"></i> Speichern</button>
+      <a class="btn btn-outline-secondary btn-lg" href="?platz={{ platz.pk|default:'' }}&auftrag={{ auftrag }}">Abbrechen</a></div>
+  </form>
+</div></div>
+{% endif %}
+
+{% if auswahl %}
+<div class="card mb-3"><div class="card-header bg-white fw-semibold">Position auswählen</div><div class="list-group list-group-flush">
+  {% for p in auswahl %}<a class="list-group-item list-group-item-action py-3" href="?position={{ p.pk }}&platz={{ platz.pk|default:'' }}&auftrag={{ auftrag }}">
+    <span class="fw-semibold">{{ p.artikel.artikelnummer }}</span> · Platz {{ p.lagerplatz.code|default:"–" }}{% if p.charge %} · {{ p.charge.chargennummer }}{% endif %} · {{ p.get_bestandsart_display }}{% if p.offene_zaehlung %} <span class="badge bg-secondary">{{ p.offene_zaehlung }}. Zählung</span>{% endif %}</a>{% endfor %}
+</div></div>
+{% endif %}
+
+{% if nachtrag_artikel %}
+<div class="card border-warning mb-3"><div class="card-body">
+  <div class="fw-semibold">{{ nachtrag_artikel.artikelnummer }} · {{ nachtrag_artikel.bezeichnung }}</div>
+  <p class="small mb-2">Nicht in der Zählliste{% if platz %} für Platz {{ platz.code }}{% endif %}. Als Nachtrag aufnehmen?</p>
+  <form method="post" class="d-flex flex-wrap gap-2">{% csrf_token %}
+    <input type="hidden" name="aktion" value="nachtrag"><input type="hidden" name="artikel" value="{{ nachtrag_artikel.pk }}"><input type="hidden" name="platz" value="{{ platz.pk|default:'' }}"><input type="hidden" name="auftrag" value="{{ auftrag }}">
+    {% if nachtrag_artikel.chargenpflicht or nachtrag_artikel.seriennummernpflicht %}<input class="form-control" name="charge" value="{{ nachtrag_charge }}" required placeholder="Charge/Seriennummer" aria-label="Charge oder Seriennummer">{% endif %}
+    <button class="btn btn-warning btn-lg"><i class="bi bi-plus-lg"></i> Nachtragen</button>
+    <a class="btn btn-outline-secondary btn-lg" href="?platz={{ platz.pk|default:'' }}&auftrag={{ auftrag }}">Verwerfen</a>
+  </form>
+</div></div>
+{% endif %}
+
+<div class="card"><div class="card-header bg-white fw-semibold">Noch zu zählen{% if platz %} auf {{ platz.code }}{% endif %}: {{ offen_anzahl }}</div>
+<div class="list-group list-group-flush">
+  {% for p in offen_positionen %}<a class="list-group-item list-group-item-action py-3" href="?position={{ p.pk }}&platz={{ platz.pk|default:'' }}&auftrag={{ auftrag }}">
+    <span class="text-muted small">{{ p.lagerplatz.code|default:"–" }}</span> <span class="fw-semibold">{{ p.artikel.artikelnummer }}</span> <span class="small">{{ p.artikel.bezeichnung|truncatechars:40 }}</span>{% if p.charge %} <span class="small text-muted">{{ p.charge.chargennummer }}</span>{% endif %}
+    {% if p.offene_zaehlung == 2 %}<span class="badge bg-warning text-dark">2. Zählung</span>{% endif %}</a>
+  {% empty %}<div class="list-group-item text-success py-3"><i class="bi bi-check-circle"></i> Alles gezählt.</div>{% endfor %}
+  {% if offen_anzahl > 50 %}<div class="list-group-item small text-muted">… weitere {{ offen_anzahl|add:"-50" }} Positionen – Lagerplatz scannen, um einzugrenzen.</div>{% endif %}
+</div></div>
+{% endif %}
+{% endblock %}

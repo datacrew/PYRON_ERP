@@ -1,6 +1,7 @@
 from django.contrib import admin
 
-from .models import ArtikelLager, Bestand, Charge, ChargenProtokoll, Inventur, InventurPosition, Lagerbewegung, Lagerort, Lagerplatz
+from .models import (ArtikelLager, Bestand, Charge, ChargenProtokoll, Inventur, InventurPosition, InventurProtokoll,
+                     Lagerbewegung, Lagerort, Lagerplatz)
 
 
 class LagerplatzInline(admin.TabularInline):
@@ -56,14 +57,33 @@ class LagerbewegungAdmin(NurLesenAdmin):
 
 
 class InventurPositionInline(admin.TabularInline):
+    """Zählungen nur über die Inventur-Oberfläche/API (Protokoll, Zweitzählung, Freigabe)."""
     model = InventurPosition
     extra = 0
+    fields = ["lagerplatz", "artikel", "charge", "bestandsart", "sollmenge", "zaehlung1", "zaehlung2", "istmenge",
+              "differenz", "wert_differenz"]
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Inventur)
-class InventurAdmin(admin.ModelAdmin):
-    list_display = ["nummer", "lagerort", "stichtag", "status"]
+class InventurAdmin(NurLesenAdmin):
+    list_display = ["nummer", "art", "lagerort", "zone", "stichtag", "verfahren", "status"]
+    list_filter = ["status", "art", "verfahren", "lagerort"]
+    search_fields = ["nummer", "bezeichnung"]
     inlines = [InventurPositionInline]
+
+
+@admin.register(InventurProtokoll)
+class InventurProtokollAdmin(NurLesenAdmin):
+    list_display = ["zeitpunkt", "inventur", "aktion", "position", "zaehlung", "menge", "benutzer"]
+    list_filter = ["aktion"]
+    search_fields = ["inventur__nummer", "text"]
 
 
 @admin.register(ChargenProtokoll)

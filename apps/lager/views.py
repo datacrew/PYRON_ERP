@@ -2,7 +2,6 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db import transaction
 from django.db.models import Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -13,8 +12,8 @@ from apps.core.permissions import hat_recht, recht_erforderlich
 from apps.stammdaten.models import Artikel
 
 from . import chargen, services
-from .forms import BuchungForm, InventurNeuForm, UmbuchungForm, ZaehlFormSet
-from .models import ArtikelLager, Bestand, Bestandsart, Charge, Inventur, Lagerbewegung, LagerFehler
+from .forms import BuchungForm, UmbuchungForm
+from .models import ArtikelLager, Bestand, Bestandsart, Charge, Lagerbewegung, LagerFehler
 
 M = "lager"
 
@@ -150,53 +149,6 @@ def umbuchung(request):
         if antwort:
             return antwort
     return render(request, "lager/buchung.html", {"form": form, "titel": "Umbuchung"})
-
-
-@recht_erforderlich(M)
-def inventur_liste(request):
-    return render(request, "lager/inventur_liste.html", {
-        "inventuren": Inventur.objects.select_related("lagerort")[:100],
-        "form": InventurNeuForm() if hat_recht(request.user, M, "anlegen") else None,
-    })
-
-
-@recht_erforderlich(M, "anlegen")
-def inventur_neu(request):
-    form = InventurNeuForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        d = form.cleaned_data
-        inv = services.inventur_anlegen(d["lagerort"], d["stichtag"], d["bezeichnung"], request.user)
-        messages.success(request, f"{inv} mit {inv.positionen.count()} Zählpositionen angelegt.")
-        return redirect("lager:inventur", inv.pk)
-    return redirect("lager:inventur_liste")
-
-
-@recht_erforderlich(M)
-def inventur(request, pk):
-    inv = get_object_or_404(Inventur.objects.select_related("lagerort"), pk=pk)
-    qs = inv.positionen.select_related("artikel", "artikel__einheit", "lagerplatz", "charge")
-    offen = inv.status == Inventur.Status.OFFEN
-    formset = ZaehlFormSet(request.POST or None, queryset=qs, prefix="z")
-    if request.method == "POST" and offen:
-        buchen = "buchen" in request.POST
-        if not hat_recht(request.user, M, "freigeben" if buchen else "aendern"):
-            messages.error(request, "Dafür fehlt Ihnen das Recht.")
-        elif formset.is_valid():
-            try:
-                with transaction.atomic():
-                    formset.save()
-                    if buchen:
-                        anzahl = services.inventur_buchen(inv, request.user)
-                        messages.success(request, f"{inv} gebucht – {anzahl} Korrekturbuchung(en).")
-                    else:
-                        messages.success(request, "Zählergebnisse gespeichert.")
-                return redirect("lager:inventur", inv.pk)
-            except LagerFehler as exc:
-                messages.error(request, str(exc))
-    return render(request, "lager/inventur.html", {
-        "inventur": inv, "formset": formset, "positionen": qs, "offen": offen,
-        "darf_zaehlen": hat_recht(request.user, M, "aendern"), "darf_buchen": hat_recht(request.user, M, "freigeben"),
-    })
 
 
 # ---------------------------------------------------------------- Chargen / Seriennummern (Feature 7)
