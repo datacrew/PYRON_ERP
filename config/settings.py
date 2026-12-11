@@ -103,6 +103,7 @@ ERP_APPS = [
     "apps.druck",
     "apps.etiketten",
     "apps.etiketten_vorlagen",
+    "apps.rma",
 ]
 
 INSTALLED_APPS = [
@@ -395,6 +396,11 @@ ERP_DRUCK_TIMEOUT = int(os.environ.get("ERP_DRUCK_TIMEOUT") or 30)
 # Etiketten (P5 Feature A2): Auflösung der ZPL-Ausgabe in dpi (203 oder 300) und maximale Etiketten je Druck.
 ERP_ETIKETTEN_ZPL_DPI = int(os.environ.get("ERP_ETIKETTEN_ZPL_DPI") or 203)
 ERP_ETIKETTEN_MAX = int(os.environ.get("ERP_ETIKETTEN_MAX") or 1000)
+
+# Retouren/RMA (P5 Feature B1): Gewährleistungsfrist in Monaten ab Lieferdatum (außerhalb = Kulanzfall, kein
+# Hartfehler) und Lagerort für den Retouren-Wareneingang (leer = Versandlager, Zugang immer in den Sperrbestand).
+ERP_RMA_GEWAEHRLEISTUNG_MONATE = int(os.environ.get("ERP_RMA_GEWAEHRLEISTUNG_MONATE") or 24)
+ERP_RMA_LAGERORT = os.environ.get("ERP_RMA_LAGERORT", "")
 
 # Dreifach-Abgleich Bestellung/Wareneingang/Rechnung: Toleranzen je Position. Eine Preisabweichung gilt erst als
 # Abweichung, wenn sie die Prozent- UND die Betragsgrenze überschreitet (Kleinstbeträge/Rundung).
