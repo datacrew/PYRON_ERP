@@ -395,6 +395,15 @@ class ResolverTests(DemoBasis):
         self.assertEqual((i["position_code"], i["inventur_nummer"]), (f"INVP-{pos.pk}", pos.inventur.nummer))
         self.assertNotIn("sollmenge", i)  # Blindzählung: kein Buchbestand auf dem Zähletikett
 
+    def versand_packstueck(self):
+        from apps.paketversand.models import Packstueck, Sendung, Versanddienstleister
+
+        s = Sendung.objects.create(nummer="SEND-T-1", lieferung=self.lieferung, adapter="MOCK",
+                                   dienstleister=Versanddienstleister.objects.get(code="DHL"), empfaenger_name="Test",
+                                   empfaenger_strasse="Hauptstr. 1", empfaenger_plz="80331", empfaenger_ort="München",
+                                   sendungsnummer="00340434161094000001")
+        return Packstueck.objects.create(sendung=s, lfd_nr=1, gewicht_kg=2, paketnummer=s.sendungsnummer)
+
     def inventurposition(self):
         from apps.lager import inventur as INV
 
@@ -416,7 +425,7 @@ class ResolverTests(DemoBasis):
     def test_standardvorlagen_drucken_mit_echten_daten(self):
         faelle = {"ARTIKEL": self.artikel.pk, "CHARGE": self.charge.pk, "LAGERPLATZ": self.platz.pk,
                   "WARENEINGANG": self.we.pk, "PACKSTUECK": self.lieferung.pk,
-                  "INVENTUR": self.inventurposition().pk}
+                  "INVENTUR": self.inventurposition().pk, "VERSAND": self.versand_packstueck().pk}
         for v in Etikettenvorlage.objects.filter(standard=True).select_related("format"):
             with self.subTest(v.name):
                 ids = [faelle[v.kontext]]
@@ -619,7 +628,7 @@ class ApiTests(DemoBasis):
         c = self.api(self.admin)
         r = c.get("/api/v1/etiketten/formate/?standard=ja")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()["count"], 3)
+        self.assertEqual(r.json()["count"], 4)  # A4-Bogen, 100 × 50, 62 × 29, Versandetikett 100 × 150 (E1)
         self.assertEqual(c.patch(f"/api/v1/etiketten/formate/{self.fa4.pk}/", {"name": "x"}).status_code, 409)
         self.assertEqual(c.delete(f"/api/v1/etiketten/formate/{self.fa4.pk}/").status_code, 409)
         r = c.post(f"/api/v1/etiketten/formate/{self.fa4.pk}/kopieren/", {"name": "Bogen eigen"})
