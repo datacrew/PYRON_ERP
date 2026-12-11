@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<INSTAT>
+  <Envelope>
+    <envelopeId>INTRA-202611-20261203-0930</envelopeId>
+    <DateTime>
+      <date>2026-12-03</date>
+      <time>09:30:00</time>
+    </DateTime>
+    <Party partyType="CC" partyRole="receiver">
+      <partyId>00</partyId>
+      <partyName>Statistisches Bundesamt</partyName>
+      <Address>
+        <streetName>Gustav-Stresemann-Ring 11</streetName>
+        <postalCode>65189</postalCode>
+        <cityName>Wiesbaden</cityName>
+      </Address>
+    </Party>
+    <Party partyType="PSI" partyRole="sender">
+      <partyId>0893815081580000</partyId>
+      <partyName>Musterwerk GmbH</partyName>
+      <Address>
+        <streetName>Industriestraße 12</streetName>
+        <postalCode>70565</postalCode>
+        <cityName>Stuttgart</cityName>
+        <countryName>Deutschland</countryName>
+        <phoneNumber>+49 711 123456-0</phoneNumber>
+        <e-mail>info@musterwerk.example</e-mail>
+      </Address>
+      <ContactPerson>
+        <contactPersonName>Erika Muster</contactPersonName>
+      </ContactPerson>
+    </Party>
+    <testIndicator>true</testIndicator>
+    <softwareUsed>PYRON ERP</softwareUsed>
+    <Declaration>
+      <declarationId>1</declarationId>
+      <DateTime>
+        <date>2026-12-03</date>
+        <time>09:30:00</time>
+      </DateTime>
+      <referencePeriod>2026-11</referencePeriod>
+      <PSIId>0893815081580000</PSIId>
+      <Function>
+        <functionCode>O</functionCode>
+        <previousDeclarationId />
+      </Function>
+      <declarationTypeCode />
+      <flowCode>D</flowCode>
+      <currencyCode>EUR</currencyCode>
+      <totalNetMass>54</totalNetMass>
+      <totalInvoicedAmount>3477</totalInvoicedAmount>
+      <Item>
+        <itemNumber>1</itemNumber>
+        <CN8>
+          <CN8Code>73269098</CN8Code>
+          <SUCode />
+        </CN8>
+        <goodsDescription>Lagerbock LB-200</goodsDescription>
+        <MSConsDestCode>AT</MSConsDestCode>
+        <countryOfOriginCode>DE</countryOfOriginCode>
+        <netMass>32</netMass>
+        <invoicedAmount>1875</invoicedAmount>
+        <partnerId>ATU12345678</partnerId>
+        <NatureOfTransaction>
+          <natureOfTransactionACode>1</natureOfTransactionACode>
+          <natureOfTransactionBCode>1</natureOfTransactionBCode>
+        </NatureOfTransaction>
+        <modeOfTransportCode>3</modeOfTransportCode>
+        <regionCode>08</regionCode>
+      </Item>
+      <Item>
+        <itemNumber>2</itemNumber>
+        <CN8>
+          <CN8Code>85015220</CN8Code>
+          <SUCode />
+        </CN8>
+        <goodsDescription>Antriebseinheit AE-1</goodsDescription>
+        <MSConsDestCode>AT</MSConsDestCode>
+        <countryOfOriginCode>CN</countryOfOriginCode>
+        <netMass>22</netMass>
+        <invoicedAmount>1602</invoicedAmount>
+        <partnerId>ATU12345678</partnerId>
+        <NatureOfTransaction>
+          <natureOfTransactionACode>1</natureOfTransactionACode>
+          <natureOfTransactionBCode>1</natureOfTransactionBCode>
+        </NatureOfTransaction>
+        <modeOfTransportCode>3</modeOfTransportCode>
+        <regionCode>99</regionCode>
+      </Item>
+    </Declaration>
+  </Envelope>
+</INSTAT>

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<INSTAT>
+  <Envelope>
+    <envelopeId>INTRA-202611-20261203-0930</envelopeId>
+    <DateTime>
+      <date>2026-12-03</date>
+      <time>09:30:00</time>
+    </DateTime>
+    <Party partyType="CC" partyRole="receiver">
+      <partyId>00</partyId>
+      <partyName>Statistisches Bundesamt</partyName>
+      <Address>
+        <streetName>Gustav-Stresemann-Ring 11</streetName>
+        <postalCode>65189</postalCode>
+        <cityName>Wiesbaden</cityName>
+      </Address>
+    </Party>
+    <Party partyType="PSI" partyRole="sender">
+      <partyId>0893815081580000</partyId>
+      <partyName>Musterwerk GmbH</partyName>
+      <Address>
+        <streetName>Industriestraße 12</streetName>
+        <postalCode>70565</postalCode>
+        <cityName>Stuttgart</cityName>
+        <countryName>Deutschland</countryName>
+        <phoneNumber>+49 711 123456-0</phoneNumber>
+        <e-mail>info@musterwerk.example</e-mail>
+      </Address>
+      <ContactPerson>
+        <contactPersonName>Erika Muster</contactPersonName>
+      </ContactPerson>
+    </Party>
+    <testIndicator>true</testIndicator>
+    <softwareUsed>PYRON ERP</softwareUsed>
+    <Declaration>
+      <declarationId>1</declarationId>
+      <DateTime>
+        <date>2026-12-03</date>
+        <time>09:30:00</time>
+      </DateTime>
+      <referencePeriod>2026-11</referencePeriod>
+      <PSIId>0893815081580000</PSIId>
+      <Function>
+        <functionCode>O</functionCode>
+        <previousDeclarationId />
+      </Function>
+      <declarationTypeCode />
+      <flowCode>A</flowCode>
+      <currencyCode>EUR</currencyCode>
+      <totalNetMass>259</totalNetMass>
+      <totalInvoicedAmount>580</totalInvoicedAmount>
+      <Item>
+        <itemNumber>1</itemNumber>
+        <CN8>
+          <CN8Code>72285020</CN8Code>
+          <SUCode />
+        </CN8>
+        <goodsDescription>Rundstahl C45 Ø 20 mm</goodsDescription>
+        <MSConsDestCode>FR</MSConsDestCode>
+        <countryOfOriginCode>FR</countryOfOriginCode>
+        <netMass>247</netMass>
+        <invoicedAmount>500</invoicedAmount>
+        <NatureOfTransaction>
+          <natureOfTransactionACode>1</natureOfTransactionACode>
+          <natureOfTransactionBCode>1</natureOfTransactionBCode>
+        </NatureOfTransaction>
+        <modeOfTransportCode>3</modeOfTransportCode>
+        <regionCode>08</regionCode>
+      </Item>
+      <Item>
+        <itemNumber>2</itemNumber>
+        <CN8>
+          <CN8Code>73181558</CN8Code>
+          <SUCode />
+        </CN8>
+        <goodsDescription>Sechskantschraube M8×20 DIN 933 verzinkt</goodsDescription>
+        <MSConsDestCode>FR</MSConsDestCode>
+        <countryOfOriginCode>IT</countryOfOriginCode>
+        <netMass>12</netMass>
+        <invoicedAmount>80</invoicedAmount>
+        <NatureOfTransaction>
+          <natureOfTransactionACode>1</natureOfTransactionACode>
+          <natureOfTransactionBCode>1</natureOfTransactionBCode>
+        </NatureOfTransaction>
+        <modeOfTransportCode>3</modeOfTransportCode>
+        <regionCode>08</regionCode>
+      </Item>
+    </Declaration>
+  </Envelope>
+</INSTAT>
