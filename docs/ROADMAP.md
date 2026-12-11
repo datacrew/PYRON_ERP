@@ -851,7 +851,7 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E10. Erw
 - ✅ Verträglich mit LDAP (Sperre ohne Bind, 2FA auch für LDAP) und API-Token (Code beim Token-Abruf,
   Basic-Auth bei 2FA abgelehnt); REST-API `/api/v1/sicherheit/...`
 - offen/Grenzen: kein WebAuthn/FIDO2, keine SMS-/E-Mail-Codes, kein „Gerät merken", Portal-Login ohne 2FA
-### P5 / D1 – Kalkulation: BAB, Zuschlagssätze, Vor-/Angebotskalkulation (**umgesetzt** auf Branch `feature/kalkulation-bab`)
+### P5 / D1 – Kalkulation: BAB, Zuschlagssätze, Vor-/Angebotskalkulation (**umgesetzt** auf Branch `feature/kalkulation-bab`, PR #31)
 Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt D1. Neue App `apps/kalkulation`.
 - ✅ Grundlagen: Kostenstellen (Vorkosten-, Material-, Fertigungs-, Verwaltungs-, Vertriebsstellen), Kostenarten mit
   Kontenbereich aus der Fibu, Verteilungsschlüssel, innerbetriebliche Leistungsbeziehungen
