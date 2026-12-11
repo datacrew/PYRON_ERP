@@ -7505,6 +7505,482 @@ paths:
               schema:
                 $ref: '#/components/schemas/ICImportErgebnis'
           description: ''
+  /api/v1/intrastat/meldungen/:
+    get:
+      operationId: intrastat_meldungen_list
+      description: Intrastat-Monatsmeldungen je Richtung (Original/Berichtigung, Entwurf/abgeschlossen).
+      parameters:
+      - name: art
+        required: false
+        in: query
+        description: 'Zulässig: ORIGINAL, BERICHTIGUNG. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: jahr
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: monat
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer.'
+        schema:
+          type: string
+      - name: richtung
+        required: false
+        in: query
+        description: 'Zulässig: EINGANG, VERSENDUNG. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: jahr, monat, nummer, abgeschlossen_am.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: ENTWURF, ABGESCHLOSSEN. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - intrastat
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedIntrastatmeldungList'
+          description: ''
+    post:
+      operationId: intrastat_meldungen_create
+      description: Intrastat-Monatsmeldungen je Richtung (Original/Berichtigung, Entwurf/abgeschlossen).
+      tags:
+      - intrastat
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntrastatmeldungErzeugen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IntrastatmeldungErzeugen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IntrastatmeldungErzeugen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Intrastatmeldung'
+          description: ''
+  /api/v1/intrastat/meldungen/{id}/:
+    get:
+      operationId: intrastat_meldungen_retrieve
+      description: Intrastat-Monatsmeldungen je Richtung (Original/Berichtigung, Entwurf/abgeschlossen).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Intrastat-Meldung identifiziert.
+        required: true
+      tags:
+      - intrastat
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Intrastatmeldung'
+          description: ''
+    delete:
+      operationId: intrastat_meldungen_destroy
+      description: Intrastat-Monatsmeldungen je Richtung (Original/Berichtigung, Entwurf/abgeschlossen).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Intrastat-Meldung identifiziert.
+        required: true
+      tags:
+      - intrastat
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+        '409':
+          description: Meldung ist abgeschlossen.
+  /api/v1/intrastat/meldungen/{id}/abschliessen/:
+    post:
+      operationId: intrastat_meldungen_abschliessen_create
+      description: Plausibilitätsprüfung, Exportdateien erzeugen, mit SHA-256 archivieren
+        und festschreiben.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Intrastat-Meldung identifiziert.
+        required: true
+      tags:
+      - intrastat
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Intrastatmeldung'
+          description: ''
+  /api/v1/intrastat/meldungen/{id}/aktualisieren/:
+    post:
+      operationId: intrastat_meldungen_aktualisieren_create
+      description: Entwurf mit aktuellen Daten neu erfassen (manuelle Korrekturen
+        gehen verloren).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Intrastat-Meldung identifiziert.
+        required: true
+      tags:
+      - intrastat
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Intrastatmeldung'
+          description: ''
+  /api/v1/intrastat/meldungen/{id}/berichtigen/:
+    post:
+      operationId: intrastat_meldungen_berichtigen_create
+      description: Berichtigungsmeldung zu einer abgeschlossenen Meldung anlegen (neuer
+        Entwurf mit Verweis).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Intrastat-Meldung identifiziert.
+        required: true
+      tags:
+      - intrastat
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Berichtigen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Berichtigen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Berichtigen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Intrastatmeldung'
+          description: ''
+  /api/v1/intrastat/meldungen/{id}/csv/:
+    get:
+      operationId: intrastat_meldungen_csv_retrieve
+      description: 'CSV-Datei (Semikolon, Kopfzeile): archiviert (abgeschlossen) bzw.
+        Vorschau (Entwurf).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Intrastat-Meldung identifiziert.
+        required: true
+      tags:
+      - intrastat
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/intrastat/meldungen/{id}/pruefung/:
+    get:
+      operationId: intrastat_meldungen_pruefung_list
+      description: Plausibilitätsprüfung (Fehler verhindern den Abschluss).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Intrastat-Meldung identifiziert.
+        required: true
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      tags:
+      - intrastat
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPruefpunktList'
+          description: ''
+  /api/v1/intrastat/meldungen/{id}/xml/:
+    get:
+      operationId: intrastat_meldungen_xml_retrieve
+      description: 'INSTAT/XML-Datei: archiviert (abgeschlossen) bzw. Vorschau (Entwurf).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Intrastat-Meldung identifiziert.
+        required: true
+      tags:
+      - intrastat
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/xml:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/intrastat/meldungen/schwellen/:
+    get:
+      operationId: intrastat_meldungen_schwellen_list
+      description: Schwellenprüfung je Richtung (Vorjahr und laufendes Jahr).
+      parameters:
+      - in: query
+        name: jahr
+        schema:
+          type: integer
+        description: 'Standard: laufendes Jahr.'
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      tags:
+      - intrastat
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSchwelleList'
+          description: ''
+  /api/v1/intrastat/positionen/:
+    get:
+      operationId: intrastat_positionen_list
+      description: Aggregierte Positionen; Korrektur (PATCH) nur im Entwurf.
+      parameters:
+      - name: meldung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: partnerland
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: meldung, nr, warennummer.'
+        schema:
+          type: string
+      - name: warennummer
+        required: false
+        in: query
+        description: Beginnt mit.
+        schema:
+          type: string
+      tags:
+      - intrastat
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedIntrastatpositionList'
+          description: ''
+  /api/v1/intrastat/positionen/{id}/:
+    get:
+      operationId: intrastat_positionen_retrieve
+      description: Aggregierte Positionen; Korrektur (PATCH) nur im Entwurf.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Intrastat-Position identifiziert.
+        required: true
+      tags:
+      - intrastat
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Intrastatposition'
+          description: ''
+    patch:
+      operationId: intrastat_positionen_partial_update
+      description: Aggregierte Positionen; Korrektur (PATCH) nur im Entwurf.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Intrastat-Position identifiziert.
+        required: true
+      tags:
+      - intrastat
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedIntrastatposition'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedIntrastatposition'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedIntrastatposition'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Intrastatposition'
+          description: ''
   /api/v1/inventuren/:
     get:
       operationId: inventuren_list
@@ -17595,6 +18071,44 @@ components:
         * `BESTELLUNG` - Bestellung
         * `EINGANGSRECHNUNG` - Eingangsrechnung
         * `FERTIGUNGSAUFTRAG` - Fertigungsauftrag
+    ArtDesGeschaeftsEnum:
+      enum:
+      - '11'
+      - '12'
+      - '21'
+      - '22'
+      - '23'
+      - '31'
+      - '32'
+      - '33'
+      - '34'
+      - '41'
+      - '42'
+      - '51'
+      - '52'
+      - '71'
+      - '72'
+      - '91'
+      - '99'
+      type: string
+      description: |-
+        * `11` - 11 – Endgültiger Kauf/Verkauf
+        * `12` - 12 – Direkthandel mit/für Privatpersonen
+        * `21` - 21 – Rücksendung von Waren
+        * `22` - 22 – Ersatz für zurückgesandte Waren
+        * `23` - 23 – Ersatz für nicht zurückgesandte Waren
+        * `31` - 31 – Lieferung an/von Lager (ohne Kauf)
+        * `32` - 32 – Ansichts-/Probesendung
+        * `33` - 33 – Finanzierungsleasing
+        * `34` - 34 – Unentgeltliche Übertragung
+        * `41` - 41 – Lohnveredelung (Rückkehr vorgesehen)
+        * `42` - 42 – Lohnveredelung (keine Rückkehr)
+        * `51` - 51 – Rückkehr nach Lohnveredelung
+        * `52` - 52 – Rückkehr nach Lohnveredelung (keine Rückkehr)
+        * `71` - 71 – Zollverfahren (Überführung)
+        * `72` - 72 – Zollverfahren (Versendung)
+        * `91` - 91 – Miete, Leihe, Operating-Leasing > 24 Monate
+        * `99` - 99 – Sonstige
     Artikel:
       type: object
       properties:
@@ -18493,6 +19007,14 @@ components:
         * `LEISTUNG` - Leistungsprofil
         * `AKKORD` - Akkord-/Lohnauswertung
         * `API` - REST-API (personenbezogen)
+    Berichtigen:
+      type: object
+      properties:
+        grund:
+          type: string
+          maxLength: 300
+      required:
+      - grund
     Bestand:
       type: object
       properties:
@@ -21790,6 +22312,261 @@ components:
       - status
       - ueberfaellig
       - vertretung_fuer
+    Intrastatmeldung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        richtung:
+          allOf:
+          - $ref: '#/components/schemas/Richtung8ddEnum'
+          readOnly: true
+        jahr:
+          type: integer
+          readOnly: true
+        monat:
+          type: integer
+          readOnly: true
+        bezugsmonat:
+          type: string
+          readOnly: true
+        art:
+          allOf:
+          - $ref: '#/components/schemas/IntrastatmeldungArtEnum'
+          readOnly: true
+          default: ORIGINAL
+        berichtigt:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Berichtigt Meldung
+        berichtigt_nummer:
+          type: string
+          readOnly: true
+        berichtigungsgrund:
+          type: string
+          readOnly: true
+          title: Grund der Berichtigung
+        status:
+          allOf:
+          - $ref: '#/components/schemas/IntrastatmeldungStatusEnum'
+          readOnly: true
+        anzahl_positionen:
+          type: integer
+          readOnly: true
+          title: Positionen
+        summe_masse_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          readOnly: true
+          title: Eigenmasse gesamt (kg)
+        summe_rechnungsbetrag:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Rechnungsbetrag gesamt (€)
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        erfasst_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Daten erfasst am
+        abgeschlossen_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        abgeschlossen_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        dateiname:
+          type: string
+          readOnly: true
+          title: Dateiname (ohne Endung)
+        pruefsumme_xml:
+          type: string
+          readOnly: true
+          title: SHA-256 XML
+        pruefsumme_csv:
+          type: string
+          readOnly: true
+          title: SHA-256 CSV
+        pruefsummen_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+      required:
+      - abgeschlossen_am
+      - abgeschlossen_von
+      - anzahl_positionen
+      - art
+      - berichtigt
+      - berichtigt_nummer
+      - berichtigungsgrund
+      - bezugsmonat
+      - dateiname
+      - erfasst_am
+      - erstellt_am
+      - erstellt_von
+      - id
+      - jahr
+      - monat
+      - nummer
+      - pruefsumme_csv
+      - pruefsumme_xml
+      - pruefsummen_ok
+      - richtung
+      - status
+      - summe_masse_kg
+      - summe_rechnungsbetrag
+    IntrastatmeldungArtEnum:
+      enum:
+      - ORIGINAL
+      - BERICHTIGUNG
+      type: string
+      description: |-
+        * `ORIGINAL` - Originalmeldung
+        * `BERICHTIGUNG` - Berichtigungsmeldung
+    IntrastatmeldungErzeugen:
+      type: object
+      description: Originalmeldung anlegen; ein vorhandener Entwurf desselben Monats
+        wird neu erfasst.
+      properties:
+        richtung:
+          $ref: '#/components/schemas/Richtung8ddEnum'
+        jahr:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+        monat:
+          type: integer
+          maximum: 12
+          minimum: 1
+      required:
+      - jahr
+      - monat
+      - richtung
+    IntrastatmeldungStatusEnum:
+      enum:
+      - ENTWURF
+      - ABGESCHLOSSEN
+      type: string
+      description: |-
+        * `ENTWURF` - Entwurf
+        * `ABGESCHLOSSEN` - Abgeschlossen
+    Intrastatposition:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        meldung:
+          type: integer
+          readOnly: true
+        nr:
+          type: integer
+          readOnly: true
+          title: Pos.
+        warennummer:
+          type: string
+          title: Warennummer (KN-8)
+          maxLength: 8
+        warenbezeichnung:
+          type: string
+          maxLength: 105
+        partnerland:
+          type: string
+          maxLength: 2
+        ursprungsland:
+          type: string
+          maxLength: 2
+        art_des_geschaefts:
+          allOf:
+          - $ref: '#/components/schemas/ArtDesGeschaeftsEnum'
+          title: Art des Geschäfts
+        verkehrszweig:
+          $ref: '#/components/schemas/VerkehrszweigEnum'
+        region:
+          allOf:
+          - $ref: '#/components/schemas/RegionEnum'
+          title: Bundesland
+        partner_ust_id:
+          type: string
+          title: USt-IdNr. des Partners
+          maxLength: 20
+        lieferbedingung:
+          type: string
+          readOnly: true
+          title: Lieferbedingung (Info)
+        masse_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          title: Eigenmasse (kg)
+        masse_gerundet:
+          type: integer
+          readOnly: true
+        besondere_einheit:
+          type: string
+          title: Besondere Maßeinheit
+          maxLength: 10
+        menge_besondere_einheit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          nullable: true
+          title: Menge in besonderer Maßeinheit
+        rechnungsbetrag:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Rechnungsbetrag (€)
+        betrag_gerundet:
+          type: integer
+          readOnly: true
+        statistischer_wert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Statistischer Wert (€)
+        anzahl_quellen:
+          type: integer
+          readOnly: true
+          title: Vorgänge
+        manuell_geaendert:
+          type: boolean
+          readOnly: true
+          title: Manuell korrigiert
+      required:
+      - anzahl_quellen
+      - art_des_geschaefts
+      - betrag_gerundet
+      - id
+      - lieferbedingung
+      - manuell_geaendert
+      - masse_gerundet
+      - meldung
+      - nr
+      - partnerland
+      - region
+      - verkehrszweig
+      - warennummer
     Inventur:
       type: object
       properties:
@@ -25671,6 +26448,76 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Gesellschaft'
+    PaginatedIntrastatmeldungList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Intrastatmeldung'
+    PaginatedIntrastatpositionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Intrastatposition'
     PaginatedInventurList:
       type: object
       required:
@@ -26686,6 +27533,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Protokoll'
+    PaginatedPruefpunktList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pruefpunkt'
     PaginatedPruefungslaufList:
       type: object
       required:
@@ -26931,6 +27813,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Schichtmodell'
+    PaginatedSchwelleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Schwelle'
     PaginatedShopArtikelList:
       type: object
       required:
@@ -28860,6 +29777,90 @@ components:
           type: string
           format: date-time
           readOnly: true
+    PatchedIntrastatposition:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        meldung:
+          type: integer
+          readOnly: true
+        nr:
+          type: integer
+          readOnly: true
+          title: Pos.
+        warennummer:
+          type: string
+          title: Warennummer (KN-8)
+          maxLength: 8
+        warenbezeichnung:
+          type: string
+          maxLength: 105
+        partnerland:
+          type: string
+          maxLength: 2
+        ursprungsland:
+          type: string
+          maxLength: 2
+        art_des_geschaefts:
+          allOf:
+          - $ref: '#/components/schemas/ArtDesGeschaeftsEnum'
+          title: Art des Geschäfts
+        verkehrszweig:
+          $ref: '#/components/schemas/VerkehrszweigEnum'
+        region:
+          allOf:
+          - $ref: '#/components/schemas/RegionEnum'
+          title: Bundesland
+        partner_ust_id:
+          type: string
+          title: USt-IdNr. des Partners
+          maxLength: 20
+        lieferbedingung:
+          type: string
+          readOnly: true
+          title: Lieferbedingung (Info)
+        masse_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          title: Eigenmasse (kg)
+        masse_gerundet:
+          type: integer
+          readOnly: true
+        besondere_einheit:
+          type: string
+          title: Besondere Maßeinheit
+          maxLength: 10
+        menge_besondere_einheit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          nullable: true
+          title: Menge in besonderer Maßeinheit
+        rechnungsbetrag:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Rechnungsbetrag (€)
+        betrag_gerundet:
+          type: integer
+          readOnly: true
+        statistischer_wert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Statistischer Wert (€)
+        anzahl_quellen:
+          type: integer
+          readOnly: true
+          title: Vorgänge
+        manuell_geaendert:
+          type: boolean
+          readOnly: true
+          title: Manuell korrigiert
     PatchedInvestitionSchreiben:
       type: object
       properties:
@@ -30806,6 +31807,21 @@ components:
         * `dms.rechnung` - Rechnungsfreigabe (DMS)
         * `fibu.eingangsrechnung` - Rechnungsfreigabe (Fibu)
         * `rma.genehmigung` - Retourengenehmigung (RMA)
+    Pruefpunkt:
+      type: object
+      properties:
+        stufe:
+          $ref: '#/components/schemas/StufeEnum'
+        nr:
+          type: integer
+          nullable: true
+          description: Positionsnummer oder null (Meldung).
+        text:
+          type: string
+      required:
+      - nr
+      - stufe
+      - text
     PruefungStart:
       type: object
       properties:
@@ -31111,6 +32127,44 @@ components:
         * `BLOCK_6` - Mehr als 6 Stunden ohne Pause
         * `SONNTAG` - Sonntagsarbeit
         * `FEIERTAG` - Feiertagsarbeit
+    RegionEnum:
+      enum:
+      - '01'
+      - '02'
+      - '03'
+      - '04'
+      - '05'
+      - '06'
+      - '07'
+      - 08
+      - 09
+      - '10'
+      - '11'
+      - '12'
+      - '13'
+      - '14'
+      - '15'
+      - '16'
+      - '99'
+      type: string
+      description: |-
+        * `01` - 01 – Schleswig-Holstein
+        * `02` - 02 – Hamburg
+        * `03` - 03 – Niedersachsen
+        * `04` - 04 – Bremen
+        * `05` - 05 – Nordrhein-Westfalen
+        * `06` - 06 – Hessen
+        * `07` - 07 – Rheinland-Pfalz
+        * `08` - 08 – Baden-Württemberg
+        * `09` - 09 – Bayern
+        * `10` - 10 – Saarland
+        * `11` - 11 – Berlin
+        * `12` - 12 – Brandenburg
+        * `13` - 13 – Mecklenburg-Vorpommern
+        * `14` - 14 – Sachsen
+        * `15` - 15 – Sachsen-Anhalt
+        * `16` - 16 – Thüringen
+        * `99` - 99 – Ausländischer Ursprung (nur Versendung)
     Richtung76bEnum:
       enum:
       - vorwaerts
@@ -31119,6 +32173,14 @@ components:
       description: |-
         * `vorwaerts` - vorwärts
         * `rueckwaerts` - rückwärts
+    Richtung8ddEnum:
+      enum:
+      - EINGANG
+      - VERSENDUNG
+      type: string
+      description: |-
+        * `EINGANG` - Eingang
+        * `VERSENDUNG` - Versendung
     Rueckgabe:
       type: object
       properties:
@@ -31910,6 +32972,39 @@ components:
       - code
       - id
       - wochenstunden
+    Schwelle:
+      type: object
+      properties:
+        richtung:
+          type: string
+        label:
+          type: string
+        schwelle:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        vorjahr:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        laufend:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        pflicht_ab:
+          type: integer
+          nullable: true
+          description: Monat, ab dem Meldepflicht besteht.
+        grund:
+          type: string
+      required:
+      - grund
+      - label
+      - laufend
+      - pflicht_ab
+      - richtung
+      - schwelle
+      - vorjahr
     SchwereEnum:
       enum:
       - GERING
@@ -32324,6 +33419,14 @@ components:
       - komponente
       - komponente_nummer
       - menge
+    StufeEnum:
+      enum:
+      - FEHLER
+      - WARNUNG
+      type: string
+      description: |-
+        * `FEHLER` - FEHLER
+        * `WARNUNG` - WARNUNG
     SyncAnstoss:
       type: object
       properties:
@@ -32760,6 +33863,26 @@ components:
           description: OCR/Erkennung direkt im Request ausführen
       required:
       - dateien
+    VerkehrszweigEnum:
+      enum:
+      - '1'
+      - '2'
+      - '3'
+      - '4'
+      - '5'
+      - '7'
+      - '8'
+      - '9'
+      type: string
+      description: |-
+        * `1` - 1 – Seeverkehr
+        * `2` - 2 – Eisenbahnverkehr
+        * `3` - 3 – Straßenverkehr
+        * `4` - 4 – Luftverkehr
+        * `5` - 5 – Postsendungen
+        * `7` - 7 – Feste Transporteinrichtungen
+        * `8` - 8 – Binnenschifffahrt
+        * `9` - 9 – Eigener Antrieb
     Verrechnung:
       type: object
       properties:
