@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Intrastat {{ m.nummer }}{% endblock %}
+{% block content %}
+{% include "intrastat/_nav.html" %}
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h5">{{ m.nummer }} – {{ m.get_richtung_display }} {{ m.monat|stringformat:"02d" }}/{{ m.jahr }} {% include "intrastat/_status.html" %}</h2>
+  <dl class="row small mb-0">
+    <dt class="col-sm-3">Art</dt><dd class="col-sm-9">{{ m.get_art_display }}{% if m.berichtigt %} zu <a href="{% url 'intrastat:meldung_detail' m.berichtigt.pk %}">{{ m.berichtigt.nummer }}</a> – {{ m.berichtigungsgrund }}{% endif %}</dd>
+    <dt class="col-sm-3">Positionen / Summen</dt><dd class="col-sm-9">{{ m.anzahl_positionen }} Position(en), {{ m.summe_masse_kg|zahl:0 }} kg, {{ m.summe_rechnungsbetrag|euro }}</dd>
+    <dt class="col-sm-3">Erstellt</dt><dd class="col-sm-9">{{ m.erstellt_am|date:"d.m.Y H:i" }}{% if m.erstellt_von %} von {{ m.erstellt_von }}{% endif %}; Daten erfasst {{ m.erfasst_am|date:"d.m.Y H:i"|default:"–" }}</dd>
+    {% if not m.ist_entwurf %}
+    <dt class="col-sm-3">Abgeschlossen</dt><dd class="col-sm-9">{{ m.abgeschlossen_am|date:"d.m.Y H:i" }}{% if m.abgeschlossen_von %} von {{ m.abgeschlossen_von }}{% endif %}</dd>
+    <dt class="col-sm-3">Archiv (SHA-256)</dt><dd class="col-sm-9">{% if m.pruefsummen_ok %}<span class="text-success"><i class="bi bi-shield-check"></i> Prüfsummen stimmen</span>{% else %}<span class="text-danger"><i class="bi bi-shield-exclamation"></i> Prüfsumme weicht ab!</span>{% endif %}
+      <div class="font-monospace small text-break">XML {{ m.pruefsumme_xml }}<br>CSV {{ m.pruefsumme_csv }}</div></dd>
+    {% endif %}
+  </dl>
+  {% if berichtigungen %}<div class="small mt-2">Berichtigungen: {% for b in berichtigungen %}<a href="{% url 'intrastat:meldung_detail' b.pk %}">{{ b.nummer }}</a> ({{ b.get_status_display }}){% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'intrastat:download' m.pk 'xml' %}"><i class="bi bi-filetype-xml"></i> {% if m.ist_entwurf %}Vorschau {% endif %}INSTAT/XML</a>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'intrastat:download' m.pk 'csv' %}"><i class="bi bi-filetype-csv"></i> {% if m.ist_entwurf %}Vorschau {% endif %}CSV</a>
+    {% if m.ist_entwurf %}
+      {% if darf_anlegen %}<form method="post" onsubmit="return confirm('Daten neu erfassen? Manuelle Korrekturen gehen verloren.')">{% csrf_token %}<input type="hidden" name="aktion" value="aktualisieren"><button class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-repeat"></i> Neu erfassen</button></form>{% endif %}
+      {% if darf_freigeben %}<form method="post" onsubmit="return confirm('Meldung abschließen? Danach ist sie unveränderbar.')">{% csrf_token %}<input type="hidden" name="aktion" value="abschliessen"><button class="btn btn-sm btn-success"{% if hat_fehler or not monat_vorbei %} disabled{% endif %}><i class="bi bi-lock"></i> Abschließen</button></form>{% endif %}
+      {% if darf_loeschen %}<form method="post" onsubmit="return confirm('Entwurf verwerfen?')">{% csrf_token %}<input type="hidden" name="aktion" value="verwerfen"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Verwerfen</button></form>{% endif %}
+    {% endif %}
+  </div>
+</div></div>
+{% if m.ist_entwurf %}
+<div class="card mb-3"><div class="card-header small">Plausibilitätsprüfung</div><div class="card-body small">
+  {% for e in pruefung %}<div class="{% if e.stufe == 'FEHLER' %}text-danger{% else %}text-warning-emphasis{% endif %}"><i class="bi {% if e.stufe == 'FEHLER' %}bi-x-circle{% else %}bi-exclamation-triangle{% endif %}"></i> {% if e.nr %}Pos. {{ e.nr }}: {% endif %}{{ e.text }}</div>
+  {% empty %}<div class="text-success"><i class="bi bi-check-circle"></i> Keine Auffälligkeiten.</div>{% endfor %}
+</div></div>
+{% elif darf_anlegen %}
+<div class="card mb-3"><div class="card-body"><h3 class="h6">Berichtigungsmeldung</h3>
+  {% if offener_entwurf %}<p class="small mb-0">Es gibt bereits den Entwurf <a href="{% url 'intrastat:meldung_detail' offener_entwurf.pk %}">{{ offener_entwurf.nummer }}</a> für diesen Monat.</p>{% else %}
+  <p class="small text-muted">Erfasst den Monat mit den aktuellen (korrigierten) Daten neu als eigene Meldung mit Verweis auf diese. Die abgeschlossene Meldung bleibt unverändert archiviert. In IDEV wird die Korrektur manuell bzw. per Upload der Berichtigung vorgenommen.</p>
+  <form method="post" class="row g-2 align-items-end">{% csrf_token %}<input type="hidden" name="aktion" value="berichtigen">
+    <div class="col-12 col-md-8"><label class="form-label small mb-1" for="id_grund">Grund der Berichtigung *</label>{{ berichtigung_form.grund }}</div>
+    <div class="col-12 col-md-4"><button class="btn btn-sm btn-outline-primary w-100">Berichtigung anlegen</button></div></form>{% endif %}
+</div></div>
+{% endif %}
+<div class="card mb-3"><div class="card-header small">Positionen</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Pos.</th><th>Warennummer</th><th>Bezeichnung</th><th>Partner­land</th><th>Ursprung</th><th>Art / VZ / BL</th><th>USt-IdNr.</th><th class="text-end">kg</th><th class="text-end">€</th><th class="text-end">Vorgänge</th></tr></thead>
+<tbody>{% for p in positionen %}<tr>
+  <td data-label="Pos.">{% if m.ist_entwurf and darf_aendern %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'intrastat:position' p.pk %}" title="Korrigieren">{{ p.nr }} <i class="bi bi-pencil"></i></a>{% else %}{{ p.nr }}{% endif %}{% if p.manuell_geaendert %} <span class="badge text-bg-light">korrigiert</span>{% endif %}</td>
+  <td data-label="Warennummer" class="font-monospace">{{ p.warennummer|default:"–" }}</td>
+  <td data-label="Bezeichnung">{{ p.warenbezeichnung }}</td>
+  <td data-label="Partnerland">{{ p.partnerland }}</td>
+  <td data-label="Ursprung">{{ p.ursprungsland|default:"–" }}</td>
+  <td data-label="Art / VZ / BL">{{ p.art_des_geschaefts }} / {{ p.verkehrszweig }} / {{ p.region }}</td>
+  <td data-label="USt-IdNr.">{{ p.partner_ust_id|default:"–" }}</td>
+  <td data-label="kg" class="text-end">{{ p.masse_gerundet }}{% if p.besondere_einheit %}<div class="small text-muted">{{ p.menge_su_gerundet }} {{ p.besondere_einheit }}</div>{% endif %}</td>
+  <td data-label="€" class="text-end">{{ p.betrag_gerundet }}</td>
+  <td data-label="Vorgänge" class="text-end">{{ p.anzahl_quellen }}</td>
+</tr>{% empty %}<tr><td colspan="10" class="text-center text-muted">Keine Positionen.</td></tr>{% endfor %}</tbody></table></div>
+<details class="card"><summary class="card-header small" style="min-height:44px">Einzelvorgänge ({{ anzahl_quellen }}){% if anzahl_quellen > 500 %} – die ersten 500{% endif %}</summary>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Pos.</th><th>Datum</th><th>Beleg</th><th>Partner</th><th>Artikel</th><th class="text-end">Menge</th><th class="text-end">kg</th><th class="text-end">Betrag</th><th>Hinweis</th></tr></thead>
+<tbody>{% for q in quellen %}<tr>
+  <td data-label="Pos.">{{ q.position.nr }}</td><td data-label="Datum">{{ q.datum|date:"d.m.Y" }}</td><td data-label="Beleg">{{ q.beleg }}</td>
+  <td data-label="Partner">{{ q.partner.name|default:"–" }}</td><td data-label="Artikel">{{ q.artikel.artikelnummer }} {{ q.artikel.bezeichnung }}</td>
+  <td data-label="Menge" class="text-end">{{ q.menge|zahl:3 }}</td><td data-label="kg" class="text-end">{{ q.masse_kg|zahl:3 }}</td><td data-label="Betrag" class="text-end">{{ q.betrag|euro }}</td>
+  <td data-label="Hinweis" class="small">{{ q.hinweis|default:"–" }}</td></tr>{% empty %}<tr><td colspan="9" class="text-center text-muted">Keine Vorgänge (manuell bearbeitete Meldung).</td></tr>{% endfor %}</tbody></table></details>
+{% endblock %}
