@@ -31,6 +31,7 @@ from .models import (HAUPTBEREICHE, BABKostenzeile, BABPeriode, Bereich, Kalkula
                      json_kanonisch, sha256)
 
 NULL, CENT, SATZ = Decimal(0), Decimal("0.01"), Decimal("0.0001")
+ENTLASTET = Decimal("0.00")  # umgelegte Vorkostenstelle
 HUNDERT = Decimal(100)
 BEREICH_SATZ = {Bereich.MATERIAL: Satzart.MGK, Bereich.FERTIGUNG: Satzart.FGK, Bereich.VERWALTUNG: Satzart.VWGK,
                 Bereich.VERTRIEB: Satzart.VTGK}
@@ -93,7 +94,7 @@ def umlage_stufenleiter(primaer, vorkostenstellen, leistungen):
         anteile = verteilen(gesamt, empfaenger)
         for an, b in anteile.items():
             kosten[an] = kosten.get(an, NULL) + b
-        kosten[v] = NULL
+        kosten[v] = ENTLASTET
         umlagen.append({"von": v, "gesamt": gesamt, "menge": menge,
                         "verrechnungssatz": (gesamt / menge).quantize(SATZ, ROUND_HALF_UP), "an": anteile})
     return kosten, umlagen, hinweise
@@ -147,7 +148,7 @@ def umlage_gleichung(primaer, vorkostenstellen, leistungen):
             groesster = max(u["an"], key=lambda k: u["an"][k])
             kosten[groesster] += kosten[v]
             u["an"][groesster] += kosten[v]
-            kosten[v] = NULL
+            kosten[v] = ENTLASTET
     return kosten, umlagen, hinweise
 
 
