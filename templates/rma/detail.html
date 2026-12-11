@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Retoure {{ r.nummer }}{% endblock %}
+{% block content %}
+{% include "rma/_nav.html" %}
+{% hat_recht "vertrieb" as darf_vt %}{% hat_recht "belege" as darf_belege %}{% hat_recht "qualitaet" as darf_qs %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{{ r.nummer }} · {{ r.kunde.name }}</h2>
+  <span class="badge text-bg-{{ r.farbe }}">{{ r.get_status_display }}</span>{% if r.kulanz %} <span class="badge text-bg-warning">Kulanz</span>{% endif %}
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'rma:pdf' r.pk 'retourenschein' %}" target="_blank"><i class="bi bi-file-earmark-pdf"></i> Retourenschein</a>{% include "druck/_drucken_button.html" with quelle="rma_retourenschein" pk=r.pk %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'rma:pdf' r.pk 'beleg' %}" target="_blank"><i class="bi bi-file-earmark-pdf"></i> RMA-Beleg</a>{% include "druck/_drucken_button.html" with quelle="rma_beleg" pk=r.pk %}
+  </div></div>
+{% load workflows_tags %}{% workflow_status r %}
+<div class="card mb-3"><div class="card-body"><dl class="row mb-0 small">
+  <dt class="col-sm-3 col-lg-2">Kunde</dt><dd class="col-sm-9 col-lg-4">{{ r.kunde.nummer }} {{ r.kunde.name }}{% if r.kunde_referenz %} · Zeichen {{ r.kunde_referenz }}{% endif %}</dd>
+  <dt class="col-sm-3 col-lg-2">Datum</dt><dd class="col-sm-9 col-lg-4">{{ r.datum|date:"d.m.Y" }} · {{ r.erstellt_von|default:"System" }}</dd>
+  <dt class="col-sm-3 col-lg-2">Lieferschein</dt><dd class="col-sm-9 col-lg-4">{% if r.lieferung %}{% if darf_vt %}<a href="{% url 'vertrieb:lieferschein' r.lieferung_id %}">{{ r.lieferung.beleg.nummer }}</a>{% else %}{{ r.lieferung.beleg.nummer }}{% endif %}{% else %}–{% endif %}{% if r.lieferdatum %} vom {{ r.lieferdatum|date:"d.m.Y" }}{% endif %}</dd>
+  <dt class="col-sm-3 col-lg-2">Gewährleistung</dt><dd class="col-sm-9 col-lg-4 {% if r.kulanz %}text-warning-emphasis fw-semibold{% endif %}">{% if r.gewaehrleistung_bis %}bis {{ r.gewaehrleistung_bis|date:"d.m.Y" }}{% if r.kulanz %} – abgelaufen, Kulanz{% endif %}{% else %}unbekannt (kein Lieferdatum){% endif %}</dd>
+  <dt class="col-sm-3 col-lg-2">Auftrag / Rechnung</dt><dd class="col-sm-9 col-lg-4">{% if r.auftrag %}{% if darf_vt %}<a href="{% url 'vertrieb:auftrag' r.auftrag_id %}">{{ r.auftrag.nummer }}</a>{% else %}{{ r.auftrag.nummer }}{% endif %}{% else %}–{% endif %} / {% if r.rechnung %}{% if darf_belege %}<a href="{% url 'belege:detail' r.rechnung_id %}">{{ r.rechnung.nummer }}</a>{% else %}{{ r.rechnung.nummer }}{% endif %}{% else %}–{% endif %}</dd>
+  <dt class="col-sm-3 col-lg-2">Warenwert</dt><dd class="col-sm-9 col-lg-4">{{ r.warenwert|euro }}{% if r.kosten %} · Kosten {{ r.kosten|euro }}{% endif %}</dd>
+  {% if r.genehmigt_am %}<dt class="col-sm-3 col-lg-2">{% if r.status == "ABGELEHNT" %}Abgelehnt{% else %}Genehmigt{% endif %}</dt><dd class="col-sm-9 col-lg-4">{{ r.genehmigt_am|date:"d.m.Y H:i" }} · {{ r.genehmigt_von|default:"System" }}</dd>{% endif %}
+  {% if r.eingegangen_am %}<dt class="col-sm-3 col-lg-2">Wareneingang</dt><dd class="col-sm-9 col-lg-4">{{ r.eingegangen_am|date:"d.m.Y" }} · Sperrbestand {{ r.lagerort.code }}</dd>{% endif %}
+  {% if r.erledigt_am %}<dt class="col-sm-3 col-lg-2">Erledigung</dt><dd class="col-sm-9 col-lg-4">{{ r.get_erledigungsart_display }} am {{ r.erledigt_am|date:"d.m.Y" }}
+    {% if r.gutschrift %} · Gutschrift {% if darf_belege %}<a href="{% url 'belege:detail' r.gutschrift_id %}">{{ r.gutschrift.nummer }}</a>{% else %}{{ r.gutschrift.nummer }}{% endif %} ({{ r.gutschrift_betrag|euro }} netto){% endif %}
+    {% if r.ersatzauftrag %} · Ersatzauftrag {% if darf_vt %}<a href="{% url 'vertrieb:auftrag' r.ersatzauftrag_id %}">{{ r.ersatzauftrag.nummer|default:r.ersatzauftrag.pk }}</a>{% else %}{{ r.ersatzauftrag.nummer }}{% endif %}{% endif %}</dd>{% endif %}
+  {% if r.ablehngrund %}<dt class="col-sm-3 col-lg-2">Ablehnungsgrund</dt><dd class="col-sm-9 col-lg-4">{{ r.ablehngrund }}</dd>{% endif %}
+  {% if r.beschreibung %}<dt class="col-sm-3 col-lg-2">Reklamation</dt><dd class="col-sm-9 col-lg-10">{{ r.beschreibung|linebreaksbr }}</dd>{% endif %}
+  {% if r.bemerkung %}<dt class="col-sm-3 col-lg-2">Bemerkung</dt><dd class="col-sm-9 col-lg-10">{{ r.bemerkung|linebreaksbr }}</dd>{% endif %}
+</dl></div></div>
+
+{% if r.status == "EINGEGANGEN" and darf_aendern %}<form method="post" action="{% url 'rma:entscheiden' r.pk %}" id="entscheiden">{% csrf_token %}</form>{% endif %}
+<div class="card mb-3"><div class="card-header small fw-semibold">Positionen</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Pos.</th><th>Artikel</th><th>Charge / SN</th><th class="text-end">Menge</th><th class="text-end">Wert</th><th>Grund</th><th>Befund</th><th>Entscheidung</th></tr></thead>
+<tbody>{% for p in positionen %}<tr>
+  <td data-label="Pos.">{{ p.position }}</td>
+  <td data-label="Artikel">{{ p.artikel.artikelnummer }}<div class="small text-muted">{{ p.artikel.bezeichnung }}</div></td>
+  <td data-label="Charge / SN">{{ p.charge.chargennummer|default:"–" }}</td>
+  <td data-label="Menge" class="text-end text-nowrap">{{ p.menge|menge }} {{ p.einheit }}</td>
+  <td data-label="Wert" class="text-end text-nowrap">{{ p.wert|euro }}</td>
+  <td data-label="Grund">{{ p.grund.bezeichnung }}{% if p.fehlerbeschreibung %}<div class="small text-muted">{{ p.fehlerbeschreibung }}</div>{% endif %}</td>
+  <td data-label="Befund">{% if r.status == "EINGEGANGEN" and darf_anlegen %}<form method="post" action="{% url 'rma:befund' r.pk p.pk %}" class="d-flex gap-1">{% csrf_token %}<input class="form-control form-control-sm" name="befund" value="{{ p.befund }}" aria-label="Befund Pos. {{ p.position }}" placeholder="Prüfbefund"><button class="btn btn-sm btn-outline-primary" title="Befund speichern" aria-label="Befund speichern"><i class="bi bi-check2"></i></button></form>{% else %}<span class="small">{{ p.befund|default:"–" }}</span>{% endif %}</td>
+  <td data-label="Entscheidung">{% if r.status == "EINGEGANGEN" and darf_aendern %}
+    <select class="form-select form-select-sm mb-1" name="entscheidung_{{ p.pk }}" form="entscheiden" aria-label="Entscheidung Pos. {{ p.position }}" required><option value="">– wählen –</option>{% for k, t in entscheidungen %}<option value="{{ k }}">{{ t }}</option>{% endfor %}</select>
+    <select class="form-select form-select-sm" name="lieferant_{{ p.pk }}" form="entscheiden" aria-label="Regress-Lieferant Pos. {{ p.position }}"><option value="">Regress-Lieferant (bei „An Lieferant“){% if p.vorschlag %}: Vorschlag {{ p.vorschlag.name }}{% endif %}</option>{% for l in lieferanten %}<option value="{{ l.pk }}" {% if p.vorschlag and p.vorschlag.pk == l.pk %}selected{% endif %}>{{ l.name }}</option>{% endfor %}</select>
+  {% else %}<span class="small">{{ p.get_entscheidung_display|default:"–" }}</span>{% if p.abweichung %}<div class="small">{% if darf_qs %}<a href="{% url 'qualitaet:abweichung' p.abweichung_id %}">{{ p.abweichung.nummer }}</a>{% else %}{{ p.abweichung.nummer }}{% endif %} · {{ p.lieferant.name }}</div>{% endif %}{% endif %}</td>
+</tr>{% endfor %}</tbody></table></div>
+
+{% if r.ist_offen %}
+<div class="card mb-3"><div class="card-header small fw-semibold">Nächster Schritt</div><div class="card-body d-flex flex-wrap gap-2 align-items-start">
+  {% if r.status == "ANGELEGT" %}
+    {% if darf_freigeben %}<form method="post" action="{% url 'rma:aktion' r.pk 'genehmigen' %}">{% csrf_token %}<button class="btn btn-sm btn-success"><i class="bi bi-check2-circle"></i> Genehmigen</button></form>
+    <details><summary class="btn btn-sm btn-outline-danger">Ablehnen …</summary>
+      <form method="post" action="{% url 'rma:aktion' r.pk 'ablehnen' %}" class="d-flex flex-wrap gap-2 mt-2">{% csrf_token %}<input class="form-control form-control-sm" name="grund" maxlength="300" placeholder="Ablehnungsgrund (Pflicht)" aria-label="Ablehnungsgrund" required style="max-width:20rem"><button class="btn btn-sm btn-danger">Ablehnen</button></form></details>
+    {% else %}<span class="small text-muted">Wartet auf Genehmigung (Recht „Freigeben“ im Modul Retouren).</span>{% endif %}
+  {% elif r.status == "GENEHMIGT" %}
+    {% if darf_anlegen %}<form method="post" action="{% url 'rma:wareneingang' r.pk %}" class="d-flex flex-wrap gap-2 align-items-end">{% csrf_token %}
+      <div><label class="form-label small mb-1" for="id_lagerort">Retourenlager</label>{{ we_form.lagerort }}</div>
+      <div><label class="form-label small mb-1" for="id_datum">Eingangsdatum</label>{{ we_form.datum }}</div>
+      <button class="btn btn-sm btn-primary"><i class="bi bi-box-arrow-in-down"></i> Wareneingang buchen (Sperrbestand)</button></form>
+    {% else %}<span class="small text-muted">Wartet auf die Rücksendung.</span>{% endif %}
+  {% elif r.status == "EINGEGANGEN" %}
+    {% if darf_aendern %}<button class="btn btn-sm btn-primary" form="entscheiden" onclick="return confirm('Entscheidungen buchen? Die Lagerbuchungen (Wiedereinlagerung, Verschrottung, Rücksendung) werden sofort ausgeführt.')"><i class="bi bi-clipboard-check"></i> Prüfung abschließen und buchen</button>
+    <div class="small text-muted w-100">Zurück an Lager = Umbuchung in den freien Bestand · Sperrlager/Nacharbeit = bleibt gesperrt · Verschrottung/An Kunde = Abgang · An Lieferant = Lieferantenreklamation + Abgang.</div>
+    {% else %}<span class="small text-muted">Ware im Sperrbestand – Befund erfassen; die Entscheidung trifft eine Person mit Recht „Ändern“.</span>{% endif %}
+  {% elif r.status == "GEPRUEFT" %}
+    {% if darf_aendern %}<form method="post" action="{% url 'rma:erledigen' r.pk %}" class="row g-2 align-items-end w-100">{% csrf_token %}
+      <div class="col-12 col-md-3"><label class="form-label small mb-1" for="id_art">Erledigung</label>{{ erledigen_form.art }}</div>
+      <div class="col-6 col-md-2"><label class="form-label small mb-1" for="id_kosten">Kosten €</label>{{ erledigen_form.kosten }}</div>
+      <div class="col-12 col-md-5"><label class="form-label small mb-1" for="id_bemerkung">Bemerkung</label>{{ erledigen_form.bemerkung }}</div>
+      <div class="col-12 col-md-2"><button class="btn btn-sm btn-success w-100" onclick="return confirm('Retoure abschließen? Eine Gutschrift wird festgeschrieben und in der Fibu gebucht.')"><i class="bi bi-check2-all"></i> Erledigen</button></div>
+      <div class="col-12 small text-muted">Gutschrift = Rechnungskorrektur zur Rechnung {{ r.rechnung.nummer|default:"des Lieferscheins" }} · Ersatzlieferung = neuer Kundenauftrag zum Preis 0 · Reparatur = Positionen mit „Nacharbeit“ gehen an den Kunden zurück · Ablehnung = Begründung Pflicht.</div></form>
+    {% else %}<span class="small text-muted">Geprüft – Erledigung durch eine Person mit Recht „Ändern“.</span>{% endif %}
+  {% endif %}
+  {% if r.status == "ANGELEGT" or r.status == "GENEHMIGT" %}{% if darf_stornieren %}<details class="ms-md-auto"><summary class="btn btn-sm btn-outline-danger">Stornieren …</summary>
+    <form method="post" action="{% url 'rma:aktion' r.pk 'stornieren' %}" class="d-flex flex-wrap gap-2 mt-2">{% csrf_token %}<input class="form-control form-control-sm" name="grund" maxlength="300" placeholder="Stornogrund (Pflicht)" aria-label="Stornogrund" required style="max-width:20rem">
+      <button class="btn btn-sm btn-danger" onclick="return confirm('Retoure stornieren?')">Stornieren</button></form></details>{% endif %}{% endif %}
+</div></div>{% endif %}
+<div class="card"><div class="card-header small fw-semibold">Protokoll (unveränderbar)</div>
+  <ul class="list-group list-group-flush small">{% for p in protokoll %}<li class="list-group-item"><span class="text-muted">{{ p.zeitpunkt|date:"d.m.Y H:i" }} · {{ p.benutzer|default:"System" }}</span> – {{ p.text|default:p.get_aktion_display }}</li>{% empty %}<li class="list-group-item text-muted">Keine Einträge.</li>{% endfor %}</ul></div>
+{% endblock %}

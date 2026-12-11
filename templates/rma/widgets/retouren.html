@@ -1,0 +1,14 @@
+<div class="d-flex flex-wrap gap-2 small mb-2">
+  {% for code, text, n, url in stati %}{% if n %}<a class="badge text-bg-secondary text-decoration-none" href="{{ url }}">{{ n }} {{ text|lower }}</a>{% endif %}{% endfor %}
+  {% if not anzahl %}<span class="badge text-bg-success">keine offenen Retouren</span>{% endif %}
+</div>
+<div class="small text-muted mb-2">12 Monate: {{ rueckgaben }} Retoure{{ rueckgaben|pluralize:"n" }}{% if quote is not None %} · Quote {{ quote }} %{% endif %} · Gutschriften {{ gutschrift|euro }}{% if kosten %} · Kosten {{ kosten|euro }}{% endif %}</div>
+{% if zeilen %}<ul class="list-group list-group-flush small">
+  {% for z in zeilen %}<li class="list-group-item px-0 d-flex gap-2">
+    <a class="text-truncate" href="{{ z.url }}" title="{{ z.nummer }} {{ z.kunde }}">{{ z.nummer }} <span class="text-muted">{{ z.kunde|truncatechars:24 }}</span></a>
+    <span class="ms-auto badge text-bg-{{ z.farbe }}">{{ z.status }}</span></li>{% endfor %}
+</ul>
+{% if anzahl > zeilen|length %}<a class="small" href="{{ alle_url }}?status=offen">Alle {{ anzahl }} offenen Retouren →</a>{% endif %}
+{% endif %}
+<a class="small d-inline-block mt-1" href="{{ auswertung_url }}">Auswertung öffnen</a>
+{% include "core/widgets/_stand.html" %}

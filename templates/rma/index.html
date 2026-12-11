@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Retouren (RMA){% endblock %}
+{% block content %}
+{% include "rma/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="status">Status</label>
+    <select class="form-select form-select-sm" name="status" id="status"><option value="offen" {% if f.status == 'offen' %}selected{% endif %}>offen (alle offenen)</option><option value="alle" {% if f.status == 'alle' %}selected{% endif %}>alle</option>
+      {% for k, t in stati %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="kunde">Kunde</label>
+    <select class="form-select form-select-sm" name="kunde" id="kunde"><option value="">alle</option>{% for k in kunden %}<option value="{{ k.pk }}" {% if f.kunde == k.pk|stringformat:'s' %}selected{% endif %}>{{ k.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="grund">Grund</label>
+    <select class="form-select form-select-sm" name="grund" id="grund"><option value="">alle</option>{% for g in gruende %}<option value="{{ g.pk }}" {% if f.grund == g.pk|stringformat:'s' %}selected{% endif %}>{{ g.bezeichnung }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="erledigung">Erledigung</label>
+    <select class="form-select form-select-sm" name="erledigung" id="erledigung"><option value="">alle</option>{% for k, t in erledigungsarten %}<option value="{{ k }}" {% if f.erledigung == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-1"><label class="form-label small mb-1" for="von">Von</label><input class="form-control form-control-sm" type="date" name="von" id="von" value="{{ f.von }}"></div>
+  <div class="col-6 col-md-1"><label class="form-label small mb-1" for="bis">Bis</label><input class="form-control form-control-sm" type="date" name="bis" id="bis" value="{{ f.bis }}"></div>
+  <div class="col-8 col-md-1"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" type="search" name="q" id="q" value="{{ f.q }}" placeholder="Nr., Artikel, Charge …"></div>
+  <div class="col-4 col-md-1"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Nr.</th><th>Datum</th><th>Kunde</th><th>Lieferschein</th><th class="text-end">Warenwert</th><th>Erledigung</th><th>Status</th></tr></thead>
+<tbody>{% for r in page_obj %}<tr>
+  <td data-label="Nr."><a href="{% url 'rma:detail' r.pk %}">{{ r.nummer }}</a>{% if r.kulanz %} <span class="badge text-bg-warning" title="außerhalb der Gewährleistung">Kulanz</span>{% endif %}</td>
+  <td data-label="Datum">{{ r.datum|date:"d.m.Y" }}</td>
+  <td data-label="Kunde">{{ r.kunde.name }}{% if r.kunde_referenz %}<div class="small text-muted">Zeichen {{ r.kunde_referenz }}</div>{% endif %}</td>
+  <td data-label="Lieferschein">{{ r.lieferung.beleg.nummer|default:"–" }}</td>
+  <td data-label="Warenwert" class="text-end">{{ r.warenwert|euro }}</td>
+  <td data-label="Erledigung" class="small">{{ r.get_erledigungsart_display|default:"–" }}{% if r.gutschrift %}<div class="text-muted">{{ r.gutschrift.nummer }}</div>{% endif %}</td>
+  <td data-label="Status"><span class="badge text-bg-{{ r.farbe }}">{{ r.get_status_display }}</span></td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Retouren für diesen Filter.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

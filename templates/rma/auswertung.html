@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Retouren – Auswertung{% endblock %}
+{% block content %}
+{% include "rma/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="von">Von</label><input class="form-control form-control-sm" type="date" name="von" id="von" value="{{ von|date:'Y-m-d' }}"></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="bis">Bis</label><input class="form-control form-control-sm" type="date" name="bis" id="bis" value="{{ bis|date:'Y-m-d' }}"></div>
+  <div class="col-8 col-md-3"><label class="form-label small mb-1" for="kunde">Kunde</label>
+    <select class="form-select form-select-sm" name="kunde" id="kunde"><option value="">alle</option>{% for k in form.fields.kunde.queryset %}<option value="{{ k.pk }}" {% if kunde and kunde.pk == k.pk %}selected{% endif %}>{{ k.name }}</option>{% endfor %}</select></div>
+  <div class="col-4 col-md-1"><button class="btn btn-sm btn-primary w-100">Anzeigen</button></div>
+</form>
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Retouren</div><div class="h5 m-0">{{ kz.rueckgaben }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Rückgabequote (Menge)</div><div class="h5 m-0">{% if kz.quote is not None %}{{ kz.quote }} %{% else %}–{% endif %}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Gutschriften netto</div><div class="h5 m-0">{{ kz.gutschrift|euro }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Kosten</div><div class="h5 m-0">{{ kz.kosten|euro }}</div></div></div></div>
+</div>
+<p class="small text-muted">Zeitraum {{ von|date:"d.m.Y" }} – {{ bis|date:"d.m.Y" }}; Kopfzahlen über alle Kunden. Quote = retournierte Menge / gelieferte Menge (gebuchte Lieferscheine im Zeitraum); stornierte und abgelehnte Retouren zählen nicht. Weitere Auswertungen und Export unter Berichte (rma.*).</p>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header small fw-semibold">Rückgabegründe</div>
+    <table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Grund</th><th class="text-end">Positionen</th><th class="text-end">Menge</th><th class="text-end">Anteil</th><th class="text-end">Warenwert</th></tr></thead>
+    <tbody>{% for z in gruende %}<tr><td>{{ z.grund }}</td><td class="text-end">{{ z.positionen }}</td><td class="text-end">{{ z.menge|menge }}</td><td class="text-end">{{ z.anteil }} %</td><td class="text-end">{{ z.warenwert|euro }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Retouren im Zeitraum.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header small fw-semibold">Je Kunde</div>
+    <table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Kunde</th><th class="text-end">Retouren</th><th class="text-end">Quote</th><th class="text-end">Gutschrift</th><th class="text-end">Kosten</th></tr></thead>
+    <tbody>{% for z in kunden %}<tr><td>{{ z.kunde }}</td><td class="text-end">{{ z.rueckgaben }}</td><td class="text-end">{% if z.quote is not None %}{{ z.quote }} %{% else %}–{% endif %}</td><td class="text-end">{{ z.gutschrift|euro }}</td><td class="text-end">{{ z.kosten|euro }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Retouren im Zeitraum.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="col-12"><div class="card"><div class="card-header small fw-semibold">Je Artikel</div>
+    <table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Artikel</th><th class="text-end">Geliefert</th><th class="text-end">Retourniert</th><th class="text-end">Quote</th><th class="text-end">Retouren</th></tr></thead>
+    <tbody>{% for z in artikel %}<tr><td>{{ z.artikelnummer }} <span class="small text-muted">{{ z.bezeichnung }}</span></td><td class="text-end">{{ z.geliefert|menge }}</td><td class="text-end">{{ z.retourniert|menge }}</td><td class="text-end">{% if z.quote is not None %}{{ z.quote }} %{% else %}–{% endif %}</td><td class="text-end">{{ z.rueckgaben }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Retouren im Zeitraum.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

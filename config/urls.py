@@ -29,6 +29,7 @@ urlpatterns = [
     path("intercompany/", include("apps.intercompany.urls")),
     path("druck/", include("apps.druck.urls")),
     path("etiketten/", include("apps.etiketten.urls")),
+    path("rma/", include("apps.rma.urls")),
     path("fibu/sepa/", include("apps.fibu_sepa.urls")),
     path("fibu/", include("apps.fibu.urls")),
     path("vertrieb/", include("apps.vertrieb.urls")),
