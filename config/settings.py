@@ -474,7 +474,12 @@ SPECTACULAR_SETTINGS = {
                             "RueckgabeStatusEnum": "apps.rma.models.Rueckgabe.Status",
                             "RueckgabeErledigungsartEnum": "apps.rma.models.Rueckgabe.Erledigungsart",
                             "RueckgabeEntscheidungEnum": "apps.rma.models.Rueckgabeposition.Entscheidung",
-                            "RueckgabeprotokollAktionEnum": "apps.rma.models.Rueckgabeprotokoll.Aktion"},
+                            "RueckgabeprotokollAktionEnum": "apps.rma.models.Rueckgabeprotokoll.Aktion",
+                            "SendungStatusEnum": "apps.paketversand.models.Sendung.Status",
+                            "VersanddienstleisterAdapterEnum": "apps.paketversand.models.Versanddienstleister.Adapter",
+                            "PaketEtikettformatEnum": "apps.paketversand.models.Etikettformat",
+                            "TrackingereignisStatusEnum": "apps.paketversand.models.Trackingereignis.Status",
+                            "VersandprotokollAktionEnum": "apps.paketversand.models.Versandprotokoll.Aktion"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)
