@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Einfuhrkalkulationen{% endblock %}
+{% block content %}
+{% include "zoll/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-8 col-md-4"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" type="search" name="q" id="q" value="{{ q }}" placeholder="Bezeichnung, Bestellung, Lieferant, Artikel"></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-primary w-100">Suchen</button></div>
+</form>
+<div class="alert alert-info small py-2"><i class="bi bi-info-circle"></i> Alle Einfuhrkalkulationen sind Referenzwerte – kein Zollbescheid.</div>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Nr.</th><th>Bezeichnung</th><th>Stichtag</th><th>Lieferant</th><th class="text-end">Zollwert</th><th class="text-end">Zoll</th><th class="text-end">EUSt</th><th class="text-end">Einstandswert</th></tr></thead>
+<tbody>{% for k in page_obj %}<tr>
+  <td data-label="Nr."><a href="{% url 'zoll:kalkulation_detail' k.pk %}">{{ k.nummer }}</a></td>
+  <td data-label="Bezeichnung">{{ k.bezeichnung|default:"–" }}{% if k.bestellung %}<div class="small text-muted">Bestellung {{ k.bestellung.nummer|default:k.bestellung.pk }}</div>{% endif %}</td>
+  <td data-label="Stichtag">{{ k.stichtag|date:"d.m.Y" }}</td>
+  <td data-label="Lieferant">{{ k.lieferant.name|default:"–" }}</td>
+  <td data-label="Zollwert" class="text-end">{{ k.zollwert|euro }}</td>
+  <td data-label="Zoll" class="text-end">{{ k.zoll|euro }}</td>
+  <td data-label="EUSt" class="text-end">{{ k.eust|euro }}</td>
+  <td data-label="Einstandswert" class="text-end">{{ k.einstandswert|euro }}</td>
+</tr>{% empty %}<tr><td colspan="8" class="text-center text-muted">Noch keine Einfuhrkalkulationen.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

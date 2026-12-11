@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Neue Einfuhrkalkulation{% endblock %}
+{% block content %}
+{% include "zoll/_nav.html" %}
+<div class="alert alert-warning small py-2"><i class="bi bi-exclamation-triangle"></i> {{ hinweis }}</div>
+<form method="post">{% csrf_token %}
+  {% if bestellung %}<input type="hidden" name="bestellung" value="{{ bestellung.pk }}">{% endif %}
+  {% if artikel %}<input type="hidden" name="artikel" value="{{ artikel.pk }}">{% endif %}
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h5">Einfuhrkalkulation{% if bestellung %} zu Bestellung <a href="{% url 'einkauf:detail' bestellung.pk %}">{{ bestellung.nummer|default:bestellung.pk }}</a> ({{ bestellung.lieferant.name }}){% elif artikel %} für {{ artikel }}{% endif %}</h2>
+    {% with form=kopf %}{% include "generic/_formfelder.html" %}{% endwith %}
+  </div></div>
+  <div class="card mb-3"><div class="card-header small">Positionen (Warenwert in Rechnungswährung; Warennummer, Ursprung und Präferenz aus dem Artikel – hier für diese Kalkulation änderbar)</div>
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}<div class="alert alert-danger m-2 py-1">{{ formset.non_form_errors|join:" " }}</div>{% endif %}
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+      <th>Bezeichnung</th><th>Menge</th><th>Warenwert</th><th>Warennummer</th><th>Ursprung</th><th>Präferenz</th><th>Brutto kg</th><th>Satz % manuell</th></tr></thead>
+    <tbody>{% for f in formset %}<tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}
+      <td data-label="Bezeichnung">{{ f.bezeichnung }}</td><td data-label="Menge">{{ f.menge }}</td><td data-label="Warenwert">{{ f.warenwert }}</td>
+      <td data-label="Warennummer">{{ f.warennummer }}</td><td data-label="Ursprung">{{ f.ursprungsland }}</td>
+      <td data-label="Präferenz"><div class="form-check">{{ f.praeferenzberechtigt }}</div></td>
+      <td data-label="Brutto kg">{{ f.bruttogewicht_kg }}</td><td data-label="Satz % manuell">{{ f.zollsatz_manuell }}</td>
+      {% if f.errors %}<td class="text-danger small">{% for k, v in f.errors.items %}{{ v|join:" " }} {% endfor %}</td>{% endif %}
+    </tr>{% endfor %}</tbody></table></div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <button class="btn btn-outline-primary" name="aktion" value="berechnen"><i class="bi bi-calculator"></i> Berechnen (Vorschau)</button>
+    {% if darf_kalkulieren %}<button class="btn btn-primary" name="aktion" value="speichern"><i class="bi bi-save"></i> Berechnen und speichern</button>{% endif %}
+  </div>
+</form>
+{% if ergebnis %}<div class="card mb-3"><div class="card-header small">Vorschau – Stichtag der Sätze {{ ergebnis.stichtag|date:"d.m.Y" }}</div>
+  {% for h in ergebnis.hinweise %}<div class="alert alert-info small m-2 py-1">{{ h }}</div>{% endfor %}
+  {% include "zoll/_ergebnis_tabelle.html" with zeilen=ergebnis.positionen summen=ergebnis.summen %}
+</div>{% endif %}
+{% endblock %}

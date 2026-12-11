@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Zollsätze{% endblock %}
+{% block content %}
+{% include "zoll/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="q">Warennummer / Quelle</label><input class="form-control form-control-sm" type="search" name="q" id="q" value="{{ f.q }}" placeholder="z. B. 8481"></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="land">Ursprungsland</label><input class="form-control form-control-sm" name="land" id="land" value="{{ f.land }}" maxlength="2" placeholder="CN, - = alle"></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="status">Gültigkeit</label>
+    <select class="form-select form-select-sm" name="status" id="status">
+      <option value="gueltig" {% if f.status == 'gueltig' %}selected{% endif %}>heute gültig</option>
+      <option value="geplant" {% if f.status == 'geplant' %}selected{% endif %}>geplant</option>
+      <option value="abgelaufen" {% if f.status == 'abgelaufen' %}selected{% endif %}>abgelaufen</option>
+      <option value="alle" {% if f.status == 'alle' %}selected{% endif %}>alle</option></select></div>
+  <div class="col-6 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card mb-3"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Warennummer</th><th>Ursprung</th><th class="text-end">Drittland %</th><th class="text-end">Präferenz %</th><th class="text-end">EUSt %</th><th>Gültigkeit</th><th>Quelle</th></tr></thead>
+<tbody>{% for s in page_obj %}<tr>
+  <td data-label="Warennummer"><a href="{% url 'zoll:satz_detail' s.pk %}">{{ s.warennummer }}</a></td>
+  <td data-label="Ursprung">{{ s.ursprungsland|default:"alle Drittländer" }}</td>
+  <td data-label="Drittland %" class="text-end">{{ s.drittlandszollsatz|zahl:3 }}</td>
+  <td data-label="Präferenz %" class="text-end">{% if s.praeferenzzollsatz is not None %}{{ s.praeferenzzollsatz|zahl:3 }}{% else %}–{% endif %}</td>
+  <td data-label="EUSt %" class="text-end">{{ s.eust_satz|zahl }}</td>
+  <td data-label="Gültigkeit">{{ s.gueltig_ab|date:"d.m.Y" }}{% if s.gueltig_bis %} – {{ s.gueltig_bis|date:"d.m.Y" }}{% endif %}
+    <span class="badge text-bg-{% if s.status_text == 'gültig' %}success{% elif s.status_text == 'geplant' %}info{% else %}secondary{% endif %}">{{ s.status_text }}</span></td>
+  <td data-label="Quelle" class="small">{{ s.quelle|default:"–" }}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Zollsätze für diesen Filter.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+<div class="card"><div class="card-body">
+  <h2 class="h6">Satzprüfung: Welcher Satz gilt?</h2>
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-6 col-md-3"><label class="form-label small mb-1" for="pruefen_nummer">Zolltarifnummer</label><input class="form-control form-control-sm" name="pruefen_nummer" id="pruefen_nummer" value="{{ pruefung.nummer|default:'' }}" inputmode="numeric" required></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="pruefen_land">Ursprungsland</label><input class="form-control form-control-sm" name="pruefen_land" id="pruefen_land" value="{{ pruefung.land|default:'' }}" maxlength="2"></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="pruefen_stichtag">Stichtag</label><input class="form-control form-control-sm" type="date" name="pruefen_stichtag" id="pruefen_stichtag" value="{{ pruefung.stichtag|date:'Y-m-d' }}"></div>
+    <div class="col-6 col-md-2"><button class="btn btn-sm btn-outline-primary w-100">Prüfen</button></div>
+  </form>
+  {% if pruefung %}<div class="mt-2 small">{% if pruefung.satz %}Es gilt <a href="{% url 'zoll:satz_detail' pruefung.satz.pk %}">{{ pruefung.satz }}</a>{% if pruefung.satz.praeferenzzollsatz is not None %} (Präferenz {{ pruefung.satz.praeferenzzollsatz|zahl:3 }} %){% endif %}.
+    {% else %}<span class="text-danger">Kein gültiger Zollsatz für {{ pruefung.nummer }} / {{ pruefung.land|default:"ohne Land" }} am {{ pruefung.stichtag|date:"d.m.Y" }}.</span>{% endif %}</div>{% endif %}
+</div></div>
+{% endblock %}
