@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Neue Retoure{% endblock %}
+{% block content %}
+{% include "rma/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">Neue Retoure (RMA-Antrag)</h2>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'rma:index' %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+{% if not lieferung %}
+<form method="get" class="card mb-3"><div class="card-body row g-2 align-items-end">
+  <div class="col-8 col-md-4"><label class="form-label small mb-1" for="lieferschein">Zu Lieferschein (empfohlen)</label>
+    <input class="form-control form-control-sm" name="lieferschein" id="lieferschein" value="{{ suche }}" placeholder="z. B. LS-2026-00012"></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-outline-primary w-100">Übernehmen</button></div>
+  <div class="col-12 small text-muted">Mit Lieferschein werden Kunde, Auftrag, Rechnung, Lieferdatum (Gewährleistung), Chargen/Seriennummern und Preise übernommen und die Mengen geprüft. Ohne Lieferschein unten Kunde und Artikel frei erfassen.</div>
+</div></form>
+{% else %}
+<div class="alert alert-info small py-2"><i class="bi bi-truck"></i> Zu Lieferschein <strong>{{ lieferung.beleg.nummer }}</strong> vom {{ lieferung.lieferdatum|date:"d.m.Y" }} – {{ lieferung.auftrag.partner.name }}{% if lieferung.rechnung %} · Rechnung {{ lieferung.rechnung.nummer }}{% else %} · noch nicht berechnet{% endif %}{% if frist %} · Gewährleistung bis {{ frist|date:"d.m.Y" }}{% endif %}</div>
+{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  {% if lieferung %}<input type="hidden" name="lieferung" value="{{ lieferung.pk }}">{% endif %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  <div class="card mb-3"><div class="card-header small fw-semibold">Positionen</div>
+  <table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+    {% if lieferung %}<th>Artikel</th><th>Charge / SN</th><th class="text-end">geliefert / offen</th>{% else %}<th>Artikelnummer</th><th>Charge / SN</th>{% endif %}<th>Rückgabemenge</th><th>Grund</th><th>Fehlerbeschreibung</th></tr></thead>
+  <tbody>{% for z in zeilen %}<tr>
+    {% if lieferung %}
+    <td data-label="Artikel">{{ z.lp.auftrag_position.artikel.artikelnummer }}<div class="small text-muted">{{ z.lp.auftrag_position.artikel.bezeichnung }}</div></td>
+    <td data-label="Charge / SN">{{ z.lp.charge.chargennummer|default:"–" }}</td>
+    <td data-label="geliefert / offen" class="text-end">{{ z.lp.menge|menge }} / {{ z.offen|menge }} {{ z.lp.auftrag_position.einheit }}</td>
+    <td data-label="Rückgabemenge"><input class="form-control form-control-sm" name="menge_{{ z.lp.pk }}" value="{{ z.menge }}" inputmode="decimal" aria-label="Rückgabemenge" style="max-width:8rem" {% if z.offen <= 0 %}disabled{% endif %}></td>
+    <td data-label="Grund"><select class="form-select form-select-sm" name="grund_{{ z.lp.pk }}" aria-label="Grund">{% for g in gruende %}<option value="{{ g.code }}" {% if z.grund == g.code %}selected{% endif %}>{{ g.bezeichnung }}</option>{% endfor %}</select></td>
+    <td data-label="Fehlerbeschreibung"><input class="form-control form-control-sm" name="text_{{ z.lp.pk }}" value="{{ z.text }}" maxlength="300" aria-label="Fehlerbeschreibung"></td>
+    {% else %}
+    <td data-label="Artikelnummer"><input class="form-control form-control-sm" name="artikel_{{ z.i }}" value="{{ z.artikel }}" aria-label="Artikelnummer"></td>
+    <td data-label="Charge / SN"><input class="form-control form-control-sm" name="charge_{{ z.i }}" value="{{ z.charge }}" aria-label="Charge oder Seriennummer"></td>
+    <td data-label="Rückgabemenge"><input class="form-control form-control-sm" name="menge_{{ z.i }}" value="{{ z.menge }}" inputmode="decimal" aria-label="Rückgabemenge" style="max-width:8rem"></td>
+    <td data-label="Grund"><select class="form-select form-select-sm" name="grund_{{ z.i }}" aria-label="Grund">{% for g in gruende %}<option value="{{ g.code }}" {% if z.grund == g.code %}selected{% endif %}>{{ g.bezeichnung }}</option>{% endfor %}</select></td>
+    <td data-label="Fehlerbeschreibung"><input class="form-control form-control-sm" name="text_{{ z.i }}" value="{{ z.text }}" maxlength="300" aria-label="Fehlerbeschreibung"></td>
+    {% endif %}
+  </tr>{% endfor %}</tbody></table></div>
+  <p class="small text-muted">Nur Positionen mit Rückgabemenge werden übernommen. Seriennummernpflichtige Artikel: je Seriennummer eine Position mit Menge 1.</p>
+  <button class="btn btn-primary"><i class="bi bi-check2"></i> Retoure anlegen</button>
+</form>
+{% endblock %}

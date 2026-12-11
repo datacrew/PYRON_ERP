@@ -41,6 +41,7 @@ from apps.intercompany.api import (AbstimmungViewSet, EliminierungView, Gesellsc
 from apps.druck.api import DruckauftragViewSet, DruckerViewSet, DruckregelViewSet
 from apps.druck.api import ProtokollViewSet as DruckProtokollViewSet
 from apps.etiketten.api import EtikettenformatViewSet, EtikettenprotokollViewSet, EtikettenvorlageViewSet
+from apps.rma.api import RMAStatistikView, RueckgabegrundViewSet, RueckgabeprotokollViewSet, RueckgabeViewSet
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -89,6 +90,9 @@ router.register("druck/protokoll", DruckProtokollViewSet, basename="druck-protok
 router.register("etiketten/formate", EtikettenformatViewSet, basename="etiketten-format")
 router.register("etiketten/vorlagen", EtikettenvorlageViewSet, basename="etiketten-vorlage")
 router.register("etiketten/protokoll", EtikettenprotokollViewSet, basename="etiketten-protokoll")
+router.register("rma/rueckgaben", RueckgabeViewSet, basename="rma-rueckgabe")
+router.register("rma/gruende", RueckgabegrundViewSet, basename="rma-grund")
+router.register("rma/protokoll", RueckgabeprotokollViewSet, basename="rma-protokoll")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")
@@ -132,6 +136,7 @@ urlpatterns = [
     path("zeiterfassung/meine-zeiten/", MeineZeitenView.as_view(), name="zeiterfassung-meine-zeiten"),
     path("intercompany/salden/", SaldenView.as_view(), name="intercompany-salden"),
     path("intercompany/eliminierung/", EliminierungView.as_view(), name="intercompany-eliminierung"),
+    path("rma/statistik/", RMAStatistikView.as_view(), name="rma-statistik"),
     path("berichte/", BerichtListeView.as_view(), name="berichte"),
     path("berichte/<str:code>/", BerichtAbrufView.as_view(), name="bericht-abruf"),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),

@@ -93,6 +93,18 @@ def seiten(page, basis):
         if href.rstrip("/").split("/")[-1].isdigit():
             liste += [href, href + "bearbeiten/"]
             break
+    liste += ["/rma/", "/rma/neu/", "/rma/auswertung/"]
+    page.goto(basis + "/rma/")
+    for href in page.locator('main a[href^="/rma/"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+        if href.split("?")[0].rstrip("/").split("/")[-1].isdigit():
+            liste.append(href.split("?")[0])  # Retouren-Detail mit Ablaufformularen
+            break
+    page.goto(basis + "/vertrieb/lieferscheine/")
+    for href in page.locator('main a[href^="/vertrieb/lieferscheine/"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+        teil = href.split("?")[0].rstrip("/").split("/")[-1]
+        if teil.isdigit():
+            liste.append(f"/rma/neu/?lieferung={teil}")  # Antrag mit Lieferscheinpositionen
+            break
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):

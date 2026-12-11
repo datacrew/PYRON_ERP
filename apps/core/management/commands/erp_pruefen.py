@@ -37,6 +37,7 @@ PFLICHT_TRIGGER = {
     "druck_protokoll_unveraenderlich": "druck_druckprotokoll",
     "etiketten_version_unveraenderlich": "etiketten_vorlagenversion",
     "etiketten_druck_unveraenderlich": "etiketten_etikettendruck",
+    "rma_protokoll_unveraenderlich": "rma_rueckgabeprotokoll",
 }
 
 

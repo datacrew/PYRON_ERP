@@ -62,6 +62,8 @@ NUMMERNKREISE = [
     ("WORKFLOW", "Freigabevorgänge (Workflows)", "WF-", True, 5),
     # Intercompany (P4 Feature 13) – Verrechnungsnummer erst beim Buchen (lückenlos)
     ("IC_VERRECHNUNG", "IC-Verrechnungen", "IC-", True, 5), ("IC_ABSTIMMUNG", "IC-Saldenabstimmungen", "ICA-", True, 4),
+    # Retouren/RMA (P5 Feature B1)
+    ("RMA", "Retouren (RMA)", "RMA-", True, 5),
 ]
 
 

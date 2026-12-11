@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+{% include "rma/pdf/_kopf.html" %}
+</head>
+<body>
+{% include "rma/pdf/_fuss.html" %}
+<div style="margin-top:42mm">
+  <h1>Retourenschein {{ r.nummer }}</h1>
+  {% if r.status == "ANGELEGT" %}
+  <p class="hinweis"><strong>Hinweis:</strong> Ihre Rücksendung ist noch nicht genehmigt. Bitte senden Sie die Ware erst nach unserer Freigabe zurück.</p>
+  {% elif r.status == "ABGELEHNT" or r.status == "STORNIERT" %}
+  <p class="hinweis"><strong>Diese Rücksendung ist {{ r.get_status_display|lower }}</strong>{% if r.ablehngrund %}: {{ r.ablehngrund }}{% endif %}. Bitte senden Sie keine Ware zurück.</p>
+  {% else %}
+  <p>Ihre Rücksendung wurde genehmigt. Bitte legen Sie diesen Schein der Sendung bei und vermerken Sie die RMA-Nummer <strong>{{ r.nummer }}</strong> gut sichtbar außen auf dem Paket. Sendungen ohne RMA-Nummer können wir leider nicht annehmen.</p>
+  {% endif %}
+  <table style="width:100%; margin:3mm 0 2mm"><tr>
+    <td style="vertical-align:top">{{ barcode }}<div class="klein">Scan-Code für den Wareneingang</div></td>
+    <td style="vertical-align:top; text-align:right; width:30mm">{{ qr }}</td>
+  </tr></table>
+  <h2>Rücksendung</h2>
+  <table class="pos">
+    <thead><tr><th>Pos.</th><th>Artikel</th><th>Charge / Seriennr.</th><th class="r">Menge</th><th>Grund</th></tr></thead>
+    <tbody>
+    {% for p in positionen %}
+      <tr><td>{{ p.position }}</td><td>{{ p.artikel.artikelnummer }}<br><span class="klein">{{ p.artikel.bezeichnung }}</span></td>
+        <td>{{ p.charge.chargennummer|default:"–" }}</td><td class="r">{{ p.menge|menge }} {{ p.einheit }}</td>
+        <td>{{ p.grund.bezeichnung }}{% if p.fehlerbeschreibung %}<br><span class="klein">{{ p.fehlerbeschreibung }}</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <h2>Rücksendeadresse</h2>
+  <p>{{ mandant.name }}<br>Warenannahme / Retouren{% if r.lagerort %} ({{ r.lagerort.code }}){% endif %}<br>{{ mandant.strasse }}<br>{{ mandant.plz }} {{ mandant.ort }}</p>
+  <p class="klein">Bitte verpacken Sie die Ware transportsicher, möglichst in der Originalverpackung, und legen Sie Zubehör vollständig bei. {% if r.kulanz %}Die Lieferung liegt außerhalb der Gewährleistungsfrist – die Bearbeitung erfolgt auf Kulanzbasis.{% endif %}</p>
+  <table style="width:100%; margin-top:14mm; font-size:8.5pt"><tr>
+    <td style="width:45%; border-top:.5pt solid #111; padding-top:1mm">Datum, Unterschrift Absender</td><td></td>
+    <td style="width:45%; border-top:.5pt solid #111; padding-top:1mm">Warenannahme (Datum, Zeichen)</td></tr></table>
+</div>
+</body></html>

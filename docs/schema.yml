@@ -11677,6 +11677,625 @@ paths:
               schema:
                 $ref: '#/components/schemas/Lieferantenstatus'
           description: ''
+  /api/v1/rma/gruende/:
+    get:
+      operationId: rma_gruende_list
+      description: Katalog der Rückgabegründe (Pflege im Admin).
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: code, bezeichnung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: reihenfolge, code, bezeichnung.'
+        schema:
+          type: string
+      tags:
+      - rma
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRueckgabegrundList'
+          description: ''
+  /api/v1/rma/gruende/{id}/:
+    get:
+      operationId: rma_gruende_retrieve
+      description: Katalog der Rückgabegründe (Pflege im Admin).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Rückgabegrund identifiziert.
+        required: true
+      tags:
+      - rma
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rueckgabegrund'
+          description: ''
+  /api/v1/rma/protokoll/:
+    get:
+      operationId: rma_protokoll_list
+      description: Unveränderliches Protokoll aller Statuswechsel, Befunde und Drucke
+        (GoBD-Trigger).
+      parameters:
+      - name: aktion
+        required: false
+        in: query
+        description: 'Zulässig: ANGELEGT, GENEHMIGT, ABGELEHNT, EINGANG, BEFUND, GEPRUEFT,
+          ERLEDIGT, STORNIERT, DRUCK. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: bis
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: text, rueckgabe__nummer.'
+        schema:
+          type: string
+      - name: rueckgabe
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt.'
+        schema:
+          type: string
+      - name: von
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      tags:
+      - rma
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRueckgabeprotokollList'
+          description: ''
+  /api/v1/rma/protokoll/{id}/:
+    get:
+      operationId: rma_protokoll_retrieve
+      description: Unveränderliches Protokoll aller Statuswechsel, Befunde und Drucke
+        (GoBD-Trigger).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der RMA-Protokolleintrag identifiziert.
+        required: true
+      tags:
+      - rma
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rueckgabeprotokoll'
+          description: ''
+  /api/v1/rma/rueckgaben/:
+    get:
+      operationId: rma_rueckgaben_list
+      description: Retouren/RMA-Vorgänge mit Statusaktionen. Löschen gibt es nicht
+        – Storno über ``stornieren``.
+      parameters:
+      - name: artikel
+        required: false
+        in: query
+        description: Retouren mit diesem Artikel. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: auftrag
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: datum_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: datum_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: erledigungsart
+        required: false
+        in: query
+        description: 'Zulässig: GUTSCHRIFT, ERSATZ, REPARATUR, ABLEHNUNG. Mehrere
+          Werte mit Komma.'
+        schema:
+          type: string
+      - name: grund
+        required: false
+        in: query
+        description: Retouren mit diesem Rückgabegrund (Kürzel).
+        schema:
+          type: string
+      - name: kulanz
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: kunde
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: lieferung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: offen
+        required: false
+        in: query
+        description: Nur offene (ja) bzw. abgeschlossene (nein) Retouren.
+        schema:
+          type: boolean
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, kunde_referenz, kunde__name, lieferung__beleg__nummer.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: datum, nummer, status, warenwert.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: ANGELEGT, GENEHMIGT, ABGELEHNT, EINGEGANGEN, GEPRUEFT,
+          ERLEDIGT, STORNIERT. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - rma
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRueckgabeListeList'
+          description: ''
+    post:
+      operationId: rma_rueckgaben_create
+      description: Retouren/RMA-Vorgänge mit Statusaktionen. Löschen gibt es nicht
+        – Storno über ``stornieren``.
+      tags:
+      - rma
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RueckgabeAnlegen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RueckgabeAnlegen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RueckgabeAnlegen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rueckgabe'
+          description: ''
+  /api/v1/rma/rueckgaben/{id}/:
+    get:
+      operationId: rma_rueckgaben_retrieve
+      description: Retouren/RMA-Vorgänge mit Statusaktionen. Löschen gibt es nicht
+        – Storno über ``stornieren``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Retoure (RMA) identifiziert.
+        required: true
+      tags:
+      - rma
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rueckgabe'
+          description: ''
+  /api/v1/rma/rueckgaben/{id}/ablehnen/:
+    post:
+      operationId: rma_rueckgaben_ablehnen_create
+      description: Retouren/RMA-Vorgänge mit Statusaktionen. Löschen gibt es nicht
+        – Storno über ``stornieren``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Retoure (RMA) identifiziert.
+        required: true
+      tags:
+      - rma
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RMAGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RMAGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RMAGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rueckgabe'
+          description: ''
+  /api/v1/rma/rueckgaben/{id}/befund/:
+    post:
+      operationId: rma_rueckgaben_befund_create
+      description: Retouren/RMA-Vorgänge mit Statusaktionen. Löschen gibt es nicht
+        – Storno über ``stornieren``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Retoure (RMA) identifiziert.
+        required: true
+      tags:
+      - rma
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Befund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Befund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Befund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rueckgabe'
+          description: ''
+  /api/v1/rma/rueckgaben/{id}/entscheiden/:
+    post:
+      operationId: rma_rueckgaben_entscheiden_create
+      description: Entscheidung für alle Positionen mit Lagerbuchung (Wiedereinlagerung,
+        Sperrlager, Abgang, Regress).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Retoure (RMA) identifiziert.
+        required: true
+      tags:
+      - rma
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Entscheiden'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Entscheiden'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Entscheiden'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rueckgabe'
+          description: ''
+  /api/v1/rma/rueckgaben/{id}/erledigen/:
+    post:
+      operationId: rma_rueckgaben_erledigen_create
+      description: Abschluss per Gutschrift (Belegweg inkl. Fibu), Ersatzlieferung,
+        Reparatur oder Ablehnung.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Retoure (RMA) identifiziert.
+        required: true
+      tags:
+      - rma
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Erledigen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Erledigen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Erledigen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rueckgabe'
+          description: ''
+  /api/v1/rma/rueckgaben/{id}/genehmigen/:
+    post:
+      operationId: rma_rueckgaben_genehmigen_create
+      description: Antrag genehmigen (ggf. erst nach Freigabekette „rma.genehmigung“).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Retoure (RMA) identifiziert.
+        required: true
+      tags:
+      - rma
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rueckgabe'
+          description: ''
+  /api/v1/rma/rueckgaben/{id}/stornieren/:
+    post:
+      operationId: rma_rueckgaben_stornieren_create
+      description: Retouren/RMA-Vorgänge mit Statusaktionen. Löschen gibt es nicht
+        – Storno über ``stornieren``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Retoure (RMA) identifiziert.
+        required: true
+      tags:
+      - rma
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RMAGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RMAGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RMAGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rueckgabe'
+          description: ''
+  /api/v1/rma/rueckgaben/{id}/wareneingang/:
+    post:
+      operationId: rma_rueckgaben_wareneingang_create
+      description: Wareneingang in den Sperrbestand des Retourenlagers buchen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Retoure (RMA) identifiziert.
+        required: true
+      tags:
+      - rma
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RMAWareneingang'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RMAWareneingang'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RMAWareneingang'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rueckgabe'
+          description: ''
+  /api/v1/rma/statistik/:
+    get:
+      operationId: rma_statistik_retrieve
+      description: |-
+        Retourenquote je Artikel/Kunde, Gründe und Kosten im Zeitraum (Quote = retournierte / gelieferte Menge).
+        Auswertung statt Liste – daher wie die übrigen Auswertungs-Endpunkte ohne Seitenaufteilung.
+      parameters:
+      - in: query
+        name: bis
+        schema:
+          type: string
+          format: date
+        description: 'Zeitraum bis (JJJJ-MM-TT), Standard: heute.'
+      - in: query
+        name: von
+        schema:
+          type: string
+          format: date
+        description: 'Zeitraum von (JJJJ-MM-TT), Standard: heute vor 12 Monaten.'
+      tags:
+      - rma
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RMAStatistik'
+          description: ''
   /api/v1/rueckmeldungen/:
     get:
       operationId: rueckmeldungen_list
@@ -16656,6 +17275,17 @@ components:
         * `OFFEN` - Nicht zugeordnet
         * `VERRECHNUNG` - Auf Verrechnungskonto (ungeklärt)
         * `GEBUCHT` - Zugeordnet und gebucht
+    Befund:
+      type: object
+      properties:
+        position:
+          type: integer
+          description: ID der Rückgabeposition.
+        befund:
+          type: string
+      required:
+      - befund
+      - position
     Beleg:
       type: object
       properties:
@@ -18104,6 +18734,8 @@ components:
 
             * `beleg` - beleg
             * `mahnung` - mahnung
+            * `rma_beleg` - rma_beleg
+            * `rma_retourenschein` - rma_retourenschein
             * `raw` - raw
         quelle_id:
           type: integer
@@ -18136,11 +18768,15 @@ components:
       enum:
       - beleg
       - mahnung
+      - rma_beleg
+      - rma_retourenschein
       - raw
       type: string
       description: |-
         * `beleg` - beleg
         * `mahnung` - mahnung
+        * `rma_beleg` - rma_beleg
+        * `rma_retourenschein` - rma_retourenschein
         * `raw` - raw
     Druckauftrag:
       type: object
@@ -18570,6 +19206,30 @@ components:
       description: |-
         * `UNTERBRECHUNG` - Unterbrechung
         * `ENDE` - Ende
+    Entscheiden:
+      type: object
+      properties:
+        entscheidungen:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entscheidung'
+      required:
+      - entscheidungen
+    Entscheidung:
+      type: object
+      properties:
+        position:
+          type: integer
+          description: ID der Rückgabeposition.
+        entscheidung:
+          $ref: '#/components/schemas/RueckgabeEntscheidungEnum'
+        lieferant:
+          type: integer
+          nullable: true
+          description: 'Nur bei LIEFERANT; Standard: Lieferant der Charge bzw. Hauptlieferant.'
+      required:
+      - entscheidung
+      - position
     ErgebnisEnum:
       enum:
       - ABGESTIMMT
@@ -18579,6 +19239,21 @@ components:
         * `` - –
         * `ABGESTIMMT` - Abgestimmt
         * `DIFFERENZ` - Mit Differenz abgeschlossen
+    Erledigen:
+      type: object
+      properties:
+        art:
+          $ref: '#/components/schemas/RueckgabeErledigungsartEnum'
+        bemerkung:
+          type: string
+          default: ''
+        kosten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+      required:
+      - art
     EtikettenAusgabeEnum:
       enum:
       - PDF
@@ -23600,6 +24275,111 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Pruefungslauf'
+    PaginatedRueckgabeListeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RueckgabeListe'
+    PaginatedRueckgabegrundList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rueckgabegrund'
+    PaginatedRueckgabeprotokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rueckgabeprotokoll'
     PaginatedRueckmeldungList:
       type: object
       required:
@@ -26688,6 +27468,42 @@ components:
           title: Gesamt netto
       required:
       - betrag_netto
+    PositionAnlegen:
+      type: object
+      properties:
+        lieferposition:
+          type: integer
+          nullable: true
+          description: Lieferscheinposition (Menge wird gegen die Liefermenge geprüft).
+        artikel:
+          type: integer
+          nullable: true
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        grund:
+          type: string
+          title: Kürzel
+          description: Kürzel aus dem Gründe-Katalog, z. B. DEFEKT.
+        charge:
+          type: integer
+          nullable: true
+        chargennummer:
+          type: string
+          description: 'Alternativ zur Charge-ID: Chargen- bzw. Seriennummer.'
+          maxLength: 60
+        fehlerbeschreibung:
+          type: string
+          maxLength: 300
+        einzelpreis:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+          nullable: true
+      required:
+      - grund
+      - menge
     PrioritaetEnum:
       enum:
       - '1'
@@ -27435,12 +28251,14 @@ components:
       - anlagen.investition
       - dms.rechnung
       - fibu.eingangsrechnung
+      - rma.genehmigung
       type: string
       description: |-
         * `einkauf.bestellung` - Bestellfreigabe
         * `anlagen.investition` - Investitionsgenehmigung
         * `dms.rechnung` - Rechnungsfreigabe (DMS)
         * `fibu.eingangsrechnung` - Rechnungsfreigabe (Fibu)
+        * `rma.genehmigung` - Retourengenehmigung (RMA)
     PruefungStart:
       type: object
       properties:
@@ -27517,6 +28335,217 @@ components:
         * `OFFEN` - Prüfung offen
         * `FREIGEGEBEN` - Freigegeben
         * `GESPERRT` - Gesperrt / reklamiert
+    RMAGrund:
+      type: object
+      properties:
+        grund:
+          type: string
+          maxLength: 300
+      required:
+      - grund
+    RMAGrundStatistik:
+      type: object
+      properties:
+        code:
+          type: string
+        grund:
+          type: string
+        positionen:
+          type: integer
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          nullable: true
+        anteil:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,1})?$
+          nullable: true
+        warenwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+      required:
+      - anteil
+      - code
+      - grund
+      - menge
+      - positionen
+      - warenwert
+    RMAKennzahlen:
+      type: object
+      properties:
+        rueckgaben:
+          type: integer
+        warenwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        gutschrift:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        kosten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        geliefert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          nullable: true
+        retourniert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          nullable: true
+        quote:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,1})?$
+          nullable: true
+        offen:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Offene Retouren je Status.
+      required:
+      - geliefert
+      - gutschrift
+      - kosten
+      - offen
+      - quote
+      - retourniert
+      - rueckgaben
+      - warenwert
+    RMAQuoteArtikel:
+      type: object
+      properties:
+        artikel_id:
+          type: integer
+        artikelnummer:
+          type: string
+        bezeichnung:
+          type: string
+        retourniert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          nullable: true
+        geliefert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          nullable: true
+        quote:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,1})?$
+          nullable: true
+        rueckgaben:
+          type: integer
+      required:
+      - artikel_id
+      - artikelnummer
+      - bezeichnung
+      - geliefert
+      - quote
+      - retourniert
+      - rueckgaben
+    RMAQuoteKunde:
+      type: object
+      properties:
+        kunde_id:
+          type: integer
+        kundennummer:
+          type: string
+        kunde:
+          type: string
+        rueckgaben:
+          type: integer
+        lieferungen:
+          type: integer
+        retourniert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          nullable: true
+        geliefert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          nullable: true
+        quote:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,1})?$
+          nullable: true
+        warenwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        gutschrift:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        kosten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+      required:
+      - geliefert
+      - gutschrift
+      - kosten
+      - kunde
+      - kunde_id
+      - kundennummer
+      - lieferungen
+      - quote
+      - retourniert
+      - rueckgaben
+      - warenwert
+    RMAStatistik:
+      type: object
+      properties:
+        von:
+          type: string
+          format: date
+        bis:
+          type: string
+          format: date
+        kennzahlen:
+          $ref: '#/components/schemas/RMAKennzahlen'
+        artikel:
+          type: array
+          items:
+            $ref: '#/components/schemas/RMAQuoteArtikel'
+        kunden:
+          type: array
+          items:
+            $ref: '#/components/schemas/RMAQuoteKunde'
+        gruende:
+          type: array
+          items:
+            $ref: '#/components/schemas/RMAGrundStatistik'
+      required:
+      - artikel
+      - bis
+      - gruende
+      - kennzahlen
+      - kunden
+      - von
+    RMAWareneingang:
+      type: object
+      properties:
+        datum:
+          type: string
+          format: date
+          nullable: true
+        lagerort:
+          type: integer
+          nullable: true
+          description: 'Standard: Retourenlager.'
     RegelEnum:
       enum:
       - TAG_8
@@ -27543,6 +28572,630 @@ components:
       description: |-
         * `vorwaerts` - vorwärts
         * `rueckwaerts` - rückwärts
+    Rueckgabe:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+          title: RMA-Nummer
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RueckgabeStatusEnum'
+          readOnly: true
+        datum:
+          type: string
+          format: date
+          readOnly: true
+          title: Antragsdatum
+        kunde:
+          type: integer
+          readOnly: true
+        kunde_name:
+          type: string
+          readOnly: true
+        auftrag:
+          type: integer
+          readOnly: true
+          nullable: true
+        lieferung:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Lieferschein
+        lieferschein:
+          type: string
+          readOnly: true
+        rechnung:
+          type: integer
+          readOnly: true
+          nullable: true
+        rechnung_nummer:
+          type: string
+          readOnly: true
+        kunde_referenz:
+          type: string
+          readOnly: true
+          title: Reklamationsnr. des Kunden
+        lieferdatum:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        gewaehrleistung_bis:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Gewährleistung bis
+        kulanz:
+          type: boolean
+          readOnly: true
+          title: Kulanzfall (außerhalb der Gewährleistung)
+        erledigungsart:
+          allOf:
+          - $ref: '#/components/schemas/RueckgabeErledigungsartEnum'
+          readOnly: true
+        warenwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Warenwert netto
+        gutschrift:
+          type: integer
+          readOnly: true
+          nullable: true
+        gutschrift_nummer:
+          type: string
+          readOnly: true
+        gutschrift_betrag:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Gutschrift netto
+        kosten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Interne Kosten (Prüfung, Fracht, Nacharbeit)
+        ersatzauftrag:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+        beschreibung:
+          type: string
+          readOnly: true
+          title: Reklamationsbeschreibung
+        lagerort:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Retourenlager
+        lagerort_code:
+          type: string
+          readOnly: true
+        ablehngrund:
+          type: string
+          readOnly: true
+          title: Ablehnungsgrund
+        bemerkung:
+          type: string
+          readOnly: true
+          title: Bemerkung zur Erledigung
+        genehmigt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Genehmigt/abgelehnt von
+        genehmigt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Genehmigt/abgelehnt am
+        eingegangen_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Ware eingegangen am
+        geprueft_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Geprüft am
+        erledigt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        positionen:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rueckgabeposition'
+          readOnly: true
+      required:
+      - ablehngrund
+      - auftrag
+      - bemerkung
+      - beschreibung
+      - datum
+      - eingegangen_am
+      - erledigt_am
+      - erledigungsart
+      - ersatzauftrag
+      - erstellt_am
+      - erstellt_von
+      - geaendert_am
+      - genehmigt_am
+      - genehmigt_von
+      - geprueft_am
+      - gewaehrleistung_bis
+      - gutschrift
+      - gutschrift_betrag
+      - gutschrift_nummer
+      - id
+      - kosten
+      - kulanz
+      - kunde
+      - kunde_name
+      - kunde_referenz
+      - lagerort
+      - lagerort_code
+      - lieferdatum
+      - lieferschein
+      - lieferung
+      - nummer
+      - positionen
+      - rechnung
+      - rechnung_nummer
+      - status
+      - warenwert
+    RueckgabeAnlegen:
+      type: object
+      description: Mit ``lieferung`` werden Kunde, Auftrag, Rechnung, Lieferdatum,
+        Chargen und Preise übernommen.
+      properties:
+        kunde:
+          type: integer
+          nullable: true
+        lieferung:
+          type: integer
+          nullable: true
+        datum:
+          type: string
+          format: date
+          nullable: true
+        kunde_referenz:
+          type: string
+          default: ''
+          maxLength: 50
+        beschreibung:
+          type: string
+          default: ''
+        positionen:
+          type: array
+          items:
+            $ref: '#/components/schemas/PositionAnlegen'
+      required:
+      - positionen
+    RueckgabeEntscheidungEnum:
+      enum:
+      - LAGER
+      - SPERRLAGER
+      - VERSCHROTTUNG
+      - NACHARBEIT
+      - LIEFERANT
+      - KUNDE
+      type: string
+      description: |-
+        * `LAGER` - Zurück an Lager (freier Bestand)
+        * `SPERRLAGER` - Sperrlager / Quarantäne
+        * `VERSCHROTTUNG` - Verschrottung
+        * `NACHARBEIT` - Nacharbeit / Reparatur
+        * `LIEFERANT` - Weiterleitung an Lieferant (Regress)
+        * `KUNDE` - Rücksendung an den Kunden
+    RueckgabeErledigungsartEnum:
+      enum:
+      - GUTSCHRIFT
+      - ERSATZ
+      - REPARATUR
+      - ABLEHNUNG
+      type: string
+      description: |-
+        * `GUTSCHRIFT` - Gutschrift
+        * `ERSATZ` - Ersatzlieferung
+        * `REPARATUR` - Reparatur
+        * `ABLEHNUNG` - Ablehnung (keine Leistung)
+    RueckgabeListe:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+          title: RMA-Nummer
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RueckgabeStatusEnum'
+          readOnly: true
+        datum:
+          type: string
+          format: date
+          readOnly: true
+          title: Antragsdatum
+        kunde:
+          type: integer
+          readOnly: true
+        kunde_name:
+          type: string
+          readOnly: true
+        auftrag:
+          type: integer
+          readOnly: true
+          nullable: true
+        lieferung:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Lieferschein
+        lieferschein:
+          type: string
+          readOnly: true
+        rechnung:
+          type: integer
+          readOnly: true
+          nullable: true
+        rechnung_nummer:
+          type: string
+          readOnly: true
+        kunde_referenz:
+          type: string
+          readOnly: true
+          title: Reklamationsnr. des Kunden
+        lieferdatum:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        gewaehrleistung_bis:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Gewährleistung bis
+        kulanz:
+          type: boolean
+          readOnly: true
+          title: Kulanzfall (außerhalb der Gewährleistung)
+        erledigungsart:
+          allOf:
+          - $ref: '#/components/schemas/RueckgabeErledigungsartEnum'
+          readOnly: true
+        warenwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Warenwert netto
+        gutschrift:
+          type: integer
+          readOnly: true
+          nullable: true
+        gutschrift_nummer:
+          type: string
+          readOnly: true
+        gutschrift_betrag:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Gutschrift netto
+        kosten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Interne Kosten (Prüfung, Fracht, Nacharbeit)
+        ersatzauftrag:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+      required:
+      - auftrag
+      - datum
+      - erledigungsart
+      - ersatzauftrag
+      - erstellt_am
+      - geaendert_am
+      - gewaehrleistung_bis
+      - gutschrift
+      - gutschrift_betrag
+      - gutschrift_nummer
+      - id
+      - kosten
+      - kulanz
+      - kunde
+      - kunde_name
+      - kunde_referenz
+      - lieferdatum
+      - lieferschein
+      - lieferung
+      - nummer
+      - rechnung
+      - rechnung_nummer
+      - status
+      - warenwert
+    RueckgabeStatusEnum:
+      enum:
+      - ANGELEGT
+      - GENEHMIGT
+      - ABGELEHNT
+      - EINGEGANGEN
+      - GEPRUEFT
+      - ERLEDIGT
+      - STORNIERT
+      type: string
+      description: |-
+        * `ANGELEGT` - Angelegt (Antrag)
+        * `GENEHMIGT` - Genehmigt
+        * `ABGELEHNT` - Abgelehnt
+        * `EINGEGANGEN` - Ware eingegangen
+        * `GEPRUEFT` - Geprüft
+        * `ERLEDIGT` - Erledigt
+        * `STORNIERT` - Storniert
+    Rueckgabegrund:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+          title: Kürzel
+        bezeichnung:
+          type: string
+          readOnly: true
+        lieferantenbezug:
+          type: boolean
+          readOnly: true
+          title: Typischer Lieferantenmangel
+          description: Vorschlag „Weiterleitung an Lieferant" bei der Prüfung (Regress)
+        aktiv:
+          type: boolean
+          readOnly: true
+        reihenfolge:
+          type: integer
+          readOnly: true
+      required:
+      - aktiv
+      - bezeichnung
+      - code
+      - id
+      - lieferantenbezug
+      - reihenfolge
+    Rueckgabeposition:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        position:
+          type: integer
+          readOnly: true
+          title: Pos.
+        artikel:
+          type: integer
+          readOnly: true
+        artikelnummer:
+          type: string
+          readOnly: true
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          readOnly: true
+        einheit:
+          type: string
+          readOnly: true
+        charge:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Charge/Seriennummer
+        chargennummer:
+          type: string
+          readOnly: true
+        lieferposition:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Lieferscheinposition
+        grund:
+          type: integer
+          readOnly: true
+          title: Rückgabegrund
+        grund_code:
+          type: string
+          readOnly: true
+        fehlerbeschreibung:
+          type: string
+          readOnly: true
+          title: Fehlerbeschreibung des Kunden
+        einzelpreis:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+          readOnly: true
+          title: Einzelpreis netto
+        wert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        befund:
+          type: string
+          readOnly: true
+          title: Prüfbefund (QS)
+        entscheidung:
+          allOf:
+          - $ref: '#/components/schemas/RueckgabeEntscheidungEnum'
+          readOnly: true
+        lieferant:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Lieferant (Regress)
+        abweichung:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Lieferantenreklamation
+        abweichung_nummer:
+          type: string
+          readOnly: true
+        bewegung_eingang:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Lagerbewegung Wareneingang
+        bewegung_entscheidung:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Lagerbewegung Entscheidung
+        bewegung_erledigung:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Lagerbewegung Erledigung
+      required:
+      - abweichung
+      - abweichung_nummer
+      - artikel
+      - artikelnummer
+      - befund
+      - bewegung_eingang
+      - bewegung_entscheidung
+      - bewegung_erledigung
+      - charge
+      - chargennummer
+      - einheit
+      - einzelpreis
+      - entscheidung
+      - fehlerbeschreibung
+      - grund
+      - grund_code
+      - id
+      - lieferant
+      - lieferposition
+      - menge
+      - position
+      - wert
+    Rueckgabeprotokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        rueckgabe:
+          type: integer
+          readOnly: true
+        rueckgabe_nummer:
+          type: string
+          readOnly: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/RueckgabeprotokollAktionEnum'
+          readOnly: true
+        status_vorher:
+          type: string
+          readOnly: true
+        status_nachher:
+          type: string
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        benutzer_name:
+          type: string
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        daten:
+          readOnly: true
+      required:
+      - aktion
+      - benutzer
+      - benutzer_name
+      - daten
+      - id
+      - rueckgabe
+      - rueckgabe_nummer
+      - status_nachher
+      - status_vorher
+      - text
+      - zeitpunkt
+    RueckgabeprotokollAktionEnum:
+      enum:
+      - ANGELEGT
+      - GENEHMIGT
+      - ABGELEHNT
+      - EINGANG
+      - BEFUND
+      - GEPRUEFT
+      - ERLEDIGT
+      - STORNIERT
+      - DRUCK
+      type: string
+      description: |-
+        * `ANGELEGT` - Angelegt
+        * `GENEHMIGT` - Genehmigt
+        * `ABGELEHNT` - Abgelehnt
+        * `EINGANG` - Wareneingang gebucht
+        * `BEFUND` - Prüfbefund erfasst
+        * `GEPRUEFT` - Prüfung abgeschlossen
+        * `ERLEDIGT` - Erledigt
+        * `STORNIERT` - Storniert
+        * `DRUCK` - Gedruckt / versendet
     Rueckmeldung:
       type: object
       properties:

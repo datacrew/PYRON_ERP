@@ -1,0 +1,20 @@
+<style>
+  @page { size: A4; margin: 27mm 20mm 32mm 25mm;
+    @bottom-left { content: element(fuss); width: 147mm; }
+    @bottom-right { content: "Seite " counter(page) " von " counter(pages); width: 18mm; white-space: nowrap;
+      font-family: "DejaVu Sans", Arial, sans-serif; font-size: 7.5pt; color: #555; text-align: right; } }
+  body { font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif; font-size: 9.5pt; color: #111; }
+  .absender-kopf { position: absolute; top: -17mm; right: 0; text-align: right; font-size: 14pt; font-weight: bold; }
+  .info { position: absolute; top: 0; right: 0; width: 70mm; font-size: 8.5pt; }
+  .info td { padding: .4mm 0; } .info td:first-child { color: #555; padding-right: 3mm; }
+  h1 { font-size: 13pt; margin: 0 0 4mm; }
+  h2 { font-size: 10pt; margin: 5mm 0 1.5mm; border-bottom: .5pt solid #111; }
+  .fuss { position: running(fuss); font-size: 6.5pt; color: #555; width: 147mm; }
+  .fuss td { vertical-align: top; padding-right: 2.5mm; white-space: nowrap; }
+  table.pos { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+  table.pos th { text-align: left; border-bottom: .5pt solid #111; padding: 1mm 1.5mm 1mm 0; }
+  table.pos td { border-bottom: .3pt solid #bbb; padding: 1mm 1.5mm 1mm 0; vertical-align: top; }
+  .r { text-align: right; white-space: nowrap; } .klein { font-size: 7.5pt; color: #444; } .hinweis { border: .5pt solid #111; padding: 2mm 3mm; }
+  table.daten td { padding: .6mm 2mm .6mm 0; vertical-align: top; } table.daten td:first-child { color: #555; }
+  .feld { min-height: 10mm; white-space: pre-wrap; }
+</style>

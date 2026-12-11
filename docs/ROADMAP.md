@@ -630,6 +630,26 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt A2.
 - offen/Grenzen: keine Bedingungslogik in Vorlagen (v1), ZPL ohne Bilder, keine Drehung, `{seriennummer}` nur bei
   Seriennummern-Chargen; Abnahme am echten Etikettendrucker durch den Owner
 
+### P5 / B1 – Retouren/RMA (Kundenreklamationen) (**umgesetzt** auf Branch `feature/rma`)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt B1.
+- ✅ Neues Modul `apps/rma` (Recht `rma`: lesen/anlegen/freigeben/ändern/löschen) – Anlegen, Genehmigen und
+  Entscheiden getrennt; Nummernkreis RMA-JJJJ-NNNNN, Gründe-Katalog
+- ✅ Ablauf Antrag → Genehmigung (optional Freigabekette „rma.genehmigung“) → Wareneingang in den Sperrbestand →
+  Befund/Prüfung → Entscheidung je Position → Erledigung; Gewährleistungsprüfung mit Kulanz-Kennzeichen
+- ✅ Antrag aus dem Lieferschein mit Mengenprüfung, Charge/Seriennummer und Preisübernahme; freie Retouren
+- ✅ Lagerbewegung „Retoure“ (Quelle `rma`): Sperrbestand, Wiedereinlagerung, Sperrlager, Verschrottung, Reparatur,
+  Rücksendung an Lieferant mit Lieferantenreklamation (`apps/qualitaet`)
+- ✅ Gutschrift über den bestehenden Belegweg inkl. Fibu-Buchung und Hashketten, Ersatzauftrag, Reparatur, Ablehnung
+- ✅ RMA-Beleg und Retourenschein (Code-128 + QR) als PDF, Druck über A1
+- ✅ Auswertung (Quote je Artikel/Kunde, Gründe, Kosten), drei Berichte, Dashboard-Kachel
+- ✅ GoBD: unveränderliches Protokoll (Trigger, in `erp_pruefen`), nie löschen
+- ✅ Hilfeseite `hilfe/rma.md`, REST-API `rma/rueckgaben`, `gruende`, `protokoll`, `statistik`; `docs/schema.yml`
+  neu erzeugt
+- ✅ 16 Tests `apps/rma/tests.py` (Status, Beträge, Lager, Charge, Statistik, Rechte, API, Query-Budget ≤ 15,
+  GoBD-Trigger), RMA-Seiten im Mobil-Check
+- offen/Grenzen: Rücksendeetikett-Kontext im Etiketten-Designer (A2) als Folgepunkt, E-Mail des Retourenscheins
+  über `apps/postfach` als Folgepunkt, kein Kunden-Selbstservice (E8), Gutschrift nur mit Rechnungsbezug
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

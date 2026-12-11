@@ -103,6 +103,7 @@ ERP_APPS = [
     "apps.druck",
     "apps.etiketten",
     "apps.etiketten_vorlagen",
+    "apps.rma",
 ]
 
 INSTALLED_APPS = [
@@ -396,6 +397,11 @@ ERP_DRUCK_TIMEOUT = int(os.environ.get("ERP_DRUCK_TIMEOUT") or 30)
 ERP_ETIKETTEN_ZPL_DPI = int(os.environ.get("ERP_ETIKETTEN_ZPL_DPI") or 203)
 ERP_ETIKETTEN_MAX = int(os.environ.get("ERP_ETIKETTEN_MAX") or 1000)
 
+# Retouren/RMA (P5 Feature B1): Gewährleistungsfrist in Monaten ab Lieferdatum (außerhalb = Kulanzfall, kein
+# Hartfehler) und Lagerort für den Retouren-Wareneingang (leer = Versandlager, Zugang immer in den Sperrbestand).
+ERP_RMA_GEWAEHRLEISTUNG_MONATE = int(os.environ.get("ERP_RMA_GEWAEHRLEISTUNG_MONATE") or 24)
+ERP_RMA_LAGERORT = os.environ.get("ERP_RMA_LAGERORT", "")
+
 # Dreifach-Abgleich Bestellung/Wareneingang/Rechnung: Toleranzen je Position. Eine Preisabweichung gilt erst als
 # Abweichung, wenn sie die Prozent- UND die Betragsgrenze überschreitet (Kleinstbeträge/Rundung).
 ERP_DMS_TOLERANZ_MENGE_PROZENT = os.environ.get("ERP_DMS_TOLERANZ_MENGE_PROZENT", "0")
@@ -450,7 +456,11 @@ SPECTACULAR_SETTINGS = {
                             "DruckProtokollAktionEnum": "apps.druck.models.DruckProtokoll.Aktion",
                             "EtikettenKontextEnum": "apps.etiketten.models.Kontext",
                             "EtikettenformatArtEnum": "apps.etiketten.models.Etikettenformat.Art",
-                            "EtikettenAusgabeEnum": "apps.etiketten.models.Etikettendruck.Ausgabe"},
+                            "EtikettenAusgabeEnum": "apps.etiketten.models.Etikettendruck.Ausgabe",
+                            "RueckgabeStatusEnum": "apps.rma.models.Rueckgabe.Status",
+                            "RueckgabeErledigungsartEnum": "apps.rma.models.Rueckgabe.Erledigungsart",
+                            "RueckgabeEntscheidungEnum": "apps.rma.models.Rueckgabeposition.Entscheidung",
+                            "RueckgabeprotokollAktionEnum": "apps.rma.models.Rueckgabeprotokoll.Aktion"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)
