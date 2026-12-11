@@ -26,3 +26,15 @@ class RmaConfig(AppConfig):
         "url_name": "rma:index",
         "geplant": [],
     }
+
+    def ready(self):
+        from django.conf import settings
+
+        if "apps.druck" in settings.INSTALLED_APPS:
+            from . import druckquellen
+
+            druckquellen.registrieren()
+        if "apps.workflows" in settings.INSTALLED_APPS:
+            from . import prozesse
+
+            prozesse.registrieren()

@@ -1,0 +1,18 @@
+<div class="fuss"><table><tr>
+  <td>{{ mandant.name }}<br>{{ mandant.strasse }}<br>{{ mandant.plz }} {{ mandant.ort }}</td>
+  <td>{% if mandant.telefon %}Tel. {{ mandant.telefon }}<br>{% endif %}{{ mandant.email }}<br>{{ mandant.web }}</td>
+  <td>{% if mandant.geschaeftsfuehrer %}Geschäftsführung: {{ mandant.geschaeftsfuehrer }}<br>{% endif %}{{ mandant.handelsregister }}<br>{% if mandant.ust_id %}USt-IdNr.: {{ mandant.ust_id }}{% endif %}</td>
+</tr></table></div>
+<div class="absender-kopf">{{ mandant.name }}</div>
+<table class="info">
+  <tr><td>RMA-Nummer</td><td><strong>{{ r.nummer }}</strong></td></tr>
+  <tr><td>Datum</td><td>{{ r.datum|date:"d.m.Y" }}</td></tr>
+  <tr><td>Kundennummer</td><td>{{ r.kunde.nummer }}</td></tr>
+  {% if r.kunde_referenz %}<tr><td>Ihr Zeichen</td><td>{{ r.kunde_referenz }}</td></tr>{% endif %}
+  {% if r.lieferung %}<tr><td>Lieferschein</td><td>{{ r.lieferung.beleg.nummer }} vom {{ r.lieferdatum|date:"d.m.Y" }}</td></tr>{% elif r.lieferdatum %}<tr><td>Lieferdatum</td><td>{{ r.lieferdatum|date:"d.m.Y" }}</td></tr>{% endif %}
+  {% if r.rechnung %}<tr><td>Rechnung</td><td>{{ r.rechnung.nummer }}</td></tr>{% endif %}
+  {% if r.auftrag %}<tr><td>Auftrag</td><td>{{ r.auftrag.nummer }}</td></tr>{% endif %}
+  {% if r.gewaehrleistung_bis %}<tr><td>Gewährleistung bis</td><td>{{ r.gewaehrleistung_bis|date:"d.m.Y" }}{% if r.kulanz %} (Kulanz){% endif %}</td></tr>{% endif %}
+  <tr><td>Status</td><td>{{ r.get_status_display }}</td></tr>
+</table>
+<div style="margin-top:2mm; width:90mm"><strong>{{ r.kunde.name }}</strong>{% if adresse %}<br>{% if adresse.zusatz %}{{ adresse.zusatz }}<br>{% endif %}{{ adresse.strasse }}<br>{{ adresse.plz }} {{ adresse.ort }}{% if adresse.land and adresse.land != "DE" %} ({{ adresse.land }}){% endif %}{% endif %}</div>

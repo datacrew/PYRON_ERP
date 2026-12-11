@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+{% include "rma/pdf/_kopf.html" %}
+</head>
+<body>
+{% include "rma/pdf/_fuss.html" %}
+<div style="margin-top:42mm">
+  <h1>RMA-Beleg {{ r.nummer }}</h1>
+  <table style="width:100%; margin-bottom:2mm"><tr><td>{{ barcode }}</td></tr></table>
+  <table class="daten">
+    <tr><td>Angelegt</td><td>{{ r.erstellt_am|date:"d.m.Y H:i" }}{% if r.erstellt_von %} von {{ r.erstellt_von.get_full_name|default:r.erstellt_von.username }}{% endif %}</td></tr>
+    {% if r.genehmigt_am %}<tr><td>{% if r.status == "ABGELEHNT" %}Abgelehnt{% else %}Genehmigt{% endif %}</td><td>{{ r.genehmigt_am|date:"d.m.Y H:i" }}{% if r.genehmigt_von %} von {{ r.genehmigt_von.get_full_name|default:r.genehmigt_von.username }}{% endif %}</td></tr>{% endif %}
+    {% if r.eingegangen_am %}<tr><td>Wareneingang</td><td>{{ r.eingegangen_am|date:"d.m.Y" }} – Sperrbestand {{ r.lagerort.code }}</td></tr>{% endif %}
+    {% if r.geprueft_am %}<tr><td>Geprüft</td><td>{{ r.geprueft_am|date:"d.m.Y H:i" }}</td></tr>{% endif %}
+    {% if r.erledigt_am %}<tr><td>Erledigt</td><td>{{ r.erledigt_am|date:"d.m.Y H:i" }} – {{ r.get_erledigungsart_display }}</td></tr>{% endif %}
+    {% if r.gutschrift %}<tr><td>Gutschrift</td><td>{{ r.gutschrift.nummer }} über {{ r.gutschrift_betrag|euro }} netto</td></tr>{% endif %}
+    {% if r.ersatzauftrag %}<tr><td>Ersatzlieferung</td><td>Auftrag {{ r.ersatzauftrag.nummer }}</td></tr>{% endif %}
+    {% if r.ablehngrund %}<tr><td>Ablehnungsgrund</td><td>{{ r.ablehngrund }}</td></tr>{% endif %}
+    <tr><td>Warenwert</td><td>{{ r.warenwert|euro }}{% if r.kosten %} · Kosten {{ r.kosten|euro }}{% endif %}</td></tr>
+  </table>
+  {% if r.beschreibung %}<h2>Reklamation des Kunden</h2><div class="feld">{{ r.beschreibung }}</div>{% endif %}
+  <h2>Positionen, Befund und Entscheidung</h2>
+  <table class="pos">
+    <thead><tr><th>Pos.</th><th>Artikel</th><th>Charge / SN</th><th class="r">Menge</th><th class="r">Wert</th><th>Grund / Befund</th><th>Entscheidung</th></tr></thead>
+    <tbody>
+    {% for p in positionen %}
+      <tr><td>{{ p.position }}</td><td>{{ p.artikel.artikelnummer }}<br><span class="klein">{{ p.artikel.bezeichnung }}</span></td>
+        <td>{{ p.charge.chargennummer|default:"–" }}</td><td class="r">{{ p.menge|menge }} {{ p.einheit }}</td>
+        <td class="r">{{ p.wert|euro }}</td>
+        <td>{{ p.grund.bezeichnung }}{% if p.fehlerbeschreibung %}<br><span class="klein">{{ p.fehlerbeschreibung }}</span>{% endif %}{% if p.befund %}<br><span class="klein"><strong>Befund:</strong> {{ p.befund }}</span>{% endif %}</td>
+        <td>{{ p.get_entscheidung_display|default:"offen" }}{% if p.abweichung %}<br><span class="klein">Lieferantenreklamation {{ p.abweichung.nummer }} ({{ p.lieferant.name }})</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if r.bemerkung %}<h2>Bemerkung</h2><div class="feld">{{ r.bemerkung }}</div>{% endif %}
+  <table style="width:100%; margin-top:14mm; font-size:8.5pt"><tr>
+    <td style="width:45%; border-top:.5pt solid #111; padding-top:1mm">Datum, Unterschrift Prüfung / QS</td><td></td>
+    <td style="width:45%; border-top:.5pt solid #111; padding-top:1mm">Datum, Unterschrift Freigabe</td></tr></table>
+</div>
+</body></html>
