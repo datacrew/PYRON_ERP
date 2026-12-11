@@ -100,6 +100,20 @@ VORLAGEN = [
          _t(70, 29, 27, 4, "LS {lieferschein}", 8, ausrichtung="rechts"),
          _t(70, 34, 27, 4, "Auftrag {auftragsnummer}", 7, ausrichtung="rechts"),
          _t(70, 39, 27, 4, "{gewicht_kg} kg", 8, ausrichtung="rechts"))},
+    {"name": "Zähletikett 100 × 50", "kontext": "INVENTUR", "format": F100,
+     "beschreibung": "Inventur-Zähletikett je Zählposition: Platz, Artikel, Charge, Code-128 der Position zum "
+                     "Scannen und Feld für die handschriftliche Menge (ohne Buchbestand – Blindzählung).",
+     "inhalt": _inhalt(
+         _t(3, 2.5, 60, 4, "Inventur {inventur_nummer} · Auftrag {zaehlauftrag}", 7, True),
+         _t(65, 2.5, 32, 4, "Platz {lagerplatz}", 9, True, "rechts"),
+         _linie(3, 7.5, 94),
+         _t(3, 9, 94, 6, "{bezeichnung}", 11, True),
+         _t(3, 15.5, 60, 4.5, "Art.-Nr. {artikelnummer}", 8),
+         _t(3, 20.5, 60, 4.5, "Charge/SN {charge}", 8),
+         _bc(3, 27, 60, 18, "code128", "{position_code}"),
+         _t(66, 27, 31, 4, "Gezählt ({einheit}):", 7),
+         _linie(66, 40, 31),
+         _t(66, 42, 31, 4, "Zeichen:", 7))},
 ]
 
 

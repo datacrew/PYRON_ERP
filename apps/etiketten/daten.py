@@ -25,6 +25,9 @@ PACKSTUECK = {"packstueck_nr": "Packstück-Nr.", "packstueck_anzahl": "Anzahl Pa
               "empfaenger_name": "Empfänger", "empfaenger_strasse": "Straße", "empfaenger_plz": "PLZ",
               "empfaenger_ort": "Ort", "empfaenger_land": "Land", "lieferschein": "Lieferscheinnummer",
               "auftragsnummer": "Auftragsnummer", "lieferdatum": "Lieferdatum", "gewicht_kg": "Gewicht (kg)"}
+INVENTUR = {"inventur_nummer": "Inventurnummer", "zaehlauftrag": "Zählauftrag (Nr. und Bezeichnung)",
+            "lagerort": "Lagerort (Code)", "lagerplatz": "Lagerplatz (Code)", "zone": "Zone",
+            "position_code": "Barcode-Inhalt der Zählposition (INVP-…)"}
 
 VARIABLEN = {
     Kontext.ARTIKEL: {**ARTIKEL, **ALLGEMEIN},
@@ -32,6 +35,7 @@ VARIABLEN = {
     Kontext.CHARGE: {**ARTIKEL, **CHARGE, **ALLGEMEIN},
     Kontext.WARENEINGANG: {**ARTIKEL, **CHARGE, "lagerplatz": "Lagerplatz (Code)", **WARENEINGANG, **ALLGEMEIN},
     Kontext.PACKSTUECK: {**PACKSTUECK, **ALLGEMEIN},
+    Kontext.INVENTUR: {**ARTIKEL, "charge": "Chargen-/Seriennummer", **INVENTUR, **ALLGEMEIN},
     Kontext.FREI: dict(ALLGEMEIN),
 }
 
@@ -45,11 +49,13 @@ BEISPIEL = {
     "lieferschein_nr": "LS-4711", "packstueck_nr": "1", "packstueck_anzahl": "3",
     "empfaenger_name": "Kunde Beispiel AG", "empfaenger_strasse": "Hauptstraße 1", "empfaenger_plz": "80331",
     "empfaenger_ort": "München", "empfaenger_land": "DE", "lieferschein": "LS-2026-0815",
-    "auftragsnummer": "AU-2026-0100", "lieferdatum": "10.12.2026",
+    "auftragsnummer": "AU-2026-0100", "lieferdatum": "10.12.2026", "inventur_nummer": "INV-2026-0001",
+    "zaehlauftrag": "01 Zone A", "zone": "A", "position_code": "INVP-123",
 }
 
 RECHT = {Kontext.ARTIKEL: ("stammdaten", "lager"), Kontext.LAGERPLATZ: ("lager",), Kontext.CHARGE: ("lager",),
-         Kontext.WARENEINGANG: ("wareneingang",), Kontext.PACKSTUECK: ("vertrieb",), Kontext.FREI: ()}
+         Kontext.WARENEINGANG: ("wareneingang",), Kontext.PACKSTUECK: ("vertrieb",),
+         Kontext.INVENTUR: ("lager",), Kontext.FREI: ()}
 
 
 def _datum(d):
@@ -162,8 +168,27 @@ def r_packstueck(ids):
     return ergebnis
 
 
+def r_inventur(ids):
+    """Zähletiketten: IDs von Inventurpositionen. Der Buchbestand wird bewusst nicht ausgegeben (Blindzählung)."""
+    from apps.lager.models import InventurPosition
+
+    qs = InventurPosition.objects.select_related("inventur__lagerort", "zaehlauftrag", "lagerplatz", "charge",
+                                                 "artikel__einheit").filter(pk__in=ids)
+    ergebnis = []
+    for p in _sortiert(qs, ids):
+        d = _artikel(p.artikel)
+        auftrag = p.zaehlauftrag
+        d.update(charge=p.charge.chargennummer if p.charge_id else "", inventur_nummer=p.inventur.nummer,
+                 zaehlauftrag=f"{auftrag.nummer:02d} {auftrag.bezeichnung}" if auftrag else "",
+                 lagerort=p.inventur.lagerort.code, lagerplatz=p.lagerplatz.code if p.lagerplatz_id else "",
+                 zone=p.lagerplatz.zone if p.lagerplatz_id else "", position_code=p.code)
+        ergebnis.append(d)
+    return ergebnis
+
+
 RESOLVER = {Kontext.ARTIKEL: r_artikel, Kontext.LAGERPLATZ: r_lagerplatz, Kontext.CHARGE: r_charge,
-            Kontext.WARENEINGANG: r_wareneingang, Kontext.PACKSTUECK: r_packstueck}
+            Kontext.WARENEINGANG: r_wareneingang, Kontext.PACKSTUECK: r_packstueck,
+            Kontext.INVENTUR: r_inventur}
 
 
 class KeinQuellrecht(EtikettenFehler):
