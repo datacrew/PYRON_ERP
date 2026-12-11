@@ -789,6 +789,47 @@ Regeln:
 - Migrationen `etiketten 0001_initial`, `0002_gobd_trigger` und `0003_standardvorlagen` (Datenmigration: drei
   Standardformate, sieben Standardvorlagen mit Version 1); keine Änderung an bestehenden Tabellen.
 
+### Retouren/RMA – Kundenreklamationen (P5 / Feature B1, `apps/rma`)
+
+```mermaid
+erDiagram
+    GESCHAEFTSPARTNER ||--o{ RUECKGABE : "kunde, PROTECT"
+    AUFTRAG |o--o{ RUECKGABE : "auftrag / ersatzauftrag"
+    LIEFERUNG |o--o{ RUECKGABE : "lieferung"
+    BELEG |o--o{ RUECKGABE : "rechnung / gutschrift"
+    RUECKGABE ||--o{ RUECKGABEPOSITION : "PROTECT"
+    RUECKGABE ||--o{ RUECKGABEPROTOKOLL : "PROTECT, unveränderlich"
+    RUECKGABEGRUND ||--o{ RUECKGABEPOSITION : "PROTECT"
+    LIEFERPOSITION |o--o{ RUECKGABEPOSITION : "lieferposition"
+    CHARGE |o--o{ RUECKGABEPOSITION : "charge (Charge/SN)"
+    ABWEICHUNG |o--o{ RUECKGABEPOSITION : "Lieferantenreklamation"
+    LAGERBEWEGUNG |o--o{ RUECKGABEPOSITION : "eingang / entscheidung / erledigung"
+```
+
+| Tabelle | Wichtige Felder | Schlüssel / Typen | Werte |
+|---|---|---|---|
+| `rma_rueckgabegrund` | `code`, `bezeichnung`, `lieferantenbezug`, `aktiv`, `reihenfolge` | `code` unique | Datenmigration: `DEFEKT`, `QUALITAET`, `TRANSPORT`, `FALSCH`, `MENGE`, `NICHT_BENOETIGT`, `SONSTIGE` |
+| `rma_rueckgabe` | `nummer`, `kunde_id`, `auftrag_id`, `lieferung_id`, `rechnung_id`, `status`, `datum`, `kunde_referenz`, `beschreibung`, `lieferdatum`, `gewaehrleistung_bis`, `kulanz`, `lagerort_id`, `erledigungsart`, `gutschrift_id`, `ersatzauftrag_id`, `warenwert`, `gutschrift_betrag`, `kosten`, `ablehngrund`, `bemerkung`, `genehmigt_von_id`, `genehmigt_am`, `eingegangen_am`, `geprueft_am`, `erledigt_am`, `erstellt_von_id`, `erstellt_am`, `geaendert_am` | `nummer` unique (Nummernkreis `RMA`); Index `rma_kunde_datum`; alle Verweise PROTECT | `status`: `ANGELEGT`, `GENEHMIGT`, `ABGELEHNT`, `EINGEGANGEN`, `GEPRUEFT`, `ERLEDIGT`, `STORNIERT`; `erledigungsart`: `GUTSCHRIFT`, `ERSATZ`, `REPARATUR`, `ABLEHNUNG` |
+| `rma_rueckgabeposition` | `rueckgabe_id`, `position`, `artikel_id`, `menge`, `einheit`, `charge_id`, `lieferposition_id`, `grund_id`, `fehlerbeschreibung`, `einzelpreis`, `befund`, `entscheidung`, `lieferant_id`, `abweichung_id`, `bewegung_eingang_id`, `bewegung_entscheidung_id`, `bewegung_erledigung_id` | alle Verweise PROTECT | `entscheidung`: `LAGER`, `SPERRLAGER`, `VERSCHROTTUNG`, `NACHARBEIT`, `LIEFERANT`, `KUNDE` |
+| `rma_rueckgabeprotokoll` | `rueckgabe_id`, `zeitpunkt`, `aktion`, `status_vorher`, `status_nachher`, `benutzer_id`, `text`, `daten` (JSON) | `rueckgabe` PROTECT | `aktion`: `ANGELEGT`, `GENEHMIGT`, `ABGELEHNT`, `EINGANG`, `BEFUND`, `GEPRUEFT`, `ERLEDIGT`, `STORNIERT`, `DRUCK` |
+
+Regeln:
+- Status: `ANGELEGT → GENEHMIGT | ABGELEHNT`, `GENEHMIGT → EINGEGANGEN → GEPRUEFT → ERLEDIGT`; `STORNIERT` aus
+  `ANGELEGT`/`GENEHMIGT`. Jeder Wechsel schreibt eine Protokollzeile (vorher/nachher, Benutzer). Retouren werden nie
+  gelöscht (`delete()` wirft `RMAFehler`).
+- Rückgabemenge je Lieferscheinposition ≤ gelieferte Menge abzüglich der Mengen in nicht stornierten/abgelehnten
+  Retouren; `gewaehrleistung_bis` = Lieferdatum + `ERP_RMA_GEWAEHRLEISTUNG_MONATE`, `kulanz` = Antragsdatum danach.
+- Lagerbewegung „Retoure“ = `lager_lagerbewegung` mit `quelle='rma'`, `quelle_id` = Retoure: Wareneingang als Zugang
+  in den Bestand `GESPERRT` (Bewertungspreis der ursprünglichen Lieferbewegung), Entscheidung `LAGER` als Umbuchung
+  gesperrt → frei, `VERSCHROTTUNG`/`LIEFERANT`/`KUNDE` und Reparatur als Abgang aus dem Sperrbestand.
+- `LIEFERANT` legt eine `qualitaet_abweichung` (Art Qualität, Forderung Gutschrift, Charge, Menge) an.
+- Gutschrift ausschließlich über `vertrieb.gutschrift_erstellen` (Beleg `GUTSCHRIFT` mit Hashkette, Fibu-Buchung
+  `quelle='beleg'`); Ersatz = neuer `vertrieb_auftrag` (Preis 0).
+- GoBD: Trigger `rma_protokoll_unveraenderlich` (Funktion `rma_unveraenderlich()`, UPDATE/DELETE auf
+  `rma_rueckgabeprotokoll` verboten); steht in `erp_pruefen`.
+- Migrationen `rma 0001_initial`, `0002_gobd_trigger` und `0003_grunddaten` (Datenmigration: Gründe-Katalog und
+  Nummernkreis `RMA`); keine Änderung an bestehenden Tabellen.
+
 ## Beleg-Status
 
 ```mermaid

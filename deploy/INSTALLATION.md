@@ -1921,3 +1921,72 @@ Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
   Etikettendrucker (Ausrichtung, Dunkelheit, Medienkalibrierung) erfolgt beim Betreiber.
 - **API:** Neue Endpunkte unter `/api/v1/etiketten/` (`formate`, `vorlagen`, `protokoll`). Bestehende Endpunkte
   bleiben unverändert.
+
+## 33. Retouren/RMA – Kundenreklamationen (P5 / Feature B1)
+
+PYRON bildet Kundenretouren vom Antrag bis zur Gutschrift ab: Antrag (aus dem Lieferschein oder frei) →
+Genehmigung → Wareneingang in den Sperrbestand → Prüfung/Befund → Entscheidung je Position (zurück an Lager,
+Sperrlager, Verschrottung, Nacharbeit, Rücksendung an Lieferant mit Lieferantenreklamation, Rücksendung an Kunden)
+→ Erledigung per Gutschrift (bestehender Belegweg inkl. Fibu), Ersatzlieferung, Reparatur oder Ablehnung.
+
+Das Update bringt das Modul `rma` mit drei Migrationen:
+
+- `rma 0001_initial`: neue Tabellen `rma_rueckgabegrund`, `rma_rueckgabe`, `rma_rueckgabeposition` und
+  `rma_rueckgabeprotokoll`.
+- `rma 0002_gobd_trigger`: Datenbank-Trigger `rma_protokoll_unveraenderlich` (UPDATE/DELETE auf dem Protokoll
+  verboten). `erp_pruefen` prüft ihn.
+- `rma 0003_grunddaten`: Datenmigration mit dem Gründe-Katalog (sieben Gründe) und dem Nummernkreis `RMA`
+  (RMA-JJJJ-NNNNN, jahresbezogen); vorhandene Einträge bleiben unverändert.
+
+Bestehende Tabellen werden nicht verändert, **neue Python-Pakete gibt es nicht** (Barcodes über das vorhandene
+`python-barcode`/`segno` aus A2, PDF mit WeasyPrint). `erp_grunddaten` ergänzt das Modul `rma` in den
+Standardprofilen.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+sudo systemctl restart erp erp-worker
+# Prüfung: Pflicht-Trigger rma_protokoll_unveraenderlich
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Einstellungen (`.env`)
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_RMA_GEWAEHRLEISTUNG_MONATE` | `24` | Gewährleistungsfrist ab Lieferdatum; spätere Anträge werden als Kulanzfall gekennzeichnet |
+| `ERP_RMA_LAGERORT` | leer | Code des Retourenlagers (Wareneingang in dessen Sperrbestand); leer = Versandlager |
+
+### Einrichtung in PYRON
+
+1. *Benutzer & Rechte:* Modul **Retouren (RMA)** prüfen – anlegen (Antrag, Wareneingang, Befund), freigeben
+   (genehmigen/ablehnen), ändern (Entscheidung, Erledigung), löschen (stornieren). Standard: Vertrieb
+   lesen/anlegen/löschen, Lagerist lesen/anlegen, Leitung lesen/ändern/freigeben, übrige Fachprofile lesen.
+2. *Druck → Druckregeln:* Standarddrucker für die Belegart **Sonstige** festlegen – darüber werden RMA-Beleg und
+   Retourenschein gedruckt (ohne CUPS: PDF-Download).
+3. Optional *Freigabeketten* (Modul Workflows): Kette für den Prozess **„rma.genehmigung“** anlegen (z. B. ab einem
+   Warenwert); ohne Kette genehmigt jeder Benutzer mit Recht *freigeben* direkt.
+4. Optional eigenen Lagerort „Retouren“ anlegen und in `ERP_RMA_LAGERORT` eintragen; Gründe im Admin
+   (*Rückgabegründe*) ergänzen oder deaktivieren.
+
+### Hinweise
+
+- **GoBD:** Jeder Statuswechsel, jeder Befund und jeder Druck steht im unveränderlichen Retourenprotokoll; Retouren
+  werden nie gelöscht, nur storniert (vor dem Wareneingang). Gutschriften entstehen ausschließlich über den
+  bestehenden Belegweg (Hashkette, Festschreibung, automatische Fibu-Buchung).
+- **Lager:** Lagerbewegungen der Retouren tragen die Quelle `rma` und die RMA-Nummer als Belegnummer; zurückgesandte Ware steht
+  bis zur Entscheidung im Sperrbestand und ist nicht verfügbar.
+- **API:** Neue Endpunkte unter `/api/v1/rma/` (`rueckgaben`, `gruende`, `protokoll`, `statistik`). Bestehende
+  Endpunkte bleiben unverändert.

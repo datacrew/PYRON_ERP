@@ -775,6 +775,52 @@ und über die Druckverwaltung (A1) als PDF oder – auf Raw-Druckern – als ZPL
   Seriennummer gefüllt; Abnahme am echten Etikettendrucker beim Betreiber.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 32.
 
+### Retouren/RMA – Kundenreklamationen (P5 / Feature B1)
+
+Neues Modul `apps/rma` (Menü „Retouren (RMA)“). Kundenretouren laufen vollständig im ERP:
+**Antrag → Genehmigung → Wareneingang (Sperrbestand) → Prüfung/Befund → Entscheidung je Position → Erledigung**.
+
+- **Antrag** (`/rma/neu/`): aus dem Lieferschein (Schaltfläche „Retoure anlegen“ in der Lieferschein-Ansicht bzw.
+  Suche nach Lieferscheinnummer) mit Übernahme von Kunde, Auftrag, Rechnung, Lieferdatum, **Charge/Seriennummer** und
+  Preis je Position oder frei (Kunde, Artikel, Charge-/Seriennummer). Die Rückgabemenge wird gegen die gelieferte
+  bzw. noch nicht retournierte Menge geprüft; chargen-/seriennummernpflichtige Artikel brauchen die Charge.
+  Nummernkreis **RMA-JJJJ-NNNNN**, Gründe-Katalog (Defekt, Qualitätsmangel, Transportschaden, Falschlieferung,
+  Mengenabweichung, nicht benötigt, Sonstiges; Pflege im Admin).
+- **Gewährleistung:** `ERP_RMA_GEWAEHRLEISTUNG_MONATE` (Standard 24) ab Lieferdatum; danach wird die Retoure als
+  **Kulanzfall** gekennzeichnet (kein Fehler, Hinweis in Liste, Detail und Beleg).
+- **Genehmigung/Ablehnung** (Recht *freigeben*); optional über die Freigabekette **„rma.genehmigung“**
+  (`apps/workflows`, Betrag = Warenwert). Storno nur vor dem Wareneingang (Recht *löschen*).
+- **Wareneingang** der Retoure: Zugang in den **Sperrbestand** des Retourenlagers (`ERP_RMA_LAGERORT`, sonst
+  Versandlager) mit Charge und dem Bewertungspreis des ursprünglichen Warenausgangs. Lagerbewegung „Retoure“ =
+  Bewegungen mit Quelle `rma` über die bestehende Lagerlogik.
+- **Prüfung:** Befund (QS) je Position, danach **Entscheidung je Position** mit Lagerbuchung: zurück an Lager
+  (Umbuchung Sperr- → freier Bestand), Sperrlager (bleibt gesperrt), Verschrottung (Abgang), Nacharbeit (bleibt
+  gesperrt bis zur Reparatur), **Rücksendung an Lieferant** (legt eine **Lieferantenreklamation** in
+  `apps/qualitaet` an – Lieferant der Charge bzw. Hauptlieferant, Forderung Gutschrift – und bucht den Abgang),
+  Rücksendung an Kunden (Abgang, keine Leistung).
+- **Erledigung:** **Gutschrift** über den bestehenden Belegweg (`vertrieb.gutschrift_erstellen` → Beleg-Hashkette,
+  Festschreibung, automatische Fibu-Buchung; Mengen werden den Rechnungspositionen zugeordnet), **Ersatzlieferung**
+  (neuer Kundenauftrag zum Preis 0), **Reparatur** (Abgang der nachgearbeiteten Ware an den Kunden) oder
+  **Ablehnung** (Begründung). Interne Kosten (Prüfung, Fracht, Nacharbeit) je Retoure.
+- **Dokumente:** **RMA-Beleg** und **Retourenschein** (Rücksendeschein mit Code-128 und QR-Code der RMA-Nummer) als
+  PDF; Druck über die Druckverwaltung A1 (Druckquellen `rma_beleg`, `rma_retourenschein`, Belegart „Sonstige“).
+- **Auswertung** (`/rma/auswertung/`): Rückgabequote je Artikel und Kunde (retournierte / gelieferte Menge), Gründe,
+  Warenwert, Gutschriften und Kosten; Berichte `rma.quote_artikel`, `rma.quote_kunde`, `rma.gruende` (Reporting
+  inkl. Export) und Dashboard-Kachel „Retouren“.
+- **GoBD:** unveränderliches Protokoll aller Statuswechsel, Befunde und Drucke (Trigger
+  `rma_protokoll_unveraenderlich`, in `erp_pruefen`); Retouren werden nie gelöscht, nur storniert.
+- **Rechte (Modul `rma`):** lesen; anlegen = Antrag, Wareneingang, Befund; freigeben = genehmigen/ablehnen; ändern =
+  Entscheidung und Erledigung; löschen = stornieren. Profile: Vertrieb lesen/anlegen/löschen, Lagerist
+  lesen/anlegen, Leitung lesen/ändern/freigeben, Einkauf/Buchhaltung/Nur Lesen lesen.
+- **REST-API:** `/api/v1/rma/rueckgaben/` (Filter `status`, `kunde`, `lieferung`, `auftrag`, `artikel`, `grund`,
+  `erledigungsart`, `kulanz`, `offen`, `datum_von/bis`; Aktionen `genehmigen`, `ablehnen`, `stornieren`,
+  `wareneingang`, `befund`, `entscheiden`, `erledigen`), `/gruende/`, `/protokoll/` (nur lesend), `/statistik/`.
+  Fachfehler → 409, kein DELETE.
+- Hilfeartikel `hilfe/rma.md`.
+- **Grenzen:** kein Kunden-Selbstservice (E8), kein Rücksendeetikett-Kontext im Etiketten-Designer (Folgepunkt),
+  kein automatischer E-Mail-Versand des Retourenscheins (Download/Druck), Gutschrift nur mit Rechnungsbezug.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 33.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -895,7 +941,12 @@ Rendering je Barcode (Code-128, EAN-13, Code-39, DataMatrix, QR; optional Rückd
 EAN-13-Prüfziffer, Variablen, PDF/SVG, ZPL, Startposition, Datenquellen-Resolver mit Demodaten, Rechte
 (Pflegen ≠ Drucken), Druck über A1 (PDF/ZPL, Protokoll), Oberfläche inkl. Offline-Designer, REST-API und
 Query-Budget (`apps/etiketten/tests.py`).
-**Aktueller Stand: 916 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
+Retouren/RMA (P5 / Feature B1) ergänzt 16 Tests: Statusübergänge und Fehlerfälle, Mengen- und
+Gewährleistungsprüfung (Kulanz), Lagerbuchungen (Sperrbestand, Wiedereinlagerung, Verschrottung, Reparatur), Charge
+mit Lieferanten-Regress (Lieferantenreklamation), Gutschrift über den Belegweg mit Fibu-Buchung und Hashketten,
+Ersatzauftrag, Statistik, Berichte und Dashboard-Kachel, getrennte Rechte, Druck über A1, REST-API, Query-Budget und
+GoBD-Trigger (`apps/rma/tests.py`).
+**Aktueller Stand: 932 Tests** (gezählt mit `python manage.py test apps`). Hinweis: Die DMS-Tests teilen
 sich ein temporäres Verzeichnis und laufen daher nur ohne `--parallel` zuverlässig.
 
 ---
