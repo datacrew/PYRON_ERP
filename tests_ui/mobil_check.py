@@ -137,6 +137,17 @@ def seiten(page, basis):
             if pos.count():
                 liste.append(pos.first.get_attribute("href"))
             break
+    # Kalkulation (D1): Übersicht, Grundlagen, BAB inkl. Detail, Sätze, Kalkulationen inkl. Detail
+    liste += ["/kalkulation/", "/kalkulation/grundlagen/", "/kalkulation/bab/", "/kalkulation/bab/neu/",
+              "/kalkulation/saetze/", "/kalkulation/kalkulationen/", "/kalkulation/kalkulationen/neu/"]
+    for start in ("/kalkulation/bab/", "/kalkulation/kalkulationen/"):
+        page.goto(basis + start)
+        for href in page.locator(f'main a[href^="{start}"]').evaluate_all(
+                "els => els.map(e => e.getAttribute('href'))"):
+            href = href.split("?")[0]
+            if href.rstrip("/").split("/")[-1].isdigit():
+                liste.append(href)
+                break
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):

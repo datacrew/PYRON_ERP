@@ -45,6 +45,8 @@ from apps.etiketten.api import EtikettenformatViewSet, EtikettenprotokollViewSet
 from apps.rma.api import RMAStatistikView, RueckgabegrundViewSet, RueckgabeprotokollViewSet, RueckgabeViewSet
 from apps.zoll.api import EinfuhrkalkulationViewSet, ZollsatzViewSet
 from apps.intrastat.api import IntrastatmeldungViewSet, IntrastatpositionViewSet
+from apps.kalkulation.api import (BABPeriodeViewSet, KalkulationViewSet, KostenartViewSet, KostenstelleViewSet,
+                                  LeistungViewSet, SchluesselViewSet, StundensatzViewSet, ZuschlagssatzViewSet)
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -100,6 +102,14 @@ router.register("zoll/saetze", ZollsatzViewSet, basename="zoll-satz")
 router.register("zoll/kalkulationen", EinfuhrkalkulationViewSet, basename="zoll-kalkulation")
 router.register("intrastat/meldungen", IntrastatmeldungViewSet, basename="intrastat-meldung")
 router.register("intrastat/positionen", IntrastatpositionViewSet, basename="intrastat-position")
+router.register("kalkulation/kostenstellen", KostenstelleViewSet, basename="kalkulation-kostenstelle")
+router.register("kalkulation/kostenarten", KostenartViewSet, basename="kalkulation-kostenart")
+router.register("kalkulation/schluessel", SchluesselViewSet, basename="kalkulation-schluessel")
+router.register("kalkulation/leistungen", LeistungViewSet, basename="kalkulation-leistung")
+router.register("kalkulation/bab", BABPeriodeViewSet, basename="kalkulation-bab")
+router.register("kalkulation/zuschlagssaetze", ZuschlagssatzViewSet, basename="kalkulation-zuschlagssatz")
+router.register("kalkulation/stundensaetze", StundensatzViewSet, basename="kalkulation-stundensatz")
+router.register("kalkulation/kalkulationen", KalkulationViewSet, basename="kalkulation-kalkulation")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")

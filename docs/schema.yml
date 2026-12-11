@@ -8627,6 +8627,1747 @@ paths:
               schema:
                 $ref: '#/components/schemas/Job'
           description: ''
+  /api/v1/kalkulation/bab/:
+    get:
+      operationId: kalkulation_bab_list
+      description: 'Monats-BAB: Anlegen berechnet sofort; Änderung der Einstellungen
+        (PATCH) berechnet neu.'
+      parameters:
+      - name: jahr
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: monat
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: jahr, monat.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: ENTWURF, ABGESCHLOSSEN. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: verfahren
+        required: false
+        in: query
+        description: 'Zulässig: STUFENLEITER, GLEICHUNG. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBABPeriodeListeList'
+          description: ''
+    post:
+      operationId: kalkulation_bab_create
+      description: 'Monats-BAB: Anlegen berechnet sofort; Änderung der Einstellungen
+        (PATCH) berechnet neu.'
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BABPeriode'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BABPeriode'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BABPeriode'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BABPeriode'
+          description: ''
+  /api/v1/kalkulation/bab/{id}/:
+    get:
+      operationId: kalkulation_bab_retrieve
+      description: 'Monats-BAB: Anlegen berechnet sofort; Änderung der Einstellungen
+        (PATCH) berechnet neu.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der BAB-Periode identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BABPeriode'
+          description: ''
+    patch:
+      operationId: kalkulation_bab_partial_update
+      description: 'Monats-BAB: Anlegen berechnet sofort; Änderung der Einstellungen
+        (PATCH) berechnet neu.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der BAB-Periode identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBABPeriode'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBABPeriode'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBABPeriode'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BABPeriode'
+          description: ''
+    delete:
+      operationId: kalkulation_bab_destroy
+      description: 'Monats-BAB: Anlegen berechnet sofort; Änderung der Einstellungen
+        (PATCH) berechnet neu.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der BAB-Periode identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+        '409':
+          description: Periode ist abgeschlossen.
+  /api/v1/kalkulation/bab/{id}/abschliessen/:
+    post:
+      operationId: kalkulation_bab_abschliessen_create
+      description: Neu berechnen, Prüfsumme bilden und sperren.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der BAB-Periode identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BABPeriode'
+          description: ''
+  /api/v1/kalkulation/bab/{id}/berechnen/:
+    post:
+      operationId: kalkulation_bab_berechnen_create
+      description: Mit aktuellen Fibu-Daten, Schlüsseln und Leistungen neu berechnen
+        (nur Entwurf).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der BAB-Periode identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BABPeriode'
+          description: ''
+  /api/v1/kalkulation/bab/{id}/saetze-uebernehmen/:
+    post:
+      operationId: kalkulation_bab_saetze_uebernehmen_create
+      description: Ist-Zuschlagssätze eines abgeschlossenen BAB als neue Zuschlagssätze
+        übernehmen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der BAB-Periode identifiziert.
+        required: true
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaetzeUebernehmen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SaetzeUebernehmen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SaetzeUebernehmen'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedZuschlagssatzList'
+          description: ''
+  /api/v1/kalkulation/kalkulationen/:
+    get:
+      operationId: kalkulation_kalkulationen_list
+      description: Vorkalkulation (Artikel/Fertigungsauftrag) und Angebotskalkulation;
+        PATCH nur im Entwurf (berechnet neu).
+      parameters:
+      - name: art
+        required: false
+        in: query
+        description: 'Zulässig: ARTIKEL, FA, ANGEBOT. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: artikel
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: fertigungsauftrag
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: kunde
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, bezeichnung, artikel__artikelnummer.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: nummer, stichtag, selbstkosten, angebotspreis, erstellt_am.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: ENTWURF, FESTGESCHRIEBEN. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: stichtag_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: stichtag_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedKalkulationListeList'
+          description: ''
+    post:
+      operationId: kalkulation_kalkulationen_create
+      description: Vorkalkulation (Artikel/Fertigungsauftrag) und Angebotskalkulation;
+        PATCH nur im Entwurf (berechnet neu).
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Kalkulation'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Kalkulation'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Kalkulation'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kalkulation'
+          description: ''
+  /api/v1/kalkulation/kalkulationen/{id}/:
+    get:
+      operationId: kalkulation_kalkulationen_retrieve
+      description: Vorkalkulation (Artikel/Fertigungsauftrag) und Angebotskalkulation;
+        PATCH nur im Entwurf (berechnet neu).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kalkulation identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kalkulation'
+          description: ''
+    patch:
+      operationId: kalkulation_kalkulationen_partial_update
+      description: Vorkalkulation (Artikel/Fertigungsauftrag) und Angebotskalkulation;
+        PATCH nur im Entwurf (berechnet neu).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kalkulation identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedKalkulation'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedKalkulation'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedKalkulation'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kalkulation'
+          description: ''
+    delete:
+      operationId: kalkulation_kalkulationen_destroy
+      description: Vorkalkulation (Artikel/Fertigungsauftrag) und Angebotskalkulation;
+        PATCH nur im Entwurf (berechnet neu).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kalkulation identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+        '409':
+          description: Kalkulation ist festgeschrieben.
+  /api/v1/kalkulation/kalkulationen/{id}/berechnen/:
+    post:
+      operationId: kalkulation_kalkulationen_berechnen_create
+      description: Mit aktuellen Sätzen (zum Stichtag) und Stammdaten neu berechnen
+        (nur Entwurf).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kalkulation identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kalkulation'
+          description: ''
+  /api/v1/kalkulation/kalkulationen/{id}/festschreiben/:
+    post:
+      operationId: kalkulation_kalkulationen_festschreiben_create
+      description: Neu berechnen, Prüfsumme bilden, unveränderbar festschreiben.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kalkulation identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kalkulation'
+          description: ''
+  /api/v1/kalkulation/kalkulationen/{id}/kopieren/:
+    post:
+      operationId: kalkulation_kalkulationen_kopieren_create
+      description: Neue Entwurfskalkulation mit gleichen Eingaben und Stichtag heute.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kalkulation identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kalkulation'
+          description: ''
+  /api/v1/kalkulation/kalkulationen/{id}/soll-ist/:
+    get:
+      operationId: kalkulation_kalkulationen_soll_ist_retrieve
+      description: Soll/Ist-Vergleich mit der Nachkalkulation des Fertigungsauftrags.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kalkulation identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SollIst'
+          description: ''
+        '409':
+          description: Kein Fertigungsauftrag.
+  /api/v1/kalkulation/kostenarten/:
+    get:
+      operationId: kalkulation_kostenarten_list
+      description: Kostenarten mit Fibu-Kontenbereich (Quelle der Ist-Kosten).
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: art
+        required: false
+        in: query
+        description: 'Zulässig: MATERIAL_EK, LOHN_EK, GEMEINKOSTEN. Mehrere Werte
+          mit Komma.'
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, bezeichnung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: nummer, bezeichnung.'
+        schema:
+          type: string
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedKostenartList'
+          description: ''
+    post:
+      operationId: kalkulation_kostenarten_create
+      description: Kostenarten mit Fibu-Kontenbereich (Quelle der Ist-Kosten).
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Kostenart'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Kostenart'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Kostenart'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kostenart'
+          description: ''
+  /api/v1/kalkulation/kostenarten/{id}/:
+    get:
+      operationId: kalkulation_kostenarten_retrieve
+      description: Kostenarten mit Fibu-Kontenbereich (Quelle der Ist-Kosten).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kostenart identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kostenart'
+          description: ''
+    put:
+      operationId: kalkulation_kostenarten_update
+      description: Kostenarten mit Fibu-Kontenbereich (Quelle der Ist-Kosten).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kostenart identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Kostenart'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Kostenart'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Kostenart'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kostenart'
+          description: ''
+    patch:
+      operationId: kalkulation_kostenarten_partial_update
+      description: Kostenarten mit Fibu-Kontenbereich (Quelle der Ist-Kosten).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kostenart identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedKostenart'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedKostenart'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedKostenart'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kostenart'
+          description: ''
+    delete:
+      operationId: kalkulation_kostenarten_destroy
+      description: Kostenarten mit Fibu-Kontenbereich (Quelle der Ist-Kosten).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kostenart identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/kalkulation/kostenstellen/:
+    get:
+      operationId: kalkulation_kostenstellen_list
+      description: Kostenstellen (Vorkostenstellen und Hauptkostenstellen Material/Fertigung/Verwaltung/Vertrieb).
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: bereich
+        required: false
+        in: query
+        description: 'Zulässig: VORKOSTENSTELLE, MATERIAL, FERTIGUNG, VERWALTUNG,
+          VERTRIEB. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, bezeichnung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: nummer, reihenfolge, bezeichnung.'
+        schema:
+          type: string
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedKostenstelleList'
+          description: ''
+    post:
+      operationId: kalkulation_kostenstellen_create
+      description: Kostenstellen (Vorkostenstellen und Hauptkostenstellen Material/Fertigung/Verwaltung/Vertrieb).
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Kostenstelle'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Kostenstelle'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Kostenstelle'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kostenstelle'
+          description: ''
+  /api/v1/kalkulation/kostenstellen/{id}/:
+    get:
+      operationId: kalkulation_kostenstellen_retrieve
+      description: Kostenstellen (Vorkostenstellen und Hauptkostenstellen Material/Fertigung/Verwaltung/Vertrieb).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kostenstelle identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kostenstelle'
+          description: ''
+    put:
+      operationId: kalkulation_kostenstellen_update
+      description: Kostenstellen (Vorkostenstellen und Hauptkostenstellen Material/Fertigung/Verwaltung/Vertrieb).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kostenstelle identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Kostenstelle'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Kostenstelle'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Kostenstelle'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kostenstelle'
+          description: ''
+    patch:
+      operationId: kalkulation_kostenstellen_partial_update
+      description: Kostenstellen (Vorkostenstellen und Hauptkostenstellen Material/Fertigung/Verwaltung/Vertrieb).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kostenstelle identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedKostenstelle'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedKostenstelle'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedKostenstelle'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kostenstelle'
+          description: ''
+    delete:
+      operationId: kalkulation_kostenstellen_destroy
+      description: Kostenstellen (Vorkostenstellen und Hauptkostenstellen Material/Fertigung/Verwaltung/Vertrieb).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kostenstelle identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/kalkulation/leistungen/:
+    get:
+      operationId: kalkulation_leistungen_list
+      description: Leistungsbeziehungen der Vorkostenstellen (Mengen je Monat) für
+        die Umlage.
+      parameters:
+      - name: an
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: von, an.'
+        schema:
+          type: string
+      - name: von
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLeistungList'
+          description: ''
+    post:
+      operationId: kalkulation_leistungen_create
+      description: Leistungsbeziehungen der Vorkostenstellen (Mengen je Monat) für
+        die Umlage.
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Leistung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Leistung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Leistung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Leistung'
+          description: ''
+  /api/v1/kalkulation/leistungen/{id}/:
+    get:
+      operationId: kalkulation_leistungen_retrieve
+      description: Leistungsbeziehungen der Vorkostenstellen (Mengen je Monat) für
+        die Umlage.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Leistungsbeziehung identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Leistung'
+          description: ''
+    put:
+      operationId: kalkulation_leistungen_update
+      description: Leistungsbeziehungen der Vorkostenstellen (Mengen je Monat) für
+        die Umlage.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Leistungsbeziehung identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Leistung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Leistung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Leistung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Leistung'
+          description: ''
+    patch:
+      operationId: kalkulation_leistungen_partial_update
+      description: Leistungsbeziehungen der Vorkostenstellen (Mengen je Monat) für
+        die Umlage.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Leistungsbeziehung identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLeistung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedLeistung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedLeistung'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Leistung'
+          description: ''
+    delete:
+      operationId: kalkulation_leistungen_destroy
+      description: Leistungsbeziehungen der Vorkostenstellen (Mengen je Monat) für
+        die Umlage.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Leistungsbeziehung identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/kalkulation/schluessel/:
+    get:
+      operationId: kalkulation_schluessel_list
+      description: Verteilungsschlüssel der Gemeinkostenarten auf Kostenstellen (Gewichte).
+      parameters:
+      - name: kostenart
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: kostenstelle
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: kostenart, kostenstelle.'
+        schema:
+          type: string
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSchluesselList'
+          description: ''
+    post:
+      operationId: kalkulation_schluessel_create
+      description: Verteilungsschlüssel der Gemeinkostenarten auf Kostenstellen (Gewichte).
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Schluessel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Schluessel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Schluessel'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schluessel'
+          description: ''
+  /api/v1/kalkulation/schluessel/{id}/:
+    get:
+      operationId: kalkulation_schluessel_retrieve
+      description: Verteilungsschlüssel der Gemeinkostenarten auf Kostenstellen (Gewichte).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Verteilungsschlüssel identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schluessel'
+          description: ''
+    put:
+      operationId: kalkulation_schluessel_update
+      description: Verteilungsschlüssel der Gemeinkostenarten auf Kostenstellen (Gewichte).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Verteilungsschlüssel identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Schluessel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Schluessel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Schluessel'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schluessel'
+          description: ''
+    patch:
+      operationId: kalkulation_schluessel_partial_update
+      description: Verteilungsschlüssel der Gemeinkostenarten auf Kostenstellen (Gewichte).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Verteilungsschlüssel identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSchluessel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSchluessel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSchluessel'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schluessel'
+          description: ''
+    delete:
+      operationId: kalkulation_schluessel_destroy
+      description: Verteilungsschlüssel der Gemeinkostenarten auf Kostenstellen (Gewichte).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Verteilungsschlüssel identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/kalkulation/stundensaetze/:
+    get:
+      operationId: kalkulation_stundensaetze_list
+      description: Maschinen-/Platzkosten- und Lohnsätze je Arbeitsplatz mit Gültigkeitszeitraum.
+      parameters:
+      - name: arbeitsplatz
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: gueltig_am
+        required: false
+        in: query
+        description: Am Datum gültige Sätze.
+        schema:
+          type: string
+          format: date
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: arbeitsplatz, gueltig_ab.'
+        schema:
+          type: string
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStundensatzList'
+          description: ''
+    post:
+      operationId: kalkulation_stundensaetze_create
+      description: Maschinen-/Platzkosten- und Lohnsätze je Arbeitsplatz mit Gültigkeitszeitraum.
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Stundensatz'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Stundensatz'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Stundensatz'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stundensatz'
+          description: ''
+  /api/v1/kalkulation/stundensaetze/{id}/:
+    get:
+      operationId: kalkulation_stundensaetze_retrieve
+      description: Maschinen-/Platzkosten- und Lohnsätze je Arbeitsplatz mit Gültigkeitszeitraum.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Stundensatz identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stundensatz'
+          description: ''
+    put:
+      operationId: kalkulation_stundensaetze_update
+      description: Maschinen-/Platzkosten- und Lohnsätze je Arbeitsplatz mit Gültigkeitszeitraum.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Stundensatz identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Stundensatz'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Stundensatz'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Stundensatz'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stundensatz'
+          description: ''
+    patch:
+      operationId: kalkulation_stundensaetze_partial_update
+      description: Maschinen-/Platzkosten- und Lohnsätze je Arbeitsplatz mit Gültigkeitszeitraum.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Stundensatz identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedStundensatz'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedStundensatz'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedStundensatz'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stundensatz'
+          description: ''
+    delete:
+      operationId: kalkulation_stundensaetze_destroy
+      description: Maschinen-/Platzkosten- und Lohnsätze je Arbeitsplatz mit Gültigkeitszeitraum.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Stundensatz identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/kalkulation/zuschlagssaetze/:
+    get:
+      operationId: kalkulation_zuschlagssaetze_list
+      description: Zuschlagssätze MGK/FGK/VwGK/VtGK mit Gültigkeitszeitraum.
+      parameters:
+      - name: art
+        required: false
+        in: query
+        description: 'Zulässig: MGK, FGK, VWGK, VTGK. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: gueltig_am
+        required: false
+        in: query
+        description: Am Datum gültige Sätze.
+        schema:
+          type: string
+          format: date
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: art, gueltig_ab.'
+        schema:
+          type: string
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedZuschlagssatzList'
+          description: ''
+    post:
+      operationId: kalkulation_zuschlagssaetze_create
+      description: Zuschlagssätze MGK/FGK/VwGK/VtGK mit Gültigkeitszeitraum.
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Zuschlagssatz'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Zuschlagssatz'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Zuschlagssatz'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zuschlagssatz'
+          description: ''
+  /api/v1/kalkulation/zuschlagssaetze/{id}/:
+    get:
+      operationId: kalkulation_zuschlagssaetze_retrieve
+      description: Zuschlagssätze MGK/FGK/VwGK/VtGK mit Gültigkeitszeitraum.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Zuschlagssatz identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zuschlagssatz'
+          description: ''
+    put:
+      operationId: kalkulation_zuschlagssaetze_update
+      description: Zuschlagssätze MGK/FGK/VwGK/VtGK mit Gültigkeitszeitraum.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Zuschlagssatz identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Zuschlagssatz'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Zuschlagssatz'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Zuschlagssatz'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zuschlagssatz'
+          description: ''
+    patch:
+      operationId: kalkulation_zuschlagssaetze_partial_update
+      description: Zuschlagssätze MGK/FGK/VwGK/VtGK mit Gültigkeitszeitraum.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Zuschlagssatz identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedZuschlagssatz'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedZuschlagssatz'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedZuschlagssatz'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zuschlagssatz'
+          description: ''
+    delete:
+      operationId: kalkulation_zuschlagssaetze_destroy
+      description: Zuschlagssätze MGK/FGK/VwGK/VtGK mit Gültigkeitszeitraum.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Zuschlagssatz identifiziert.
+        required: true
+      tags:
+      - kalkulation
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/kapazitaet/ausfallzeiten/:
     get:
       operationId: kapazitaet_ausfallzeiten_list
@@ -18669,6 +20410,194 @@ components:
       - password
       - token
       - username
+    BABPeriode:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        jahr:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+        monat:
+          type: integer
+          maximum: 12
+          minimum: 1
+        bezeichnung:
+          type: string
+          readOnly: true
+        verfahren:
+          allOf:
+          - $ref: '#/components/schemas/BABPeriodeVerfahrenEnum'
+          title: Umlageverfahren
+        status:
+          allOf:
+          - $ref: '#/components/schemas/IntrastatmeldungStatusEnum'
+          readOnly: true
+        bestandsveraenderung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Bestandsveränderung fertige/unfertige Erzeugnisse (€)
+          description: 'Mehrung positiv, Minderung negativ: Herstellkosten des Umsatzes
+            = HK der Erzeugung − Mehrung.'
+        basis_material:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Materialeinzelkosten (manuell, €)
+          description: Leer = aus Fibu-Kostenarten.
+        basis_lohn:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Fertigungslöhne (manuell, €)
+          description: Leer = aus Fibu-Kostenarten.
+        bemerkung:
+          type: string
+          maxLength: 300
+        berechnet_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme SHA-256
+        pruefsumme_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        abgeschlossen_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        abgeschlossen_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ergebnis:
+          type: object
+          nullable: true
+          additionalProperties: true
+          readOnly: true
+      required:
+      - abgeschlossen_am
+      - abgeschlossen_von
+      - berechnet_am
+      - bezeichnung
+      - ergebnis
+      - erstellt_von
+      - id
+      - jahr
+      - monat
+      - pruefsumme
+      - pruefsumme_ok
+      - status
+    BABPeriodeListe:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        jahr:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+        monat:
+          type: integer
+          maximum: 12
+          minimum: 1
+        bezeichnung:
+          type: string
+          readOnly: true
+        verfahren:
+          allOf:
+          - $ref: '#/components/schemas/BABPeriodeVerfahrenEnum'
+          title: Umlageverfahren
+        status:
+          allOf:
+          - $ref: '#/components/schemas/IntrastatmeldungStatusEnum'
+          readOnly: true
+        bestandsveraenderung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Bestandsveränderung fertige/unfertige Erzeugnisse (€)
+          description: 'Mehrung positiv, Minderung negativ: Herstellkosten des Umsatzes
+            = HK der Erzeugung − Mehrung.'
+        basis_material:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Materialeinzelkosten (manuell, €)
+          description: Leer = aus Fibu-Kostenarten.
+        basis_lohn:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Fertigungslöhne (manuell, €)
+          description: Leer = aus Fibu-Kostenarten.
+        bemerkung:
+          type: string
+          maxLength: 300
+        berechnet_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme SHA-256
+        pruefsumme_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        abgeschlossen_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        abgeschlossen_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - abgeschlossen_am
+      - abgeschlossen_von
+      - berechnet_am
+      - bezeichnung
+      - erstellt_von
+      - id
+      - jahr
+      - monat
+      - pruefsumme
+      - pruefsumme_ok
+      - status
+    BABPeriodeVerfahrenEnum:
+      enum:
+      - STUFENLEITER
+      - GLEICHUNG
+      type: string
+      description: |-
+        * `STUFENLEITER` - Stufenleiterverfahren
+        * `GLEICHUNG` - Gleichungsverfahren (simultan)
     Bankumsatz:
       type: object
       properties:
@@ -23531,6 +25460,250 @@ components:
         * `ERLEDIGT` - Erledigt
         * `FEHLER` - Fehlgeschlagen
         * `ABGEBROCHEN` - Abgebrochen
+    Kalkulation:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/KalkulationStatusEnum'
+          readOnly: true
+        art:
+          $ref: '#/components/schemas/KalkulationArtEnum'
+        artikel:
+          type: integer
+        fertigungsauftrag:
+          type: integer
+          nullable: true
+        kunde:
+          type: integer
+          nullable: true
+        bezeichnung:
+          type: string
+          maxLength: 200
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        stichtag:
+          type: string
+          format: date
+          title: Stichtag der Sätze
+        sek_fertigung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          title: Sondereinzelkosten der Fertigung (€)
+        sek_vertrieb:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          title: Sondereinzelkosten des Vertriebs (€)
+        gewinn_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          title: Gewinnaufschlag (%)
+        skonto_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Kundenskonto (%)
+        rabatt_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Kundenrabatt (%)
+        bemerkung:
+          type: string
+        selbstkosten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Selbstkosten gesamt (€)
+        angebotspreis:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Listenverkaufspreis netto gesamt (€)
+        pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme SHA-256
+        pruefsumme_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        festgeschrieben_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        festgeschrieben_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ergebnis:
+          type: object
+          nullable: true
+          additionalProperties: true
+          readOnly: true
+      required:
+      - angebotspreis
+      - ergebnis
+      - erstellt_am
+      - erstellt_von
+      - festgeschrieben_am
+      - festgeschrieben_von
+      - id
+      - nummer
+      - pruefsumme
+      - pruefsumme_ok
+      - selbstkosten
+      - status
+    KalkulationArtEnum:
+      enum:
+      - ARTIKEL
+      - FA
+      - ANGEBOT
+      type: string
+      description: |-
+        * `ARTIKEL` - Vorkalkulation Artikel
+        * `FA` - Vorkalkulation Fertigungsauftrag
+        * `ANGEBOT` - Angebotskalkulation
+    KalkulationListe:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/KalkulationStatusEnum'
+          readOnly: true
+        art:
+          $ref: '#/components/schemas/KalkulationArtEnum'
+        artikel:
+          type: integer
+        fertigungsauftrag:
+          type: integer
+          nullable: true
+        kunde:
+          type: integer
+          nullable: true
+        bezeichnung:
+          type: string
+          maxLength: 200
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        stichtag:
+          type: string
+          format: date
+          title: Stichtag der Sätze
+        sek_fertigung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          title: Sondereinzelkosten der Fertigung (€)
+        sek_vertrieb:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          title: Sondereinzelkosten des Vertriebs (€)
+        gewinn_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          title: Gewinnaufschlag (%)
+        skonto_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Kundenskonto (%)
+        rabatt_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Kundenrabatt (%)
+        bemerkung:
+          type: string
+        selbstkosten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Selbstkosten gesamt (€)
+        angebotspreis:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Listenverkaufspreis netto gesamt (€)
+        pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme SHA-256
+        pruefsumme_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        festgeschrieben_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        festgeschrieben_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - angebotspreis
+      - erstellt_am
+      - erstellt_von
+      - festgeschrieben_am
+      - festgeschrieben_von
+      - id
+      - nummer
+      - pruefsumme
+      - pruefsumme_ok
+      - selbstkosten
+      - status
+    KalkulationStatusEnum:
+      enum:
+      - ENTWURF
+      - FESTGESCHRIEBEN
+      type: string
+      description: |-
+        * `ENTWURF` - Entwurf
+        * `FESTGESCHRIEBEN` - Festgeschrieben
     Kalkulationsposition:
       type: object
       properties:
@@ -24214,6 +26387,44 @@ components:
         * `neutral` - Abschluss/Neutral
         * `debitor` - Debitor (Personenkonto)
         * `kreditor` - Kreditor (Personenkonto)
+    Kostenart:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          maxLength: 20
+        bezeichnung:
+          type: string
+          maxLength: 100
+        art:
+          $ref: '#/components/schemas/KostenartArtEnum'
+        konto_von:
+          type: string
+          description: Fibu-Kontenbereich (gleiche Stellenzahl wie die Konten); leer
+            = nur manuell erfasste Kosten.
+          maxLength: 10
+        konto_bis:
+          type: string
+          maxLength: 10
+        aktiv:
+          type: boolean
+      required:
+      - bezeichnung
+      - id
+      - nummer
+    KostenartArtEnum:
+      enum:
+      - MATERIAL_EK
+      - LOHN_EK
+      - GEMEINKOSTEN
+      type: string
+      description: |-
+        * `MATERIAL_EK` - Einzelkosten Fertigungsmaterial (Basis MGK)
+        * `LOHN_EK` - Einzelkosten Fertigungslohn (Basis FGK)
+        * `GEMEINKOSTEN` - Gemeinkosten (BAB)
     KostenartEnum:
       enum:
       - MATERIAL
@@ -24226,6 +26437,48 @@ components:
         * `FREMDLEISTUNG` - Fremdleistung
         * `PERSONAL` - Personal / Stunden
         * `SONSTIGES` - Sonstiges (Reisen, Gebühren …)
+    Kostenstelle:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          description: Wie in Arbeitsplatz, Anlage oder Projekt erfasst, z. B. 1000.
+          maxLength: 20
+        bezeichnung:
+          type: string
+          maxLength: 100
+        bereich:
+          $ref: '#/components/schemas/KostenstelleBereichEnum'
+        reihenfolge:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Reihenfolge (Stufenleiter)
+          description: Vorkostenstellen werden in dieser Reihenfolge umgelegt.
+        aktiv:
+          type: boolean
+      required:
+      - bereich
+      - bezeichnung
+      - id
+      - nummer
+    KostenstelleBereichEnum:
+      enum:
+      - VORKOSTENSTELLE
+      - MATERIAL
+      - FERTIGUNG
+      - VERWALTUNG
+      - VERTRIEB
+      type: string
+      description: |-
+        * `VORKOSTENSTELLE` - Vorkostenstelle (wird umgelegt)
+        * `MATERIAL` - Material
+        * `FERTIGUNG` - Fertigung
+        * `VERWALTUNG` - Verwaltung
+        * `VERTRIEB` - Vertrieb
     LagerBuchung:
       type: object
       description: Eingabe für manuelle Buchungen (Zugang/Abgang/Umbuchung).
@@ -24563,6 +26816,31 @@ components:
         * `ANGEBOT` - Angebot
         * `GEWONNEN` - Gewonnen
         * `VERLOREN` - Verloren
+    Leistung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        von:
+          type: integer
+          title: Leistende Vorkostenstelle
+        an:
+          type: integer
+          title: Empfangende Kostenstelle
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          title: Leistungsmenge je Monat
+        einheit:
+          type: string
+          maxLength: 20
+      required:
+      - an
+      - id
+      - menge
+      - von
     Lieferantenartikel:
       type: object
       description: Katalogeintrag mit Preisstaffeln; ``staffeln`` ersetzt beim Schreiben
@@ -25608,6 +27886,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Ausfallzeit'
+    PaginatedBABPeriodeListeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BABPeriodeListe'
     PaginatedBankumsatzList:
       type: object
       required:
@@ -26693,6 +29006,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Job'
+    PaginatedKalkulationListeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/KalkulationListe'
     PaginatedKanalArtikelList:
       type: object
       required:
@@ -26868,6 +29216,76 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Konto'
+    PaginatedKostenartList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Kostenart'
+    PaginatedKostenstelleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Kostenstelle'
     PaginatedLagerbewegungList:
       type: object
       required:
@@ -26973,6 +29391,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Lead'
+    PaginatedLeistungList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Leistung'
     PaginatedLieferantenartikelList:
       type: object
       required:
@@ -27813,6 +30266,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Schichtmodell'
+    PaginatedSchluesselList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Schluessel'
     PaginatedSchwelleList:
       type: object
       required:
@@ -28023,6 +30511,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Stueckliste'
+    PaginatedStundensatzList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Stundensatz'
     PaginatedSyncLaufList:
       type: object
       required:
@@ -28548,6 +31071,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Zugriff'
+    PaginatedZuschlagssatzList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Zuschlagssatz'
     PartnerQuelleEnum:
       enum:
       - MANUELL
@@ -28836,6 +31394,86 @@ components:
         bemerkung:
           type: string
           maxLength: 200
+    PatchedBABPeriode:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        jahr:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+        monat:
+          type: integer
+          maximum: 12
+          minimum: 1
+        bezeichnung:
+          type: string
+          readOnly: true
+        verfahren:
+          allOf:
+          - $ref: '#/components/schemas/BABPeriodeVerfahrenEnum'
+          title: Umlageverfahren
+        status:
+          allOf:
+          - $ref: '#/components/schemas/IntrastatmeldungStatusEnum'
+          readOnly: true
+        bestandsveraenderung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Bestandsveränderung fertige/unfertige Erzeugnisse (€)
+          description: 'Mehrung positiv, Minderung negativ: Herstellkosten des Umsatzes
+            = HK der Erzeugung − Mehrung.'
+        basis_material:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Materialeinzelkosten (manuell, €)
+          description: Leer = aus Fibu-Kostenarten.
+        basis_lohn:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Fertigungslöhne (manuell, €)
+          description: Leer = aus Fibu-Kostenarten.
+        bemerkung:
+          type: string
+          maxLength: 300
+        berechnet_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme SHA-256
+        pruefsumme_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        abgeschlossen_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        abgeschlossen_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ergebnis:
+          type: object
+          nullable: true
+          additionalProperties: true
+          readOnly: true
     PatchedBeleg:
       type: object
       properties:
@@ -29905,6 +32543,109 @@ components:
         bestellung:
           type: integer
           nullable: true
+    PatchedKalkulation:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/KalkulationStatusEnum'
+          readOnly: true
+        art:
+          $ref: '#/components/schemas/KalkulationArtEnum'
+        artikel:
+          type: integer
+        fertigungsauftrag:
+          type: integer
+          nullable: true
+        kunde:
+          type: integer
+          nullable: true
+        bezeichnung:
+          type: string
+          maxLength: 200
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        stichtag:
+          type: string
+          format: date
+          title: Stichtag der Sätze
+        sek_fertigung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          title: Sondereinzelkosten der Fertigung (€)
+        sek_vertrieb:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          title: Sondereinzelkosten des Vertriebs (€)
+        gewinn_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          title: Gewinnaufschlag (%)
+        skonto_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Kundenskonto (%)
+        rabatt_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Kundenrabatt (%)
+        bemerkung:
+          type: string
+        selbstkosten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Selbstkosten gesamt (€)
+        angebotspreis:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Listenverkaufspreis netto gesamt (€)
+        pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme SHA-256
+        pruefsumme_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        festgeschrieben_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        festgeschrieben_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ergebnis:
+          type: object
+          nullable: true
+          additionalProperties: true
+          readOnly: true
     PatchedKanal:
       type: object
       properties:
@@ -30129,6 +32870,53 @@ components:
           type: string
           readOnly: true
           title: Letzter Fehler beim Bestandsabgleich
+    PatchedKostenart:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          maxLength: 20
+        bezeichnung:
+          type: string
+          maxLength: 100
+        art:
+          $ref: '#/components/schemas/KostenartArtEnum'
+        konto_von:
+          type: string
+          description: Fibu-Kontenbereich (gleiche Stellenzahl wie die Konten); leer
+            = nur manuell erfasste Kosten.
+          maxLength: 10
+        konto_bis:
+          type: string
+          maxLength: 10
+        aktiv:
+          type: boolean
+    PatchedKostenstelle:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          description: Wie in Arbeitsplatz, Anlage oder Projekt erfasst, z. B. 1000.
+          maxLength: 20
+        bezeichnung:
+          type: string
+          maxLength: 100
+        bereich:
+          $ref: '#/components/schemas/KostenstelleBereichEnum'
+        reihenfolge:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Reihenfolge (Stufenleiter)
+          description: Vorkostenstellen werden in dieser Reihenfolge umgelegt.
+        aktiv:
+          type: boolean
     PatchedLagerort:
       type: object
       properties:
@@ -30212,6 +33000,26 @@ components:
           type: string
           format: date-time
           readOnly: true
+    PatchedLeistung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        von:
+          type: integer
+          title: Leistende Vorkostenstelle
+        an:
+          type: integer
+          title: Empfangende Kostenstelle
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          title: Leistungsmenge je Monat
+        einheit:
+          type: string
+          maxLength: 20
     PatchedLieferantenartikel:
       type: object
       description: Katalogeintrag mit Preisstaffeln; ``staffeln`` ersetzt beim Schreiben
@@ -30484,6 +33292,21 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
           readOnly: true
+    PatchedSchluessel:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kostenart:
+          type: integer
+        kostenstelle:
+          type: integer
+        anteil:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+          title: Anteil (Gewicht)
     PatchedStempelung:
       type: object
       properties:
@@ -30565,6 +33388,45 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StuecklistenPosition'
+          readOnly: true
+    PatchedStundensatz:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        arbeitsplatz:
+          type: integer
+        maschinensatz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          title: Maschinen-/Platzkostensatz (€/h)
+        lohnsatz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          title: Lohnsatz (€/h)
+          description: Leer = Durchschnitt der Mitarbeiter der Lohngruppe (wie Fertigung).
+        gueltig_ab:
+          type: string
+          format: date
+          title: Gültig ab
+        gueltig_bis:
+          type: string
+          format: date
+          nullable: true
+          title: Gültig bis
+        bemerkung:
+          type: string
+          maxLength: 200
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+        verwendet:
+          type: boolean
           readOnly: true
     PatchedVerrechnung:
       type: object
@@ -30759,6 +33621,46 @@ components:
           format: date-time
           readOnly: true
           title: Geändert am
+    PatchedZuschlagssatz:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        art:
+          allOf:
+          - $ref: '#/components/schemas/SatzartEnum'
+          title: Zuschlag
+        satz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,4})?$
+          title: Satz (%)
+        gueltig_ab:
+          type: string
+          format: date
+          title: Gültig ab
+        gueltig_bis:
+          type: string
+          format: date
+          nullable: true
+          title: Gültig bis
+          description: Leer = unbefristet.
+        quelle:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Aus BAB-Periode
+        bemerkung:
+          type: string
+          maxLength: 200
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+        verwendet:
+          type: boolean
+          readOnly: true
     PlanArbeitsgang:
       type: object
       properties:
@@ -32904,6 +35806,25 @@ components:
       - nummer
       - saldo
       - soll
+    SaetzeUebernehmen:
+      type: object
+      properties:
+        gueltig_ab:
+          type: string
+          format: date
+          description: 'Standard: 1. des Folgemonats.'
+    SatzartEnum:
+      enum:
+      - MGK
+      - FGK
+      - VWGK
+      - VTGK
+      type: string
+      description: |-
+        * `MGK` - Materialgemeinkosten
+        * `FGK` - Fertigungsgemeinkosten
+        * `VWGK` - Verwaltungsgemeinkosten
+        * `VTGK` - Vertriebsgemeinkosten
     Schichtmodell:
       type: object
       properties:
@@ -32972,6 +35893,26 @@ components:
       - code
       - id
       - wochenstunden
+    Schluessel:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kostenart:
+          type: integer
+        kostenstelle:
+          type: integer
+        anteil:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+          title: Anteil (Gewicht)
+      required:
+      - anteil
+      - id
+      - kostenart
+      - kostenstelle
     Schwelle:
       type: object
       properties:
@@ -33126,6 +36067,54 @@ components:
       - ort
       - plz
       - strasse
+    SollIst:
+      type: object
+      properties:
+        vergleichsmenge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        basis:
+          type: string
+        zeilen:
+          type: array
+          items:
+            $ref: '#/components/schemas/SollIstZeile'
+      required:
+      - basis
+      - vergleichsmenge
+      - zeilen
+    SollIstZeile:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        soll:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        ist:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        abweichung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,1})?$
+          nullable: true
+      required:
+      - abweichung
+      - code
+      - ist
+      - name
+      - prozent
+      - soll
     Staffel:
       type: object
       properties:
@@ -33427,6 +36416,52 @@ components:
       description: |-
         * `FEHLER` - FEHLER
         * `WARNUNG` - WARNUNG
+    Stundensatz:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        arbeitsplatz:
+          type: integer
+        maschinensatz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          title: Maschinen-/Platzkostensatz (€/h)
+        lohnsatz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          title: Lohnsatz (€/h)
+          description: Leer = Durchschnitt der Mitarbeiter der Lohngruppe (wie Fertigung).
+        gueltig_ab:
+          type: string
+          format: date
+          title: Gültig ab
+        gueltig_bis:
+          type: string
+          format: date
+          nullable: true
+          title: Gültig bis
+        bemerkung:
+          type: string
+          maxLength: 200
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+        verwendet:
+          type: boolean
+          readOnly: true
+      required:
+      - arbeitsplatz
+      - geaendert_am
+      - gueltig_ab
+      - id
+      - maschinensatz
+      - verwendet
     SyncAnstoss:
       type: object
       properties:
@@ -35168,6 +38203,54 @@ components:
       - parameter
       - zeitpunkt
       - zweck
+    Zuschlagssatz:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        art:
+          allOf:
+          - $ref: '#/components/schemas/SatzartEnum'
+          title: Zuschlag
+        satz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,4})?$
+          title: Satz (%)
+        gueltig_ab:
+          type: string
+          format: date
+          title: Gültig ab
+        gueltig_bis:
+          type: string
+          format: date
+          nullable: true
+          title: Gültig bis
+          description: Leer = unbefristet.
+        quelle:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Aus BAB-Periode
+        bemerkung:
+          type: string
+          maxLength: 200
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+        verwendet:
+          type: boolean
+          readOnly: true
+      required:
+      - art
+      - geaendert_am
+      - gueltig_ab
+      - id
+      - quelle
+      - satz
+      - verwendet
     ZweckEnum:
       enum:
       - ARBZG

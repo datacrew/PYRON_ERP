@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Kalkulation{% endblock %}
+{% block content %}
+{% include "kalkulation/_nav.html" %}
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header">Gültige Zuschlagssätze am {{ heute|date:"d.m.Y" }}</div>
+    <table class="table table-sm mb-0"><tbody>{% for art, z in zuschlaege %}<tr><td>{{ art.label }}</td><td class="text-end">{% if z %}{{ z.satz|zahl:2 }} %<div class="small text-muted">ab {{ z.gueltig_ab|date:"d.m.Y" }}</div>{% else %}<span class="text-danger">fehlt</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+    <div class="card-body small text-muted">{{ anzahl.kostenstellen }} Kostenstellen, {{ anzahl.kostenarten }} Kostenarten, {{ anzahl.stundensaetze }} gültige Stundensätze. <a href="{% url 'kalkulation:saetze' %}">Sätze ansehen</a></div></div></div>
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header d-flex align-items-center">BAB-Perioden{% if darf_anlegen %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'kalkulation:periode_neu' %}"><i class="bi bi-plus"></i> BAB</a>{% endif %}</div>
+    <table class="table table-sm table-hover mb-0 tabelle-karten"><thead class="table-light"><tr><th>Monat</th><th>Verfahren</th><th>Status</th><th class="text-end">MGK / FGK / VwGK / VtGK</th></tr></thead><tbody>
+    {% for p in perioden %}{% with e=p.ergebnis %}<tr><td data-label="Monat"><a href="{% url 'kalkulation:periode_detail' p.pk %}">{{ p.bezeichnung }}</a></td><td data-label="Verfahren">{{ p.get_verfahren_display }}</td><td data-label="Status">{% include "kalkulation/_status.html" with s=p %}</td>
+      <td data-label="Sätze" class="text-end">{% if e %}{% for art, satz in e.saetze.items %}{% if satz %}{{ satz|zahl:2 }} %{% else %}–{% endif %}{% if not forloop.last %} / {% endif %}{% endfor %}{% endif %}</td></tr>{% endwith %}
+    {% empty %}<tr><td colspan="4" class="text-muted text-center">Noch kein BAB.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="col-12"><div class="card"><div class="card-header">Letzte Kalkulationen</div>
+    <table class="table table-sm table-hover mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Art</th><th>Artikel</th><th class="text-end">Menge</th><th class="text-end">Selbstkosten</th><th class="text-end">Listenpreis</th><th>Status</th></tr></thead><tbody>
+    {% for k in kalkulationen %}<tr><td data-label="Nummer"><a href="{% url 'kalkulation:kalkulation_detail' k.pk %}">{{ k.nummer }}</a></td><td data-label="Art">{{ k.get_art_display }}</td><td data-label="Artikel">{{ k.artikel.artikelnummer }} {{ k.artikel.bezeichnung }}{% if k.kunde %}<div class="small text-muted">{{ k.kunde.name }}</div>{% endif %}</td><td data-label="Menge" class="text-end">{{ k.menge|menge }}</td><td data-label="Selbstkosten" class="text-end">{{ k.selbstkosten|euro }}</td><td data-label="Listenpreis" class="text-end">{{ k.angebotspreis|euro }}</td><td data-label="Status">{% include "kalkulation/_status.html" with s=k %}</td></tr>
+    {% empty %}<tr><td colspan="7" class="text-muted text-center">Noch keine Kalkulation.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

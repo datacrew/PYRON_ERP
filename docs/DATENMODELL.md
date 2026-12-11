@@ -1589,3 +1589,47 @@ Regeln:
   `intrastat_meldung_gobd` (abgeschlossene Meldung weder UPDATE noch DELETE; beim Wechsel auf `ABGESCHLOSSEN`
   müssen beide Dateien gefüllt sein und `pruefsumme_* = encode(sha256(convert_to(datei,'UTF8')),'hex')`),
   `intrastat_position_gobd` und `intrastat_quelle_gobd` (kein INSERT/UPDATE/DELETE bei abgeschlossener Meldung).
+
+### Kalkulation (P5 / Feature D1, `apps/kalkulation`)
+
+```mermaid
+erDiagram
+    KOSTENART ||--o{ VERTEILUNGSSCHLUESSEL : "CASCADE"
+    KOSTENSTELLE ||--o{ VERTEILUNGSSCHLUESSEL : "PROTECT"
+    KOSTENSTELLE ||--o{ LEISTUNGSBEZIEHUNG : "von / an, PROTECT"
+    BABPERIODE ||--o{ BABKOSTENZEILE : "CASCADE (nur Entwurf)"
+    KOSTENART ||--o{ BABKOSTENZEILE : "PROTECT"
+    KOSTENSTELLE |o--o{ BABKOSTENZEILE : "PROTECT (leer = per Schlüssel verteilen)"
+    BABPERIODE |o--o{ ZUSCHLAGSSATZ : "quelle, PROTECT"
+    ARBEITSPLATZ ||--o{ STUNDENSATZ : "PROTECT"
+    ARTIKEL ||--o{ KALKULATION : "PROTECT"
+    FERTIGUNGSAUFTRAG |o--o{ KALKULATION : "PROTECT"
+    GESCHAEFTSPARTNER |o--o{ KALKULATION : "kunde, PROTECT"
+```
+
+| Tabelle | Wichtige Felder | Schlüssel / Typen | Werte |
+|---|---|---|---|
+| `kalkulation_kostenstelle` (neu) | `nummer`, `bezeichnung`, `bereich`, `aktiv` | unique `nummer` | `bereich`: `VORKOSTENSTELLE`, `MATERIAL`, `FERTIGUNG`, `VERWALTUNG`, `VERTRIEB` |
+| `kalkulation_kostenart` (neu) | `nummer`, `bezeichnung`, `art`, `konto_von`, `konto_bis`, `aktiv` | unique `nummer`; Check `kalkulation_kostenart_bereich_vollstaendig` (Kontenbereich leer oder vollständig) | `art`: `GEMEINKOSTEN`, `MATERIAL_EK` (Basis MGK), `LOHN_EK` (Basis FGK) |
+| `kalkulation_verteilungsschluessel` (neu) | `kostenart_id`, `kostenstelle_id`, `anteil` | unique (`kostenart`, `kostenstelle`); Check `anteil > 0` | Gewichte, werden auf 100 % normiert |
+| `kalkulation_leistungsbeziehung` (neu) | `von_id`, `an_id`, `menge`, `einheit` | unique (`von`, `an`); Check `von ≠ an`, `menge > 0` | innerbetriebliche Leistungen der Vorkostenstellen |
+| `kalkulation_babperiode` (neu) | `jahr`, `monat`, `verfahren`, `status`, `bestandsveraenderung`, `basis_material`, `basis_lohn`, `ergebnis_json`, `pruefsumme`, `berechnet_am`, `erstellt_von_id`, `abgeschlossen_von_id`, `abgeschlossen_am` | unique (`jahr`, `monat`) | `verfahren`: `STUFENLEITER`, `GLEICHUNG`; `status`: `ENTWURF`, `ABGESCHLOSSEN` |
+| `kalkulation_babkostenzeile` (neu) | `periode_id`, `kostenart_id`, `kostenstelle_id`, `betrag`, `text` | – | manuelle Primärkosten (Korrekturen, kalkulatorische Kosten) |
+| `kalkulation_zuschlagssatz` (neu) | `art`, `satz`, `gueltig_ab`, `gueltig_bis`, `quelle_id`, `bemerkung`, `geaendert_von_id`, `geaendert_am` | unique (`art`, `gueltig_ab`); Check `gueltig_bis ≥ gueltig_ab` | `art`: `MGK`, `FGK`, `VWGK`, `VTGK` |
+| `kalkulation_stundensatz` (neu) | `arbeitsplatz_id`, `maschinensatz`, `lohnsatz`, `gueltig_ab`, `gueltig_bis`, `bemerkung` | unique (`arbeitsplatz`, `gueltig_ab`); Check `gueltig_bis ≥ gueltig_ab` | €/h |
+| `kalkulation_kalkulation` (neu) | `nummer`, `art`, `status`, `artikel_id`, `fertigungsauftrag_id`, `kunde_id`, `bezeichnung`, `menge`, `stichtag`, `sek_fertigung`, `sek_vertrieb`, `gewinn_prozent`, `skonto_prozent`, `rabatt_prozent`, `ergebnis_json`, `pruefsumme`, `selbstkosten`, `angebotspreis`, `festgeschrieben_von_id`, `festgeschrieben_am` | unique `nummer` (Nummernkreis `KALK`); Index (`status`, `art`) | `art`: `ARTIKEL`, `FA`, `ANGEBOT`; `status`: `ENTWURF`, `FESTGESCHRIEBEN` |
+
+Regeln:
+- Primärkosten (`kalkulation.services.primaerkosten`): Fibu-Salden der Konten im Kontenbereich je Kostenart für den
+  Monat, verteilt nach Verteilungsschlüssel, plus manuelle Kostenzeilen.
+- Umlage: Stufenleiterverfahren (Vorkostenstellen in fester Reihenfolge, keine Rückflüsse) oder Gleichungsverfahren
+  (lineares Gleichungssystem mit gegenseitigen Leistungen, exakte Verrechnungspreise); umgelegte Vorkostenstellen
+  sind danach entlastet (`0.00`).
+- Sätze: Zuschlagssätze aus dem BAB (MGK auf Materialeinzelkosten, FGK auf Fertigungslöhne, VwGK/VtGK auf
+  Herstellkosten des Umsatzes) mit Gültigkeitszeitraum; ein neuer Satz beendet den vorherigen am Vortag.
+  Verwendete Sätze (festgeschriebene Kalkulation im Zeitraum) sind nicht mehr änderbar.
+- GoBD (PostgreSQL-Trigger, Migration `kalkulation 0002_gobd_trigger`, alle in `erp_pruefen`):
+  `kalkulation_bab_gobd` (abgeschlossene Periode weder UPDATE noch DELETE; beim Abschluss Ergebnis und
+  SHA-256-Prüfsumme Pflicht), `kalkulation_babzeile_gobd` (keine Änderung von Kostenzeilen abgeschlossener
+  Perioden), `kalkulation_kalkulation_gobd` (festgeschriebene Kalkulation unveränderbar, Prüfsumme Pflicht).
+  Kalkulationen speichern ihr Ergebnis als Momentaufnahme – spätere Satzänderungen wirken nicht zurück.

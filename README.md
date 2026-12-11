@@ -934,6 +934,41 @@ Neue App `apps/intrastat` (eigenes Menümodul **Intrastat**, Rechte-Modul `intra
   Lohnveredelung und Dreiecksgeschäfte nicht automatisch; Feiertage in der Abgabefrist nicht berücksichtigt.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 36.
 
+### Kalkulation: BAB, Zuschlagssätze, Vor-/Angebotskalkulation (P5 / Feature D1)
+
+Neue App `apps/kalkulation` (eigenes Menümodul **Kalkulation**, Rechte-Modul `kalkulation`).
+
+- **Grundlagen:** Kostenstellen (Vorkostenstellen und Hauptkostenstellen der Bereiche Material, Fertigung,
+  Verwaltung, Vertrieb; Reihenfolge für die Stufenleiter), Kostenarten mit Fibu-Kontenbereich (Gemeinkosten,
+  Einzelkosten Material bzw. Lohn), Verteilungsschlüssel (Gewichte) und Leistungsbeziehungen der Vorkostenstellen.
+- **BAB je Monat:** Primärkosten = Saldo der Fibu-Konten mit Belegdatum im Monat (Periodenabgrenzung) plus zusätzlich
+  erfasste Kosten; centgenaue Verteilung nach Schlüssel; Umlage nach **Stufenleiterverfahren** oder
+  **Gleichungsverfahren** (simultan, exakt mit Brüchen gelöst); Zuschlagssätze MGK (auf Materialeinzelkosten), FGK (auf
+  Fertigungslöhne), VwGK/VtGK (auf Herstellkosten des Umsatzes inkl. Bestandsveränderung). Matrixansicht Kostenarten ×
+  Kostenstellen, Umlagen mit Verrechnungssätzen, Hinweise. Abschluss sperrt die Periode (SHA-256), danach Übernahme
+  der Sätze ab Folgemonat.
+- **Sätze mit Gültigkeitszeitraum:** Zuschlagssätze und Stundensätze je Arbeitsplatz (Maschinen-/Platzkostensatz,
+  optional Lohnsatz). Ein neuer Satz beendet den unbefristeten Vorgänger; Überschneidungen werden abgewiesen.
+- **Kalkulation:** Vorkalkulation Artikel (Stückliste erste Ebene, aktiver Arbeitsplan; Handelsware mit EK) und
+  Fertigungsauftrag, Angebotskalkulation mit Gewinnaufschlag, Skonto und Rabatt (im Hundert). Schema MEK → MK → FK
+  (inkl. Maschinenstunden und SEK) → HK → SK → BVP → ZVP → LVP, gesamt und je Stück. Nummernkreis `KALK`.
+- **Soll/Ist** mit der Nachkalkulation des Fertigungsauftrags (Ist-Material, Ist-Zeiten aus BDE/Akkord, Soll auf
+  Gutmenge bzw. Auftragsmenge skaliert, Gemeinkosten zu den Sätzen der Vorkalkulation).
+- **GoBD:** festgeschriebene Kalkulationen enthalten alle verwendeten Sätze als Momentaufnahme (keine Rückwirkung);
+  verwendete Sätze sind unveränderbar. Trigger `kalkulation_bab_gobd`, `kalkulation_babzeile_gobd`,
+  `kalkulation_kalkulation_gobd` (in `erp_pruefen`, jetzt 41 Pflicht-Trigger).
+- **Rechte:** lesen = ansehen; anlegen = Kalkulation/BAB-Entwurf; aendern = **Sätze und Grundlagen pflegen**;
+  freigeben = BAB abschließen, Sätze übernehmen, festschreiben; loeschen = Entwürfe. Profile: Buchhaltung alles,
+  Leitung lesen + freigeben, Vertrieb lesen + anlegen, Einkauf/Produktion lesen.
+- **REST-API:** `/api/v1/kalkulation/` mit `kostenstellen`, `kostenarten`, `schluessel`, `leistungen`, `bab`
+  (Aktionen `berechnen`, `abschliessen`, `saetze-uebernehmen`), `zuschlagssaetze` und `stundensaetze` (Filter
+  `gueltig_am`), `kalkulationen` (Aktionen `berechnen`, `festschreiben`, `kopieren`, `soll-ist`). Fachfehler → 409.
+- Hilfeartikel `hilfe/kalkulation.md`.
+- **Grenzen:** Kostenstellenstruktur, Schlüssel und Verfahren mit Steuerberater/Controlling abstimmen; Stückliste nur
+  erste Ebene (Halbzeuge zum Bestandspreis); Ist-Platzkosten im Soll/Ist mit dem Platzkostensatz aus dem
+  Arbeitsplatz-Stamm (wie die Nachkalkulation der Fertigung); keine Plankostenrechnung, keine Deckungsbeitragsrechnung.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 37.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
