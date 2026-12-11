@@ -693,6 +693,25 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt C1. Neue
   Ausgleichszölle, Kontingente, Verbrauchsteuern oder Zollwert-Hinzurechnungen; Nebenkosten nicht in der
   EUSt-Bemessung; Referenz-Einstandspreis ohne Auswirkung auf Lagerbewertung
 
+### P5 / C2 – Intrastat-Meldungen (**umgesetzt** auf Branch `feature/intrastat`)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt C2. Neue App `apps/intrastat`.
+- ✅ Erfassung Eingang (Wareneingang, EU-Lieferant) und Versendung (gebuchte Lieferscheine, EU-Lieferland) mit
+  Warennummer, Partner-/Ursprungsland, Eigenmasse, Rechnungsbetrag, Art des Geschäfts, Verkehrszweig, Bundesland,
+  USt-IdNr. und Lieferbedingung (Info); Einzelvorgänge je Position nachvollziehbar
+- ✅ Aggregation je Warennummer/Land/Merkmalen, Schwellenprüfung (Vorjahr, kumuliert im laufenden Jahr, manuell),
+  12-Monats-Übersicht mit Abgabefrist
+- ✅ Plausibilitätsprüfung (Fehler sperren den Abschluss), Positionskorrektur im Entwurf
+- ✅ Export INSTAT/XML 6.2 und CSV für IDEV, Beispieldateien `docs/beispiele/intrastat_*`
+- ✅ Rechte-Modul `intrastat` (anlegen/aendern/freigeben/loeschen), Profile Buchhaltung, Leitung, Einkauf, Vertrieb
+- ✅ GoBD: Abschluss mit SHA-256, drei Trigger in `erp_pruefen`, Korrektur nur als Berichtigungsmeldung
+- ✅ Hilfeseite `hilfe/intrastat.md`, REST-API `intrastat/meldungen` und `intrastat/positionen`;
+  `docs/schema.yml` neu erzeugt
+- ✅ 28 Tests `apps/intrastat/tests.py` (Aggregation, Schwellen, Plausibilität, Export gegen Beispieldateien, GoBD,
+  Berichtigung, Rechte, API, Query-Budget ≤ 15), Intrastat-Seiten im Mobil-Check
+- offen/Grenzen: keine direkte Übermittlung (manueller Upload in IDEV); Formate und Schwellen vor Produktivbetrieb
+  mit Steuerberater/Destatis abgleichen; Retouren, Gutschriften, Lohnveredelung, Dreiecksgeschäfte nicht automatisch;
+  Feiertage in der Abgabefrist nicht berücksichtigt
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

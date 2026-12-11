@@ -183,12 +183,12 @@ Ergänzt am 10.12.2026. Schätzungen in Personentagen (PT) als Spanne inkl. Test
 **Aufwand:** 6–9 PT
 
 **Abnahmekriterien:**
-- [ ] Erfassung Eingang (Wareneingang) und Versendung (Lieferung) mit allen Pflichtmerkmalen
-- [ ] Schwellenprüfung, Monatsmeldung mit Plausibilitätsprüfungen, Export CSV/XML für IDEV
-- [ ] Tests: Aggregation je Warennummer/Land, Schwellenwerte, Exportformat gegen Beispieldatei
-- [ ] Rechte: Meldung erstellen/abschließen nur mit Fibu-/Intrastat-Recht
-- [ ] GoBD: abgeschlossene Meldungen und Exportdateien unveränderbar archiviert (Prüfsumme), Korrektur nur als Berichtigungsmeldung
-- [ ] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
+- [x] Erfassung Eingang (Wareneingang) und Versendung (Lieferung) mit allen Pflichtmerkmalen
+- [x] Schwellenprüfung, Monatsmeldung mit Plausibilitätsprüfungen, Export CSV/XML für IDEV
+- [x] Tests: Aggregation je Warennummer/Land, Schwellenwerte, Exportformat gegen Beispieldatei
+- [x] Rechte: Meldung erstellen/abschließen nur mit Fibu-/Intrastat-Recht
+- [x] GoBD: abgeschlossene Meldungen und Exportdateien unveränderbar archiviert (Prüfsumme), Korrektur nur als Berichtigungsmeldung
+- [x] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
 
 ### D1 Kalkulation: BAB, Zuschlagssätze, Vor-/Angebotskalkulation
 **Aufwand:** 12–18 PT

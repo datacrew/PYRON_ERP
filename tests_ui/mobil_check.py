@@ -125,6 +125,18 @@ def seiten(page, basis):
             if href.split("?")[0].rstrip("/").split("/")[-1].isdigit():
                 liste.append(href.split("?")[0])
                 break
+    # Intrastat (C2): Übersicht, Meldungen inkl. Detail und Position, Einstellungen
+    liste += ["/intrastat/", "/intrastat/meldungen/", "/intrastat/meldungen/neu/", "/intrastat/einstellungen/"]
+    page.goto(basis + "/intrastat/meldungen/")
+    for href in page.locator('main a[href^="/intrastat/meldungen/"]').evaluate_all(
+            "els => els.map(e => e.getAttribute('href'))"):
+        if href.rstrip("/").split("/")[-1].isdigit():
+            liste.append(href)
+            page.goto(basis + href)
+            pos = page.locator('main a[href^="/intrastat/positionen/"]')
+            if pos.count():
+                liste.append(pos.first.get_attribute("href"))
+            break
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):
