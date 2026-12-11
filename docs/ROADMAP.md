@@ -673,7 +673,7 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt B2. Aufb
   gleitender Ø (kein Niederstwertprinzip/FIFO), keine automatische Fibu-Buchung der Inventurdifferenzen, Zonen
   manuell am Lagerplatz pflegen
 
-### P5 / C1 – Zoll-Stammdaten & Referenzkalkulation (**umgesetzt** auf Branch `feature/zoll-kalkulation`)
+### P5 / C1 – Zoll-Stammdaten & Referenzkalkulation (**umgesetzt** auf Branch `feature/zoll-kalkulation`, PR #29)
 Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt C1. Neue App `apps/zoll`.
 - ✅ Artikel: Zolltarifnummer mit Formatprüfung (8/10-stellig, Normalisierung), Ursprungsland, Netto-/Bruttogewicht,
   Präferenzkennzeichen (Migration `stammdaten 0008`)
