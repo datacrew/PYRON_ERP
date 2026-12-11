@@ -712,7 +712,7 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt C2. Neue
   mit Steuerberater/Destatis abgleichen; Retouren, Gutschriften, Lohnveredelung, Dreiecksgeschäfte nicht automatisch;
   Feiertage in der Abgabefrist nicht berücksichtigt
 
-### P5 / E1 – Versanddienstleister & Versandetiketten (**umgesetzt** auf Branch `feature/versanddienstleister`, PR #PR_E1)
+### P5 / E1 – Versanddienstleister & Versandetiketten (**umgesetzt** auf Branch `feature/versanddienstleister`, PR #32)
 Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E1. Neue App `apps/paketversand`
 (`apps/versand` mit Touren und Versandlager bleibt unverändert).
 - ✅ Adapter-Schicht `paketversand.adapter` mit Mock (Default, ohne Netz), DHL, DPD, UPS und GLS:
