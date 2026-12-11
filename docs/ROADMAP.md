@@ -650,7 +650,7 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt B1.
 - offen/Grenzen: Rücksendeetikett-Kontext im Etiketten-Designer (A2) als Folgepunkt, E-Mail des Retourenscheins
   über `apps/postfach` als Folgepunkt, kein Kunden-Selbstservice (E8), Gutschrift nur mit Rechnungsbezug
 
-### P5 / B2 – Inventur-Ausbau (**umgesetzt** auf Branch `feature/inventur-ausbau`, PR offen)
+### P5 / B2 – Inventur-Ausbau (**umgesetzt** auf Branch `feature/inventur-ausbau`, PR #28)
 Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt B2. Aufbauend auf der bestehenden Inventur in
 `apps/lager` (keine neue App).
 - ✅ Stichtags- und permanente Inventur je Lagerort, optional Zone (`Lagerplatz.zone`) und Artikelbereich; keine
