@@ -712,7 +712,7 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt C2. Neue
   mit Steuerberater/Destatis abgleichen; Retouren, Gutschriften, Lohnveredelung, Dreiecksgeschäfte nicht automatisch;
   Feiertage in der Abgabefrist nicht berücksichtigt
 
-### P5 / D1 – Kalkulation: BAB, Zuschlagssätze, Vor-/Angebotskalkulation (**umgesetzt** auf Branch `feature/kalkulation-bab`)
+### P5 / D1 – Kalkulation: BAB, Zuschlagssätze, Vor-/Angebotskalkulation (**umgesetzt** auf Branch `feature/kalkulation-bab`, PR #31)
 Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt D1. Neue App `apps/kalkulation`.
 - ✅ Grundlagen: Kostenstellen (Vorkosten-, Material-, Fertigungs-, Verwaltungs-, Vertriebsstellen), Kostenarten mit
   Kontenbereich aus der Fibu, Verteilungsschlüssel, innerbetriebliche Leistungsbeziehungen
