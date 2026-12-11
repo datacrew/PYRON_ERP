@@ -28,7 +28,12 @@ HILFE_ARTIKEL = {
     "mindestrestlaufzeit_tage": "Bei der Auslieferung werden nur Chargen vorgeschlagen, deren MHD noch mindestens "
                                 "so viele Tage entfernt ist (0 = nur abgelaufene ausschließen).",
     "ean": "EAN/GTIN für Scanner und EDI.",
-    "zolltarifnummer": "Warennummer für Exporte und Zollpapiere.",
+    "zolltarifnummer": "Warennummer: 8-stellig (KN, Intrastat/Ausfuhr) oder 10-stellig (TARIC, Einfuhr); Leerzeichen "
+                       "werden entfernt. Grundlage für Zollsätze und Einfuhrkalkulation.",
+    "gewicht_kg": "Gewicht inklusive Verpackung je Einheit (Versand).",
+    "nettogewicht_kg": "Eigenmasse ohne Verpackung je Einheit (Zoll, Intrastat).",
+    "ursprungsland": "Nichtpräferenzieller Ursprung, ISO-Code (z. B. CN). Bestimmt den Zollsatz.",
+    "praeferenzberechtigt": "Nur ankreuzen, wenn ein gültiger Ursprungsnachweis vorliegt – dann gilt der Präferenzsatz.",
     "aktiv": "Inaktive Artikel können nicht mehr in neuen Belegen gewählt werden.",
 }
 HILFE_PARTNER = {
@@ -50,7 +55,8 @@ urlpatterns = [
 urlpatterns += crud_urls(
     "artikel", Artikel, M,
     felder=["artikelnummer", "bezeichnung", "art", "einheit", "steuersatz", "einkaufspreis", "verkaufspreis",
-            "chargenpflicht", "seriennummernpflicht", "mhd_pflicht", "mindestrestlaufzeit_tage", "gewicht_kg", "ean", "zolltarifnummer", "aktiv", "beschreibung"],
+            "chargenpflicht", "seriennummernpflicht", "mhd_pflicht", "mindestrestlaufzeit_tage", "gewicht_kg", "nettogewicht_kg", "ean", "zolltarifnummer", "ursprungsland",
+            "praeferenzberechtigt", "aktiv", "beschreibung"],
     spalten=[("Artikelnr.", "artikelnummer"), ("Bezeichnung", "bezeichnung"), ("Art", "art"),
              ("Einheit", "einheit"), ("VK netto", "verkaufspreis"), ("Charge", "chargenpflicht"), ("Aktiv", "aktiv")],
     suchfelder=["artikelnummer", "bezeichnung", "ean"], widgets=TEXT2, feldhilfen=HILFE_ARTIKEL,
