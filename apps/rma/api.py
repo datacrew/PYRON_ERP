@@ -9,6 +9,7 @@ from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.core.api_standard import Filter
 from apps.core.permissions import ModulRecht
@@ -353,17 +354,15 @@ class RMAStatistikSerializer(serializers.Serializer):
     gruende = RMAGrundStatistikSerializer(many=True)
 
 
-class RMAStatistikViewSet(viewsets.GenericViewSet):
-    """Retourenquote je Artikel/Kunde, Gründe und Kosten im Zeitraum (Quote = retournierte / gelieferte Menge)."""
+class RMAStatistikView(APIView):
+    """Retourenquote je Artikel/Kunde, Gründe und Kosten im Zeitraum (Quote = retournierte / gelieferte Menge).
+    Auswertung statt Liste – daher wie die übrigen Auswertungs-Endpunkte ohne Seitenaufteilung."""
     permission_classes = [ModulRecht]
     modul_code = "rma"
-    filter_backends = []
-    pagination_class = None
-    serializer_class = RMAStatistikSerializer
 
     @extend_schema(parameters=[OpenApiParameter(n, OpenApiTypes.DATE, description=f.beschreibung)
-                               for n, f in STATISTIK_PARAMETER.items()])
-    def list(self, request):
+                               for n, f in STATISTIK_PARAMETER.items()], responses=RMAStatistikSerializer)
+    def get(self, request):
         fehler, werte = {}, {}
         for name, f in STATISTIK_PARAMETER.items():
             roh = request.query_params.get(name)
@@ -381,4 +380,4 @@ class RMAStatistikViewSet(viewsets.GenericViewSet):
         daten = {"von": von, "bis": bis, "kennzahlen": services.kennzahlen(von, bis),
                  "artikel": services.quote_je_artikel(von, bis), "kunden": services.quote_je_kunde(von, bis),
                  "gruende": services.gruende(von, bis)}
-        return Response(self.get_serializer(daten).data)
+        return Response(RMAStatistikSerializer(daten).data)

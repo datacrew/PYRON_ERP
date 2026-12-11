@@ -12266,9 +12266,10 @@ paths:
           description: ''
   /api/v1/rma/statistik/:
     get:
-      operationId: rma_statistik_list
-      description: Retourenquote je Artikel/Kunde, Gründe und Kosten im Zeitraum (Quote
-        = retournierte / gelieferte Menge).
+      operationId: rma_statistik_retrieve
+      description: |-
+        Retourenquote je Artikel/Kunde, Gründe und Kosten im Zeitraum (Quote = retournierte / gelieferte Menge).
+        Auswertung statt Liste – daher wie die übrigen Auswertungs-Endpunkte ohne Seitenaufteilung.
       parameters:
       - in: query
         name: bis
@@ -12293,9 +12294,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/RMAStatistik'
+                $ref: '#/components/schemas/RMAStatistik'
           description: ''
   /api/v1/rueckmeldungen/:
     get:
