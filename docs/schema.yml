@@ -5432,7 +5432,7 @@ paths:
         required: false
         in: query
         description: 'Zulässig: ARTIKEL, LAGERPLATZ, CHARGE, WARENEINGANG, PACKSTUECK,
-          FREI. Mehrere Werte mit Komma.'
+          INVENTUR, FREI. Mehrere Werte mit Komma.'
         schema:
           type: string
       - name: q
@@ -5565,7 +5565,7 @@ paths:
         required: false
         in: query
         description: 'Zulässig: ARTIKEL, LAGERPLATZ, CHARGE, WARENEINGANG, PACKSTUECK,
-          FREI. Mehrere Werte mit Komma.'
+          INVENTUR, FREI. Mehrere Werte mit Komma.'
         schema:
           type: string
       - name: q
@@ -7504,6 +7504,577 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ICImportErgebnis'
+          description: ''
+  /api/v1/inventuren/:
+    get:
+      operationId: inventuren_list
+      description: Inventuren. POST legt eine Inventur samt Zählliste an; Statuswechsel
+        über die Aktionen.
+      parameters:
+      - name: art
+        required: false
+        in: query
+        description: 'Zulässig: STICHTAG, PERMANENT. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: lagerort
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, bezeichnung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: stichtag, nummer, status, erstellt_am.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: OFFEN, FREIGABE, GEBUCHT, STORNIERT. Mehrere Werte
+          mit Komma.'
+        schema:
+          type: string
+      - name: stichtag_bis
+        required: false
+        in: query
+        description: Stichtag bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: stichtag_von
+        required: false
+        in: query
+        description: Stichtag ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: verfahren
+        required: false
+        in: query
+        description: 'Zulässig: FORTSCHREIBUNG, SPERRE. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: zone
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      tags:
+      - inventuren
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInventurList'
+          description: ''
+    post:
+      operationId: inventuren_create
+      description: Inventuren. POST legt eine Inventur samt Zählliste an; Statuswechsel
+        über die Aktionen.
+      tags:
+      - inventuren
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InventurAnlage'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InventurAnlage'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InventurAnlage'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventurDetail'
+          description: ''
+  /api/v1/inventuren/{id}/:
+    get:
+      operationId: inventuren_retrieve
+      description: Inventuren. POST legt eine Inventur samt Zählliste an; Statuswechsel
+        über die Aktionen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Inventur identifiziert.
+        required: true
+      tags:
+      - inventuren
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventurDetail'
+          description: ''
+  /api/v1/inventuren/{id}/abschliessen/:
+    post:
+      operationId: inventuren_abschliessen_create
+      description: Zählung abschließen → „Zur Freigabe“ (alle Positionen gezählt,
+        keine offene Zweitzählung).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Inventur identifiziert.
+        required: true
+      tags:
+      - inventuren
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventurDetail'
+          description: ''
+  /api/v1/inventuren/{id}/auftrag_abschliessen/:
+    post:
+      operationId: inventuren_auftrag_abschliessen_create
+      description: Zählauftrag abschließen (alle Positionen des Auftrags gezählt).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Inventur identifiziert.
+        required: true
+      tags:
+      - inventuren
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InventurZaehlauftragWahl'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InventurZaehlauftragWahl'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InventurZaehlauftragWahl'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventurDetail'
+          description: ''
+  /api/v1/inventuren/{id}/freigeben/:
+    post:
+      operationId: inventuren_freigeben_create
+      description: 'Freigabe (Recht „freigeben“): Bewertung zum Bestandspreis und
+        unveränderliche Buchung der Differenzen als Inventurkorrektur.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Inventur identifiziert.
+        required: true
+      tags:
+      - inventuren
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventurDetail'
+          description: ''
+  /api/v1/inventuren/{id}/nachtragen/:
+    post:
+      operationId: inventuren_nachtragen_create
+      description: Beim Zählen gefundene, nicht in der Zählliste enthaltene Ware nachtragen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Inventur identifiziert.
+        required: true
+      tags:
+      - inventuren
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InventurNachtrag'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InventurNachtrag'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InventurNachtrag'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventurPosition'
+          description: ''
+  /api/v1/inventuren/{id}/stornieren/:
+    post:
+      operationId: inventuren_stornieren_create
+      description: Inventur ohne Buchung stornieren (Recht „loeschen“).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Inventur identifiziert.
+        required: true
+      tags:
+      - inventuren
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InventurGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InventurGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InventurGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventurDetail'
+          description: ''
+  /api/v1/inventuren/{id}/zaehlen/:
+    post:
+      operationId: inventuren_zaehlen_create
+      description: Zählung erfassen (Recht „aendern“). Löst bei Abweichung über der
+        Toleranz die Zweitzählung aus; jede Erfassung wird unveränderlich protokolliert.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Inventur identifiziert.
+        required: true
+      tags:
+      - inventuren
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InventurZaehl'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InventurZaehl'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InventurZaehl'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventurPosition'
+          description: ''
+  /api/v1/inventuren/{id}/zurueckweisen/:
+    post:
+      operationId: inventuren_zurueckweisen_create
+      description: Zur Nachzählung zurückgeben (Recht „freigeben“).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Inventur identifiziert.
+        required: true
+      tags:
+      - inventuren
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InventurGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InventurGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InventurGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventurDetail'
+          description: ''
+  /api/v1/inventurpositionen/:
+    get:
+      operationId: inventurpositionen_list
+      description: Zählpositionen (lesend); Zählen über `POST /api/v1/inventuren/{id}/zaehlen/`.
+      parameters:
+      - name: artikel
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: inventur
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: lagerplatz
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: offen
+        required: false
+        in: query
+        description: 'ja: noch zu zählen (inkl. offener Zweitzählung).'
+        schema:
+          type: boolean
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: artikel__artikelnummer, artikel__bezeichnung,
+          lagerplatz__code, charge__chargennummer.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: lagerplatz, artikel, id.'
+        schema:
+          type: string
+      - name: zaehlauftrag
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: zweitzaehlung_noetig
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      tags:
+      - inventurpositionen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInventurPositionList'
+          description: ''
+  /api/v1/inventurpositionen/{id}/:
+    get:
+      operationId: inventurpositionen_retrieve
+      description: Zählpositionen (lesend); Zählen über `POST /api/v1/inventuren/{id}/zaehlen/`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Inventurposition identifiziert.
+        required: true
+      tags:
+      - inventurpositionen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventurPosition'
+          description: ''
+  /api/v1/inventurprotokoll/:
+    get:
+      operationId: inventurprotokoll_list
+      description: Unveränderliches Inventurprotokoll (GoBD).
+      parameters:
+      - name: aktion
+        required: false
+        in: query
+        description: 'Zulässig: ANGELEGT, GEZAEHLT, NACHTRAG, ZWEITZAEHLUNG, AUFTRAG_FERTIG,
+          ABGESCHLOSSEN, ZURUECK, GEBUCHT, FREIGEGEBEN, STORNIERT. Mehrere Werte mit
+          Komma.'
+        schema:
+          type: string
+      - name: benutzer
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: inventur
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: position
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt.'
+        schema:
+          type: string
+      tags:
+      - inventurprotokoll
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInventurProtokollList'
+          description: ''
+  /api/v1/inventurprotokoll/{id}/:
+    get:
+      operationId: inventurprotokoll_retrieve
+      description: Unveränderliches Inventurprotokoll (GoBD).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Inventurprotokoll identifiziert.
+        required: true
+      tags:
+      - inventurprotokoll
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventurProtokoll'
           description: ''
   /api/v1/jobs/:
     get:
@@ -19269,6 +19840,7 @@ components:
       - CHARGE
       - WARENEINGANG
       - PACKSTUECK
+      - INVENTUR
       - FREI
       type: string
       description: |-
@@ -19277,6 +19849,7 @@ components:
         * `CHARGE` - Charge / Seriennummer
         * `WARENEINGANG` - Wareneingang
         * `PACKSTUECK` - Packstück (Lieferschein)
+        * `INVENTUR` - Zähletikett (Inventur)
         * `FREI` - Frei (ohne Datenquelle)
     EtikettenVariablen:
       type: object
@@ -19584,6 +20157,7 @@ components:
             * `CHARGE` - Charge / Seriennummer
             * `WARENEINGANG` - Wareneingang
             * `PACKSTUECK` - Packstück (Lieferschein)
+            * `INVENTUR` - Zähletikett (Inventur)
             * `FREI` - Frei (ohne Datenquelle)
         format:
           type: integer
@@ -19668,6 +20242,7 @@ components:
             * `CHARGE` - Charge / Seriennummer
             * `WARENEINGANG` - Wareneingang
             * `PACKSTUECK` - Packstück (Lieferschein)
+            * `INVENTUR` - Zähletikett (Inventur)
             * `FREI` - Frei (ohne Datenquelle)
         format:
           type: integer
@@ -20354,6 +20929,709 @@ components:
       - status
       - ueberfaellig
       - vertretung_fuer
+    Inventur:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+          title: Inventurnummer
+        art:
+          allOf:
+          - $ref: '#/components/schemas/InventurArtEnum'
+          readOnly: true
+          title: Inventurart
+        lagerort:
+          type: integer
+          readOnly: true
+        lagerort_code:
+          type: string
+          readOnly: true
+        zone:
+          type: string
+          readOnly: true
+          description: Nur Lagerplätze dieser Zone zählen. Leer = ganzer Lagerort.
+        artikel_praefix:
+          type: string
+          readOnly: true
+          title: Artikelnummer beginnt mit
+          description: Optionaler Artikelbereich (z. B. für die permanente Inventur).
+        stichtag:
+          type: string
+          format: date
+          readOnly: true
+        bezeichnung:
+          type: string
+          readOnly: true
+        verfahren:
+          allOf:
+          - $ref: '#/components/schemas/InventurVerfahrenEnum'
+          readOnly: true
+          title: Bestandsbuchungen während der Zählung
+        blindzaehlung:
+          type: boolean
+          readOnly: true
+          title: Blindzählung
+          description: Zähler sehen den Buchbestand nicht.
+        zweitzaehlung:
+          type: boolean
+          readOnly: true
+          title: Zweitzählung bei Abweichung
+        toleranz_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Toleranz für Zweitzählung (%)
+          description: Abweichungen bis zu diesem Prozentsatz des Buchbestands lösen
+            keine Zweitzählung aus. 0 = jede Abweichung.
+        zweitzaehlung_anderer_zaehler:
+          type: boolean
+          readOnly: true
+          title: Zweitzählung durch andere Person
+          description: Die Zweitzählung muss von einer anderen Person als die Erstzählung
+            erfasst werden.
+        status:
+          allOf:
+          - $ref: '#/components/schemas/InventurStatusEnum'
+          readOnly: true
+        anzahl:
+          type: integer
+          readOnly: true
+        gezaehlt:
+          type: integer
+          readOnly: true
+        zweit_offen:
+          type: integer
+          readOnly: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        abgeschlossen_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Zählung abgeschlossen von
+        abgeschlossen_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Zählung abgeschlossen am
+        gebucht_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Freigegeben von
+        gebucht_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Freigegeben am
+        storniert_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        storniert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        storno_grund:
+          type: string
+          readOnly: true
+          title: Stornogrund
+      required:
+      - abgeschlossen_am
+      - abgeschlossen_von
+      - anzahl
+      - art
+      - artikel_praefix
+      - bezeichnung
+      - blindzaehlung
+      - erstellt_am
+      - erstellt_von
+      - gebucht_am
+      - gebucht_von
+      - gezaehlt
+      - id
+      - lagerort
+      - lagerort_code
+      - nummer
+      - status
+      - stichtag
+      - storniert_am
+      - storniert_von
+      - storno_grund
+      - toleranz_prozent
+      - verfahren
+      - zone
+      - zweit_offen
+      - zweitzaehlung
+      - zweitzaehlung_anderer_zaehler
+    InventurAnlage:
+      type: object
+      description: Eingabe für eine neue Inventur (Zählliste aus den Beständen > 0
+        im Umfang).
+      properties:
+        lagerort:
+          type: integer
+        art:
+          allOf:
+          - $ref: '#/components/schemas/InventurArtEnum'
+          default: STICHTAG
+        stichtag:
+          type: string
+          format: date
+        bezeichnung:
+          type: string
+          default: ''
+          maxLength: 100
+        zone:
+          type: string
+          default: ''
+          maxLength: 20
+        artikel_praefix:
+          type: string
+          default: ''
+          maxLength: 40
+        verfahren:
+          allOf:
+          - $ref: '#/components/schemas/InventurVerfahrenEnum'
+          default: FORTSCHREIBUNG
+        blindzaehlung:
+          type: boolean
+          default: true
+        zweitzaehlung:
+          type: boolean
+          default: true
+        toleranz_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          default: '0.00'
+        zweitzaehlung_anderer_zaehler:
+          type: boolean
+          default: false
+        auftraege_je_zone:
+          type: boolean
+          default: true
+          description: Je Zone einen Zählauftrag bilden.
+      required:
+      - lagerort
+    InventurArtEnum:
+      enum:
+      - STICHTAG
+      - PERMANENT
+      type: string
+      description: |-
+        * `STICHTAG` - Stichtagsinventur
+        * `PERMANENT` - Permanente Inventur
+    InventurDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+          title: Inventurnummer
+        art:
+          allOf:
+          - $ref: '#/components/schemas/InventurArtEnum'
+          readOnly: true
+          title: Inventurart
+        lagerort:
+          type: integer
+          readOnly: true
+        lagerort_code:
+          type: string
+          readOnly: true
+        zone:
+          type: string
+          readOnly: true
+          description: Nur Lagerplätze dieser Zone zählen. Leer = ganzer Lagerort.
+        artikel_praefix:
+          type: string
+          readOnly: true
+          title: Artikelnummer beginnt mit
+          description: Optionaler Artikelbereich (z. B. für die permanente Inventur).
+        stichtag:
+          type: string
+          format: date
+          readOnly: true
+        bezeichnung:
+          type: string
+          readOnly: true
+        verfahren:
+          allOf:
+          - $ref: '#/components/schemas/InventurVerfahrenEnum'
+          readOnly: true
+          title: Bestandsbuchungen während der Zählung
+        blindzaehlung:
+          type: boolean
+          readOnly: true
+          title: Blindzählung
+          description: Zähler sehen den Buchbestand nicht.
+        zweitzaehlung:
+          type: boolean
+          readOnly: true
+          title: Zweitzählung bei Abweichung
+        toleranz_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Toleranz für Zweitzählung (%)
+          description: Abweichungen bis zu diesem Prozentsatz des Buchbestands lösen
+            keine Zweitzählung aus. 0 = jede Abweichung.
+        zweitzaehlung_anderer_zaehler:
+          type: boolean
+          readOnly: true
+          title: Zweitzählung durch andere Person
+          description: Die Zweitzählung muss von einer anderen Person als die Erstzählung
+            erfasst werden.
+        status:
+          allOf:
+          - $ref: '#/components/schemas/InventurStatusEnum'
+          readOnly: true
+        anzahl:
+          type: integer
+          readOnly: true
+        gezaehlt:
+          type: integer
+          readOnly: true
+        zweit_offen:
+          type: integer
+          readOnly: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        abgeschlossen_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Zählung abgeschlossen von
+        abgeschlossen_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Zählung abgeschlossen am
+        gebucht_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Freigegeben von
+        gebucht_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Freigegeben am
+        storniert_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        storniert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        storno_grund:
+          type: string
+          readOnly: true
+          title: Stornogrund
+        auftraege:
+          type: array
+          items:
+            $ref: '#/components/schemas/Zaehlauftrag'
+          readOnly: true
+      required:
+      - abgeschlossen_am
+      - abgeschlossen_von
+      - anzahl
+      - art
+      - artikel_praefix
+      - auftraege
+      - bezeichnung
+      - blindzaehlung
+      - erstellt_am
+      - erstellt_von
+      - gebucht_am
+      - gebucht_von
+      - gezaehlt
+      - id
+      - lagerort
+      - lagerort_code
+      - nummer
+      - status
+      - stichtag
+      - storniert_am
+      - storniert_von
+      - storno_grund
+      - toleranz_prozent
+      - verfahren
+      - zone
+      - zweit_offen
+      - zweitzaehlung
+      - zweitzaehlung_anderer_zaehler
+    InventurGrund:
+      type: object
+      properties:
+        grund:
+          type: string
+          description: 'Pflicht: Grund der Zurückweisung bzw. des Stornos.'
+          maxLength: 300
+      required:
+      - grund
+    InventurNachtrag:
+      type: object
+      properties:
+        artikel:
+          type: integer
+        lagerplatz:
+          type: integer
+          nullable: true
+        chargennummer:
+          type: string
+          default: ''
+      required:
+      - artikel
+    InventurPosition:
+      type: object
+      description: Buchbestand/Abweichung/Werte sind während einer Blindzählung für
+        Nicht-Freigeber `null`.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        inventur:
+          type: integer
+          readOnly: true
+        zaehlauftrag:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Zählauftrag
+        code:
+          type: string
+          readOnly: true
+          description: Barcode-Inhalt des Zähletiketts.
+        artikel:
+          type: integer
+          readOnly: true
+        artikelnummer:
+          type: string
+          readOnly: true
+        lagerplatz:
+          type: integer
+          readOnly: true
+          nullable: true
+        lagerplatz_code:
+          type: string
+          readOnly: true
+        charge:
+          type: integer
+          readOnly: true
+          nullable: true
+        chargennummer:
+          type: string
+          readOnly: true
+        bestandsart:
+          allOf:
+          - $ref: '#/components/schemas/NachBestandsartEnum'
+          readOnly: true
+        nachtrag:
+          type: boolean
+          readOnly: true
+          title: Nachtrag (beim Zählen gefunden)
+        sollmenge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+          title: Buchbestand
+        zaehlung1:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+          nullable: true
+          title: Erstzählung
+        zaehlung1_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Erstzählung von
+        zaehlung1_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Erstzählung am
+        zweitzaehlung_noetig:
+          type: boolean
+          readOnly: true
+          title: Zweitzählung nötig
+        zaehlung2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+          nullable: true
+          title: Zweitzählung
+        zaehlung2_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Zweitzählung von
+        zaehlung2_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Zweitzählung am
+        istmenge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+          nullable: true
+          title: Gezählt
+        soll_bei_zaehlung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+          nullable: true
+          title: Buchbestand bei Zählung
+        offene_zaehlung:
+          type: integer
+          readOnly: true
+          nullable: true
+        abweichung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+          nullable: true
+        differenz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+          nullable: true
+          title: Gebuchte Differenz
+        bewertungspreis:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+          title: Bestandspreis
+        wert_ist:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Inventurwert
+        wert_differenz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Wert der Differenz
+        bewegung:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Korrekturbuchung
+      required:
+      - abweichung
+      - artikel
+      - artikelnummer
+      - bestandsart
+      - bewegung
+      - bewertungspreis
+      - charge
+      - chargennummer
+      - code
+      - differenz
+      - id
+      - inventur
+      - istmenge
+      - lagerplatz
+      - lagerplatz_code
+      - nachtrag
+      - offene_zaehlung
+      - soll_bei_zaehlung
+      - sollmenge
+      - wert_differenz
+      - wert_ist
+      - zaehlauftrag
+      - zaehlung1
+      - zaehlung1_am
+      - zaehlung1_von
+      - zaehlung2
+      - zaehlung2_am
+      - zaehlung2_von
+      - zweitzaehlung_noetig
+    InventurProtokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        inventur:
+          type: integer
+          readOnly: true
+        position:
+          type: integer
+          readOnly: true
+          nullable: true
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/InventurProtokollAktionEnum'
+          readOnly: true
+        zaehlung:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Zählung
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+          nullable: true
+        sollmenge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+          nullable: true
+          title: Buchbestand
+        wert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        text:
+          type: string
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - aktion
+      - benutzer
+      - id
+      - inventur
+      - menge
+      - position
+      - sollmenge
+      - text
+      - wert
+      - zaehlung
+      - zeitpunkt
+    InventurProtokollAktionEnum:
+      enum:
+      - ANGELEGT
+      - GEZAEHLT
+      - NACHTRAG
+      - ZWEITZAEHLUNG
+      - AUFTRAG_FERTIG
+      - ABGESCHLOSSEN
+      - ZURUECK
+      - GEBUCHT
+      - FREIGEGEBEN
+      - STORNIERT
+      type: string
+      description: |-
+        * `ANGELEGT` - Inventur angelegt
+        * `GEZAEHLT` - Gezählt
+        * `NACHTRAG` - Position nachgetragen
+        * `ZWEITZAEHLUNG` - Zweitzählung ausgelöst
+        * `AUFTRAG_FERTIG` - Zählauftrag abgeschlossen
+        * `ABGESCHLOSSEN` - Zählung abgeschlossen
+        * `ZURUECK` - Zurück in Zählung
+        * `GEBUCHT` - Differenz gebucht
+        * `FREIGEGEBEN` - Freigegeben
+        * `STORNIERT` - Storniert
+    InventurStatusEnum:
+      enum:
+      - OFFEN
+      - FREIGABE
+      - GEBUCHT
+      - STORNIERT
+      type: string
+      description: |-
+        * `OFFEN` - In Zählung
+        * `FREIGABE` - Zur Freigabe
+        * `GEBUCHT` - Freigegeben und gebucht
+        * `STORNIERT` - Storniert
+    InventurVerfahrenEnum:
+      enum:
+      - FORTSCHREIBUNG
+      - SPERRE
+      type: string
+      description: |-
+        * `FORTSCHREIBUNG` - Fortschreibung (Bewegungen während der Zählung verrechnen)
+        * `SPERRE` - Buchungssperre während der Zählung
+    InventurZaehl:
+      type: object
+      description: 'Zählung erfassen – entweder `position` oder `code` (Barcode: INVP-…,
+        Charge/SN, Artikel/EAN).'
+      properties:
+        position:
+          type: integer
+        code:
+          type: string
+        lagerplatz:
+          type: integer
+          nullable: true
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+        addieren:
+          type: boolean
+          default: false
+          description: Menge zur bisherigen Zählung addieren.
+      required:
+      - menge
+    InventurZaehlauftragWahl:
+      type: object
+      properties:
+        auftrag:
+          type: integer
+          description: ID des Zählauftrags.
+      required:
+      - auftrag
     Investition:
       type: object
       properties:
@@ -21385,6 +22663,11 @@ components:
         bezeichnung:
           type: string
           maxLength: 100
+        zone:
+          type: string
+          description: Zählzone für die Inventur (z. B. Regalgang „A“). Leer = ohne
+            Zone.
+          maxLength: 20
         aktiv:
           type: boolean
       required:
@@ -23330,6 +24613,111 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Gesellschaft'
+    PaginatedInventurList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Inventur'
+    PaginatedInventurPositionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventurPosition'
+    PaginatedInventurProtokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventurProtokoll'
     PaginatedInvestitionList:
       type: object
       required:
@@ -26075,6 +27463,7 @@ components:
             * `CHARGE` - Charge / Seriennummer
             * `WARENEINGANG` - Wareneingang
             * `PACKSTUECK` - Packstück (Lieferschein)
+            * `INVENTUR` - Zähletikett (Inventur)
             * `FREI` - Frei (ohne Datenquelle)
         format:
           type: integer
@@ -31083,6 +32472,57 @@ components:
         * `FEHLER` - Ausführung fehlgeschlagen
         * `ABGEBROCHEN` - Abgebrochen
         * `BENACHRICHTIGT` - Benachrichtigt
+    Zaehlauftrag:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: integer
+          readOnly: true
+          title: Auftrag
+        bezeichnung:
+          type: string
+          readOnly: true
+        zone:
+          type: string
+          readOnly: true
+        zugewiesen_an:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Zählperson
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ICAbstimmungStatusEnum'
+          readOnly: true
+        anzahl:
+          type: integer
+          readOnly: true
+        offen:
+          type: integer
+          readOnly: true
+        abgeschlossen_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        abgeschlossen_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - abgeschlossen_am
+      - abgeschlossen_von
+      - anzahl
+      - bezeichnung
+      - id
+      - nummer
+      - offen
+      - status
+      - zone
+      - zugewiesen_an
     Zeile:
       type: object
       properties:

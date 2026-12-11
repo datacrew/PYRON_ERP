@@ -21,6 +21,7 @@ from apps.produktion.api import (ArbeitsgangViewSet, AusfallzeitViewSet, Betrieb
                                  FertigungsauftragViewSet, KapazitaetAuslastungView, RueckmeldungViewSet,
                                  SchichtmodellViewSet, StempelungViewSet)
 from apps.lager.api import BestandViewSet, ChargeViewSet, LagerbewegungViewSet, LagerortViewSet
+from apps.lager.api_inventur import InventurPositionViewSet, InventurProtokollViewSet, InventurViewSet
 from apps.stammdaten.api import (
     ArtikelViewSet,
     GeschaeftspartnerViewSet,
@@ -96,6 +97,9 @@ router.register("rma/protokoll", RueckgabeprotokollViewSet, basename="rma-protok
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")
+router.register("inventuren", InventurViewSet, basename="inventur")
+router.register("inventurpositionen", InventurPositionViewSet, basename="inventurposition")
+router.register("inventurprotokoll", InventurProtokollViewSet, basename="inventurprotokoll")
 router.register("chargen", ChargeViewSet, basename="charge")
 router.register("fertigungsauftraege", FertigungsauftragViewSet, basename="fertigungsauftrag")
 router.register("stempelungen", StempelungViewSet, basename="stempelung")

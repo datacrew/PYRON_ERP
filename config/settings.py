@@ -441,6 +441,10 @@ SPECTACULAR_SETTINGS = {
     # Stabile Enum-Namen: der bestehende Name der Terminal-Stempelaktion bleibt erhalten, auch wenn weitere Module
     # (z. B. Projekte) Felder namens „aktion“ mit anderen Auswahlwerten mitbringen.
     "ENUM_NAME_OVERRIDES": {"AktionEnum": "apps.produktion.services.AKTIONEN",
+                            "InventurStatusEnum": "apps.lager.models.Inventur.Status",
+                            "InventurArtEnum": "apps.lager.models.Inventur.Art",
+                            "InventurVerfahrenEnum": "apps.lager.models.Inventur.Verfahren",
+                            "InventurProtokollAktionEnum": "apps.lager.models.InventurProtokoll.Aktion",
                             "BetriebsvereinbarungStatusEnum": "apps.zeiterfassung.models.BV_STATUS",
                             "ArbzgBefundStatusEnum": "apps.zeiterfassung.models.BEFUND_STATUS",
                             "ICVerrechnungStatusEnum": "apps.intercompany.models.ICVerrechnung.Status",
