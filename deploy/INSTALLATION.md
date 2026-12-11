@@ -2201,3 +2201,70 @@ Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
 - **Grenzen:** Keine direkte Übermittlung; Formate (INSTAT/XML 6.2, CSV) und Schwellenwerte vor dem Produktivbetrieb
   mit Steuerberater bzw. Destatis abgleichen. Retouren, Gutschriften, Lohnveredelung und Dreiecksgeschäfte werden
   nicht automatisch erfasst (Positionen im Entwurf korrigierbar).
+
+
+## 37. Kalkulation (P5 / Feature D1)
+
+Die neue App **Kalkulation** ermittelt aus den Fibu-Ist-Kosten monatlich einen Betriebsabrechnungsbogen (BAB) mit
+Umlage nach Stufenleiter- oder Gleichungsverfahren, verwaltet Zuschlags- und Stundensätze mit Gültigkeitszeitraum und
+erstellt Vor- und Angebotskalkulationen mit Soll/Ist-Vergleich.
+
+Das Update bringt drei Migrationen:
+
+- `kalkulation 0001_initial`: neue Tabellen `kalkulation_kostenstelle`, `kalkulation_kostenart`,
+  `kalkulation_verteilungsschluessel`, `kalkulation_leistungsbeziehung`, `kalkulation_babperiode`,
+  `kalkulation_babkostenzeile`, `kalkulation_zuschlagssatz`, `kalkulation_stundensatz` und `kalkulation_kalkulation`.
+- `kalkulation 0002_gobd_trigger`: Datenbank-Trigger `kalkulation_bab_gobd` (abgeschlossene BAB-Perioden weder
+  änderbar noch löschbar; Prüfsumme beim Abschluss), `kalkulation_babzeile_gobd` (Kosten abgeschlossener Perioden
+  gesperrt) und `kalkulation_kalkulation_gobd` (festgeschriebene Kalkulationen unveränderbar). `erp_pruefen` prüft
+  alle drei (insgesamt 41 Pflicht-Trigger).
+- `kalkulation 0003_grunddaten`: Nummernkreis `KALK` (`KALK-JJJJ-nnnn`, jährlich neu).
+
+Das Rechte-Modul **Kalkulation** wird beim nächsten `erp_grunddaten` angelegt; die Standardprofile erhalten:
+Buchhaltung alle Rechte, Leitung *lesen* + *freigeben*, Vertrieb *lesen* + *anlegen*, Sachbearbeiter Einkauf und
+Produktion *lesen*. „Sätze pflegen" ist das Recht *ändern*.
+
+**Neue Python-Pakete gibt es nicht, neue `.env`-Variablen auch nicht.**
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+# Prüfung: Pflicht-Trigger inkl. der drei Kalkulations-Trigger
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Einrichtung in PYRON
+
+1. *Grundlagen* (**Kalkulation → Grundlagen**, Recht *ändern*): Kostenstellen anlegen (mindestens je eine
+   Hauptkostenstelle Material, Fertigung, Verwaltung, Vertrieb; Vorkostenstellen mit Reihenfolge), die Nummern wie in
+   Arbeitsplatz/Anlage/Projekt verwenden. Kostenarten mit Kontenbereich der Fibu (gleiche Stellenzahl wie die Konten
+   des aktiven Kontenrahmens), Verteilungsschlüssel je Gemeinkostenart und Leistungsbeziehungen der Vorkostenstellen.
+2. *Erster BAB* (**Kalkulation → BAB → Neu**): abgeschlossenen Vormonat wählen, Ergebnis und Hinweise prüfen,
+   ggf. Materialeinzelkosten/Fertigungslöhne und Bestandsveränderung unter *Einstellungen* eintragen, dann
+   **Abschließen** und **Sätze übernehmen**.
+3. *Stundensätze* (**Kalkulation → Sätze**): Maschinen-/Platzkostensätze je Arbeitsplatz ab Stichtag; ohne Eintrag
+   gilt der Platzkostensatz aus dem Arbeitsplatz-Stamm.
+
+### Hinweise
+
+- **GoBD:** Abgeschlossene BAB-Perioden und festgeschriebene Kalkulationen sind mit SHA-256 gesperrt. Sätze, die in
+  festgeschriebenen Kalkulationen verwendet wurden, sind unveränderbar; Korrekturen nur als neuer Satz mit späterem
+  Gültigkeitsbeginn (keine Rückwirkung).
+- **API:** Neue Endpunkte unter `/api/v1/kalkulation/` (`kostenstellen`, `kostenarten`, `schluessel`, `leistungen`,
+  `bab`, `zuschlagssaetze`, `stundensaetze`, `kalkulationen`). Bestehende Endpunkte bleiben unverändert;
+  `docs/schema.yml` ist neu erzeugt (bestehende Enum-Namen bleiben über `ENUM_NAME_OVERRIDES` stabil).
+- **Grenzen:** Kostenstellenstruktur und Umlageverfahren mit Steuerberater/Controlling abstimmen. Stücklisten nur
+  erste Ebene; Ist-Platzkosten im Soll/Ist mit dem Platzkostensatz aus dem Stamm.

@@ -194,13 +194,13 @@ Ergänzt am 10.12.2026. Schätzungen in Personentagen (PT) als Spanne inkl. Test
 **Aufwand:** 12–18 PT
 
 **Abnahmekriterien:**
-- [ ] BAB (Kostenarten × Kostenstellen) mit Umlage Stufenleiter- und Gleichungsverfahren
-- [ ] Zuschlagssätze (MGK, FGK, VwGK, VtGK) und Stundensätze je Arbeitsplatz mit Gültigkeitszeitraum
-- [ ] Vorkalkulation Artikel/FA, Angebotskalkulation mit Gewinnaufschlag, Soll/Ist-Vergleich mit Nachkalkulation
-- [ ] Tests: Lehrbuch-Rechenbeispiele für beide Umlageverfahren, Zuschlagsrechnung, Periodenabgrenzung
-- [ ] Rechte: Kalkulation lesen getrennt von Sätzen pflegen
-- [ ] GoBD: keine Rückwirkung auf festgeschriebene Aufträge/Belege; abgeschlossene BAB-Perioden gesperrt
-- [ ] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
+- [x] BAB (Kostenarten × Kostenstellen) mit Umlage Stufenleiter- und Gleichungsverfahren
+- [x] Zuschlagssätze (MGK, FGK, VwGK, VtGK) und Stundensätze je Arbeitsplatz mit Gültigkeitszeitraum
+- [x] Vorkalkulation Artikel/FA, Angebotskalkulation mit Gewinnaufschlag, Soll/Ist-Vergleich mit Nachkalkulation
+- [x] Tests: Lehrbuch-Rechenbeispiele für beide Umlageverfahren, Zuschlagsrechnung, Periodenabgrenzung
+- [x] Rechte: Kalkulation lesen getrennt von Sätzen pflegen
+- [x] GoBD: keine Rückwirkung auf festgeschriebene Aufträge/Belege; abgeschlossene BAB-Perioden gesperrt
+- [x] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
 
 ### E1 Versanddienstleister & Versandetiketten
 **Aufwand:** 8–12 PT
