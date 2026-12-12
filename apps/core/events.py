@@ -37,6 +37,8 @@ EREIGNISSE = {
                                  "benutzer)",
     "produktion.terminiert": "Fertigungsauftrag terminiert – Kapazitätsplanung (auftrag, richtung, begrenzt, benutzer)",
     "produktion.umgeplant": "Arbeitsgang manuell verschoben/umgesetzt, protokolliert (arbeitsgang, benutzer)",
+    "instandhaltung.stoerung": "Störmeldung erfasst (stoermeldung, benutzer) – P5 E3",
+    "instandhaltung.erledigt": "Wartungsauftrag erledigt, Nachweis festgeschrieben (auftrag, benutzer) – P5 E3",
     "charge.gesperrt": "Charge/Seriennummer gesperrt (Qualität) (charge, grund, benutzer)",
     "charge.entsperrt": "Sperre einer Charge/Seriennummer aufgehoben (charge, grund, benutzer)",
     "wareneingang.qs_entschieden": "QS-Entscheid zu einer WE-Position (position, entscheid, ruecksendung, benutzer)",
