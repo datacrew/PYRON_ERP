@@ -1090,6 +1090,30 @@ Neue App `apps/gefahrgut` (Menümodul **Gefahrgut**, Rechte-Modul `gefahrgut`).
   Zusammenladeverbote, keine Seefracht/Luftfracht (IMDG/IATA); Mail nur über das Standard-Versandpostfach.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 41.
 
+### Preislisten, Staffeln & Rabattmatrix (P5 / Feature E5)
+
+Neue App `apps/preise` (Menümodul **Preise**, Rechte-Modul `preise`).
+- **Preislisten** für einen Kunden, eine Kundengruppe oder alle Kunden mit Gültigkeit (ab/bis einschließlich),
+  Priorität und **Mengenstaffeln**; Kennzeichen **Nettopreisliste** (keine Matrix-Rabatte).
+- **Rabattmatrix**: Kunde | Kundengruppe | alle × Artikel | Artikelgruppe | alle, optional ab Menge und befristet;
+  es gilt genau ein Rabatt (die spezifischste Zelle). **Kunden-/Artikelgruppen** mit Zuordnung.
+- **Preisfindung** an einer Stelle (`apps/preise/preisfindung.py`) für Angebot, Auftrag, Belegpositionen und die
+  **Preisauskunft**: Kundenpreis Kunde → Preisliste Kunde → Preisliste Kundengruppe → Preisliste alle → allgemeine
+  Staffel → Listenpreis (dokumentiert in `hilfe/preise.md`), höchstens 5 Abfragen.
+- **Preisherkunft** je Position (`preisherkunft` an Auftrags- und Belegpositionen), sichtbar in Angebot, Auftrag
+  und Beleg; manuelle Preise als „Manuell erfasst“, Übernahme Angebot → Auftrag mit Verweis.
+- **GoBD:** Preise werden in die Position kopiert – festgeschriebene Belege behalten ihren Preis. Jede Preisänderung
+  (auch Kundenpreise) steht mit Vorher/Nachher und Benutzer im **Preisprotokoll** (Trigger
+  `preise_protokoll_unveraenderlich`).
+- **Rechte:** Preise pflegen (Modul `preise`) getrennt von der Belegerfassung; Kundenpreise jetzt ebenfalls über
+  `preise`. Neues Profil **Preisverantwortlicher**; Vertrieb liest.
+- REST-API unter `/api/v1/preise/` (`preislisten`, `positionen`, `rabattregeln`, `kundengruppen`, `artikelgruppen`,
+  `kundenzuordnungen`, `artikelzuordnungen`, `protokoll`) und `GET /api/v1/preise/auskunft/`; Demodaten `preise_demodaten`;
+  38 Tests in `apps/preise/tests.py`.
+- **Grenzen:** keine Währungs-/Fremdsprachenpreislisten, keine Aktionszeiträume je Position (nur je Liste), keine
+  Rabattkumulation, keine Einkaufspreislisten (nur Verkauf).
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 42.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |

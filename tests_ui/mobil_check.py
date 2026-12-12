@@ -185,6 +185,16 @@ def seiten(page, basis):
             if href.rstrip("/").split("/")[-1].isdigit() and href not in liste and not href.endswith("pdf/"):
                 liste.append(href)
                 break
+    # Preise (E5): Preisauskunft, Preislisten mit Staffeln, Rabattmatrix, Gruppen, Zuordnungen, Protokoll
+    liste += ["/preise/", "/preise/listen/", "/preise/listen/neu/", "/preise/rabatte/", "/preise/rabatte/neu/",
+              "/preise/gruppen/", "/preise/gruppen/kunde/neu/", "/preise/gruppen/kunde/zuordnungen/",
+              "/preise/gruppen/artikel/zuordnungen/", "/preise/protokoll/"]
+    page.goto(basis + "/preise/listen/")
+    for href in page.locator('main a[href^="/preise/listen/"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+        href = href.split("?")[0]
+        if href.rstrip("/").split("/")[-1].isdigit() and href not in liste:
+            liste.append(href)
+            break
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):

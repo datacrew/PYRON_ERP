@@ -246,6 +246,7 @@ class AuftragPosition(models.Model):
                                       null=True, blank=True)
     rabatt_prozent = models.DecimalField("Rabatt %", max_digits=5, decimal_places=2, null=True, blank=True)
     steuersatz = models.DecimalField("USt %", max_digits=5, decimal_places=2, null=True, blank=True)
+    preisherkunft = models.CharField("Preisherkunft", max_length=250, blank=True, editable=False)
     liefertermin = models.DateField("Liefertermin", null=True, blank=True)
     menge_geliefert = models.DecimalField("Geliefert", max_digits=12, decimal_places=3, default=0, editable=False)
     menge_berechnet = models.DecimalField("Berechnet", max_digits=12, decimal_places=3, default=0, editable=False)
@@ -269,13 +270,20 @@ class AuftragPosition(models.Model):
         self.bezeichnung = self.bezeichnung or a.bezeichnung
         self.einheit = self.einheit or a.einheit.code
         if self.einzelpreis is None or self.rabatt_prozent is None:
-            from .services import preis_finden
+            from .services import MANUELL, preis_ermitteln
 
-            preis, rabatt = preis_finden(self.auftrag.partner, a, self.menge, self.auftrag.bestelldatum)
+            erg = preis_ermitteln(self.auftrag.partner, a, self.menge, self.auftrag.bestelldatum)
             if self.einzelpreis is None:
-                self.einzelpreis = preis
+                self.einzelpreis = erg.preis
+                self.preisherkunft = self.preisherkunft or erg.herkunft[:250]
+            else:
+                self.preisherkunft = self.preisherkunft or MANUELL
             if self.rabatt_prozent is None:
-                self.rabatt_prozent = rabatt
+                self.rabatt_prozent = erg.rabatt_prozent
+        elif self.pk is None and not self.preisherkunft:
+            from .services import MANUELL
+
+            self.preisherkunft = MANUELL
         if self.steuersatz is None:
             self.steuersatz = a.steuersatz.satz
         self.liefertermin = self.liefertermin or self.auftrag.liefertermin

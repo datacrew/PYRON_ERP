@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block title %}Rabattmatrix{% endblock %}
+{% block content %}
+{% include "preise/_nav.html" %}
+<form class="row g-2 mb-3" method="get">
+  <div class="col-12 col-md-5"><input class="form-control form-control-sm" name="q" value="{{ f.q }}" placeholder="Kunde, Kundengruppe, Artikel oder Artikelgruppe" aria-label="Suche"></div>
+  <div class="col-6 col-md-3"><div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="alle" value="1" id="alle" {% if f.alle == '1' %}checked{% endif %}><label class="form-check-label small" for="alle">auch inaktive</label></div></div>
+  <div class="col-6 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Kundenseite</th><th>Artikelseite</th><th class="text-end">Ab Menge</th><th class="text-end">Rabatt</th><th>Gültig</th><th></th></tr></thead>
+<tbody>{% for r in page_obj %}<tr{% if not r.aktiv %} class="text-muted"{% endif %}>
+  <td data-label="Kundenseite">{{ r.kundenseite }}</td>
+  <td data-label="Artikelseite">{{ r.artikelseite }}</td>
+  <td data-label="Ab Menge" class="text-end">{{ r.ab_menge|menge }}</td>
+  <td data-label="Rabatt" class="text-end fw-semibold">{{ r.rabatt_prozent|zahl }} %</td>
+  <td data-label="Gültig" class="small text-nowrap">{{ r.gueltig_ab|date:"d.m.Y"|default:"offen" }} – {{ r.gueltig_bis|date:"d.m.Y"|default:"offen" }}</td>
+  <td class="text-end text-nowrap">{% if darf_aendern %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'preise:rabatt_bearbeiten' r.pk %}" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>{% endif %}
+    {% if darf_loeschen %}<form method="post" action="{% url 'preise:rabatt_loeschen' r.pk %}" class="d-inline" onsubmit="return confirm('Rabattregel löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" aria-label="Löschen"><i class="bi bi-trash"></i></button></form>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Noch keine Rabattregeln.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+<p class="small text-muted mt-2">Es gilt genau eine Regel – die spezifischste: Kunde vor Kundengruppe vor allen Kunden, jeweils Artikel vor Artikelgruppe vor allen Artikeln. Kundenpreise und Nettopreislisten erhalten keinen Matrix-Rabatt.</p>
+{% endblock %}

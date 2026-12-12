@@ -51,6 +51,9 @@ from apps.instandhaltung.api import (IHProtokollViewSet, StoermeldungViewSet, Wa
                                      WartungsplanViewSet, ZaehlerstandViewSet, ZaehlerViewSet)
 from apps.gefahrgut.api import (ArtikelGefahrgutViewSet, FreigabeViewSet, GGProtokollViewSet, LieferscheinViewSet,
                                 PapierViewSet, PunkteViewSet, SDBViewSet, UNNummerViewSet)
+from apps.preise.api import (ArtikelgruppeViewSet, ArtikelzuordnungViewSet, KundengruppeViewSet,
+                             KundenzuordnungViewSet, PositionViewSet, PreisauskunftView, PreislisteViewSet,
+                             PreisprotokollViewSet, RabattregelViewSet)
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -126,6 +129,14 @@ router.register("gefahrgut/punkte", PunkteViewSet, basename="gg-punkte")
 router.register("gefahrgut/papiere", PapierViewSet, basename="gg-papier")
 router.register("gefahrgut/freigaben", FreigabeViewSet, basename="gg-freigabe")
 router.register("gefahrgut/protokoll", GGProtokollViewSet, basename="gg-protokoll")
+router.register("preise/preislisten", PreislisteViewSet, basename="preis-liste")
+router.register("preise/positionen", PositionViewSet, basename="preis-position")
+router.register("preise/rabattregeln", RabattregelViewSet, basename="preis-rabatt")
+router.register("preise/kundengruppen", KundengruppeViewSet, basename="preis-kundengruppe")
+router.register("preise/artikelgruppen", ArtikelgruppeViewSet, basename="preis-artikelgruppe")
+router.register("preise/kundenzuordnungen", KundenzuordnungViewSet, basename="preis-kundenzuordnung")
+router.register("preise/artikelzuordnungen", ArtikelzuordnungViewSet, basename="preis-artikelzuordnung")
+router.register("preise/protokoll", PreisprotokollViewSet, basename="preis-protokoll")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")
@@ -172,6 +183,7 @@ urlpatterns = [
     path("zeiterfassung/meine-zeiten/", MeineZeitenView.as_view(), name="zeiterfassung-meine-zeiten"),
     path("intercompany/salden/", SaldenView.as_view(), name="intercompany-salden"),
     path("intercompany/eliminierung/", EliminierungView.as_view(), name="intercompany-eliminierung"),
+    path("preise/auskunft/", PreisauskunftView.as_view(), name="preise-auskunft"),
     path("rma/statistik/", RMAStatistikView.as_view(), name="rma-statistik"),
     path("berichte/", BerichtListeView.as_view(), name="berichte"),
     path("berichte/<str:code>/", BerichtAbrufView.as_view(), name="bericht-abruf"),

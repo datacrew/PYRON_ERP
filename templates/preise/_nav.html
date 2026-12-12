@@ -1,0 +1,13 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-tags"></i> Preise</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'core:hilfe_artikel' 'preise' %}"><i class="bi bi-question-circle"></i> Hilfe</a>
+  {% if darf_anlegen and aktiv == 'listen' %}<a class="btn btn-sm btn-primary" href="{% url 'preise:liste_neu' %}"><i class="bi bi-plus"></i> Preisliste</a>{% endif %}
+  {% if darf_anlegen and aktiv == 'rabatte' %}<a class="btn btn-sm btn-primary" href="{% url 'preise:rabatt_neu' %}"><i class="bi bi-plus"></i> Rabattregel</a>{% endif %}
+  {% if darf_anlegen and aktiv == 'gruppen' %}<a class="btn btn-sm btn-primary" href="{% url 'preise:gruppe_neu' 'kunde' %}"><i class="bi bi-plus"></i> Kundengruppe</a><a class="btn btn-sm btn-primary" href="{% url 'preise:gruppe_neu' 'artikel' %}"><i class="bi bi-plus"></i> Artikelgruppe</a>{% endif %}</div></div>
+<ul class="nav nav-tabs small mb-3 flex-nowrap overflow-auto">
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'index' %}active{% endif %}" href="{% url 'preise:index' %}">Preisauskunft</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'listen' %}active{% endif %}" href="{% url 'preise:listen' %}">Preislisten</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'rabatte' %}active{% endif %}" href="{% url 'preise:rabatte' %}">Rabattmatrix</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap" href="{% url 'vertrieb:kundenpreise_liste' %}">Kundenpreise</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'gruppen' %}active{% endif %}" href="{% url 'preise:gruppen' %}">Gruppen</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'protokoll' %}active{% endif %}" href="{% url 'preise:protokoll' %}">Protokoll</a></li>
+</ul>

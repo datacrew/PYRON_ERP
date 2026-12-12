@@ -61,6 +61,7 @@ PFLICHT_TRIGGER = {
     "gg_sdb_unveraenderlich": "gefahrgut_sicherheitsdatenblatt",
     "gg_papier_gobd": "gefahrgut_befoerderungspapier",
     "gg_protokoll_unveraenderlich": "gefahrgut_ggprotokoll",
+    "preise_protokoll_unveraenderlich": "preise_preisprotokoll",
 }
 
 

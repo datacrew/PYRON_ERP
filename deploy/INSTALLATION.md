@@ -2437,3 +2437,16 @@ Nach dem Update (einmalig):
 7. Unter **Gefahrgut → Freigaben** die Dienstleister mit Gefahrgut-Vertrag freigeben, UN-Stamm per CSV ergänzen.
 
 **Rechtlicher Hinweis:** Die Umsetzung orientiert sich am ADR 2025 (Beförderungspapier 5.4.1, Freistellung 1.1.3.6, LQ 3.4, EQ 3.5). Die Software ersetzt keinen Gefahrgutbeauftragten: Stammdaten, Vorlagen und Abläufe sind vor dem Produktivbetrieb durch den Gefahrgutbeauftragten zu prüfen; die UN-Grunddaten sind nur ein Auszug und keine amtliche Tabelle A.
+
+## 42. Preislisten, Staffeln & Rabattmatrix (P5 / Feature E5)
+
+1. Code aktualisieren: `git pull` (keine neuen Python-Pakete).
+2. Migrationen: `python manage.py migrate` (legt `apps/preise` inkl. GoBD-Trigger an und ergänzt das Feld
+   `preisherkunft` an Auftrags- und Belegpositionen; bestehende Positionen bleiben unverändert, Herkunft leer).
+3. Grunddaten/Rechte: `python manage.py erp_grunddaten` (Modul `preise`, Profil **Preisverantwortlicher**).
+   **Achtung:** Kundenpreise werden jetzt über das Modul `preise` berechtigt. Wer bisher Kundenpreise im Vertrieb
+   gepflegt hat, braucht das Profil Preisverantwortlicher (oder Recht `preise` anlegen/aendern/loeschen).
+4. `python manage.py collectstatic --noinput`, Dienste neu starten.
+5. Prüfung: `python manage.py erp_pruefen` (Trigger `preise_protokoll_unveraenderlich`).
+6. Optional für Test-/Vorführsysteme: `python manage.py preise_demodaten`.
+7. Kundengruppen/Artikelgruppen anlegen, Preislisten erfassen und mit **Preise → Preisauskunft** prüfen.

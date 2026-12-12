@@ -182,6 +182,7 @@ class BelegPosition(models.Model):
     rabatt_prozent = models.DecimalField("Rabatt %", max_digits=5, decimal_places=2, default=0)
     steuersatz = models.DecimalField("USt %", max_digits=5, decimal_places=2, default=Decimal("19.00"))
     betrag_netto = models.DecimalField("Gesamt netto", max_digits=14, decimal_places=2, default=0)
+    preisherkunft = models.CharField("Preisherkunft", max_length=250, blank=True, editable=False)
 
     class Meta:
         verbose_name = "Belegposition"

@@ -40,7 +40,7 @@ class BelegForm(ErpModelForm):
 
 class PositionForm(ErpModelForm):
     feldhilfen = {
-        'einzelpreis': 'Netto je Einheit; leer = Preis aus dem Artikelstamm.',
+        'einzelpreis': 'Netto je Einheit; leer = Preisfindung (Verkaufsbelege) bzw. Preis aus dem Artikelstamm.',
         'rabatt_prozent': 'Positionsrabatt in Prozent, z. B. 5,00.',
         'steuersatz': 'Leer = Steuersatz des Artikels.',
     }
@@ -55,6 +55,17 @@ class PositionForm(ErpModelForm):
             self.fields[f].required = False
         self.fields["artikel"].queryset = self.fields["artikel"].queryset.filter(aktiv=True)
 
+    VERKAUF = ("ANGEBOT", "AUFTRAG", "LIEFERSCHEIN", "RECHNUNG", "GUTSCHRIFT")
+
+    def _preisfindung(self, artikel, menge):
+        """Preisergebnis für Verkaufsbelege mit Kunde (P5 E5), sonst None."""
+        beleg = getattr(self.instance, "beleg", None) if self.instance.beleg_id else None
+        if beleg is None or beleg.belegart not in self.VERKAUF or not beleg.partner_id:
+            return None
+        from apps.preise.preisfindung import preis_ermitteln
+
+        return preis_ermitteln(beleg.partner, artikel, menge or 1, beleg.belegdatum)
+
     def clean(self):
         daten = super().clean()
         artikel = daten.get("artikel")
@@ -66,7 +77,17 @@ class PositionForm(ErpModelForm):
             daten["bezeichnung"] = daten.get("bezeichnung") or artikel.bezeichnung
             daten["einheit"] = daten.get("einheit") or artikel.einheit.code
             if daten.get("einzelpreis") is None:
-                daten["einzelpreis"] = artikel.verkaufspreis
+                erg = self._preisfindung(artikel, daten.get("menge"))
+                if erg is not None:
+                    daten["einzelpreis"] = erg.preis
+                    if daten.get("rabatt_prozent") is None:
+                        daten["rabatt_prozent"] = erg.rabatt_prozent
+                    self.instance.preisherkunft = erg.herkunft[:250]
+                else:
+                    daten["einzelpreis"] = artikel.verkaufspreis
+                    self.instance.preisherkunft = "Listenpreis Artikel"
+            elif "einzelpreis" in self.changed_data or not self.instance.pk:
+                self.instance.preisherkunft = "Manuell erfasst"
             if daten.get("steuersatz") is None:
                 daten["steuersatz"] = artikel.steuersatz.satz
         for feld, standard in (("einzelpreis", 0), ("steuersatz", 19), ("rabatt_prozent", 0)):

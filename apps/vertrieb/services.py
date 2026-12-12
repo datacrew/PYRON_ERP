@@ -79,20 +79,21 @@ def pipeline():
 
 # ---------------------------------------------------------------- Preisfindung
 
+MANUELL = "Manuell erfasst"
+
+
 def preis_finden(partner, artikel, menge=1, datum=None):
-    """(Einzelpreis, Rabatt %) – kundenspezifischer Preis/Staffel vor allgemeiner Staffel vor Listenpreis.
-    Je Ebene gilt die höchste erreichte Staffelmenge."""
-    datum = datum or timezone.localdate()
-    qs = Kundenpreis.objects.filter(artikel=artikel, ab_menge__lte=_d(menge)).filter(
-        Q(gueltig_ab__isnull=True) | Q(gueltig_ab__lte=datum)).filter(
-        Q(gueltig_bis__isnull=True) | Q(gueltig_bis__gte=datum))
-    for bedingung in ({"partner": partner} if partner else None, {"partner__isnull": True}):
-        if bedingung is None:
-            continue
-        kp = qs.filter(**bedingung).order_by("-ab_menge").first()
-        if kp:
-            return (kp.preis if kp.preis is not None else artikel.verkaufspreis), kp.rabatt_prozent
-    return artikel.verkaufspreis, NULL
+    """(Einzelpreis, Rabatt %) über die zentrale Preisfindung (apps.preise.preisfindung, P5 E5)."""
+    from apps.preise.preisfindung import preis_finden as _finden
+
+    return _finden(partner, artikel, menge, datum)
+
+
+def preis_ermitteln(partner, artikel, menge=1, datum=None):
+    """Preisergebnis inkl. Preisherkunft (siehe apps.preise.preisfindung)."""
+    from apps.preise.preisfindung import preis_ermitteln as _ermitteln
+
+    return _ermitteln(partner, artikel, menge, datum)
 
 
 # ---------------------------------------------------------------- Angebot / Auftrag
@@ -104,11 +105,13 @@ def angebot_anlegen(partner, positionen, benutzer=None, betreff="", freigeben=Fa
                                  zahlungsbedingung=partner.zahlungsbedingung, erstellt_von=_user(benutzer), **felder)
         for i, eintrag in enumerate(positionen, start=1):
             artikel, menge = eintrag[0], _d(eintrag[1])
-            preis, rabatt = preis_finden(partner, artikel, menge, b.belegdatum)
+            erg = preis_ermitteln(partner, artikel, menge, b.belegdatum)
+            preis, rabatt, herkunft = erg.preis, erg.rabatt_prozent, erg.herkunft
             if len(eintrag) > 2 and eintrag[2] is not None:
-                preis = _d(eintrag[2])
+                preis, herkunft = _d(eintrag[2]), MANUELL
             BelegPosition.objects.create(beleg=b, position=i * 10, artikel=artikel, menge=menge, einzelpreis=preis,
-                                         rabatt_prozent=rabatt, steuersatz=artikel.steuersatz.satz)
+                                         rabatt_prozent=rabatt, steuersatz=artikel.steuersatz.satz,
+                                         preisherkunft=herkunft[:250])
         b.berechne_summen()
         b.save()
     if freigeben:
@@ -144,7 +147,9 @@ def auftrag_aus_angebot(angebot, benutzer=None, ihre_referenz=""):
     if angebot.status == Beleg.Status.ENTWURF:
         angebot = beleg_services.freigeben(angebot, benutzer)
     positionen = [{"artikel": p.artikel, "menge": p.menge, "einzelpreis": p.einzelpreis,
-                   "rabatt_prozent": p.rabatt_prozent, "steuersatz": p.steuersatz, "bezeichnung": p.bezeichnung}
+                   "rabatt_prozent": p.rabatt_prozent, "steuersatz": p.steuersatz, "bezeichnung": p.bezeichnung,
+                   "preisherkunft": (f"aus Angebot {angebot.nummer}: {p.preisherkunft}" if p.preisherkunft
+                                     else f"aus Angebot {angebot.nummer}")[:250]}
                   for p in angebot.positionen.exclude(artikel=None)]
     a = auftrag_anlegen(angebot.partner, positionen, benutzer, quelle=Auftrag.Quelle.ANGEBOT, angebot=angebot,
                         ihre_referenz=ihre_referenz, zahlungsbedingung=angebot.zahlungsbedingung)
@@ -165,7 +170,7 @@ def _beleg_aus_positionen(belegart, auftrag, zeilen, benutzer, **felder):
             beleg=b, position=i * 10, artikel=pos.artikel,
             bezeichnung=(pos.bezeichnung + (f" – {zusatz}" if zusatz else ""))[:300], menge=menge,
             einheit=pos.einheit, einzelpreis=pos.einzelpreis or 0, rabatt_prozent=pos.rabatt_prozent or 0,
-            steuersatz=pos.steuersatz)
+            steuersatz=pos.steuersatz, preisherkunft=pos.preisherkunft)
     b.berechne_summen()
     b.save()
     return b
@@ -375,7 +380,7 @@ def warenausgang_buchen(lieferung, benutzer=None):
                 beleg=beleg, position=i * 10, artikel=ap.artikel,
                 bezeichnung=(ap.bezeichnung + (f" – {zusatz}" if zusatz else ""))[:300], menge=lp.menge,
                 einheit=ap.einheit, einzelpreis=ap.einzelpreis or 0, rabatt_prozent=ap.rabatt_prozent or 0,
-                steuersatz=ap.steuersatz)
+                steuersatz=ap.steuersatz, preisherkunft=ap.preisherkunft)
         beleg.leistungsdatum = lf.lieferdatum
         beleg.berechne_summen()
         beleg.save()

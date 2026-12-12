@@ -13955,6 +13955,1545 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/preise/artikelgruppen/:
+    get:
+      operationId: preise_artikelgruppen_list
+      description: Artikelgruppen der Preisfindung (Rabattmatrix).
+      parameters:
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: code, name.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: code, name.'
+        schema:
+          type: string
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedArtikelgruppeList'
+          description: ''
+    post:
+      operationId: preise_artikelgruppen_create
+      description: Artikelgruppen der Preisfindung (Rabattmatrix).
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Artikelgruppe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Artikelgruppe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Artikelgruppe'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artikelgruppe'
+          description: ''
+  /api/v1/preise/artikelgruppen/{id}/:
+    get:
+      operationId: preise_artikelgruppen_retrieve
+      description: Artikelgruppen der Preisfindung (Rabattmatrix).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Artikelgruppe (Preise) identifiziert.
+        required: true
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artikelgruppe'
+          description: ''
+    put:
+      operationId: preise_artikelgruppen_update
+      description: Artikelgruppen der Preisfindung (Rabattmatrix).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Artikelgruppe (Preise) identifiziert.
+        required: true
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Artikelgruppe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Artikelgruppe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Artikelgruppe'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artikelgruppe'
+          description: ''
+    patch:
+      operationId: preise_artikelgruppen_partial_update
+      description: Artikelgruppen der Preisfindung (Rabattmatrix).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Artikelgruppe (Preise) identifiziert.
+        required: true
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedArtikelgruppe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedArtikelgruppe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedArtikelgruppe'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artikelgruppe'
+          description: ''
+    delete:
+      operationId: preise_artikelgruppen_destroy
+      description: Artikelgruppen der Preisfindung (Rabattmatrix).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Artikelgruppe (Preise) identifiziert.
+        required: true
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/preise/artikelzuordnungen/:
+    get:
+      operationId: preise_artikelzuordnungen_list
+      description: Zuordnung Artikel → Artikelgruppe.
+      parameters:
+      - name: artikel
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: gruppe
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: artikel__artikelnummer.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: artikel__artikelnummer.'
+        schema:
+          type: string
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedArtikelzuordnungList'
+          description: ''
+    post:
+      operationId: preise_artikelzuordnungen_create
+      description: Zuordnung Artikel → Artikelgruppe.
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Artikelzuordnung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Artikelzuordnung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Artikelzuordnung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artikelzuordnung'
+          description: ''
+  /api/v1/preise/artikelzuordnungen/{id}/:
+    get:
+      operationId: preise_artikelzuordnungen_retrieve
+      description: Zuordnung Artikel → Artikelgruppe.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Artikelgruppen-Zuordnung identifiziert.
+        required: true
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artikelzuordnung'
+          description: ''
+    put:
+      operationId: preise_artikelzuordnungen_update
+      description: Zuordnung Artikel → Artikelgruppe.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Artikelgruppen-Zuordnung identifiziert.
+        required: true
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Artikelzuordnung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Artikelzuordnung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Artikelzuordnung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artikelzuordnung'
+          description: ''
+    patch:
+      operationId: preise_artikelzuordnungen_partial_update
+      description: Zuordnung Artikel → Artikelgruppe.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Artikelgruppen-Zuordnung identifiziert.
+        required: true
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedArtikelzuordnung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedArtikelzuordnung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedArtikelzuordnung'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artikelzuordnung'
+          description: ''
+    delete:
+      operationId: preise_artikelzuordnungen_destroy
+      description: Zuordnung Artikel → Artikelgruppe.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Artikelgruppen-Zuordnung identifiziert.
+        required: true
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/preise/auskunft/:
+    get:
+      operationId: preise_auskunft_retrieve
+      description: 'Preisauskunft: Preis, Rabatt und Preisherkunft nach der dokumentierten
+        Preisfindungsreihenfolge.'
+      parameters:
+      - in: query
+        name: artikel
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: datum
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: menge
+        schema:
+          type: number
+          format: double
+      - in: query
+        name: partner
+        schema:
+          type: integer
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preisauskunft'
+          description: ''
+  /api/v1/preise/kundengruppen/:
+    get:
+      operationId: preise_kundengruppen_list
+      description: Kundengruppen der Preisfindung.
+      parameters:
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: code, name.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: code, name.'
+        schema:
+          type: string
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedKundengruppeList'
+          description: ''
+    post:
+      operationId: preise_kundengruppen_create
+      description: Kundengruppen der Preisfindung.
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Kundengruppe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Kundengruppe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Kundengruppe'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kundengruppe'
+          description: ''
+  /api/v1/preise/kundengruppen/{id}/:
+    get:
+      operationId: preise_kundengruppen_retrieve
+      description: Kundengruppen der Preisfindung.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kundengruppe identifiziert.
+        required: true
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kundengruppe'
+          description: ''
+    put:
+      operationId: preise_kundengruppen_update
+      description: Kundengruppen der Preisfindung.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kundengruppe identifiziert.
+        required: true
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Kundengruppe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Kundengruppe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Kundengruppe'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kundengruppe'
+          description: ''
+    patch:
+      operationId: preise_kundengruppen_partial_update
+      description: Kundengruppen der Preisfindung.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kundengruppe identifiziert.
+        required: true
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedKundengruppe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedKundengruppe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedKundengruppe'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kundengruppe'
+          description: ''
+    delete:
+      operationId: preise_kundengruppen_destroy
+      description: Kundengruppen der Preisfindung.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kundengruppe identifiziert.
+        required: true
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/preise/kundenzuordnungen/:
+    get:
+      operationId: preise_kundenzuordnungen_list
+      description: Zuordnung Kunde → Kundengruppe (höchstens eine je Kunde).
+      parameters:
+      - name: gruppe
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: partner
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: partner__name.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: partner__name.'
+        schema:
+          type: string
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedKundenzuordnungList'
+          description: ''
+    post:
+      operationId: preise_kundenzuordnungen_create
+      description: Zuordnung Kunde → Kundengruppe (höchstens eine je Kunde).
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Kundenzuordnung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Kundenzuordnung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Kundenzuordnung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kundenzuordnung'
+          description: ''
+  /api/v1/preise/kundenzuordnungen/{id}/:
+    get:
+      operationId: preise_kundenzuordnungen_retrieve
+      description: Zuordnung Kunde → Kundengruppe (höchstens eine je Kunde).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kundengruppen-Zuordnung identifiziert.
+        required: true
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kundenzuordnung'
+          description: ''
+    put:
+      operationId: preise_kundenzuordnungen_update
+      description: Zuordnung Kunde → Kundengruppe (höchstens eine je Kunde).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kundengruppen-Zuordnung identifiziert.
+        required: true
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Kundenzuordnung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Kundenzuordnung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Kundenzuordnung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kundenzuordnung'
+          description: ''
+    patch:
+      operationId: preise_kundenzuordnungen_partial_update
+      description: Zuordnung Kunde → Kundengruppe (höchstens eine je Kunde).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kundengruppen-Zuordnung identifiziert.
+        required: true
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedKundenzuordnung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedKundenzuordnung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedKundenzuordnung'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kundenzuordnung'
+          description: ''
+    delete:
+      operationId: preise_kundenzuordnungen_destroy
+      description: Zuordnung Kunde → Kundengruppe (höchstens eine je Kunde).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kundengruppen-Zuordnung identifiziert.
+        required: true
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/preise/positionen/:
+    get:
+      operationId: preise_positionen_list
+      description: Staffelpreise der Preislisten.
+      parameters:
+      - name: artikel
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: preisliste
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: artikel__artikelnummer, preisliste__code.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: artikel__artikelnummer, ab_menge.'
+        schema:
+          type: string
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPreislistenpositionList'
+          description: ''
+    post:
+      operationId: preise_positionen_create
+      description: Staffelpreise der Preislisten.
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Preislistenposition'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Preislistenposition'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Preislistenposition'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preislistenposition'
+          description: ''
+  /api/v1/preise/positionen/{id}/:
+    get:
+      operationId: preise_positionen_retrieve
+      description: Staffelpreise der Preislisten.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Preislistenposition identifiziert.
+        required: true
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preislistenposition'
+          description: ''
+    put:
+      operationId: preise_positionen_update
+      description: Staffelpreise der Preislisten.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Preislistenposition identifiziert.
+        required: true
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Preislistenposition'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Preislistenposition'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Preislistenposition'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preislistenposition'
+          description: ''
+    patch:
+      operationId: preise_positionen_partial_update
+      description: Staffelpreise der Preislisten.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Preislistenposition identifiziert.
+        required: true
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPreislistenposition'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPreislistenposition'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPreislistenposition'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preislistenposition'
+          description: ''
+    delete:
+      operationId: preise_positionen_destroy
+      description: Staffelpreise der Preislisten.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Preislistenposition identifiziert.
+        required: true
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/preise/preislisten/:
+    get:
+      operationId: preise_preislisten_list
+      description: Preislisten (Kunde | Kundengruppe | alle) mit Gültigkeit und Priorität.
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: gueltig_am
+        required: false
+        in: query
+        description: Nur am Stichtag gültige Einträge.
+        schema:
+          type: string
+          format: date
+      - name: kundengruppe
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: partner
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: code, name, partner__name.'
+        schema:
+          type: string
+      - name: rabatt_erlaubt
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: prioritaet, code, gueltig_ab.'
+        schema:
+          type: string
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPreislisteList'
+          description: ''
+    post:
+      operationId: preise_preislisten_create
+      description: Preislisten (Kunde | Kundengruppe | alle) mit Gültigkeit und Priorität.
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Preisliste'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Preisliste'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Preisliste'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preisliste'
+          description: ''
+  /api/v1/preise/preislisten/{id}/:
+    get:
+      operationId: preise_preislisten_retrieve
+      description: Preislisten (Kunde | Kundengruppe | alle) mit Gültigkeit und Priorität.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Preisliste identifiziert.
+        required: true
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preisliste'
+          description: ''
+    put:
+      operationId: preise_preislisten_update
+      description: Preislisten (Kunde | Kundengruppe | alle) mit Gültigkeit und Priorität.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Preisliste identifiziert.
+        required: true
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Preisliste'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Preisliste'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Preisliste'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preisliste'
+          description: ''
+    patch:
+      operationId: preise_preislisten_partial_update
+      description: Preislisten (Kunde | Kundengruppe | alle) mit Gültigkeit und Priorität.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Preisliste identifiziert.
+        required: true
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPreisliste'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPreisliste'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPreisliste'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preisliste'
+          description: ''
+    delete:
+      operationId: preise_preislisten_destroy
+      description: Preislisten (Kunde | Kundengruppe | alle) mit Gültigkeit und Priorität.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Preisliste identifiziert.
+        required: true
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/preise/protokoll/:
+    get:
+      operationId: preise_protokoll_list
+      description: Unveränderbares Preisprotokoll (Vorher/Nachher je Änderung).
+      parameters:
+      - name: ab
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: aktion
+        required: false
+        in: query
+        description: 'Zulässig: ANGELEGT, GEAENDERT, GELOESCHT. Mehrere Werte mit
+          Komma.'
+        schema:
+          type: string
+      - name: objekt
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: objekt_id
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: objekt, bezug.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt.'
+        schema:
+          type: string
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPreisprotokollList'
+          description: ''
+  /api/v1/preise/protokoll/{id}/:
+    get:
+      operationId: preise_protokoll_retrieve
+      description: Unveränderbares Preisprotokoll (Vorher/Nachher je Änderung).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Preisprotokoll identifiziert.
+        required: true
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preisprotokoll'
+          description: ''
+  /api/v1/preise/rabattregeln/:
+    get:
+      operationId: preise_rabattregeln_list
+      description: Rabattmatrix (Kunde | Kundengruppe | alle) × (Artikel | Artikelgruppe
+        | alle).
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: artikel
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: artikelgruppe
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: gueltig_am
+        required: false
+        in: query
+        description: Nur am Stichtag gültige Einträge.
+        schema:
+          type: string
+          format: date
+      - name: kundengruppe
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: partner
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: partner__name, kundengruppe__code, artikel__artikelnummer,
+          artikelgruppe__code.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: rabatt_prozent, ab_menge, gueltig_ab.'
+        schema:
+          type: string
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRabattregelList'
+          description: ''
+    post:
+      operationId: preise_rabattregeln_create
+      description: Rabattmatrix (Kunde | Kundengruppe | alle) × (Artikel | Artikelgruppe
+        | alle).
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Rabattregel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Rabattregel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Rabattregel'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rabattregel'
+          description: ''
+  /api/v1/preise/rabattregeln/{id}/:
+    get:
+      operationId: preise_rabattregeln_retrieve
+      description: Rabattmatrix (Kunde | Kundengruppe | alle) × (Artikel | Artikelgruppe
+        | alle).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Rabattregel identifiziert.
+        required: true
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rabattregel'
+          description: ''
+    put:
+      operationId: preise_rabattregeln_update
+      description: Rabattmatrix (Kunde | Kundengruppe | alle) × (Artikel | Artikelgruppe
+        | alle).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Rabattregel identifiziert.
+        required: true
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Rabattregel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Rabattregel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Rabattregel'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rabattregel'
+          description: ''
+    patch:
+      operationId: preise_rabattregeln_partial_update
+      description: Rabattmatrix (Kunde | Kundengruppe | alle) × (Artikel | Artikelgruppe
+        | alle).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Rabattregel identifiziert.
+        required: true
+      tags:
+      - preise
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRabattregel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRabattregel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRabattregel'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rabattregel'
+          description: ''
+    delete:
+      operationId: preise_rabattregeln_destroy
+      description: Rabattmatrix (Kunde | Kundengruppe | alle) × (Artikel | Artikelgruppe
+        | alle).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Rabattregel identifiziert.
+        required: true
+      tags:
+      - preise
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/projekte/buchungen/:
     get:
       operationId: projekte_buchungen_list
@@ -21920,6 +23459,49 @@ components:
       - geaendert_am
       - id
       - muster
+    Artikelgruppe:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 100
+        bemerkung:
+          type: string
+          maxLength: 300
+      required:
+      - code
+      - id
+      - name
+    Artikelzuordnung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        artikel:
+          type: integer
+        artikelnummer:
+          type: string
+          readOnly: true
+        gruppe:
+          type: integer
+          title: Artikelgruppe
+        gruppe_code:
+          type: string
+          readOnly: true
+      required:
+      - artikel
+      - artikelnummer
+      - gruppe
+      - gruppe_code
+      - id
     Aufgabe:
       type: object
       properties:
@@ -28737,6 +30319,50 @@ components:
         * `FREMDLEISTUNG` - Fremdleistung
         * `PERSONAL` - Personal / Stunden
         * `SONSTIGES` - Sonstiges (Reisen, Gebühren …)
+    Kundengruppe:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 100
+        bemerkung:
+          type: string
+          maxLength: 300
+      required:
+      - code
+      - id
+      - name
+    Kundenzuordnung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        partner:
+          type: integer
+          title: Kunde
+        partner_name:
+          type: string
+          readOnly: true
+        gruppe:
+          type: integer
+          title: Kundengruppe
+        gruppe_code:
+          type: string
+          readOnly: true
+      required:
+      - gruppe
+      - gruppe_code
+      - id
+      - partner
+      - partner_name
     LagerBuchung:
       type: object
       description: Eingabe für manuelle Buchungen (Zugang/Abgang/Umbuchung).
@@ -30049,6 +31675,76 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Artikel'
+    PaginatedArtikelgruppeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Artikelgruppe'
+    PaginatedArtikelzuordnungList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Artikelzuordnung'
     PaginatedAufgabeList:
       type: object
       required:
@@ -31624,6 +33320,76 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Konto'
+    PaginatedKundengruppeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Kundengruppe'
+    PaginatedKundenzuordnungList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Kundenzuordnung'
     PaginatedLagerbewegungList:
       type: object
       required:
@@ -32044,6 +33810,111 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PlanZeile'
+    PaginatedPreislisteList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Preisliste'
+    PaginatedPreislistenpositionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Preislistenposition'
+    PaginatedPreisprotokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Preisprotokoll'
     PaginatedPrognoseList:
       type: object
       required:
@@ -32394,6 +34265,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Pruefungslauf'
+    PaginatedRabattregelList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rabattregel'
     PaginatedRueckgabeListeList:
       type: object
       required:
@@ -34432,6 +36338,39 @@ components:
           format: date-time
           readOnly: true
           title: Geändert am
+    PatchedArtikelgruppe:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 100
+        bemerkung:
+          type: string
+          maxLength: 300
+    PatchedArtikelzuordnung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        artikel:
+          type: integer
+        artikelnummer:
+          type: string
+          readOnly: true
+        gruppe:
+          type: integer
+          title: Artikelgruppe
+        gruppe_code:
+          type: string
+          readOnly: true
     PatchedAusfallzeit:
       type: object
       properties:
@@ -35788,6 +37727,40 @@ components:
           type: string
           readOnly: true
           title: Letzter Fehler beim Bestandsabgleich
+    PatchedKundengruppe:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 100
+        bemerkung:
+          type: string
+          maxLength: 300
+    PatchedKundenzuordnung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        partner:
+          type: integer
+          title: Kunde
+        partner_name:
+          type: string
+          readOnly: true
+        gruppe:
+          type: integer
+          title: Kundengruppe
+        gruppe_code:
+          type: string
+          readOnly: true
     PatchedLagerort:
       type: object
       properties:
@@ -35988,6 +37961,82 @@ components:
         beschreibung:
           type: string
           title: Beschreibung / Abnahmekriterium
+    PatchedPreisliste:
+      type: object
+      description: Ruft ``full_clean`` des Modells auf (Gültigkeit, Kunde-oder-Gruppe
+        …) und liefert Fehler als 400.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 100
+        partner:
+          type: integer
+          nullable: true
+          title: Kunde
+        kundengruppe:
+          type: integer
+          nullable: true
+        ebene:
+          type: string
+          readOnly: true
+        gueltig_ab:
+          type: string
+          format: date
+          nullable: true
+          title: Gültig ab
+        gueltig_bis:
+          type: string
+          format: date
+          nullable: true
+          title: Gültig bis
+        prioritaet:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Priorität
+          description: Kleinere Zahl gewinnt bei mehreren gültigen Listen.
+        rabatt_erlaubt:
+          type: boolean
+          title: Rabattmatrix anwenden
+          description: Aus = Nettopreisliste (keine zusätzlichen Matrix-Rabatte).
+        aktiv:
+          type: boolean
+        bemerkung:
+          type: string
+          maxLength: 300
+    PatchedPreislistenposition:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        preisliste:
+          type: integer
+        preisliste_code:
+          type: string
+          readOnly: true
+        artikel:
+          type: integer
+        artikelnummer:
+          type: string
+          readOnly: true
+        ab_menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          default: '1.000'
+        preis:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+          title: Preis netto
     PatchedProjektSchreiben:
       type: object
       properties:
@@ -36080,6 +38129,57 @@ components:
         verantwortlich:
           type: integer
           nullable: true
+    PatchedRabattregel:
+      type: object
+      description: Ruft ``full_clean`` des Modells auf (Gültigkeit, Kunde-oder-Gruppe
+        …) und liefert Fehler als 400.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        partner:
+          type: integer
+          nullable: true
+          title: Kunde
+        kundengruppe:
+          type: integer
+          nullable: true
+        artikel:
+          type: integer
+          nullable: true
+        artikelgruppe:
+          type: integer
+          nullable: true
+        kundenseite:
+          type: string
+          readOnly: true
+        artikelseite:
+          type: string
+          readOnly: true
+        ab_menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        rabatt_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Rabatt %
+        gueltig_ab:
+          type: string
+          format: date
+          nullable: true
+          title: Gültig ab
+        gueltig_bis:
+          type: string
+          format: date
+          nullable: true
+          title: Gültig bis
+        aktiv:
+          type: boolean
+        bemerkung:
+          type: string
+          maxLength: 300
     PatchedSchichtmodell:
       type: object
       properties:
@@ -37071,6 +39171,197 @@ components:
       required:
       - grund
       - menge
+    Preisauskunft:
+      type: object
+      properties:
+        partner:
+          type: integer
+          nullable: true
+        artikel:
+          type: integer
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        datum:
+          type: string
+          format: date
+        preis:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+        rabatt_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        herkunft:
+          type: string
+        preis_quelle:
+          type: string
+          description: KUNDENPREIS_KUNDE, PREISLISTE_KUNDE, PREISLISTE_GRUPPE, PREISLISTE_ALLE,
+            STAFFEL oder LISTENPREIS
+        rabatt_quelle:
+          type: string
+        kundengruppe:
+          type: string
+          nullable: true
+        artikelgruppe:
+          type: string
+          nullable: true
+      required:
+      - artikel
+      - artikelgruppe
+      - datum
+      - herkunft
+      - kundengruppe
+      - menge
+      - partner
+      - preis
+      - preis_quelle
+      - rabatt_prozent
+      - rabatt_quelle
+    Preisliste:
+      type: object
+      description: Ruft ``full_clean`` des Modells auf (Gültigkeit, Kunde-oder-Gruppe
+        …) und liefert Fehler als 400.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          title: Bezeichnung
+          maxLength: 100
+        partner:
+          type: integer
+          nullable: true
+          title: Kunde
+        kundengruppe:
+          type: integer
+          nullable: true
+        ebene:
+          type: string
+          readOnly: true
+        gueltig_ab:
+          type: string
+          format: date
+          nullable: true
+          title: Gültig ab
+        gueltig_bis:
+          type: string
+          format: date
+          nullable: true
+          title: Gültig bis
+        prioritaet:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Priorität
+          description: Kleinere Zahl gewinnt bei mehreren gültigen Listen.
+        rabatt_erlaubt:
+          type: boolean
+          title: Rabattmatrix anwenden
+          description: Aus = Nettopreisliste (keine zusätzlichen Matrix-Rabatte).
+        aktiv:
+          type: boolean
+        bemerkung:
+          type: string
+          maxLength: 300
+      required:
+      - code
+      - ebene
+      - id
+      - name
+    Preislistenposition:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        preisliste:
+          type: integer
+        preisliste_code:
+          type: string
+          readOnly: true
+        artikel:
+          type: integer
+        artikelnummer:
+          type: string
+          readOnly: true
+        ab_menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          default: '1.000'
+        preis:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+          title: Preis netto
+      required:
+      - artikel
+      - artikelnummer
+      - id
+      - preis
+      - preisliste
+      - preisliste_code
+    Preisprotokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/PreisprotokollAktionEnum'
+          readOnly: true
+        objekt:
+          type: string
+          readOnly: true
+        objekt_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        bezug:
+          type: string
+          readOnly: true
+        alt:
+          readOnly: true
+          title: Vorher
+        neu:
+          readOnly: true
+          title: Nachher
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - aktion
+      - alt
+      - benutzer
+      - bezug
+      - id
+      - neu
+      - objekt
+      - objekt_id
+      - zeitpunkt
+    PreisprotokollAktionEnum:
+      enum:
+      - ANGELEGT
+      - GEAENDERT
+      - GELOESCHT
+      type: string
+      description: |-
+        * `ANGELEGT` - Angelegt
+        * `GEAENDERT` - Geändert
+        * `GELOESCHT` - Gelöscht
     PrioritaetEnum:
       enum:
       - '1'
@@ -38128,6 +40419,62 @@ components:
           type: integer
           nullable: true
           description: 'Standard: Retourenlager.'
+    Rabattregel:
+      type: object
+      description: Ruft ``full_clean`` des Modells auf (Gültigkeit, Kunde-oder-Gruppe
+        …) und liefert Fehler als 400.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        partner:
+          type: integer
+          nullable: true
+          title: Kunde
+        kundengruppe:
+          type: integer
+          nullable: true
+        artikel:
+          type: integer
+          nullable: true
+        artikelgruppe:
+          type: integer
+          nullable: true
+        kundenseite:
+          type: string
+          readOnly: true
+        artikelseite:
+          type: string
+          readOnly: true
+        ab_menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        rabatt_prozent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          title: Rabatt %
+        gueltig_ab:
+          type: string
+          format: date
+          nullable: true
+          title: Gültig ab
+        gueltig_bis:
+          type: string
+          format: date
+          nullable: true
+          title: Gültig bis
+        aktiv:
+          type: boolean
+        bemerkung:
+          type: string
+          maxLength: 300
+      required:
+      - artikelseite
+      - id
+      - kundenseite
+      - rabatt_prozent
     RegelEnum:
       enum:
       - TAG_8
