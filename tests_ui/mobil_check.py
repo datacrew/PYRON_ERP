@@ -195,6 +195,17 @@ def seiten(page, basis):
         if href.rstrip("/").split("/")[-1].isdigit() and href not in liste:
             liste.append(href)
             break
+    # Prüfmittel & Qualitätsdokumentation (E6): Übersicht, Prüfmittel, Kalibrierungen, 8D, Erstmuster, Protokoll
+    liste += ["/pruefmittel/", "/pruefmittel/pruefmittel/", "/pruefmittel/pruefmittel/neu/",
+              "/pruefmittel/kalibrierungen/", "/pruefmittel/8d/", "/pruefmittel/8d/neu/", "/pruefmittel/erstmuster/",
+              "/pruefmittel/erstmuster/neu/", "/pruefmittel/protokoll/"]
+    for start in ("/pruefmittel/pruefmittel/", "/pruefmittel/8d/", "/pruefmittel/erstmuster/"):
+        page.goto(basis + start)
+        for href in page.locator(f'main a[href^="{start}"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+            href = href.split("?")[0]
+            if href.rstrip("/").split("/")[-1].isdigit() and href not in liste:
+                liste.append(href)
+                break
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):
