@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Prüfmittel{% endblock %}
+{% block content %}
+{% include "pruefmittel/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="filter">Status</label><select class="form-select form-select-sm" name="filter" id="filter">
+    <option value="aktiv"{% if f.filter == 'aktiv' or not f.filter %} selected{% endif %}>im Einsatz (ohne ausgemustert)</option>
+    <option value="ueberfaellig"{% if f.filter == 'ueberfaellig' %} selected{% endif %}>Kalibrierung überfällig</option>
+    <option value="bald"{% if f.filter == 'bald' %} selected{% endif %}>bald fällig</option>
+    <option value="alle"{% if f.filter == 'alle' %} selected{% endif %}>alle</option>
+    {% for k, v in stati %}<option value="{{ k }}"{% if f.filter == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="art">Art</label><select class="form-select form-select-sm" name="art" id="art"><option value="">alle</option>{% for k, v in arten %}<option value="{{ k }}"{% if f.art == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-8 col-md-4"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" name="q" id="q" value="{{ f.q }}" placeholder="Nummer, Bezeichnung, Seriennr., Standort"></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Bezeichnung</th><th>Art</th><th>Seriennr.</th><th>Standort</th><th>Intervall</th><th>Letzte Kal.</th><th>Fällig</th><th>Status</th></tr></thead>
+<tbody>{% for pm in page_obj %}<tr>
+  <td data-label="Nummer"><a href="{% url 'pruefmittel:detail' pm.pk %}">{{ pm.nummer }}</a></td>
+  <td data-label="Bezeichnung">{{ pm.bezeichnung }}</td>
+  <td data-label="Art" class="small">{{ pm.get_art_display }}</td>
+  <td data-label="Seriennr.">{{ pm.seriennummer|default:"–" }}</td>
+  <td data-label="Standort">{{ pm.standort|default:"–" }}</td>
+  <td data-label="Intervall">{{ pm.intervall_monate }} Mon.</td>
+  <td data-label="Letzte Kal.">{{ pm.letzte_kalibrierung|date:"d.m.Y"|default:"–" }}</td>
+  <td data-label="Fällig">{{ pm.naechste_faelligkeit|date:"d.m.Y"|default:"sofort" }}</td>
+  <td data-label="Status">{% with ampel=pm.ampel_heute %}{% include "pruefmittel/_ampel.html" %}{% endwith %}</td>
+</tr>{% empty %}<tr><td colspan="9" class="text-center text-muted">Keine Prüfmittel.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

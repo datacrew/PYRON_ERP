@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Kalibriernachweise{% endblock %}
+{% block content %}
+{% include "pruefmittel/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="ergebnis">Ergebnis</label><select class="form-select form-select-sm" name="ergebnis" id="ergebnis"><option value="">alle</option>{% for k, v in ergebnisse %}<option value="{{ k }}"{% if f.ergebnis == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-5"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" name="q" id="q" value="{{ f.q }}" placeholder="Nachweis, Prüfmittel, Zertifikat"></div>
+  <div class="col-12 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nachweis</th><th>Prüfmittel</th><th>Datum</th><th>Ergebnis</th><th>Durchgeführt von</th><th>Zertifikat</th><th>Nächste Fälligkeit</th><th>Erfasst von</th><th></th></tr></thead>
+<tbody>{% for k in page_obj %}<tr>
+  <td data-label="Nachweis">{{ k.nummer }}</td>
+  <td data-label="Prüfmittel"><a href="{% url 'pruefmittel:detail' k.pruefmittel_id %}">{{ k.pruefmittel.nummer }}</a> {{ k.pruefmittel.bezeichnung }}</td>
+  <td data-label="Datum">{{ k.datum|date:"d.m.Y" }}</td>
+  <td data-label="Ergebnis"><span class="badge {% if k.bestanden %}text-bg-success{% else %}text-bg-danger{% endif %}">{{ k.get_ergebnis_display }}</span></td>
+  <td data-label="Durchgeführt von">{{ k.durchgefuehrt_von }}</td>
+  <td data-label="Zertifikat">{{ k.zertifikat_nr|default:"–" }}</td>
+  <td data-label="Nächste Fälligkeit">{{ k.naechste_faelligkeit|date:"d.m.Y"|default:"–" }}</td>
+  <td data-label="Erfasst von">{{ k.benutzer|default:"System" }}</td>
+  <td data-label="PDF"><a class="btn btn-sm btn-outline-secondary" href="{% url 'pruefmittel:kalibrierung_pdf' k.pk %}"><i class="bi bi-file-earmark-pdf"></i> PDF</a></td>
+</tr>{% empty %}<tr><td colspan="9" class="text-center text-muted">Keine Kalibriernachweise.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

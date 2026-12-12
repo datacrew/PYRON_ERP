@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Prüfmittel &amp; QS-Dokumentation{% endblock %}
+{% block content %}
+{% include "pruefmittel/_nav.html" %}
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><a class="text-reset text-decoration-none" href="{% url 'pruefmittel:liste' %}"><div class="card"><div class="card-body py-2"><div class="small text-muted">Aktive Prüfmittel</div><div class="fs-4">{{ k.aktiv }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><a class="text-reset text-decoration-none" href="{% url 'pruefmittel:liste' %}?filter=ueberfaellig"><div class="card"><div class="card-body py-2"><div class="small text-muted">Überfällig / gesperrt</div><div class="fs-4"><span class="{% if k.ueberfaellig %}text-danger{% endif %}">{{ k.ueberfaellig }}</span> / {{ k.gesperrt }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><a class="text-reset text-decoration-none" href="{% url 'pruefmittel:liste' %}?filter=bald"><div class="card"><div class="card-body py-2"><div class="small text-muted">Bald fällig</div><div class="fs-4 {% if k.bald %}text-warning{% endif %}">{{ k.bald }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><a class="text-reset text-decoration-none" href="{% url 'pruefmittel:achtd_liste' %}"><div class="card"><div class="card-body py-2"><div class="small text-muted">Offene 8D / EMPB</div><div class="fs-4">{{ k.achtd_offen }} / {{ k.empb_offen }}</div></div></div></a></div>
+</div>
+{% if darf_aendern %}<form method="post" class="mb-3">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Fälligkeiten jetzt prüfen</button>
+  <span class="small text-muted ms-2">Läuft zusätzlich täglich als Job („Prüfmittel: Kalibrierfälligkeiten“) und sperrt überfällige Prüfmittel.</span></form>{% endif %}
+<div class="row g-3">
+<div class="col-lg-7"><div class="card h-100"><div class="card-header small fw-semibold">Kalibrierfälligkeiten (nächste 60 Tage, überfällig, gesperrt)</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Prüfmittel</th><th>Standort</th><th>Fällig</th><th>Status</th></tr></thead>
+<tbody>{% for pm in faellig %}<tr>
+  <td data-label="Prüfmittel"><a href="{% url 'pruefmittel:detail' pm.pk %}">{{ pm.nummer }}</a> {{ pm.bezeichnung }}</td>
+  <td data-label="Standort" class="small">{{ pm.standort|default:"–" }}</td>
+  <td data-label="Fällig">{{ pm.naechste_faelligkeit|date:"d.m.Y"|default:"sofort" }}</td>
+  <td data-label="Status">{% with ampel=pm.ampel_heute %}{% include "pruefmittel/_ampel.html" %}{% endwith %}</td>
+</tr>{% empty %}<tr><td colspan="4" class="text-center text-muted">Keine Fälligkeiten in den nächsten 60 Tagen.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-lg-5">
+<div class="card mb-3"><div class="card-header small fw-semibold">Offene 8D-Reports</div>
+<ul class="list-group list-group-flush">{% for r in achtd %}<li class="list-group-item small"><a href="{% url 'pruefmittel:achtd_detail' r.pk %}">{{ r.nummer }}</a> {% include "pruefmittel/_status_8d.html" %} {{ r.titel|truncatechars:50 }}<div class="text-muted">{{ r.partner|default:"intern" }}{% if r.zieltermin %} · Ziel <span class="{% if r.zieltermin < heute %}text-danger{% endif %}">{{ r.zieltermin|date:"d.m.Y" }}</span>{% endif %}</div></li>{% empty %}<li class="list-group-item small text-muted">Keine offenen 8D-Reports.</li>{% endfor %}</ul></div>
+<div class="card"><div class="card-header small fw-semibold">Erstmuster in Prüfung</div>
+<ul class="list-group list-group-flush">{% for b in empb %}<li class="list-group-item small"><a href="{% url 'pruefmittel:empb_detail' b.pk %}">{{ b.nummer }}</a> {{ b.artikel.artikelnummer }} {{ b.artikel.bezeichnung|truncatechars:40 }}<div class="text-muted">{{ b.pruef_datum|date:"d.m.Y" }} · {{ b.offen }} Merkmal(e) offen</div></li>{% empty %}<li class="list-group-item small text-muted">Keine offenen Erstmusterprüfungen.</li>{% endfor %}</ul></div>
+</div></div>
+{% endblock %}

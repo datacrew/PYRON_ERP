@@ -1,0 +1,13 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-rulers"></i> Prüfmittel &amp; QS-Dokumentation</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'core:hilfe_artikel' 'pruefmittel' %}"><i class="bi bi-question-circle"></i> Hilfe</a>
+  {% if darf_aendern and aktiv == 'liste' %}<a class="btn btn-sm btn-primary" href="{% url 'pruefmittel:neu' %}"><i class="bi bi-plus"></i> Prüfmittel</a>{% endif %}
+  {% if darf_anlegen and aktiv == 'achtd' %}<a class="btn btn-sm btn-primary" href="{% url 'pruefmittel:achtd_neu' %}"><i class="bi bi-plus"></i> 8D-Report</a>{% endif %}
+  {% if darf_anlegen and aktiv == 'empb' %}<a class="btn btn-sm btn-primary" href="{% url 'pruefmittel:empb_neu' %}"><i class="bi bi-plus"></i> Erstmusterbericht</a>{% endif %}</div></div>
+<ul class="nav nav-tabs small mb-3 flex-nowrap overflow-auto">
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'index' %}active{% endif %}" href="{% url 'pruefmittel:index' %}">Übersicht</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'liste' %}active{% endif %}" href="{% url 'pruefmittel:liste' %}">Prüfmittel</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'kalibrierungen' %}active{% endif %}" href="{% url 'pruefmittel:kalibrierungen' %}">Kalibriernachweise</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'achtd' %}active{% endif %}" href="{% url 'pruefmittel:achtd_liste' %}">8D-Reports</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'empb' %}active{% endif %}" href="{% url 'pruefmittel:empb_liste' %}">Erstmuster</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'protokoll' %}active{% endif %}" href="{% url 'pruefmittel:protokoll' %}">Protokoll</a></li>
+</ul>
