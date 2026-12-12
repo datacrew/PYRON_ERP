@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Beförderungspapier {{ d.nummer }}</title>
+<style>
+  @page { size: A4; margin: 18mm 15mm 22mm 18mm;
+          @bottom-left { content: "Beförderungspapier {{ d.nummer }} · Prüfsumme (SHA-256) {{ pruefsumme|slice:':16' }}…"; font-size: 7pt; color: #555; }
+          @bottom-right { content: "Seite " counter(page) " von " counter(pages); font-size: 7pt; color: #555; } }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 9pt; color: #000; }
+  h1 { font-size: 15pt; margin: 0 0 2mm 0; }
+  .kopf { display: flex; justify-content: space-between; border-bottom: 1.5pt solid #000; padding-bottom: 2mm; }
+  .adressen { display: flex; gap: 8mm; margin: 4mm 0; }
+  .adressen div { flex: 1; border: .5pt solid #000; padding: 2mm; min-height: 20mm; }
+  .label { font-size: 7pt; text-transform: uppercase; color: #333; }
+  table { width: 100%; border-collapse: collapse; margin-top: 3mm; }
+  th, td { border: .5pt solid #000; padding: 1.5mm; vertical-align: top; text-align: left; }
+  th { background: #eee; font-size: 8pt; }
+  td.zahl, th.zahl { text-align: right; white-space: nowrap; }
+  .gg { font-weight: bold; }
+  .hinweis { border: 1pt solid #000; padding: 2mm; margin-top: 4mm; }
+  .klein { font-size: 7.5pt; color: #333; }
+  .unterschrift { margin-top: 12mm; display: flex; gap: 10mm; }
+  .unterschrift div { flex: 1; border-top: .5pt solid #000; padding-top: 1mm; font-size: 7.5pt; }
+</style>
+</head>
+<body>
+<div class="kopf">
+  <div><h1>Beförderungspapier</h1><div>nach ADR 5.4.1 ({{ d.adr_stand }})</div></div>
+  <div style="text-align:right">
+    <div><span class="label">Nummer</span> <strong>{{ d.nummer }}</strong></div>
+    <div><span class="label">Datum</span> {{ erstellt_am|date:"d.m.Y" }}</div>
+    <div><span class="label">Lieferschein</span> {{ d.lieferschein }}</div>
+  </div>
+</div>
+
+<div class="adressen">
+  <div><div class="label">Absender (5.4.1.1.1 f)</div>
+    <strong>{{ d.absender.name }}</strong><br>{{ d.absender.strasse }}<br>{{ d.absender.land }}-{{ d.absender.plz }} {{ d.absender.ort }}</div>
+  <div><div class="label">Empfänger (5.4.1.1.1 g)</div>
+    <strong>{{ d.empfaenger.name }}</strong><br>{{ d.empfaenger.strasse }}<br>{{ d.empfaenger.land }}-{{ d.empfaenger.plz }} {{ d.empfaenger.ort }}</div>
+</div>
+
+<table>
+  <thead><tr>
+    <th>Pos.</th><th>Gefahrgut (UN-Nr., Benennung, Muster, VG, Tunnelcode)</th>
+    <th class="zahl">Anzahl</th><th>Verpackung</th><th class="zahl">Menge</th><th class="zahl">Kat.</th><th class="zahl">Punkte</th>
+  </tr></thead>
+  <tbody>
+  {% for p in d.positionen %}
+    <tr>
+      <td>{{ p.pos }}</td>
+      <td><span class="gg">{{ p.text }}</span>
+        {% if p.lq %}<br><span class="klein">Begrenzte Menge (LQ) – 3.4, zählt nicht zu den Punkten</span>{% endif %}
+        {% if p.eq %}<br><span class="klein">Freigestellte Menge ({{ p.eq_code }}) – 3.5</span>{% endif %}
+        <br><span class="klein">{{ p.artikelnummer }} {{ p.artikel }}</span></td>
+      <td class="zahl">{{ p.anzahl }}</td>
+      <td>{{ p.verpackung|default:"–" }}</td>
+      <td class="zahl">{{ p.menge }} {% if p.einheit == "L" %}l{% else %}kg{% endif %}<br><span class="klein">brutto {{ p.brutto_kg }} kg</span></td>
+      <td class="zahl">{{ p.kategorie }}</td>
+      <td class="zahl">{{ p.punkte|default:"–" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<table style="width:60%">
+  <thead><tr><th>Beförderungskategorie</th><th class="zahl">Gesamtmenge (kg/l)</th></tr></thead>
+  <tbody>
+  {% for kat, menge in d.je_kategorie.items %}<tr><td>{{ kat }}</td><td class="zahl">{{ menge }}</td></tr>
+  {% empty %}<tr><td colspan="2">keine voll ADR-pflichtigen Mengen</td></tr>{% endfor %}
+  {% if d.lq_brutto_kg != "0" %}<tr><td>LQ (Bruttomasse, separat)</td><td class="zahl">{{ d.lq_brutto_kg }} kg</td></tr>{% endif %}
+  <tr><th>Punkte nach 1.1.3.6.4</th><th class="zahl">{{ d.punkte|default:"unbegrenzt (Kat. 0)" }}</th></tr>
+  </tbody>
+</table>
+
+<div class="hinweis">
+  {% if d.freistellung %}<strong>Beförderung ohne Überschreitung der in Unterabschnitt 1.1.3.6 festgesetzten Freigrenzen.</strong><br>{% endif %}
+  {{ d.hinweis }}
+  {% if d.lq_fahrzeug_kennzeichnung %}<br>Mehr als 8 t LQ-Bruttomasse: Fahrzeug mit LQ-Kennzeichen versehen (3.4.13).{% endif %}
+</div>
+{% for w in d.warnungen %}<div class="klein">⚠ {{ w }}</div>{% endfor %}
+
+<div class="unterschrift">
+  <div>Absender / Verlader (Datum, Unterschrift)</div>
+  <div>Fahrzeugführer (Übernahme, Datum, Unterschrift)</div>
+</div>
+<p class="klein">Erstellt mit PYRON ERP. Inhalt festgeschrieben, SHA-256: {{ pruefsumme }}. Angaben ohne Gewähr – maßgeblich ist das ADR in der jeweils gültigen Fassung; vor Produktivbetrieb durch den Gefahrgutbeauftragten zu prüfen.</p>
+</body>
+</html>

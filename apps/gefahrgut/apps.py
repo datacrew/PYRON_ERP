@@ -30,3 +30,11 @@ class GefahrgutConfig(AppConfig):
         "url_name": "gefahrgut:index",
         "geplant": [],
     }
+
+    def ready(self):
+        from django.conf import settings
+
+        if "apps.druck" in settings.INSTALLED_APPS:
+            from . import druckquellen
+
+            druckquellen.registrieren()
