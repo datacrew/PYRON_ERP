@@ -174,6 +174,17 @@ def seiten(page, basis):
             if href.rstrip("/").split("/")[-1].isdigit() and href not in liste:
                 liste.append(href)
                 break
+    # Gefahrgut (E4): Übersicht, Stammdaten, SDB, Prüfung, Papiere, Freigaben, Protokoll
+    liste += ["/gefahrgut/", "/gefahrgut/un/", "/gefahrgut/un/neu/", "/gefahrgut/un/import/", "/gefahrgut/artikel/",
+              "/gefahrgut/artikel/neu/", "/gefahrgut/sdb/", "/gefahrgut/sdb/neu/", "/gefahrgut/lieferscheine/",
+              "/gefahrgut/papiere/", "/gefahrgut/freigaben/", "/gefahrgut/protokoll/"]
+    for start in ("/gefahrgut/papiere/", "/gefahrgut/lieferscheine/", "/gefahrgut/sdb/"):
+        page.goto(basis + start)
+        for href in page.locator('main a[href^="/gefahrgut/"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+            href = href.split("?")[0]
+            if href.rstrip("/").split("/")[-1].isdigit() and href not in liste and not href.endswith("pdf/"):
+                liste.append(href)
+                break
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):
