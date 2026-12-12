@@ -40,6 +40,16 @@ VERSAND = {"sendung": "Sendungsnummer intern (SEND-…)", "sendungsnummer": "Sen
            "auftragsnummer": "Auftragsnummer", "versanddatum": "Versanddatum",
            "testhinweis": "Hinweis „MUSTER – keine gültige Sendung“ bei Mock/Sandbox"}
 
+GEFAHRGUT = {"un_nummer": "UN-Nummer (4-stellig)", "un_text": "UN-Kennzeichnung, z. B. „UN 1203“",
+             "benennung": "Offizielle Benennung", "technische_benennung": "Technische Benennung (N.A.G.)",
+             "klasse": "Klasse/Unterklasse", "nebengefahren": "Nebengefahren",
+             "gefahrzettel": "Gefahrzettel-Muster, z. B. „8 (6.1)“", "gefahrzettel_haupt": "Muster Hauptgefahr",
+             "gefahrzettel_neben": "Muster Nebengefahren", "verpackungsgruppe": "Verpackungsgruppe",
+             "tunnelcode": "Tunnelbeschränkungscode", "befoerderungskategorie": "Beförderungskategorie",
+             "befoerderungstext": "Eintrag Beförderungspapier (UN, Benennung, Muster, VG, Tunnel)",
+             "umweltgefaehrdend": "„UMWELTGEFÄHRDEND“ oder leer", "lq": "„LQ“ bei begrenzter Menge, sonst leer",
+             "eq_code": "EQ-Code"}
+
 VARIABLEN = {
     Kontext.ARTIKEL: {**ARTIKEL, **ALLGEMEIN},
     Kontext.LAGERPLATZ: {**LAGERPLATZ, **ALLGEMEIN},
@@ -48,6 +58,7 @@ VARIABLEN = {
     Kontext.PACKSTUECK: {**PACKSTUECK, **ALLGEMEIN},
     Kontext.INVENTUR: {**ARTIKEL, "charge": "Chargen-/Seriennummer", **INVENTUR, **ALLGEMEIN},
     Kontext.VERSAND: {**VERSAND, **ALLGEMEIN},
+    Kontext.GEFAHRGUT: {**ARTIKEL, **GEFAHRGUT, **ALLGEMEIN},
     Kontext.FREI: dict(ALLGEMEIN),
 }
 
@@ -68,11 +79,16 @@ BEISPIEL = {
     "inhalt": "Ersatzteile", "empfaenger_zusatz": "Wareneingang Tor 3", "absender_name": "Musterfirma GmbH",
     "absender_strasse": "Industriestraße 5", "absender_plz": "90402", "absender_ort": "Nürnberg",
     "absender_land": "DE", "versanddatum": "10.12.2026", "testhinweis": "MUSTER – keine gültige Sendung",
+    "un_nummer": "1263", "un_text": "UN 1263", "benennung": "FARBE", "technische_benennung": "", "klasse": "3",
+    "nebengefahren": "", "gefahrzettel": "3", "gefahrzettel_haupt": "3", "gefahrzettel_neben": "",
+    "verpackungsgruppe": "II", "tunnelcode": "D/E", "befoerderungskategorie": "2",
+    "befoerderungstext": "UN 1263 FARBE, 3, II, (D/E)", "umweltgefaehrdend": "", "lq": "", "eq_code": "E2",
 }
 
 RECHT = {Kontext.ARTIKEL: ("stammdaten", "lager"), Kontext.LAGERPLATZ: ("lager",), Kontext.CHARGE: ("lager",),
          Kontext.WARENEINGANG: ("wareneingang",), Kontext.PACKSTUECK: ("vertrieb",),
-         Kontext.INVENTUR: ("lager",), Kontext.VERSAND: ("paketversand",), Kontext.FREI: ()}
+         Kontext.INVENTUR: ("lager",), Kontext.VERSAND: ("paketversand",), Kontext.GEFAHRGUT: ("gefahrgut",),
+         Kontext.FREI: ()}
 
 
 def _datum(d):
@@ -235,9 +251,28 @@ def r_versand(ids):
     return ergebnis
 
 
+def r_gefahrgut(ids):
+    """Gefahrgut-Kennzeichnung (P5 E4): IDs von Artikel-Gefahrgutdaten – ein Etikett je Artikel."""
+    from apps.gefahrgut.models import ArtikelGefahrgut
+
+    qs = ArtikelGefahrgut.objects.select_related("artikel__einheit").filter(pk__in=ids)
+    ergebnis = []
+    for g in _sortiert(qs, ids):
+        haupt, *neben = g.gefahrzettel_text.split("+")
+        ergebnis.append(_artikel(g.artikel) | {
+            "un_nummer": g.un_nummer, "un_text": f"UN {g.un_nummer}", "benennung": g.benennung,
+            "technische_benennung": g.technische_benennung, "klasse": g.klasse, "nebengefahren": g.nebengefahren,
+            "gefahrzettel": g.muster_text, "gefahrzettel_haupt": haupt, "gefahrzettel_neben": " ".join(neben),
+            "verpackungsgruppe": g.verpackungsgruppe, "tunnelcode": g.tunnelcode,
+            "befoerderungskategorie": str(g.befoerderungskategorie), "befoerderungstext": g.befoerderungstext,
+            "umweltgefaehrdend": "UMWELTGEFÄHRDEND" if g.umweltgefaehrdend else "", "lq": "LQ" if g.lq else "",
+            "eq_code": g.eq_code})
+    return ergebnis
+
+
 RESOLVER = {Kontext.ARTIKEL: r_artikel, Kontext.LAGERPLATZ: r_lagerplatz, Kontext.CHARGE: r_charge,
             Kontext.WARENEINGANG: r_wareneingang, Kontext.PACKSTUECK: r_packstueck,
-            Kontext.INVENTUR: r_inventur, Kontext.VERSAND: r_versand}
+            Kontext.INVENTUR: r_inventur, Kontext.VERSAND: r_versand, Kontext.GEFAHRGUT: r_gefahrgut}
 
 
 class KeinQuellrecht(EtikettenFehler):
