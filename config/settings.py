@@ -111,6 +111,7 @@ ERP_APPS = [
     "apps.instandhaltung",
     "apps.gefahrgut",
     "apps.preise",
+    "apps.pruefmittel",
 ]
 
 INSTALLED_APPS = [
@@ -513,7 +514,19 @@ SPECTACULAR_SETTINGS = {
                             "GGSpracheEnum": "apps.gefahrgut.models.Sprache",
                             "BefoerderungspapierStatusEnum": "apps.gefahrgut.models.Befoerderungspapier.Status",
                             "GGProtokollAktionEnum": "apps.gefahrgut.models.GGProtokoll.Aktion",
-                            "PreisprotokollAktionEnum": "apps.preise.models.Preisprotokoll.Aktion"},
+                            "PreisprotokollAktionEnum": "apps.preise.models.Preisprotokoll.Aktion",
+                            "PruefmittelArtEnum": "apps.pruefmittel.models.Pruefmittel.Art",
+                            "PruefmittelStatusEnum": "apps.pruefmittel.models.Pruefmittel.Status",
+                            "KalibrierErgebnisEnum": "apps.pruefmittel.models.Kalibrierung.Ergebnis",
+                            "AchtDArtEnum": "apps.pruefmittel.models.AchtDReport.Art",
+                            "AchtDStatusEnum": "apps.pruefmittel.models.AchtDReport.Status",
+                            "EmpbRichtungEnum": "apps.pruefmittel.models.Erstmusterbericht.Richtung",
+                            "EmpbAnlassEnum": "apps.pruefmittel.models.Erstmusterbericht.Anlass",
+                            "EmpbStatusEnum": "apps.pruefmittel.models.Erstmusterbericht.Status",
+                            "EmpbEntscheidungEnum": "apps.pruefmittel.models.Erstmusterbericht.Entscheidung",
+                            "EmpbMerkmalArtEnum": "apps.pruefmittel.models.EmpbMerkmal.Art",
+                            "EmpbMerkmalErgebnisEnum": "apps.pruefmittel.models.EmpbMerkmal.Ergebnis",
+                            "PMProtokollAktionEnum": "apps.pruefmittel.models.PMProtokoll.Aktion"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)
