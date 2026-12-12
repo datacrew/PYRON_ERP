@@ -137,6 +137,22 @@ def seiten(page, basis):
             if pos.count():
                 liste.append(pos.first.get_attribute("href"))
             break
+    # Paketversand (E1): Sendungen inkl. Detail, Erfassung aus dem Lieferschein, Dienstleister, Protokoll
+    liste += ["/paketversand/", "/paketversand/?status=STORNIERT", "/paketversand/neu/",
+              "/paketversand/dienstleister/", "/paketversand/protokoll/"]
+    for start in ("/paketversand/", "/paketversand/?status=STORNIERT", "/paketversand/dienstleister/"):
+        page.goto(basis + start)
+        for href in page.locator('main a[href^="/paketversand/"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+            href = href.split("?")[0]
+            if href.rstrip("/").split("/")[-1].isdigit() and href not in liste:
+                liste.append(href)  # Sendungs- bzw. Dienstleister-Detail
+                break
+    page.goto(basis + "/vertrieb/lieferscheine/")
+    for href in page.locator('main a[href^="/vertrieb/lieferscheine/"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+        teil = href.split("?")[0].rstrip("/").split("/")[-1]
+        if teil.isdigit():
+            liste.append(f"/paketversand/neu/?lieferung={teil}")  # Erfassung mit Packstücken
+            break
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):

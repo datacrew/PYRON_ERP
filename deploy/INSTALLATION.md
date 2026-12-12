@@ -2201,3 +2201,99 @@ Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
 - **Grenzen:** Keine direkte Übermittlung; Formate (INSTAT/XML 6.2, CSV) und Schwellenwerte vor dem Produktivbetrieb
   mit Steuerberater bzw. Destatis abgleichen. Retouren, Gutschriften, Lohnveredelung und Dreiecksgeschäfte werden
   nicht automatisch erfasst (Positionen im Entwurf korrigierbar).
+
+## 38. Versanddienstleister & Versandetiketten (P5 / Feature E1)
+
+Die neue App **Paketversand** meldet Lieferscheine bei DHL, DPD, UPS oder GLS an, speichert Sendungsnummer und
+Versandetikett (PDF/ZPL), druckt das Etikett über das Druckmodul (A1) und fragt die Sendungsverfolgung ab. Nach dem
+Update arbeiten alle Dienstleister mit dem Adapter **Mock** (ohne Verbindung) – es wird nichts an einen Paketdienst
+gesendet, bis Sie Zugangsdaten hinterlegen und den Adapter umstellen. Die bestehende App **Versand** (Touren,
+Ladelisten, LVS) bleibt unverändert.
+
+> Hinweis zur Nummerierung: Abschnitt 37 ist für die Kalkulation (P5 / Feature D1, PR #31) vorgesehen.
+
+Das Update bringt vier Migrationen:
+
+- `etiketten 0005_kontext_versand`: Etikettenkontext *Versandetikett*, Format „Etikett 100 × 150 mm“ und die
+  Standardvorlage „Versandetikett 100 × 150“ (ein Etikett je Packstück).
+- `paketversand 0001_initial`: neue Tabellen `paketversand_versanddienstleister`, `paketversand_sendung`,
+  `paketversand_packstueck`, `paketversand_trackingereignis` und `paketversand_versandprotokoll`.
+- `paketversand 0002_gobd_trigger`: Datenbank-Trigger `paketversand_protokoll_unveraenderlich`,
+  `paketversand_ereignis_unveraenderlich`, `paketversand_packstueck_unveraenderlich` (nur Anfügen) und
+  `paketversand_sendung_gobd` (Sendungen nicht löschbar; Nummer, Lieferschein und Dienstleister fest; Sendungsnummer
+  und Etikett-Prüfsumme nach dem ersten Setzen fest; Storno endgültig). `erp_pruefen` prüft alle vier.
+- `paketversand 0003_grunddaten`: Dienstleister DHL, DPD, UPS und GLS (Adapter *Mock*, *Sandbox* an) und der
+  Nummernkreis `SEND` (`SEND-JJJJ-nnnnn`, jährlich neu).
+
+Das Rechte-Modul **Paketversand** wird beim nächsten `erp_grunddaten` bzw. automatisch über die App-Registrierung
+angelegt; die Standardprofile erhalten: Lagerist *lesen*, *anlegen*, *löschen* (Storno), Vertrieb *lesen*,
+*anlegen*, Leitung *lesen*. Dienstleister und Zugangsdaten pflegt nur, wer *ändern* hat (Administrator).
+
+**Neue Python-Pakete gibt es nicht** (`requests`, `pypdf` und Pillow sind bereits enthalten). Neue, optionale
+`.env`-Variablen (siehe `deploy/.env.example`):
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_VERSAND_ADAPTER` | `auto` | `auto` = Adapter je Dienstleister; `mock` erzwingt global den Mock (Test-/Schulungssystem) |
+| `ERP_VERSAND_TIMEOUT` | `15` | Sekunden je Aufruf der Dienstleister-API, danach Meldung „Zeitüberschreitung“ |
+| `ERP_VERSAND_<CODE>_<FELD>` | – | Zugangsdaten, z. B. `ERP_VERSAND_DHL_PASSWORT`; FELD = `BENUTZERNAME`, `PASSWORT`, `API_SCHLUESSEL`, `API_GEHEIMNIS`, `KUNDENNUMMER`, `ABRECHNUNGSNUMMER`; Vorrang vor den gespeicherten Werten |
+
+In der Oberfläche eingegebene Passwörter, API-Schlüssel und -Geheimnisse werden mit `ERP_MAIL_SCHLUESSEL`
+(Fernet, siehe Abschnitt 12 „E-Mail-Postfächer“) verschlüsselt gespeichert. Wird der Schlüssel gewechselt, ohne den alten
+weiter anzugeben, sind gespeicherte Zugangsdaten nicht mehr lesbar und müssen neu eingegeben werden –
+Umgebungsvariablen sind davon nicht betroffen.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+# Prüfung: Pflicht-Trigger inkl. der vier Paketversand-Trigger
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Alternativ erledigt `deploy/scripts/update.sh` (Abschnitt 7) Sicherung, Migration und Neustart in einem Schritt.
+Vorher wie bei jedem Update eine Datensicherung anlegen (Abschnitt 6).
+
+### Einrichtung in PYRON
+
+1. *Mandant:* Firmenname und Anschrift pflegen – sie sind der Absender auf dem Versandetikett.
+2. *Druck:* Unter **Druck → Druckregeln** eine Regel für die Belegart **„Etikett“** auf den Etikettendrucker
+   (100 × 150 mm) anlegen. Für ZPL den Drucker als *Raw* kennzeichnen und beim Dienstleister das Etikettformat ZPL
+   wählen; sonst PDF.
+3. *Zugangsdaten:* beim Paketdienst beantragen (DHL Geschäftskundenportal + developer.dhl.com, DPD Cloud Webservice,
+   UPS Developer Portal, GLS ShipIT) und als `ERP_VERSAND_<CODE>_…` in die `.env` eintragen (empfohlen) oder unter
+   **Paketversand → Dienstleister** erfassen.
+4. *Abnahme in der Sandbox:* Adapter auf den Dienstleister umstellen, *Sandbox* eingeschaltet lassen, eine
+   Testsendung anlegen, Etikett drucken, Status abfragen und stornieren. Erst danach *Sandbox* ausschalten.
+5. *Sendungsverfolgung automatisch (optional):* Cron bzw. systemd-Timer, z. B. stündlich:
+
+```bash
+# /etc/cron.d/erp-paketversand
+0 * * * * erp /opt/erp/venv/bin/python /opt/erp/app/manage.py paketversand_verfolgen --limit 500
+# Docker: docker compose -f deploy/docker-compose.prod.yml exec -T app python manage.py paketversand_verfolgen
+```
+
+Ausgehend werden nur HTTPS-Verbindungen zu den API-Hosts der Dienstleister benötigt (z. B. `api-eu.dhl.com`,
+`api-sandbox.dhl.com`, `cloud.dpd.com`, `onlinetools.ups.com`, `wwwcie.ups.com`, `shipit-wbm-de01.gls-group.eu`);
+bei einer restriktiven Firewall freigeben.
+
+### Hinweise
+
+- **GoBD:** Der Lieferschein wird nie verändert. Sendungsnummern, Etiketten (SHA-256), Drucke, Statusabfragen,
+  Stornos, Fehler und Änderungen an Zugangsdaten (nur Feldnamen, nie Werte) stehen im unveränderbaren
+  Versandprotokoll.
+- **API:** Neue Endpunkte `/api/v1/paketversand/sendungen/` (Aktionen `etikett`, `drucken`, `verfolgen`,
+  `stornieren`), `/api/v1/paketversand/dienstleister/` (GET/PATCH, Geheimnisse nur schreibbar) und
+  `/api/v1/paketversand/protokoll/`. Bestehende Endpunkte bleiben unverändert.
+- **Grenzen:** Die HTTP-Adapter sind gegen nachgebildete Antworten getestet, nicht gegen die Live-Systeme – die
+  Abnahme in der Sandbox (Schritt 4) ist Pflicht. DHL legt je Packstück eine Sendung an. Keine Zoll-/Exportdokumente,
+  Rücksendeetiketten oder Abholaufträge; Sendungsverfolgung nur per Abfrage (keine Webhooks).

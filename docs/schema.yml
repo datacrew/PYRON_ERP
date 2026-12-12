@@ -5432,7 +5432,7 @@ paths:
         required: false
         in: query
         description: 'Zulässig: ARTIKEL, LAGERPLATZ, CHARGE, WARENEINGANG, PACKSTUECK,
-          INVENTUR, FREI. Mehrere Werte mit Komma.'
+          INVENTUR, VERSAND, FREI. Mehrere Werte mit Komma.'
         schema:
           type: string
       - name: q
@@ -5565,7 +5565,7 @@ paths:
         required: false
         in: query
         description: 'Zulässig: ARTIKEL, LAGERPLATZ, CHARGE, WARENEINGANG, PACKSTUECK,
-          INVENTUR, FREI. Mehrere Werte mit Komma.'
+          INVENTUR, VERSAND, FREI. Mehrere Werte mit Komma.'
         schema:
           type: string
       - name: q
@@ -10761,6 +10761,511 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OP'
+          description: ''
+  /api/v1/paketversand/dienstleister/:
+    get:
+      operationId: paketversand_dienstleister_list
+      description: Versanddienstleister mit Adapter, Etikettformat und verschlüsselten
+        Zugangsdaten (Änderung = aendern).
+      parameters:
+      - name: adapter
+        required: false
+        in: query
+        description: 'Zulässig: MOCK, DHL, DPD, UPS, GLS. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: code, name.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: reihenfolge, code, name.'
+        schema:
+          type: string
+      tags:
+      - paketversand
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVersanddienstleisterList'
+          description: ''
+  /api/v1/paketversand/dienstleister/{id}/:
+    get:
+      operationId: paketversand_dienstleister_retrieve
+      description: Versanddienstleister mit Adapter, Etikettformat und verschlüsselten
+        Zugangsdaten (Änderung = aendern).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Versanddienstleister identifiziert.
+        required: true
+      tags:
+      - paketversand
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Versanddienstleister'
+          description: ''
+    patch:
+      operationId: paketversand_dienstleister_partial_update
+      description: Versanddienstleister mit Adapter, Etikettformat und verschlüsselten
+        Zugangsdaten (Änderung = aendern).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Versanddienstleister identifiziert.
+        required: true
+      tags:
+      - paketversand
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVersanddienstleister'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVersanddienstleister'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVersanddienstleister'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Versanddienstleister'
+          description: ''
+  /api/v1/paketversand/protokoll/:
+    get:
+      operationId: paketversand_protokoll_list
+      description: |-
+        Unveränderliches Protokoll: Sendungsanlage, Etiketten (SHA-256), Drucke, Verfolgung, Storno, Fehler,
+        Änderungen an Zugangsdaten (nur Feldnamen) – GoBD-Trigger.
+      parameters:
+      - name: aktion
+        required: false
+        in: query
+        description: 'Zulässig: ANGELEGT, ETIKETT, DRUCK, TRACKING, STORNIERT, FEHLER,
+          ZUGANG. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: bis
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: dienstleister
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: lieferung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: text, sendungsnummer, sendung__nummer.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sendung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt.'
+        schema:
+          type: string
+      - name: von
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      tags:
+      - paketversand
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVersandprotokollList'
+          description: ''
+  /api/v1/paketversand/protokoll/{id}/:
+    get:
+      operationId: paketversand_protokoll_retrieve
+      description: |-
+        Unveränderliches Protokoll: Sendungsanlage, Etiketten (SHA-256), Drucke, Verfolgung, Storno, Fehler,
+        Änderungen an Zugangsdaten (nur Feldnamen) – GoBD-Trigger.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Versandprotokolleintrag identifiziert.
+        required: true
+      tags:
+      - paketversand
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Versandprotokoll'
+          description: ''
+  /api/v1/paketversand/sendungen/:
+    get:
+      operationId: paketversand_sendungen_list
+      description: Paketsendungen zu Lieferscheinen. Löschen gibt es nicht – Storno
+        über ``stornieren``.
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: Nur aktive (ja) bzw. zugestellte/stornierte (nein) Sendungen.
+        schema:
+          type: boolean
+      - name: bis
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: dienstleister
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: lieferung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, sendungsnummer, referenz, empfaenger_name,
+          lieferung__beleg__nummer.'
+        schema:
+          type: string
+      - name: sandbox
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sendungsnummer
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: erstellt_am, nummer, status, gewicht_kg.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: ANGELEGT, GEDRUCKT, UNTERWEGS, ZUGESTELLT, PROBLEM,
+          STORNIERT. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: von
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      tags:
+      - paketversand
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSendungListeList'
+          description: ''
+    post:
+      operationId: paketversand_sendungen_create
+      description: Paketsendungen zu Lieferscheinen. Löschen gibt es nicht – Storno
+        über ``stornieren``.
+      tags:
+      - paketversand
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendungAnlegen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SendungAnlegen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SendungAnlegen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sendung'
+          description: ''
+  /api/v1/paketversand/sendungen/{id}/:
+    get:
+      operationId: paketversand_sendungen_retrieve
+      description: Paketsendungen zu Lieferscheinen. Löschen gibt es nicht – Storno
+        über ``stornieren``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Sendung identifiziert.
+        required: true
+      tags:
+      - paketversand
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sendung'
+          description: ''
+  /api/v1/paketversand/sendungen/{id}/drucken/:
+    post:
+      operationId: paketversand_sendungen_drucken_create
+      description: Etikett über das Druckmodul (A1) drucken; ohne Drucker gilt die
+        Druckregel „Etikett“.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Sendung identifiziert.
+        required: true
+      tags:
+      - paketversand
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendungDrucken'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SendungDrucken'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SendungDrucken'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sendung'
+          description: ''
+  /api/v1/paketversand/sendungen/{id}/etikett/:
+    get:
+      operationId: paketversand_sendungen_etikett_retrieve
+      description: Gespeichertes Versandetikett unverändert (Prüfsumme wird kontrolliert,
+        Abruf wird protokolliert).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Sendung identifiziert.
+        required: true
+      tags:
+      - paketversand
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: Versandetikett (PDF oder ZPL)
+  /api/v1/paketversand/sendungen/{id}/stornieren/:
+    post:
+      operationId: paketversand_sendungen_stornieren_create
+      description: Storno beim Dienstleister (nur vor der Übergabe); der Lieferschein
+        bleibt unverändert.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Sendung identifiziert.
+        required: true
+      tags:
+      - paketversand
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendungGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SendungGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SendungGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sendung'
+          description: ''
+  /api/v1/paketversand/sendungen/{id}/verfolgen/:
+    post:
+      operationId: paketversand_sendungen_verfolgen_create
+      description: Sendungsverfolgung beim Dienstleister abfragen und Status ableiten.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Sendung identifiziert.
+        required: true
+      tags:
+      - paketversand
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sendung'
           description: ''
   /api/v1/partner/:
     get:
@@ -20335,6 +20840,7 @@ components:
             * `mahnung` - mahnung
             * `rma_beleg` - rma_beleg
             * `rma_retourenschein` - rma_retourenschein
+            * `paketversand_etikett` - paketversand_etikett
             * `raw` - raw
         quelle_id:
           type: integer
@@ -20369,6 +20875,7 @@ components:
       - mahnung
       - rma_beleg
       - rma_retourenschein
+      - paketversand_etikett
       - raw
       type: string
       description: |-
@@ -20376,6 +20883,7 @@ components:
         * `mahnung` - mahnung
         * `rma_beleg` - rma_beleg
         * `rma_retourenschein` - rma_retourenschein
+        * `paketversand_etikett` - paketversand_etikett
         * `raw` - raw
     Druckauftrag:
       type: object
@@ -21224,6 +21732,7 @@ components:
       - WARENEINGANG
       - PACKSTUECK
       - INVENTUR
+      - VERSAND
       - FREI
       type: string
       description: |-
@@ -21233,6 +21742,7 @@ components:
         * `WARENEINGANG` - Wareneingang
         * `PACKSTUECK` - Packstück (Lieferschein)
         * `INVENTUR` - Zähletikett (Inventur)
+        * `VERSAND` - Versandetikett (Paketversand)
         * `FREI` - Frei (ohne Datenquelle)
     EtikettenVariablen:
       type: object
@@ -21541,6 +22051,7 @@ components:
             * `WARENEINGANG` - Wareneingang
             * `PACKSTUECK` - Packstück (Lieferschein)
             * `INVENTUR` - Zähletikett (Inventur)
+            * `VERSAND` - Versandetikett (Paketversand)
             * `FREI` - Frei (ohne Datenquelle)
         format:
           type: integer
@@ -21626,6 +22137,7 @@ components:
             * `WARENEINGANG` - Wareneingang
             * `PACKSTUECK` - Packstück (Lieferschein)
             * `INVENTUR` - Zähletikett (Inventur)
+            * `VERSAND` - Versandetikett (Paketversand)
             * `FREI` - Frei (ohne Datenquelle)
         format:
           type: integer
@@ -27848,6 +28360,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Schwelle'
+    PaginatedSendungListeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SendungListe'
     PaginatedShopArtikelList:
       type: object
       required:
@@ -28163,6 +28710,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Verrechnung'
+    PaginatedVersanddienstleisterList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Versanddienstleister'
     PaginatedVersandmeldungList:
       type: object
       required:
@@ -28198,6 +28780,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Versandmeldung'
+    PaginatedVersandprotokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Versandprotokoll'
     PaginatedVerstossList:
       type: object
       required:
@@ -28548,6 +29165,120 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Zugriff'
+    PaketAnlegen:
+      type: object
+      properties:
+        gewicht_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,3})?$
+        laenge_cm:
+          type: integer
+          maximum: 400
+          minimum: 1
+          nullable: true
+        breite_cm:
+          type: integer
+          maximum: 400
+          minimum: 1
+          nullable: true
+        hoehe_cm:
+          type: integer
+          maximum: 400
+          minimum: 1
+          nullable: true
+        inhalt:
+          type: string
+          default: ''
+          maxLength: 100
+      required:
+      - gewicht_kg
+    PaketEmpfaenger:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        zusatz:
+          type: string
+          maxLength: 100
+        strasse:
+          type: string
+          maxLength: 200
+        plz:
+          type: string
+          maxLength: 10
+        ort:
+          type: string
+          maxLength: 100
+        land:
+          type: string
+          maxLength: 2
+          minLength: 2
+        email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        telefon:
+          type: string
+          maxLength: 40
+    PaketEtikettformatEnum:
+      enum:
+      - PDF
+      - ZPL
+      type: string
+      description: |-
+        * `PDF` - PDF (Laserdrucker / Etikett 100 × 150 mm)
+        * `ZPL` - ZPL (Zebra-Etikettendrucker, 203 dpi)
+    PaketPackstueck:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        lfd_nr:
+          type: integer
+          readOnly: true
+          title: Packstück-Nr.
+        gewicht_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,3})?$
+          readOnly: true
+          title: Gewicht (kg)
+        laenge_cm:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Länge (cm)
+        breite_cm:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Breite (cm)
+        hoehe_cm:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Höhe (cm)
+        inhalt:
+          type: string
+          readOnly: true
+        paketnummer:
+          type: string
+          readOnly: true
+          title: Paketnummer (Sendungsverfolgung)
+      required:
+      - breite_cm
+      - gewicht_kg
+      - hoehe_cm
+      - id
+      - inhalt
+      - laenge_cm
+      - lfd_nr
+      - paketnummer
     PartnerQuelleEnum:
       enum:
       - MANUELL
@@ -29492,6 +30223,7 @@ components:
             * `WARENEINGANG` - Wareneingang
             * `PACKSTUECK` - Packstück (Lieferschein)
             * `INVENTUR` - Zähletikett (Inventur)
+            * `VERSAND` - Versandetikett (Paketversand)
             * `FREI` - Frei (ohne Datenquelle)
         format:
           type: integer
@@ -30685,6 +31417,112 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+    PatchedVersanddienstleister:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+          title: Kürzel
+          description: z. B. DHL, DPD, UPS, GLS.
+        name:
+          type: string
+          maxLength: 80
+        adapter:
+          allOf:
+          - $ref: '#/components/schemas/VersanddienstleisterAdapterEnum'
+          description: |-
+            „Mock“ erzeugt Sendungsnummern und Etiketten lokal ohne Verbindung (Test/Schulung). Echte Adapter senden an die Schnittstelle des Dienstleisters.
+
+            * `MOCK` - Mock / Sandbox (ohne Verbindung, Standard)
+            * `DHL` - DHL Parcel DE Shipping API v2
+            * `DPD` - DPD Cloud Webservice
+            * `UPS` - UPS Shipping API (OAuth)
+            * `GLS` - GLS ShipIT
+        sandbox:
+          type: boolean
+          title: Sandbox/Testsystem
+          description: Echte Adapter verwenden die Test-URL des Dienstleisters.
+        api_url:
+          title: Abweichende API-URL
+          description: Leer = Standard-URL des Adapters (Sandbox bzw. Produktion).
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        benutzername:
+          type: string
+          maxLength: 100
+        passwort:
+          type: string
+          writeOnly: true
+          description: Nur schreibbar; leer = unverändert.
+        api_schluessel:
+          type: string
+          writeOnly: true
+          description: Nur schreibbar; leer = unverändert.
+        api_geheimnis:
+          type: string
+          writeOnly: true
+          description: Nur schreibbar; leer = unverändert.
+        kundennummer:
+          type: string
+          title: Kunden-/Kontonummer
+          description: 'DHL: EKP, UPS: Shipper Number, GLS: Contact-ID, DPD: Kundennummer.'
+          maxLength: 40
+        abrechnungsnummer:
+          type: string
+          description: 'DHL: 14-stellige Abrechnungsnummer (EKP + Verfahren + Teilnahme).'
+          maxLength: 40
+        produkt:
+          type: string
+          title: Standardprodukt
+          description: z. B. DHL „V01PAK“, UPS „11“ (Standard), DPD „CL“, GLS „PARCEL“.
+          maxLength: 30
+        etikett_format:
+          allOf:
+          - $ref: '#/components/schemas/PaketEtikettformatEnum'
+          title: Etikettformat
+        etikettenvorlage:
+          type: integer
+          nullable: true
+          title: Etikettenvorlage (A2)
+          description: Für lokal erzeugte Etiketten (Mock bzw. Dienstleister ohne
+            eigenes Etikett). Leer = Standardvorlage „Versandetikett 100 × 150“.
+        tracking_url:
+          type: string
+          title: Link zur Sendungsverfolgung
+          description: Platzhalter {nummer}, z. B. https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode={nummer}
+          maxLength: 200
+        max_gewicht_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          title: Höchstgewicht je Packstück (kg)
+        aktiv:
+          type: boolean
+        reihenfolge:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        zugang_vollstaendig:
+          type: boolean
+          readOnly: true
+        zugang:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+          description: 'Herkunft je Zugangsfeld: Umgebung, gespeichert oder –.'
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
     PatchedVorschlagAendern:
       type: object
       properties:
@@ -33015,6 +33853,392 @@ components:
         * `GERING` - Gering
         * `MITTEL` - Mittel
         * `KRITISCH` - Kritisch
+    Sendung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SendungStatusEnum'
+          readOnly: true
+        lieferung:
+          type: integer
+          readOnly: true
+          title: Lieferschein
+        lieferschein:
+          type: string
+          readOnly: true
+        dienstleister:
+          type: integer
+          readOnly: true
+          title: Versanddienstleister
+        dienstleister_code:
+          type: string
+          readOnly: true
+        adapter:
+          allOf:
+          - $ref: '#/components/schemas/VersanddienstleisterAdapterEnum'
+          readOnly: true
+        sandbox:
+          type: boolean
+          readOnly: true
+          title: Testsendung (Mock/Sandbox)
+        produkt:
+          type: string
+          readOnly: true
+        referenz:
+          type: string
+          readOnly: true
+          description: Lieferscheinnummer.
+        empfaenger_name:
+          type: string
+          readOnly: true
+          title: Empfänger
+        empfaenger_plz:
+          type: string
+          readOnly: true
+          title: PLZ
+        empfaenger_ort:
+          type: string
+          readOnly: true
+          title: Ort
+        empfaenger_land:
+          type: string
+          readOnly: true
+          title: Land (ISO)
+        gewicht_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+          readOnly: true
+          title: Gesamtgewicht (kg)
+        packstuecke_anzahl:
+          type: integer
+          readOnly: true
+        sendungsnummer:
+          type: string
+          readOnly: true
+        tracking_link:
+          type: string
+          readOnly: true
+        etikett_format:
+          allOf:
+          - $ref: '#/components/schemas/PaketEtikettformatEnum'
+          readOnly: true
+          title: Etikettformat
+        tracking_status:
+          type: string
+          readOnly: true
+          title: Letzter Verfolgungsstand
+        tracking_aktualisiert:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Verfolgung abgefragt am
+        zugestellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        storniert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+        empfaenger_zusatz:
+          type: string
+          readOnly: true
+          title: Adresszusatz
+        empfaenger_strasse:
+          type: string
+          readOnly: true
+          title: Straße und Hausnummer
+        empfaenger_email:
+          type: string
+          format: email
+          readOnly: true
+          title: E-Mail (Zustellbenachrichtigung)
+        empfaenger_telefon:
+          type: string
+          readOnly: true
+          title: Telefon
+        etikett_sha256:
+          type: string
+          readOnly: true
+          title: SHA-256 des Etiketts
+        etikett_quelle:
+          type: string
+          readOnly: true
+          title: Etikett erzeugt durch
+          description: „Dienstleister“ oder „A2-Vorlage“.
+        storno_grund:
+          type: string
+          readOnly: true
+          title: Stornogrund
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        packstuecke:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaketPackstueck'
+          readOnly: true
+        ereignisse:
+          type: array
+          items:
+            $ref: '#/components/schemas/Trackingereignis'
+          readOnly: true
+      required:
+      - adapter
+      - dienstleister
+      - dienstleister_code
+      - empfaenger_email
+      - empfaenger_land
+      - empfaenger_name
+      - empfaenger_ort
+      - empfaenger_plz
+      - empfaenger_strasse
+      - empfaenger_telefon
+      - empfaenger_zusatz
+      - ereignisse
+      - erstellt_am
+      - erstellt_von
+      - etikett_format
+      - etikett_quelle
+      - etikett_sha256
+      - geaendert_am
+      - gewicht_kg
+      - id
+      - lieferschein
+      - lieferung
+      - nummer
+      - packstuecke
+      - packstuecke_anzahl
+      - produkt
+      - referenz
+      - sandbox
+      - sendungsnummer
+      - status
+      - storniert_am
+      - storno_grund
+      - tracking_aktualisiert
+      - tracking_link
+      - tracking_status
+      - zugestellt_am
+    SendungAnlegen:
+      type: object
+      description: |-
+        Ohne ``pakete`` gilt der Vorschlag (Gewicht des Lieferscheins, verteilt nach Höchstgewicht); ohne
+        ``empfaenger`` die Lieferanschrift.
+      properties:
+        lieferung:
+          type: integer
+        dienstleister:
+          type: integer
+        produkt:
+          type: string
+          default: ''
+          maxLength: 30
+        etikett_format:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/PaketEtikettformatEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        pakete:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaketAnlegen'
+        empfaenger:
+          $ref: '#/components/schemas/PaketEmpfaenger'
+      required:
+      - dienstleister
+      - lieferung
+    SendungDrucken:
+      type: object
+      properties:
+        drucker:
+          type: integer
+          nullable: true
+          description: Drucker-ID; leer = Druckregel „Etikett“.
+        kopien:
+          type: integer
+          maximum: 10
+          minimum: 1
+          default: 1
+    SendungGrund:
+      type: object
+      properties:
+        grund:
+          type: string
+          maxLength: 300
+      required:
+      - grund
+    SendungListe:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SendungStatusEnum'
+          readOnly: true
+        lieferung:
+          type: integer
+          readOnly: true
+          title: Lieferschein
+        lieferschein:
+          type: string
+          readOnly: true
+        dienstleister:
+          type: integer
+          readOnly: true
+          title: Versanddienstleister
+        dienstleister_code:
+          type: string
+          readOnly: true
+        adapter:
+          allOf:
+          - $ref: '#/components/schemas/VersanddienstleisterAdapterEnum'
+          readOnly: true
+        sandbox:
+          type: boolean
+          readOnly: true
+          title: Testsendung (Mock/Sandbox)
+        produkt:
+          type: string
+          readOnly: true
+        referenz:
+          type: string
+          readOnly: true
+          description: Lieferscheinnummer.
+        empfaenger_name:
+          type: string
+          readOnly: true
+          title: Empfänger
+        empfaenger_plz:
+          type: string
+          readOnly: true
+          title: PLZ
+        empfaenger_ort:
+          type: string
+          readOnly: true
+          title: Ort
+        empfaenger_land:
+          type: string
+          readOnly: true
+          title: Land (ISO)
+        gewicht_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+          readOnly: true
+          title: Gesamtgewicht (kg)
+        packstuecke_anzahl:
+          type: integer
+          readOnly: true
+        sendungsnummer:
+          type: string
+          readOnly: true
+        tracking_link:
+          type: string
+          readOnly: true
+        etikett_format:
+          allOf:
+          - $ref: '#/components/schemas/PaketEtikettformatEnum'
+          readOnly: true
+          title: Etikettformat
+        tracking_status:
+          type: string
+          readOnly: true
+          title: Letzter Verfolgungsstand
+        tracking_aktualisiert:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Verfolgung abgefragt am
+        zugestellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        storniert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+      required:
+      - adapter
+      - dienstleister
+      - dienstleister_code
+      - empfaenger_land
+      - empfaenger_name
+      - empfaenger_ort
+      - empfaenger_plz
+      - erstellt_am
+      - etikett_format
+      - geaendert_am
+      - gewicht_kg
+      - id
+      - lieferschein
+      - lieferung
+      - nummer
+      - packstuecke_anzahl
+      - produkt
+      - referenz
+      - sandbox
+      - sendungsnummer
+      - status
+      - storniert_am
+      - tracking_aktualisiert
+      - tracking_link
+      - tracking_status
+      - zugestellt_am
+    SendungStatusEnum:
+      enum:
+      - ANGELEGT
+      - GEDRUCKT
+      - UNTERWEGS
+      - ZUGESTELLT
+      - PROBLEM
+      - STORNIERT
+      type: string
+      description: |-
+        * `ANGELEGT` - Angelegt (Etikett erzeugt)
+        * `GEDRUCKT` - Etikett gedruckt
+        * `UNTERWEGS` - Unterwegs
+        * `ZUGESTELLT` - Zugestellt
+        * `PROBLEM` - Zustellproblem
+        * `STORNIERT` - Storniert
     ShopAdresse:
       type: object
       properties:
@@ -33742,6 +34966,58 @@ components:
         versanddienstleister:
           type: string
           maxLength: 50
+    Trackingereignis:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TrackingereignisStatusEnum'
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+          title: Code des Dienstleisters
+        text:
+          type: string
+          readOnly: true
+        ort:
+          type: string
+          readOnly: true
+        erfasst_am:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - erfasst_am
+      - id
+      - ort
+      - status
+      - text
+      - zeitpunkt
+    TrackingereignisStatusEnum:
+      enum:
+      - ANGEKUENDIGT
+      - UNTERWEGS
+      - ZUSTELLUNG
+      - ZUGESTELLT
+      - PROBLEM
+      - RUECKLAUF
+      type: string
+      description: |-
+        * `ANGEKUENDIGT` - Elektronisch angekündigt
+        * `UNTERWEGS` - Unterwegs
+        * `ZUSTELLUNG` - In Zustellung
+        * `ZUGESTELLT` - Zugestellt
+        * `PROBLEM` - Zustellproblem
+        * `RUECKLAUF` - Rücklauf an Absender
     UebernahmeErgebnis:
       type: object
       properties:
@@ -34026,6 +35302,133 @@ components:
       - storno_buchung_nummer
       - storno_grund
       - text
+    Versanddienstleister:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+          title: Kürzel
+          description: z. B. DHL, DPD, UPS, GLS.
+        name:
+          type: string
+          maxLength: 80
+        adapter:
+          allOf:
+          - $ref: '#/components/schemas/VersanddienstleisterAdapterEnum'
+          description: |-
+            „Mock“ erzeugt Sendungsnummern und Etiketten lokal ohne Verbindung (Test/Schulung). Echte Adapter senden an die Schnittstelle des Dienstleisters.
+
+            * `MOCK` - Mock / Sandbox (ohne Verbindung, Standard)
+            * `DHL` - DHL Parcel DE Shipping API v2
+            * `DPD` - DPD Cloud Webservice
+            * `UPS` - UPS Shipping API (OAuth)
+            * `GLS` - GLS ShipIT
+        sandbox:
+          type: boolean
+          title: Sandbox/Testsystem
+          description: Echte Adapter verwenden die Test-URL des Dienstleisters.
+        api_url:
+          title: Abweichende API-URL
+          description: Leer = Standard-URL des Adapters (Sandbox bzw. Produktion).
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        benutzername:
+          type: string
+          maxLength: 100
+        passwort:
+          type: string
+          writeOnly: true
+          description: Nur schreibbar; leer = unverändert.
+        api_schluessel:
+          type: string
+          writeOnly: true
+          description: Nur schreibbar; leer = unverändert.
+        api_geheimnis:
+          type: string
+          writeOnly: true
+          description: Nur schreibbar; leer = unverändert.
+        kundennummer:
+          type: string
+          title: Kunden-/Kontonummer
+          description: 'DHL: EKP, UPS: Shipper Number, GLS: Contact-ID, DPD: Kundennummer.'
+          maxLength: 40
+        abrechnungsnummer:
+          type: string
+          description: 'DHL: 14-stellige Abrechnungsnummer (EKP + Verfahren + Teilnahme).'
+          maxLength: 40
+        produkt:
+          type: string
+          title: Standardprodukt
+          description: z. B. DHL „V01PAK“, UPS „11“ (Standard), DPD „CL“, GLS „PARCEL“.
+          maxLength: 30
+        etikett_format:
+          allOf:
+          - $ref: '#/components/schemas/PaketEtikettformatEnum'
+          title: Etikettformat
+        etikettenvorlage:
+          type: integer
+          nullable: true
+          title: Etikettenvorlage (A2)
+          description: Für lokal erzeugte Etiketten (Mock bzw. Dienstleister ohne
+            eigenes Etikett). Leer = Standardvorlage „Versandetikett 100 × 150“.
+        tracking_url:
+          type: string
+          title: Link zur Sendungsverfolgung
+          description: Platzhalter {nummer}, z. B. https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode={nummer}
+          maxLength: 200
+        max_gewicht_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          title: Höchstgewicht je Packstück (kg)
+        aktiv:
+          type: boolean
+        reihenfolge:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        zugang_vollstaendig:
+          type: boolean
+          readOnly: true
+        zugang:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+          description: 'Herkunft je Zugangsfeld: Umgebung, gespeichert oder –.'
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+      required:
+      - code
+      - geaendert_am
+      - id
+      - name
+      - zugang
+      - zugang_vollstaendig
+    VersanddienstleisterAdapterEnum:
+      enum:
+      - MOCK
+      - DHL
+      - DPD
+      - UPS
+      - GLS
+      type: string
+      description: |-
+        * `MOCK` - Mock / Sandbox (ohne Verbindung, Standard)
+        * `DHL` - DHL Parcel DE Shipping API v2
+        * `DPD` - DPD Cloud Webservice
+        * `UPS` - UPS Shipping API (OAuth)
+        * `GLS` - GLS ShipIT
     Versandmeldung:
       type: object
       properties:
@@ -34093,6 +35496,87 @@ components:
         * `BEREIT` - Bereit zur Meldung
         * `GEMELDET` - Gemeldet
         * `FEHLER` - Fehler
+    Versandprotokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/VersandprotokollAktionEnum'
+          readOnly: true
+        lieferung:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Lieferschein
+        sendung:
+          type: integer
+          readOnly: true
+          nullable: true
+        sendung_nummer:
+          type: string
+          readOnly: true
+        dienstleister:
+          type: integer
+          readOnly: true
+          nullable: true
+        sendungsnummer:
+          type: string
+          readOnly: true
+        pruefsumme:
+          type: string
+          readOnly: true
+          title: SHA-256
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        benutzer_name:
+          type: string
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        daten:
+          readOnly: true
+      required:
+      - aktion
+      - benutzer
+      - benutzer_name
+      - daten
+      - dienstleister
+      - id
+      - lieferung
+      - pruefsumme
+      - sendung
+      - sendung_nummer
+      - sendungsnummer
+      - text
+      - zeitpunkt
+    VersandprotokollAktionEnum:
+      enum:
+      - ANGELEGT
+      - ETIKETT
+      - DRUCK
+      - TRACKING
+      - STORNIERT
+      - FEHLER
+      - ZUGANG
+      type: string
+      description: |-
+        * `ANGELEGT` - Sendung angelegt
+        * `ETIKETT` - Etikett erzeugt / abgerufen
+        * `DRUCK` - Etikett gedruckt
+        * `TRACKING` - Status abgefragt
+        * `STORNIERT` - Storniert
+        * `FEHLER` - Fehler der Schnittstelle
+        * `ZUGANG` - Dienstleister/Zugangsdaten geändert
     Verstoss:
       type: object
       properties:

@@ -28,6 +28,17 @@ PACKSTUECK = {"packstueck_nr": "Packstück-Nr.", "packstueck_anzahl": "Anzahl Pa
 INVENTUR = {"inventur_nummer": "Inventurnummer", "zaehlauftrag": "Zählauftrag (Nr. und Bezeichnung)",
             "lagerort": "Lagerort (Code)", "lagerplatz": "Lagerplatz (Code)", "zone": "Zone",
             "position_code": "Barcode-Inhalt der Zählposition (INVP-…)"}
+VERSAND = {"sendung": "Sendungsnummer intern (SEND-…)", "sendungsnummer": "Sendungsnummer des Dienstleisters",
+           "paketnummer": "Paketnummer (Sendungsverfolgung je Packstück)", "dienstleister": "Versanddienstleister",
+           "dienstleister_code": "Kürzel des Dienstleisters", "produkt": "Produkt",
+           "packstueck_nr": "Packstück-Nr.", "packstueck_anzahl": "Anzahl Packstücke",
+           "gewicht_kg": "Gewicht des Packstücks (kg)", "masse": "Maße (L × B × H)", "inhalt": "Inhalt",
+           "empfaenger_name": "Empfänger", "empfaenger_zusatz": "Adresszusatz", "empfaenger_strasse": "Straße",
+           "empfaenger_plz": "PLZ", "empfaenger_ort": "Ort", "empfaenger_land": "Land",
+           "absender_name": "Absender", "absender_strasse": "Absender Straße", "absender_plz": "Absender PLZ",
+           "absender_ort": "Absender Ort", "absender_land": "Absender Land", "lieferschein": "Lieferscheinnummer",
+           "auftragsnummer": "Auftragsnummer", "versanddatum": "Versanddatum",
+           "testhinweis": "Hinweis „MUSTER – keine gültige Sendung“ bei Mock/Sandbox"}
 
 VARIABLEN = {
     Kontext.ARTIKEL: {**ARTIKEL, **ALLGEMEIN},
@@ -36,6 +47,7 @@ VARIABLEN = {
     Kontext.WARENEINGANG: {**ARTIKEL, **CHARGE, "lagerplatz": "Lagerplatz (Code)", **WARENEINGANG, **ALLGEMEIN},
     Kontext.PACKSTUECK: {**PACKSTUECK, **ALLGEMEIN},
     Kontext.INVENTUR: {**ARTIKEL, "charge": "Chargen-/Seriennummer", **INVENTUR, **ALLGEMEIN},
+    Kontext.VERSAND: {**VERSAND, **ALLGEMEIN},
     Kontext.FREI: dict(ALLGEMEIN),
 }
 
@@ -51,11 +63,16 @@ BEISPIEL = {
     "empfaenger_ort": "München", "empfaenger_land": "DE", "lieferschein": "LS-2026-0815",
     "auftragsnummer": "AU-2026-0100", "lieferdatum": "10.12.2026", "inventur_nummer": "INV-2026-0001",
     "zaehlauftrag": "01 Zone A", "zone": "A", "position_code": "INVP-123",
+    "sendung": "SEND-2026-00001", "sendungsnummer": "00340434161094042557", "paketnummer": "00340434161094042557",
+    "dienstleister": "DHL Paket", "dienstleister_code": "DHL", "produkt": "V01PAK", "masse": "60 × 40 × 30 cm",
+    "inhalt": "Ersatzteile", "empfaenger_zusatz": "Wareneingang Tor 3", "absender_name": "Musterfirma GmbH",
+    "absender_strasse": "Industriestraße 5", "absender_plz": "90402", "absender_ort": "Nürnberg",
+    "absender_land": "DE", "versanddatum": "10.12.2026", "testhinweis": "MUSTER – keine gültige Sendung",
 }
 
 RECHT = {Kontext.ARTIKEL: ("stammdaten", "lager"), Kontext.LAGERPLATZ: ("lager",), Kontext.CHARGE: ("lager",),
          Kontext.WARENEINGANG: ("wareneingang",), Kontext.PACKSTUECK: ("vertrieb",),
-         Kontext.INVENTUR: ("lager",), Kontext.FREI: ()}
+         Kontext.INVENTUR: ("lager",), Kontext.VERSAND: ("paketversand",), Kontext.FREI: ()}
 
 
 def _datum(d):
@@ -186,9 +203,41 @@ def r_inventur(ids):
     return ergebnis
 
 
+def r_versand(ids):
+    """Versandetiketten (E1): IDs von Packstücken des Paketversands – ein Etikett je Packstück."""
+    from apps.core.models import Mandant
+    from apps.paketversand.models import Packstueck
+
+    m = Mandant.aktuell()
+    absender = {"absender_name": getattr(m, "name", "") or "", "absender_strasse": getattr(m, "strasse", "") or "",
+                "absender_plz": getattr(m, "plz", "") or "", "absender_ort": getattr(m, "ort", "") or "",
+                "absender_land": getattr(m, "land", "") or ""}
+    qs = Packstueck.objects.select_related("sendung__dienstleister", "sendung__lieferung__auftrag").filter(
+        pk__in=ids)
+    anzahl = {}
+    ergebnis = []
+    for p in _sortiert(qs, ids):
+        s = p.sendung
+        if s.pk not in anzahl:
+            anzahl[s.pk] = s.packstuecke.count()
+        lf = s.lieferung
+        ergebnis.append({
+            **absender, "sendung": s.nummer, "sendungsnummer": s.sendungsnummer,
+            "paketnummer": p.paketnummer or s.sendungsnummer, "dienstleister": s.dienstleister.name,
+            "dienstleister_code": s.dienstleister.code, "produkt": s.produkt, "packstueck_nr": str(p.lfd_nr),
+            "packstueck_anzahl": str(anzahl[s.pk]), "gewicht_kg": _zahl(p.gewicht_kg), "masse": p.masse,
+            "inhalt": p.inhalt, "empfaenger_name": s.empfaenger_name, "empfaenger_zusatz": s.empfaenger_zusatz,
+            "empfaenger_strasse": s.empfaenger_strasse, "empfaenger_plz": s.empfaenger_plz,
+            "empfaenger_ort": s.empfaenger_ort, "empfaenger_land": s.empfaenger_land, "lieferschein": s.referenz,
+            "auftragsnummer": lf.auftrag.nummer if lf.auftrag_id else "",
+            "versanddatum": _datum(timezone.localtime(s.erstellt_am) if s.erstellt_am else None),
+            "testhinweis": "MUSTER – keine gültige Sendung" if s.sandbox else ""})
+    return ergebnis
+
+
 RESOLVER = {Kontext.ARTIKEL: r_artikel, Kontext.LAGERPLATZ: r_lagerplatz, Kontext.CHARGE: r_charge,
             Kontext.WARENEINGANG: r_wareneingang, Kontext.PACKSTUECK: r_packstueck,
-            Kontext.INVENTUR: r_inventur}
+            Kontext.INVENTUR: r_inventur, Kontext.VERSAND: r_versand}
 
 
 class KeinQuellrecht(EtikettenFehler):

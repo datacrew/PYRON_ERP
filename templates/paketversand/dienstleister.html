@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Versanddienstleister{% endblock %}
+{% block content %}
+{% include "paketversand/_nav.html" %}
+<div class="alert alert-secondary small py-2">Zugangsdaten werden verschlüsselt gespeichert und nie angezeigt. Umgebungsvariablen <code>ERP_VERSAND_&lt;KÜRZEL&gt;_&lt;FELD&gt;</code> haben Vorrang. Mit <code>ERP_VERSAND_ADAPTER=mock</code> laufen alle Dienstleister im Mock-Betrieb.</div>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Kürzel</th><th>Name</th><th>Adapter</th><th>Zugang</th><th>Etikett</th><th class="text-end">Höchstgewicht</th><th class="text-end">aktive Sendungen</th><th></th></tr></thead>
+<tbody>{% for d in liste %}<tr class="{% if not d.aktiv %}text-muted{% endif %}">
+  <td data-label="Kürzel">{{ d.code }}</td>
+  <td data-label="Name">{{ d.name }}{% if not d.aktiv %} <span class="badge text-bg-secondary">inaktiv</span>{% endif %}</td>
+  <td data-label="Adapter">{{ d.get_adapter_display }}{% if d.sandbox %} <span class="badge text-bg-light border">Sandbox</span>{% endif %}</td>
+  <td data-label="Zugang" class="small">{% if d.zugang_vollstaendig %}<span class="text-success"><i class="bi bi-check-circle"></i> vollständig</span>{% else %}<span class="text-danger"><i class="bi bi-exclamation-circle"></i> unvollständig</span>{% endif %}
+    <div class="text-muted">Passwort: {{ d.quellen.passwort }} · Schlüssel: {{ d.quellen.api_schluessel }} · Geheimnis: {{ d.quellen.api_geheimnis }}</div></td>
+  <td data-label="Etikett">{{ d.etikett_format }}{% if d.etikettenvorlage %}<div class="small text-muted">{{ d.etikettenvorlage.name }}</div>{% endif %}</td>
+  <td data-label="Höchstgewicht" class="text-end">{{ d.max_gewicht_kg|zahl }} kg</td>
+  <td data-label="aktive Sendungen" class="text-end">{{ d.anzahl }}</td>
+  <td data-label="">{% if darf_aendern %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'paketversand:dienstleister_bearbeiten' d.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% endblock %}

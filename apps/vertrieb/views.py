@@ -279,7 +279,16 @@ def lieferschein_detail(request, pk):
         "lf": lf, "positionen": lf.positionen.select_related("auftrag_position__artikel", "charge"),
         "darf_buchen": hat_recht(request.user, "versand", "anlegen") or hat_recht(request.user, M, "freigeben"),
         "ist_edi": EdiPartner.objects.filter(partner=lf.auftrag.partner, aktiv=True).exists(),
-        "tourstopp": getattr(lf, "tourstopp", None)})
+        "tourstopp": getattr(lf, "tourstopp", None), "sendungen": _sendungen(request, lf)})
+
+
+def _sendungen(request, lf):
+    """Paketsendungen (E1) mit Packstücken zum Lieferschein – nur mit installiertem Modul und Leserecht."""
+    from django.conf import settings
+
+    if "apps.paketversand" not in settings.INSTALLED_APPS or not hat_recht(request.user, "paketversand"):
+        return None
+    return lf.sendungen.select_related("dienstleister").prefetch_related("packstuecke").order_by("-erstellt_am")
 
 
 @require_POST

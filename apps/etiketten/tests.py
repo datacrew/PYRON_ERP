@@ -43,6 +43,7 @@ from .models import (SCHEMA_VERSION, Etikettendruck, Etikettenformat, EtikettenF
 
 MEDIA = tempfile.mkdtemp(prefix="erp-etiketten-test-")
 F100, F62, FA4 = "Etikett 100 × 50 mm (Rolle)", "Etikett 62 × 29 mm (Rolle)", "A4-Bogen 3 × 7 (70 × 42,3 mm)"
+F150 = "Etikett 100 × 150 mm (Versand)"
 
 try:  # optional: Strichcodes aus dem PDF zurücklesen
     import zxingcpp
@@ -122,7 +123,7 @@ class DemoBasis(Basis):
 class FormatTests(Basis):
     def test_standardformate_und_vorlagen_vorhanden(self):
         self.assertEqual(set(Etikettenformat.objects.filter(standard=True).values_list("name", flat=True)),
-                         {F100, F62, FA4})
+                         {F100, F62, FA4, F150})
         self.assertEqual((self.f100.breite_mm, self.f100.hoehe_mm, self.f100.je_seite), (100, 50, 1))
         self.assertEqual((self.f62.breite_mm, self.f62.hoehe_mm), (62, 29))
         self.assertEqual((self.fa4.spalten, self.fa4.zeilen, self.fa4.je_seite, self.fa4.seite), (3, 7, 21, (210, 297)))
@@ -394,6 +395,15 @@ class ResolverTests(DemoBasis):
         self.assertEqual((i["position_code"], i["inventur_nummer"]), (f"INVP-{pos.pk}", pos.inventur.nummer))
         self.assertNotIn("sollmenge", i)  # Blindzählung: kein Buchbestand auf dem Zähletikett
 
+    def versand_packstueck(self):
+        from apps.paketversand.models import Packstueck, Sendung, Versanddienstleister
+
+        s = Sendung.objects.create(nummer="SEND-T-1", lieferung=self.lieferung, adapter="MOCK",
+                                   dienstleister=Versanddienstleister.objects.get(code="DHL"), empfaenger_name="Test",
+                                   empfaenger_strasse="Hauptstr. 1", empfaenger_plz="80331", empfaenger_ort="München",
+                                   sendungsnummer="00340434161094000001")
+        return Packstueck.objects.create(sendung=s, lfd_nr=1, gewicht_kg=2, paketnummer=s.sendungsnummer)
+
     def inventurposition(self):
         from apps.lager import inventur as INV
 
@@ -415,7 +425,7 @@ class ResolverTests(DemoBasis):
     def test_standardvorlagen_drucken_mit_echten_daten(self):
         faelle = {"ARTIKEL": self.artikel.pk, "CHARGE": self.charge.pk, "LAGERPLATZ": self.platz.pk,
                   "WARENEINGANG": self.we.pk, "PACKSTUECK": self.lieferung.pk,
-                  "INVENTUR": self.inventurposition().pk}
+                  "INVENTUR": self.inventurposition().pk, "VERSAND": self.versand_packstueck().pk}
         for v in Etikettenvorlage.objects.filter(standard=True).select_related("format"):
             with self.subTest(v.name):
                 ids = [faelle[v.kontext]]
@@ -618,7 +628,7 @@ class ApiTests(DemoBasis):
         c = self.api(self.admin)
         r = c.get("/api/v1/etiketten/formate/?standard=ja")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()["count"], 3)
+        self.assertEqual(r.json()["count"], 4)  # A4-Bogen, 100 × 50, 62 × 29, Versandetikett 100 × 150 (E1)
         self.assertEqual(c.patch(f"/api/v1/etiketten/formate/{self.fa4.pk}/", {"name": "x"}).status_code, 409)
         self.assertEqual(c.delete(f"/api/v1/etiketten/formate/{self.fa4.pk}/").status_code, 409)
         r = c.post(f"/api/v1/etiketten/formate/{self.fa4.pk}/kopieren/", {"name": "Bogen eigen"})

@@ -43,6 +43,7 @@ from apps.druck.api import DruckauftragViewSet, DruckerViewSet, DruckregelViewSe
 from apps.druck.api import ProtokollViewSet as DruckProtokollViewSet
 from apps.etiketten.api import EtikettenformatViewSet, EtikettenprotokollViewSet, EtikettenvorlageViewSet
 from apps.rma.api import RMAStatistikView, RueckgabegrundViewSet, RueckgabeprotokollViewSet, RueckgabeViewSet
+from apps.paketversand.api import SendungViewSet, VersanddienstleisterViewSet, VersandprotokollViewSet
 from apps.zoll.api import EinfuhrkalkulationViewSet, ZollsatzViewSet
 from apps.intrastat.api import IntrastatmeldungViewSet, IntrastatpositionViewSet
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
@@ -96,6 +97,9 @@ router.register("etiketten/protokoll", EtikettenprotokollViewSet, basename="etik
 router.register("rma/rueckgaben", RueckgabeViewSet, basename="rma-rueckgabe")
 router.register("rma/gruende", RueckgabegrundViewSet, basename="rma-grund")
 router.register("rma/protokoll", RueckgabeprotokollViewSet, basename="rma-protokoll")
+router.register("paketversand/sendungen", SendungViewSet, basename="paketversand-sendung")
+router.register("paketversand/dienstleister", VersanddienstleisterViewSet, basename="paketversand-dienstleister")
+router.register("paketversand/protokoll", VersandprotokollViewSet, basename="paketversand-protokoll")
 router.register("zoll/saetze", ZollsatzViewSet, basename="zoll-satz")
 router.register("zoll/kalkulationen", EinfuhrkalkulationViewSet, basename="zoll-kalkulation")
 router.register("intrastat/meldungen", IntrastatmeldungViewSet, basename="intrastat-meldung")

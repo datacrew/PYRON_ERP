@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Neue Sendung{% endblock %}
+{% block content %}
+{% include "paketversand/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">Neue Sendung</h2>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'paketversand:index' %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+{% if not lieferung %}
+<form method="get" class="card mb-3"><div class="card-body row g-2 align-items-end">
+  <div class="col-8 col-md-4"><label class="form-label small mb-1" for="lieferschein">Lieferschein</label>
+    <input class="form-control form-control-sm" name="lieferschein" id="lieferschein" value="{{ suche }}" placeholder="z. B. LS-2026-00012"></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-outline-primary w-100">Übernehmen</button></div>
+  <div class="col-12 small text-muted">Eine Sendung ist ab „Kommissioniert“ bis „Verladen“ möglich, je Lieferschein eine aktive Sendung.</div>
+</div></form>
+<div class="card"><div class="card-header small fw-semibold">Versandfähige Lieferscheine ohne Sendung</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Lieferschein</th><th>Datum</th><th>Kunde</th><th>Ort</th><th></th></tr></thead>
+<tbody>{% for lf in offen %}<tr>
+  <td data-label="Lieferschein">{{ lf.nummer }}</td><td data-label="Datum">{{ lf.lieferdatum|date:"d.m.Y" }}</td>
+  <td data-label="Kunde">{{ lf.auftrag.partner.name }}</td><td data-label="Ort">{{ lf.land }}-{{ lf.plz }} {{ lf.ort }}</td>
+  <td data-label=""><a class="btn btn-sm btn-outline-primary" href="{% url 'paketversand:neu' %}?lieferung={{ lf.pk }}">Sendung anlegen</a></td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine versandfähigen Lieferscheine ohne Sendung.</td></tr>{% endfor %}</tbody></table></div>
+{% else %}
+<div class="alert alert-info small py-2"><i class="bi bi-truck"></i> Zu Lieferschein <strong>{{ lieferung.nummer }}</strong> vom {{ lieferung.lieferdatum|date:"d.m.Y" }} – {{ lieferung.auftrag.partner.name }} · {{ lieferung.gewicht|zahl }} kg · {{ lieferung.packstuecke }} Packst.</div>
+{% if hinweis %}<div class="alert alert-warning small py-2">{{ hinweis }}</div>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  <input type="hidden" name="lieferung" value="{{ lieferung.pk }}"><input type="hidden" name="zeilen" value="{{ zeilen|length }}">
+  <div class="card mb-3"><div class="card-header small fw-semibold">Dienstleister und Empfänger</div><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  <div class="card mb-3"><div class="card-header small fw-semibold d-flex flex-wrap align-items-center gap-2">Packstücke
+    <span class="ms-auto d-flex align-items-center gap-2"><label class="small" for="zeilen_neu">Anzahl</label>
+    <input class="form-control form-control-sm" type="number" min="1" max="{{ max_zeilen }}" id="zeilen_neu" name="anzahl" value="{{ zeilen|length }}" style="max-width:6rem">
+    <button class="btn btn-sm btn-outline-secondary" type="submit" name="zeilen_neu" value="1" formnovalidate>Übernehmen</button></span></div>
+  <table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nr.</th><th>Gewicht (kg) *</th><th>Länge (cm)</th><th>Breite (cm)</th><th>Höhe (cm)</th><th>Inhalt</th></tr></thead>
+  <tbody>{% for z in zeilen %}<tr>
+    <td data-label="Nr.">{{ forloop.counter }}</td>
+    <td data-label="Gewicht (kg)"><input class="form-control form-control-sm" name="gewicht_kg_{{ z.i }}" value="{{ z.gewicht_kg }}" inputmode="decimal" aria-label="Gewicht in kg" style="max-width:8rem"></td>
+    <td data-label="Länge (cm)"><input class="form-control form-control-sm" name="laenge_cm_{{ z.i }}" value="{{ z.laenge_cm }}" inputmode="numeric" aria-label="Länge in cm" style="max-width:6rem"></td>
+    <td data-label="Breite (cm)"><input class="form-control form-control-sm" name="breite_cm_{{ z.i }}" value="{{ z.breite_cm }}" inputmode="numeric" aria-label="Breite in cm" style="max-width:6rem"></td>
+    <td data-label="Höhe (cm)"><input class="form-control form-control-sm" name="hoehe_cm_{{ z.i }}" value="{{ z.hoehe_cm }}" inputmode="numeric" aria-label="Höhe in cm" style="max-width:6rem"></td>
+    <td data-label="Inhalt"><input class="form-control form-control-sm" name="inhalt_{{ z.i }}" value="{{ z.inhalt }}" maxlength="100" aria-label="Inhalt"></td>
+  </tr>{% endfor %}</tbody></table>
+  <div class="card-footer small text-muted">Zeilen ohne Gewicht werden ignoriert. Höchstgewicht je Packstück: {{ dienstleister.max_gewicht_kg|zahl }} kg ({{ dienstleister.name }}).</div></div>
+  <button class="btn btn-primary"><i class="bi bi-upc-scan"></i> Sendung anlegen und Etikett erzeugen</button>
+</form>
+{% endif %}
+{% endblock %}
