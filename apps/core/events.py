@@ -43,6 +43,10 @@ EREIGNISSE = {
     "pruefmittel.faellig": "Fälligkeitsprüfung: Prüfmittel gesperrt bzw. bald fällig (gesperrt, bald) – P5 E6",
     "pruefmittel.achtd_abgeschlossen": "8D-Report abgeschlossen und festgeschrieben (achtd) – P5 E6",
     "pruefmittel.empb_entschieden": "Erstmusterprüfbericht entschieden (empb, entscheidung) – P5 E6",
+    "aenderungswesen.beantragt": "Änderungsantrag (ECO) zur Freigabe beantragt (antrag, benutzer) – P5 E7",
+    "aenderungswesen.freigegeben": "Änderungsantrag freigegeben, neue Revisionen gültig; umgestellte FA-Entwürfe "
+                                   "(antrag, umgestellt, benutzer) – P5 E7",
+    "aenderungswesen.abgelehnt": "Änderungsantrag abgelehnt, Revisionsentwürfe verworfen (antrag, benutzer) – P5 E7",
     "charge.gesperrt": "Charge/Seriennummer gesperrt (Qualität) (charge, grund, benutzer)",
     "charge.entsperrt": "Sperre einer Charge/Seriennummer aufgehoben (charge, grund, benutzer)",
     "wareneingang.qs_entschieden": "QS-Entscheid zu einer WE-Position (position, entscheid, ruecksendung, benutzer)",

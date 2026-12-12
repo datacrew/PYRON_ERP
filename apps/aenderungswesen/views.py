@@ -18,7 +18,7 @@ from apps.core.permissions import hat_recht, recht_erforderlich
 from apps.stammdaten.models import Arbeitsplan, Artikel, Revisionsstatus, Stueckliste
 
 from . import pdf, services
-from .forms import ERZEUGNIS_ARTEN, AntragKopfForm, AntragNeuForm, ArbeitsgangForm, GrundForm, PositionForm
+from .forms import ERZEUGNIS_ARTEN, AntragKopfForm, AntragNeuForm, ArbeitsgangForm, PositionForm
 from .models import Aenderungsantrag, AenderungsProtokoll, ECOFehler
 
 MODUL = "aenderungswesen"

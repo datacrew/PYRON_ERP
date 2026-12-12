@@ -96,6 +96,7 @@ urlpatterns += crud_urls(
               ["position", "bezeichnung", "arbeitsplatz", "ruestzeit_min", "stueckzeit_min", "lohngruppe",
                "lohnart"])],
     queryset=Arbeitsplan.objects.select_related("artikel"),
+    zusatz_template="stammdaten/_arbeitsplan_link.html",
 )
 urlpatterns += crud_urls(
     "arbeitsplatz", Arbeitsplatz, M,

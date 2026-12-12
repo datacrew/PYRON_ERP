@@ -1,0 +1,5 @@
+{% load erp %}{% hat_recht "aenderungswesen" as eco_lesen %}{% if eco_lesen %}
+<div class="mb-3 d-flex flex-wrap gap-2 align-items-center small">
+  {% if object.status != "FREI" %}<span class="text-muted"><i class="bi bi-shield-lock"></i> Unter Änderungswesen ({{ object.get_status_display }}) – Änderungen nur über einen Änderungsantrag.</span>{% endif %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'aenderungswesen:artikel_revisionen' object.artikel_id %}"><i class="bi bi-clock-history"></i> Revisionen &amp; Änderungsanträge</a>
+</div>{% endif %}
