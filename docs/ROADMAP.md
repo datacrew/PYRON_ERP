@@ -757,6 +757,26 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E2. Neue
   (Abstimmung mit dem Steuerberater vor Produktivbetrieb); Feiertage in Fristen nicht berücksichtigt; keine
   Sondervorauszahlung (Kz 39), keine Umsatzsteuer-Jahreserklärung
 
+### P5 / E3 – Instandhaltung / Wartungsplanung (**umgesetzt** auf Branch `feature/instandhaltung`, PR #34)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E3. Neue App `apps/instandhaltung`.
+- ✅ Wartungspläne je Arbeitsplatz und/oder Anlage, zeitbasiert, zählerbasiert oder beides („was zuerst eintritt"),
+  mit Vorlauf, Checkliste, Ersatzteilen und optional automatischer Einplanung; Zähler mit unveränderbaren
+  Ablesungen; Wartungsaufträge (planmäßig, Störung, sonstig); Störmeldungen mit Übernahme oder Ablehnung
+- ✅ Einplanung als genau eine Ausfallzeit (Grund Wartung/Störung) in der Kapazitätsplanung, Umplanen/Kürzen/Storno
+  pflegen sie mit; Ersatzteilentnahme und -rückgabe als Lagerbewegung (Beleg = Auftragsnummer, Charge)
+- ✅ Täglicher Standard-Zeitplan „Instandhaltung: Wartungsfälligkeiten" (Job `instandhaltung.faelligkeit`)
+- ✅ Rechte-Modul `instandhaltung`: Melden (anlegen) getrennt von Planen (aendern), Erledigen (freigeben),
+  Stornieren (loeschen); neues Profil **Instandhaltung**; Produktion/Terminal melden, Fertigungsleitung alles
+- ✅ GoBD: Wartungsnachweis mit SHA-256 beim Erledigen; vier Trigger (`ih_auftrag_gobd`,
+  `ih_entnahme_unveraenderlich`, `ih_zaehlerstand_unveraenderlich`, `ih_protokoll_unveraenderlich`) in `erp_pruefen`
+- ✅ Mobile Seite „Störung melden" (≥ 44 px), Hilfeseite `hilfe/instandhaltung.md`, REST-API unter
+  `/api/v1/instandhaltung/`, `docs/schema.yml` neu erzeugt
+- ✅ 22 Tests `apps/instandhaltung/tests.py` (Fälligkeit, Job/Zeitplan, Kapazitätswirkung, Ersatzteile,
+  Nachweis/GoBD-Trigger, Rechte, API, Hilfe, Query-Budget ≤ 15); Instandhaltungsseiten im Mobil-Check
+- offen/Grenzen: keine automatische Zählerübernahme aus BDE/Maschinensteuerung; keine Fremdfirmen-Bestellung aus
+  dem Auftrag; keine Kostenauswertung je Anlage; Wartungen nur an einer Anlage (ohne Arbeitsplatz) wirken nicht in
+  der Kapazitätsplanung
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

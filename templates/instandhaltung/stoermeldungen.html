@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Störmeldungen{% endblock %}
+{% block content %}
+{% include "instandhaltung/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-8 col-md-4"><label class="form-label small mb-1" for="status">Status</label><select class="form-select form-select-sm" name="status" id="status"><option value="alle">alle</option>{% for k, v in stati %}<option value="{{ k }}"{% if status == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Gemeldet</th><th>Objekt</th><th>Beschreibung</th><th>Priorität</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for p in page_obj %}<tr>
+  <td data-label="Nummer">{{ p.nummer }}</td>
+  <td data-label="Gemeldet">{{ p.gemeldet_am|date:"d.m.Y H:i" }}<div class="small text-muted">{{ p.gemeldet_von|default:"–" }}</div></td>
+  <td data-label="Objekt" class="small">{{ p.objekt_text }}</td>
+  <td data-label="Beschreibung" class="small text-break">{{ p.beschreibung|linebreaksbr }}{% if p.ablehnungsgrund %}<div class="text-muted">Abgelehnt: {{ p.ablehnungsgrund }}</div>{% endif %}</td>
+  <td data-label="Priorität">{% include "instandhaltung/_prio.html" %}{% if p.stillstand %} <span class="badge text-bg-danger">steht</span>{% endif %}</td>
+  <td data-label="Status">{{ p.get_status_display }}{% for a in p.auftraege.all %}<div><a class="small" href="{% url 'instandhaltung:auftrag_detail' a.pk %}">{{ a.nummer }}</a></div>{% endfor %}</td>
+  <td data-label="">{% if darf_aendern and p.status == 'NEU' %}<div class="d-flex flex-wrap gap-1">
+    <form method="post">{% csrf_token %}<input type="hidden" name="meldung" value="{{ p.pk }}"><button class="btn btn-sm btn-primary" name="aktion" value="uebernehmen">Auftrag anlegen</button></form>
+    <form method="post" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="meldung" value="{{ p.pk }}"><input class="form-control form-control-sm" name="grund" placeholder="Ablehnungsgrund" aria-label="Ablehnungsgrund" required><button class="btn btn-sm btn-outline-danger" name="aktion" value="ablehnen">Ablehnen</button></form></div>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Störmeldungen.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

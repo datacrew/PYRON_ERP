@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Wartungsplan {{ plan.code }}{% endblock %}
+{% block content %}
+{% include "instandhaltung/_nav.html" %}
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h2 class="h5 m-0">{{ plan.code }} · {{ plan.bezeichnung }}</h2>{% if not plan.aktiv %}<span class="badge text-bg-secondary">inaktiv</span>{% endif %}
+  {% if darf_aendern %}<div class="ms-auto d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'instandhaltung:plan_bearbeiten' plan.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>
+    <form method="post">{% csrf_token %}<button class="btn btn-sm btn-primary" name="aktion" value="ausloesen">Auftrag jetzt erzeugen</button></form></div>{% endif %}</div>
+  <dl class="row small mb-0">
+    <dt class="col-sm-3">Objekt</dt><dd class="col-sm-9">{{ plan.objekt_text }}</dd>
+    <dt class="col-sm-3">Intervall</dt><dd class="col-sm-9">{% if plan.intervall_wert %}alle {{ plan.intervall_wert }} {{ plan.get_intervall_einheit_display }} (Vorlauf {{ plan.vorlauf_tage }} Tage){% endif %}{% if plan.intervall_zaehler %}{% if plan.intervall_wert %} oder {% endif %}alle {{ plan.intervall_zaehler|floatformat:"-2" }} {{ plan.zaehler.einheit }} auf Zähler „{{ plan.zaehler.bezeichnung }}“ (Vorlauf {{ plan.vorlauf_zaehler|floatformat:"-2" }}){% endif %} – was zuerst eintritt</dd>
+    <dt class="col-sm-3">Nächste Fälligkeit</dt><dd class="col-sm-9">{% if f.datum %}{{ f.datum|date:"d.m.Y" }}{% endif %}{% if f.stand is not None %}{% if f.datum %} bzw. {% endif %}bei {{ f.stand|floatformat:"-2" }} {{ plan.zaehler.einheit }} (aktuell {{ f.zaehler_aktuell|floatformat:"-2" }}){% endif %} · {% if f.faellig %}<span class="badge text-bg-danger">fällig: {{ f.grund }}</span>{% else %}nicht fällig{% endif %}</dd>
+    <dt class="col-sm-3">Stillstand</dt><dd class="col-sm-9">{{ plan.dauer_tage }} Tag(e), {% if plan.dauer_stunden %}{{ plan.dauer_stunden|floatformat:"-2" }} h/Tag{% else %}ganztägig{% endif %}{% if plan.automatisch_einplanen %} · wird automatisch eingeplant{% endif %}</dd>
+    <dt class="col-sm-3">Verantwortlich</dt><dd class="col-sm-9">{{ plan.verantwortlich|default:"–" }}</dd>
+    {% if plan.checkliste %}<dt class="col-sm-3">Checkliste</dt><dd class="col-sm-9"><ol class="mb-0 ps-3">{% for t in plan.checkliste %}<li>{{ t }}</li>{% endfor %}</ol></dd>{% endif %}
+  </dl></div></div>
+<div class="row g-3">
+<div class="col-lg-6"><div class="card h-100"><div class="card-header small fw-semibold">Ersatzteile je Wartung</div>
+<ul class="list-group list-group-flush">{% for t in teile %}<li class="list-group-item small d-flex align-items-center gap-2">{{ t.menge|floatformat:"-3" }} {{ t.artikel.einheit.code }} × {{ t.artikel.artikelnummer }} {{ t.artikel.bezeichnung }}
+  {% if darf_aendern %}<form method="post" class="ms-auto">{% csrf_token %}<input type="hidden" name="teil" value="{{ t.pk }}"><button class="btn btn-sm btn-outline-danger" name="aktion" value="teil_entfernen" aria-label="Entfernen"><i class="bi bi-x"></i></button></form>{% endif %}</li>{% empty %}<li class="list-group-item small text-muted">Keine Ersatzteile hinterlegt.</li>{% endfor %}</ul>
+{% if darf_aendern %}<div class="card-body border-top"><form method="post">{% csrf_token %}{% with form=teil_form %}{% include "generic/_formfelder.html" %}{% endwith %}<button class="btn btn-sm btn-primary mt-2" name="aktion" value="teil">Hinzufügen</button></form></div>{% endif %}
+</div></div>
+<div class="col-lg-6"><div class="card h-100"><div class="card-header small fw-semibold">Aufträge zu diesem Plan</div>
+<ul class="list-group list-group-flush">{% for a in auftraege %}<li class="list-group-item small"><a href="{% url 'instandhaltung:auftrag_detail' a.pk %}">{{ a.nummer }}</a> {% include "instandhaltung/_status.html" %} fällig {{ a.faellig_am|date:"d.m.Y"|default:"–" }}{% if a.erledigt_am %} · erledigt {{ a.erledigt_am|date:"d.m.Y" }}{% endif %}</li>{% empty %}<li class="list-group-item small text-muted">Noch keine Aufträge.</li>{% endfor %}</ul></div></div>
+</div>
+{% endblock %}

@@ -2357,3 +2357,67 @@ Nach dem Update (einmalig, durch die Buchhaltung):
   `/api/v1/ustva/protokoll/`. Bestehende Endpunkte bleiben unverändert.
 - **Grenzen:** keine Direktübermittlung (kein ERiC); das ELSTER-XML ist nicht gegen das offizielle Schema validiert;
   Feiertage bleiben bei den Fristen unberücksichtigt; keine Sondervorauszahlung (Kz 39) und keine Jahreserklärung.
+
+
+## 40. Instandhaltung / Wartungsplanung (P5 / Feature E3)
+
+Die neue App **Instandhaltung** verwaltet Wartungspläne (zeit- und zählerbasiert), Zähler, Störmeldungen und
+Wartungsaufträge. Eingeplante Aufträge wirken als **Ausfallzeit** in der Kapazitätsplanung, Ersatzteile werden aus
+dem Lager entnommen, und jeder erledigte Auftrag erhält einen unveränderbaren **Wartungsnachweis** (SHA-256).
+
+Das Update bringt drei Migrationen:
+
+- `instandhaltung 0001_initial`: neue Tabellen `instandhaltung_zaehler`, `instandhaltung_zaehlerstand`,
+  `instandhaltung_wartungsplan`, `instandhaltung_wartungsplanteil`, `instandhaltung_stoermeldung`,
+  `instandhaltung_wartungsauftrag`, `instandhaltung_ersatzteilentnahme` und `instandhaltung_ihprotokoll`.
+- `instandhaltung 0002_gobd_trigger`: Datenbank-Trigger `ih_auftrag_gobd` (erledigte und stornierte Aufträge
+  unveränderbar und nicht löschbar; Erledigung nur mit Nachweis und passender SHA-256), `ih_entnahme_unveraenderlich`
+  (Ersatzteilbuchungen nur an offenen Aufträgen, danach unveränderbar), `ih_zaehlerstand_unveraenderlich` und
+  `ih_protokoll_unveraenderlich`. `erp_pruefen` prüft alle vier.
+- `instandhaltung 0003_grunddaten`: Nummernkreise `WARTUNG` (`WA-JJJJ-nnnnn`) und `STOERUNG` (`SM-JJJJ-nnnnn`),
+  jährlich neu.
+
+`erp_grunddaten` legt außerdem den täglichen Zeitplan **„Instandhaltung: Wartungsfälligkeiten"** (Job
+`instandhaltung.faelligkeit`) an – er läuft über den vorhandenen Worker (`erp-worker`), ein eigener Dienst ist nicht
+nötig. Das Rechte-Modul **Instandhaltung** (`instandhaltung`) wird über die App-Registrierung angelegt; nach
+`erp_grunddaten` gibt es das neue Profil **Instandhaltung** (alle Rechte), **Fertigungsleitung** erhält alle Rechte,
+**Produktion** und **Terminal** lesen und melden, **Leitung** lesen und erledigen, **Lagerist** und „Nur Lesen" lesen.
+Wurden Profile individuell angepasst, ergänzt `erp_grunddaten` nur fehlende Module und überschreibt nichts.
+
+**Neue Python-Pakete und `.env`-Variablen gibt es nicht.**
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+# Prüfung: Pflicht-Trigger inkl. der vier Instandhaltungs-Trigger
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Nach dem Update (einmalig):
+
+1. **Verwaltung → Benutzer:** Instandhaltern das Profil **Instandhaltung** zuweisen. Werker (Profil Produktion bzw.
+   Terminal) können danach Störungen melden und Zählerstände erfassen, aber nichts planen oder erledigen.
+2. **Instandhaltung → Zähler:** Betriebsstunden-/Stückzähler je Maschine anlegen und den aktuellen Stand erfassen.
+3. **Instandhaltung → Wartungspläne:** Pläne je Arbeitsplatz (für die Kapazitätswirkung) und/oder Anlage anlegen,
+   „Letzte Ausführung" bzw. „Erste Fälligkeit ab" so setzen, dass keine ungewollten Altaufträge entstehen.
+4. **Jobs → Zeitpläne:** prüfen, dass „Instandhaltung: Wartungsfälligkeiten" aktiv ist; den ersten Lauf in der
+   Übersicht mit **Fälligkeiten jetzt prüfen** anstoßen und die erzeugten Aufträge kontrollieren.
+5. Für die Fertigung die Seite **Instandhaltung → Störung melden** (`/instandhaltung/melden/`) am Terminal bzw.
+   als Lesezeichen auf den Smartphones hinterlegen.
+
+- **REST-API:** neue Endpunkte unter `/api/v1/instandhaltung/` (`zaehler`, `zaehlerstaende`, `plaene` mit Aktion
+  `ausloesen`, `stoermeldungen` mit `uebernehmen`/`ablehnen`, `auftraege` mit `einplanen`, `beginnen`, `ersatzteil`,
+  `entnahmen`, `erledigen`, `stornieren`, `nachweis`, `protokoll`). Bestehende Endpunkte bleiben unverändert.
+- **Grenzen:** keine automatische Zählerübernahme aus BDE/Maschinensteuerung (manuell, mobil oder per API); keine
+  Fremdfirmen-Bestellung aus dem Auftrag; keine Kostenauswertung je Anlage; Wartungen nur an einer Anlage (ohne
+  Arbeitsplatz) wirken nicht in der Kapazitätsplanung.

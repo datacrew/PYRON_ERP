@@ -276,6 +276,9 @@ STANDARD_ZEITPLAENE = [
     ("Druckstatus abgleichen", "druck.status", 2, True,
      "Fragt den Status gesendeter Druckaufträge beim CUPS-Server ab (P5 Feature A1). Ohne offene Aufträge ohne "
      "Wirkung."),
+    ("Instandhaltung: Wartungsfälligkeiten", "instandhaltung.faelligkeit", 1440, True,
+     "Erzeugt täglich Wartungsaufträge für fällige zeit- und zählerbasierte Wartungspläne (P5 Feature E3). Ohne "
+     "aktive Pläne ohne Wirkung."),
 ]
 
 

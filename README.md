@@ -1022,6 +1022,51 @@ Buchungszeilen der Finanzbuchhaltung mit Steuerschlüssel berechnet (Belegdatum 
   Sondervorauszahlung (Kz 39) und keine Umsatzsteuer-Jahreserklärung.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 39.
 
+### Instandhaltung / Wartungsplanung (P5 / Feature E3)
+
+Neue App `apps/instandhaltung` (Menümodul **Instandhaltung**, Rechte-Modul `instandhaltung`). Wartungsobjekt ist
+ein **Arbeitsplatz** (wirkt in der Kapazitätsplanung) und/oder eine **Anlage** aus der Anlagenbuchhaltung.
+
+- **Zähler und Zählerstände:** Betriebsstunden, Stück/Takte oder km je Objekt; Ablesungen manuell, mobil, per API
+  oder bei der Auftragserledigung. Ein Zählerstand darf nicht kleiner werden; Ablesungen sind unveränderbar.
+- **Wartungspläne:** zeitbasiert (Intervall in Tagen/Wochen/Monaten, Monatsende gekappt), zählerbasiert
+  (Zählerintervall ab dem Stand der letzten Ausführung) oder beides – **was zuerst eintritt**. Vorlauf in Tagen bzw.
+  Zählereinheiten, Checkliste, Ersatzteile, Dauer und Stillstand je Tag, optional **automatisch einplanen**.
+  Je Plan höchstens ein offener Auftrag; „Auftrag jetzt erzeugen" unabhängig von der Fälligkeit.
+- **Auftragserzeugung per Job:** Standard-Zeitplan **„Instandhaltung: Wartungsfälligkeiten"** (Job
+  `instandhaltung.faelligkeit`, täglich) legt für alle fälligen aktiven Pläne Aufträge an; Planer können die
+  Prüfung in der Übersicht sofort starten. Sperre nur auf den Plan (`SELECT … FOR UPDATE OF`), damit parallele
+  Läufe keine Doppelaufträge erzeugen.
+- **Störmeldungen:** mobile Seite „Störung melden" (große Schaltflächen, auch am Terminal), „Maschine steht" setzt
+  Priorität **Stillstand**. Die Instandhaltung übernimmt die Meldung als Störungsauftrag (bei Stillstand sofort
+  ganztägige Ausfallzeit für heute) oder lehnt sie mit Begründung ab.
+- **Wartungsaufträge:** `WA-JJJJ-nnnnn`, Art planmäßig/Störung/sonstig; Offen → Geplant → In Arbeit → Erledigt
+  bzw. Storniert (nur Offen/Geplant, alle Ersatzteile zurückgebucht).
+- **Kapazitätswirkung:** Einplanen legt genau **eine** `produktion.Ausfallzeit` (Grund Wartung bzw. Störung) am
+  Arbeitsplatz an bzw. ändert sie beim Umplanen; Storno entfernt sie; frühere Erledigung kürzt sie auf den
+  Erledigungstag (bzw. entfernt sie, wenn noch nicht begonnen). Die Kapazitätsplanung rechnet damit wie mit jeder
+  anderen Ausfallzeit.
+- **Ersatzteile:** Entnahme als Lagerabgang, Rückgabe als Zugang (Durchschnittspreis, Beleg = Auftragsnummer,
+  Charge bei chargenpflichtigen Artikeln); Rückgabe höchstens bis zur entnommenen Menge.
+- **Wartungsnachweis / GoBD:** Beim Erledigen entsteht ein Klartext-Nachweis (Objekt, Plan, Datum, Ausführender,
+  Arbeitszeit, Zählerstand, Checkliste, Ersatzteile, Befund) mit **SHA-256**; Download als Textdatei mit
+  Prüfsummenkontrolle. Trigger `ih_auftrag_gobd` (erledigte/stornierte Aufträge unveränderbar, Erledigung nur mit
+  Nachweis und passender Prüfsumme), `ih_entnahme_unveraenderlich`, `ih_zaehlerstand_unveraenderlich` und
+  `ih_protokoll_unveraenderlich` – alle in `erp_pruefen`. Unveränderliches Protokoll aller Aktionen.
+- **Rechte – Melden getrennt von Planen:** lesen = ansehen/Nachweis; anlegen = **Melden** (Störung, Zählerstand);
+  aendern = **Planen** (Pläne, Zähler, Aufträge, Einplanung, Ersatzteile, Störmeldung übernehmen/ablehnen);
+  freigeben = **Erledigen**; loeschen = **Stornieren**. Profile: neues Profil **Instandhaltung** und
+  **Fertigungsleitung** alle Rechte; **Produktion** und **Terminal** lesen/melden; **Leitung** lesen/erledigen;
+  **Lagerist** und „Nur Lesen" lesen.
+- **REST-API:** `/api/v1/instandhaltung/zaehler/`, `zaehlerstaende/`, `plaene/` (Aktion `ausloesen`),
+  `stoermeldungen/` (Aktionen `uebernehmen`, `ablehnen`), `auftraege/` (Aktionen `einplanen`, `beginnen`,
+  `ersatzteil`, `entnahmen`, `erledigen`, `stornieren`, `nachweis`), `protokoll/`. Fachfehler → 409.
+- Hilfeartikel `hilfe/instandhaltung.md` (Querverweis in `hilfe/kapazitaet.md`).
+- **Grenzen:** keine Zählerübernahme direkt aus BDE/Maschinensteuerung (nur manuell, mobil oder per API); keine
+  Fremdfirmen-Bestellung aus dem Auftrag, keine Auswertung der Instandhaltungskosten je Anlage; Wartungen ohne
+  Arbeitsplatz (nur Anlage) wirken nicht in der Kapazitätsplanung.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 40.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -1224,8 +1269,9 @@ Das Rechtesystem setzt vollständig auf Djangos **Group/Permission** auf – es 
 | Sachbearbeiter Einkauf | Einkauf voll, Stammdaten pflegen, Wareneingang buchen, Belege bis Freigabe, Lager lesen |
 | Vertrieb | Vertrieb und EDI voll, Belege inkl. Freigabe, Shop-API, Versand/Lager lesen |
 | Produktion | Produktion voll, Stempel-Terminal, Materialentnahme, Stammdaten pflegen |
-| Fertigungsleitung | Produktion inkl. Akkord und Stempelkorrektur |
-| Terminal | nur Stempel-Terminal (Kiosk) |
+| Fertigungsleitung | Produktion inkl. Akkord und Stempelkorrektur, Instandhaltung voll |
+| Instandhaltung | Wartungspläne, Wartungsaufträge, Störmeldungen, Zähler voll; Ersatzteilentnahme aus dem Lager |
+| Terminal | Stempel-Terminal (Kiosk) und Störmeldung |
 | Lagerist | Lager, Wareneingang (inkl. QS-Entscheid) und Versand voll |
 | Buchhaltung | Finanzbuchhaltung, SEPA, Mahnwesen, Abschluss inkl. Freigabe/Festschreiben |
 | Nur Lesen | lesen in allen Fachmodulen (ohne Verwaltung und Lohndaten/Akkord) |

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Wartungsaufträge{% endblock %}
+{% block content %}
+{% include "instandhaltung/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="status">Status</label><select class="form-select form-select-sm" name="status" id="status"><option value="offen"{% if f.status == 'offen' %} selected{% endif %}>offen (alle offenen)</option><option value="alle"{% if f.status == 'alle' %} selected{% endif %}>alle</option>{% for k, v in stati %}<option value="{{ k }}"{% if f.status == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="art">Art</label><select class="form-select form-select-sm" name="art" id="art"><option value="">alle</option>{% for k, v in arten %}<option value="{{ k }}"{% if f.art == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-8 col-md-4"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" name="q" id="q" value="{{ f.q }}" placeholder="Nummer, Titel, Arbeitsplatz, Inventarnr."></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Art</th><th>Titel</th><th>Objekt</th><th>Priorität</th><th>Fällig</th><th>Geplant</th><th>Status</th><th>Zuständig</th></tr></thead>
+<tbody>{% for a in page_obj %}<tr>
+  <td data-label="Nummer"><a href="{% url 'instandhaltung:auftrag_detail' a.pk %}">{{ a.nummer }}</a></td>
+  <td data-label="Art">{{ a.get_art_display }}</td>
+  <td data-label="Titel">{{ a.titel }}</td>
+  <td data-label="Objekt" class="small">{{ a.objekt_text }}</td>
+  <td data-label="Priorität">{% with p=a %}{% include "instandhaltung/_prio.html" %}{% endwith %}</td>
+  <td data-label="Fällig">{{ a.faellig_am|date:"d.m.Y"|default:"–" }}</td>
+  <td data-label="Geplant">{% if a.geplant_von %}{{ a.geplant_von|date:"d.m." }}–{{ a.geplant_bis|date:"d.m.Y" }}{% else %}–{% endif %}</td>
+  <td data-label="Status">{% include "instandhaltung/_status.html" %}</td>
+  <td data-label="Zuständig">{{ a.zustaendig|default:"–" }}</td>
+</tr>{% empty %}<tr><td colspan="9" class="text-center text-muted">Keine Aufträge.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

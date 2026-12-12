@@ -1,0 +1,15 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-wrench-adjustable"></i> Instandhaltung</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'core:hilfe_artikel' 'instandhaltung' %}"><i class="bi bi-question-circle"></i> Hilfe</a>
+  {% if darf_anlegen and aktiv != 'melden' %}<a class="btn btn-sm btn-warning" href="{% url 'instandhaltung:melden' %}"><i class="bi bi-exclamation-triangle"></i> Störung melden</a>{% endif %}
+  {% if darf_aendern and aktiv == 'auftraege' %}<a class="btn btn-sm btn-primary" href="{% url 'instandhaltung:auftrag_neu' %}"><i class="bi bi-plus"></i> Auftrag</a>{% endif %}
+  {% if darf_aendern and aktiv == 'plaene' %}<a class="btn btn-sm btn-primary" href="{% url 'instandhaltung:plan_neu' %}"><i class="bi bi-plus"></i> Wartungsplan</a>{% endif %}
+  {% if darf_aendern and aktiv == 'zaehler' %}<a class="btn btn-sm btn-primary" href="{% url 'instandhaltung:zaehler_neu' %}"><i class="bi bi-plus"></i> Zähler</a>{% endif %}</div></div>
+<ul class="nav nav-tabs small mb-3 flex-nowrap overflow-auto">
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'index' %}active{% endif %}" href="{% url 'instandhaltung:index' %}">Übersicht</a></li>
+  {% if darf_anlegen %}<li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'melden' %}active{% endif %}" href="{% url 'instandhaltung:melden' %}">Melden</a></li>{% endif %}
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'stoermeldungen' %}active{% endif %}" href="{% url 'instandhaltung:stoermeldungen' %}">Störmeldungen</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'auftraege' %}active{% endif %}" href="{% url 'instandhaltung:auftraege' %}">Aufträge</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'plaene' %}active{% endif %}" href="{% url 'instandhaltung:plaene' %}">Wartungspläne</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'zaehler' %}active{% endif %}" href="{% url 'instandhaltung:zaehler' %}">Zähler</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'protokoll' %}active{% endif %}" href="{% url 'instandhaltung:protokoll' %}">Protokoll</a></li>
+</ul>

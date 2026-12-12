@@ -16,7 +16,7 @@ Die Kapazitätsplanung zeigt, wann welcher Arbeitsplatz mit welchen Arbeitsgäng
    - **Kapazität begrenzt** – nur begrenzte Arbeitsplätze werden bei Überlast auf spätere Tage verschoben.
 2. **[Schichtmodelle](url:produktion:schichtmodell_liste)**: Stunden je Wochentag und Schichtbeginn. Genau ein Modell ist das *Standardmodell*.
 3. **[Betriebskalender](url:produktion:betriebskalender)**: Feiertage (gesetzliche Feiertage des eingestellten Bundeslands lassen sich je Jahr übernehmen), Betriebsruhe und zusätzliche Arbeitstage mit Stunden (Sonderschicht).
-4. **[Ausfallzeiten](url:produktion:ausfallzeit_liste)**: Wartung, Störung, Urlaub o. Ä. je Arbeitsplatz – ganztägig oder mit Stunden je Tag.
+4. **[Ausfallzeiten](url:produktion:ausfallzeit_liste)**: Wartung, Störung, Urlaub o. Ä. je Arbeitsplatz – ganztägig oder mit Stunden je Tag. Eingeplante Wartungs- und Störungsaufträge aus der [Instandhaltung](hilfe:instandhaltung) legen ihre Ausfallzeit automatisch an (Grund Wartung bzw. Störung) und pflegen sie beim Umplanen, Erledigen oder Stornieren.
 
 Kapazität je Tag = Schichtstunden × Anzahl × Effizienz, abzüglich Feiertag/Betriebsruhe und Ausfallzeiten.
 

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Instandhaltung{% endblock %}
+{% block content %}
+{% include "instandhaltung/_nav.html" %}
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Offene Aufträge</div><div class="fs-4">{{ k.offen }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">davon überfällig</div><div class="fs-4 {% if k.ueberfaellig %}text-danger{% endif %}">{{ k.ueberfaellig }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Neue Störmeldungen</div><div class="fs-4 {% if k.stoerungen_neu %}text-warning{% endif %}">{{ k.stoerungen_neu }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Fällige Pläne ohne Auftrag</div><div class="fs-4">{{ k.plaene_faellig }}</div></div></div></div>
+</div>
+{% if darf_aendern %}<form method="post" class="mb-3">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Fälligkeiten jetzt prüfen</button>
+  <span class="small text-muted ms-2">Läuft zusätzlich täglich als Job („Instandhaltung: Wartungsfälligkeiten").</span></form>{% endif %}
+<div class="row g-3">
+<div class="col-lg-7"><div class="card h-100"><div class="card-header small fw-semibold">Fälligkeiten der Wartungspläne</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Plan</th><th>Objekt</th><th>Fällig</th><th>Status</th></tr></thead>
+<tbody>{% for p, f, offen in vorschau %}<tr>
+  <td data-label="Plan"><a href="{% url 'instandhaltung:plan_detail' p.pk %}">{{ p.code }}</a> {{ p.bezeichnung }}</td>
+  <td data-label="Objekt" class="small">{{ p.objekt_text }}</td>
+  <td data-label="Fällig">{% if f.datum %}{{ f.datum|date:"d.m.Y" }}{% endif %}{% if f.stand is not None %}{% if f.datum %}<br>{% endif %}<span class="small">bei {{ f.stand|floatformat:"-2" }} {{ p.zaehler.einheit }} (aktuell {{ f.zaehler_aktuell|floatformat:"-2" }})</span>{% endif %}</td>
+  <td data-label="Status">{% if offen %}<span class="badge text-bg-info">Auftrag offen</span>{% elif f.faellig %}<span class="badge text-bg-danger">fällig</span>{% else %}<span class="badge text-bg-light border">geplant</span>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="4" class="text-center text-muted">Keine aktiven Wartungspläne.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-lg-5">
+<div class="card mb-3"><div class="card-header small fw-semibold">Neue Störmeldungen</div>
+<ul class="list-group list-group-flush">{% for p in neue %}<li class="list-group-item small"><a href="{% url 'instandhaltung:stoermeldungen' %}">{{ p.nummer }}</a> {% include "instandhaltung/_prio.html" %} {{ p.objekt_text }}<div class="text-muted">{{ p.beschreibung|truncatechars:90 }}</div></li>{% empty %}<li class="list-group-item small text-muted">Keine neuen Meldungen.</li>{% endfor %}</ul></div>
+<div class="card"><div class="card-header small fw-semibold">Offene Aufträge</div>
+<ul class="list-group list-group-flush">{% for a in offene %}<li class="list-group-item small"><a href="{% url 'instandhaltung:auftrag_detail' a.pk %}">{{ a.nummer }}</a> {% include "instandhaltung/_status.html" %} {{ a.titel|truncatechars:50 }}<div class="text-muted">{{ a.objekt_text }}{% if a.faellig_am %} · fällig {{ a.faellig_am|date:"d.m.Y" }}{% endif %}</div></li>{% empty %}<li class="list-group-item small text-muted">Keine offenen Aufträge.</li>{% endfor %}</ul></div>
+</div></div>
+{% endblock %}

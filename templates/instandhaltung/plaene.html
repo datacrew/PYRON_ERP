@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Wartungspläne{% endblock %}
+{% block content %}
+{% include "instandhaltung/_nav.html" %}
+<p class="small"><a href="?alle={% if nur_aktiv %}1{% else %}0{% endif %}">{% if nur_aktiv %}Auch inaktive Pläne zeigen{% else %}Nur aktive Pläne{% endif %}</a></p>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Code</th><th>Bezeichnung</th><th>Objekt</th><th>Intervall</th><th>Letzte Ausführung</th><th>Nächste Fälligkeit</th><th>Aktiv</th></tr></thead>
+<tbody>{% for p, f in zeilen %}<tr>
+  <td data-label="Code"><a href="{% url 'instandhaltung:plan_detail' p.pk %}">{{ p.code }}</a></td>
+  <td data-label="Bezeichnung">{{ p.bezeichnung }}</td>
+  <td data-label="Objekt" class="small">{{ p.objekt_text }}</td>
+  <td data-label="Intervall">{% if p.intervall_wert %}alle {{ p.intervall_wert }} {{ p.get_intervall_einheit_display }}{% endif %}{% if p.intervall_zaehler %}{% if p.intervall_wert %} oder {% endif %}alle {{ p.intervall_zaehler|floatformat:"-2" }} {{ p.zaehler.einheit }}{% endif %}</td>
+  <td data-label="Letzte Ausführung">{{ p.letzte_ausfuehrung|date:"d.m.Y"|default:"–" }}</td>
+  <td data-label="Nächste Fälligkeit">{% if f.datum %}{{ f.datum|date:"d.m.Y" }}{% endif %}{% if f.stand is not None %} {% if f.datum %}/ {% endif %}{{ f.stand|floatformat:"-2" }} {{ p.zaehler.einheit }}{% endif %}{% if f.faellig %} <span class="badge text-bg-danger">fällig</span>{% endif %}</td>
+  <td data-label="Aktiv">{{ p.aktiv|yesno:"ja,nein" }}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Wartungspläne.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}
