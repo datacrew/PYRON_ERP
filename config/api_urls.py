@@ -49,6 +49,8 @@ from apps.intrastat.api import IntrastatmeldungViewSet, IntrastatpositionViewSet
 from apps.ustva.api import UStMeldezeileViewSet, UStMeldungViewSet, UStProtokollViewSet
 from apps.instandhaltung.api import (IHProtokollViewSet, StoermeldungViewSet, WartungsauftragViewSet,
                                      WartungsplanViewSet, ZaehlerstandViewSet, ZaehlerViewSet)
+from apps.gefahrgut.api import (ArtikelGefahrgutViewSet, FreigabeViewSet, GGProtokollViewSet, LieferscheinViewSet,
+                                PapierViewSet, PunkteViewSet, SDBViewSet, UNNummerViewSet)
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -116,6 +118,14 @@ router.register("instandhaltung/plaene", WartungsplanViewSet, basename="ih-plan"
 router.register("instandhaltung/stoermeldungen", StoermeldungViewSet, basename="ih-stoermeldung")
 router.register("instandhaltung/auftraege", WartungsauftragViewSet, basename="ih-auftrag")
 router.register("instandhaltung/protokoll", IHProtokollViewSet, basename="ih-protokoll")
+router.register("gefahrgut/un-nummern", UNNummerViewSet, basename="gg-un")
+router.register("gefahrgut/artikel", ArtikelGefahrgutViewSet, basename="gg-artikel")
+router.register("gefahrgut/sdb", SDBViewSet, basename="gg-sdb")
+router.register("gefahrgut/lieferscheine", LieferscheinViewSet, basename="gg-lieferschein")
+router.register("gefahrgut/punkte", PunkteViewSet, basename="gg-punkte")
+router.register("gefahrgut/papiere", PapierViewSet, basename="gg-papier")
+router.register("gefahrgut/freigaben", FreigabeViewSet, basename="gg-freigabe")
+router.register("gefahrgut/protokoll", GGProtokollViewSet, basename="gg-protokoll")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")
