@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Zuordnungen{% endblock %}
+{% block content %}
+{% include "preise/_nav.html" %}
+<h2 class="h5">{% if typ == 'kunde' %}Kunden → Kundengruppen{% else %}Artikel → Artikelgruppen{% endif %}</h2>
+{% if darf_anlegen %}<div class="card mb-3"><div class="card-body">
+  <form method="post">{% csrf_token %}{% include "generic/_formfelder.html" %}<div class="mt-2"><button class="btn btn-sm btn-primary">Zuordnen</button></div></form>
+  <p class="small text-muted mt-2 mb-0">Ist bereits eine Gruppe zugeordnet, wird sie ersetzt (Recht „Ändern" nötig).</p></div></div>{% endif %}
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>{% if typ == 'kunde' %}Kunde{% else %}Artikel{% endif %}</th><th>Gruppe</th><th></th></tr></thead>
+<tbody>{% for z in page_obj %}<tr>
+  <td data-label="{% if typ == 'kunde' %}Kunde{% else %}Artikel{% endif %}">{% if typ == 'kunde' %}{{ z.partner.name }}{% else %}{{ z.artikel.artikelnummer }} <span class="small text-muted">{{ z.artikel.bezeichnung }}</span>{% endif %}</td>
+  <td data-label="Gruppe">{{ z.gruppe }}</td>
+  <td class="text-end">{% if darf_loeschen %}<form method="post" action="{% url 'preise:zuordnung_loeschen' typ z.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" aria-label="Entfernen"><i class="bi bi-x-lg"></i></button></form>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="3" class="text-center text-muted">Keine Zuordnungen.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

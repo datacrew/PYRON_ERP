@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Preislisten{% endblock %}
+{% block content %}
+{% include "preise/_nav.html" %}
+<form class="row g-2 mb-3" method="get">
+  <div class="col-8 col-md-5"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Code, Bezeichnung oder Kunde" aria-label="Suche"></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Code</th><th>Bezeichnung</th><th>Gilt für</th><th>Gültig</th><th>Prio.</th><th>Rabatt</th><th class="text-end">Positionen</th></tr></thead>
+<tbody>{% for pl in page_obj %}<tr{% if not pl.aktiv %} class="text-muted"{% endif %}>
+  <td data-label="Code"><a href="{% url 'preise:liste' pl.pk %}">{{ pl.code }}</a>{% if not pl.aktiv %} <span class="badge text-bg-secondary">inaktiv</span>{% endif %}</td>
+  <td data-label="Bezeichnung">{{ pl.name }}</td>
+  <td data-label="Gilt für" class="small">{{ pl.ebene }}</td>
+  <td data-label="Gültig" class="small text-nowrap">{{ pl.gueltig_ab|date:"d.m.Y"|default:"offen" }} – {{ pl.gueltig_bis|date:"d.m.Y"|default:"offen" }}</td>
+  <td data-label="Prio.">{{ pl.prioritaet }}</td>
+  <td data-label="Rabatt">{{ pl.rabatt_erlaubt|yesno:"Matrix,netto" }}</td>
+  <td data-label="Positionen" class="text-end">{{ pl.anzahl }}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Noch keine Preislisten.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

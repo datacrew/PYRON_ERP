@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Preisprotokoll{% endblock %}
+{% block content %}
+{% include "preise/_nav.html" %}
+<form class="row g-2 mb-3" method="get">
+  <div class="col-8 col-md-4"><select class="form-select form-select-sm" name="objekt" aria-label="Objekt"><option value="">alle Objekte</option>{% for o in objekte %}<option value="{{ o }}" {% if objekt == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Aktion</th><th>Objekt</th><th>Bezug</th><th>Änderungen</th><th>Benutzer</th></tr></thead>
+<tbody>{% for e in page_obj %}<tr>
+  <td data-label="Zeitpunkt" class="small text-nowrap">{{ e.zeitpunkt|date:"d.m.Y H:i" }}</td>
+  <td data-label="Aktion">{{ e.get_aktion_display }}</td>
+  <td data-label="Objekt" class="small">{{ e.objekt }}</td>
+  <td data-label="Bezug" class="small text-break">{{ e.bezug }}</td>
+  <td data-label="Änderungen" class="small text-break">{% for feld, alt, neu in e.aenderungen %}<div><span class="text-muted">{{ feld }}:</span> {{ alt|default_if_none:"–" }} → {{ neu|default_if_none:"–" }}</div>{% endfor %}</td>
+  <td data-label="Benutzer" class="small">{{ e.benutzer|default:"System" }}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Noch keine Einträge.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+<p class="small text-muted mt-2">Das Preisprotokoll ist unveränderbar (Datenbank-Trigger).</p>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Preisgruppen{% endblock %}
+{% block content %}
+{% include "preise/_nav.html" %}
+<div class="row g-3">
+<div class="col-lg-6"><div class="card"><div class="card-header bg-white fw-semibold">Kundengruppen</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Code</th><th>Bezeichnung</th><th class="text-end">Kunden</th></tr></thead>
+<tbody>{% for g in kundengruppen %}<tr>
+  <td data-label="Code">{% if darf_aendern %}<a href="{% url 'preise:gruppe_bearbeiten' 'kunde' g.pk %}">{{ g.code }}</a>{% else %}{{ g.code }}{% endif %}</td>
+  <td data-label="Bezeichnung">{{ g.name }}</td>
+  <td data-label="Kunden" class="text-end"><a href="{% url 'preise:zuordnungen' 'kunde' %}?gruppe={{ g.pk }}">{{ g.anzahl }}</a></td>
+</tr>{% empty %}<tr><td colspan="3" class="text-center text-muted">Noch keine Kundengruppen.</td></tr>{% endfor %}</tbody></table>
+<div class="card-footer bg-white"><a class="btn btn-sm btn-outline-primary" href="{% url 'preise:zuordnungen' 'kunde' %}"><i class="bi bi-people"></i> Kunden zuordnen</a></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header bg-white fw-semibold">Artikelgruppen</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Code</th><th>Bezeichnung</th><th class="text-end">Artikel</th></tr></thead>
+<tbody>{% for g in artikelgruppen %}<tr>
+  <td data-label="Code">{% if darf_aendern %}<a href="{% url 'preise:gruppe_bearbeiten' 'artikel' g.pk %}">{{ g.code }}</a>{% else %}{{ g.code }}{% endif %}</td>
+  <td data-label="Bezeichnung">{{ g.name }}</td>
+  <td data-label="Artikel" class="text-end"><a href="{% url 'preise:zuordnungen' 'artikel' %}?gruppe={{ g.pk }}">{{ g.anzahl }}</a></td>
+</tr>{% empty %}<tr><td colspan="3" class="text-center text-muted">Noch keine Artikelgruppen.</td></tr>{% endfor %}</tbody></table>
+<div class="card-footer bg-white"><a class="btn btn-sm btn-outline-primary" href="{% url 'preise:zuordnungen' 'artikel' %}"><i class="bi bi-box"></i> Artikel zuordnen</a></div></div></div>
+</div>
+{% endblock %}

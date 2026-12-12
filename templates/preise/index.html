@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block title %}Preise{% endblock %}
+{% block content %}
+{% include "preise/_nav.html" %}
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-2"><a class="card card-body py-2 text-decoration-none" href="{% url 'preise:listen' %}"><div class="small text-muted">Preislisten aktiv</div><div class="h5 m-0">{{ k.listen }}</div></a></div>
+  <div class="col-6 col-md-2"><a class="card card-body py-2 text-decoration-none" href="{% url 'preise:listen' %}"><div class="small text-muted">Staffelpreise</div><div class="h5 m-0">{{ k.positionen }}</div></a></div>
+  <div class="col-6 col-md-2"><a class="card card-body py-2 text-decoration-none" href="{% url 'preise:rabatte' %}"><div class="small text-muted">Rabattregeln</div><div class="h5 m-0">{{ k.rabatte }}</div></a></div>
+  <div class="col-6 col-md-2"><a class="card card-body py-2 text-decoration-none" href="{% url 'vertrieb:kundenpreise_liste' %}"><div class="small text-muted">Kundenpreise</div><div class="h5 m-0">{{ k.kundenpreise }}</div></a></div>
+  <div class="col-6 col-md-2"><a class="card card-body py-2 text-decoration-none" href="{% url 'preise:gruppen' %}"><div class="small text-muted">Kundengruppen</div><div class="h5 m-0">{{ k.kundengruppen }}</div></a></div>
+  <div class="col-6 col-md-2"><a class="card card-body py-2 text-decoration-none" href="{% url 'preise:gruppen' %}"><div class="small text-muted">Artikelgruppen</div><div class="h5 m-0">{{ k.artikelgruppen }}</div></a></div>
+</div>
+<div class="row g-3">
+<div class="col-lg-7"><div class="card"><div class="card-body">
+  <h2 class="h5">Preisauskunft</h2>
+  <form method="get">{% include "generic/_formfelder.html" %}<div class="mt-3"><button class="btn btn-primary"><i class="bi bi-calculator"></i> Preis ermitteln</button></div></form>
+  {% if ergebnis %}<hr>
+  <dl class="row mb-0">
+    <dt class="col-5">Einzelpreis netto</dt><dd class="col-7" id="ergebnis-preis">{{ ergebnis.preis|euro }}</dd>
+    <dt class="col-5">Rabatt</dt><dd class="col-7">{{ ergebnis.rabatt_prozent|zahl }} %</dd>
+    <dt class="col-5">Positionswert netto</dt><dd class="col-7 fw-semibold">{{ ergebnis.netto|euro }}</dd>
+    <dt class="col-5">Preisherkunft</dt><dd class="col-7"><span class="badge text-bg-light border text-wrap text-start">{{ ergebnis.herkunft }}</span></dd>
+    <dt class="col-5">Kundengruppe</dt><dd class="col-7">{{ ergebnis.kundengruppe|default:"–" }}</dd>
+    <dt class="col-5">Artikelgruppe</dt><dd class="col-7">{{ ergebnis.artikelgruppe|default:"–" }}</dd>
+  </dl>{% endif %}
+</div></div></div>
+<div class="col-lg-5"><div class="card"><div class="card-body small">
+  <h2 class="h6">Preisfindungsreihenfolge</h2>
+  <ol class="ps-3 mb-2"><li>Kundenpreis des Kunden</li><li>Preisliste des Kunden</li><li>Preisliste der Kundengruppe</li><li>Preisliste für alle Kunden</li><li>Allgemeine Staffel (Kundenpreis ohne Kunde)</li><li>Listenpreis des Artikels</li></ol>
+  <p class="mb-2">Je Ebene gilt die höchste erreichte Staffel; nur am Belegdatum gültige, aktive Einträge zählen. Bei mehreren Preislisten gewinnt die kleinere Priorität.</p>
+  <h2 class="h6">Rabatt (nicht kumuliert)</h2>
+  <p class="mb-0">Kundenpreise bringen ihren Rabatt selbst mit; Nettopreislisten erhalten keinen Rabatt. Sonst gilt die spezifischste Regel der Rabattmatrix: Kunde vor Kundengruppe vor allen Kunden, jeweils Artikel vor Artikelgruppe vor allen Artikeln.</p>
+</div></div></div>
+</div>
+{% endblock %}
