@@ -110,6 +110,7 @@ ERP_APPS = [
     "apps.paketversand",
     "apps.instandhaltung",
     "apps.gefahrgut",
+    "apps.preise",
 ]
 
 INSTALLED_APPS = [
@@ -511,7 +512,8 @@ SPECTACULAR_SETTINGS = {
                             "GGEQCodeEnum": "apps.gefahrgut.models.EQCode",
                             "GGSpracheEnum": "apps.gefahrgut.models.Sprache",
                             "BefoerderungspapierStatusEnum": "apps.gefahrgut.models.Befoerderungspapier.Status",
-                            "GGProtokollAktionEnum": "apps.gefahrgut.models.GGProtokoll.Aktion"},
+                            "GGProtokollAktionEnum": "apps.gefahrgut.models.GGProtokoll.Aktion",
+                            "PreisprotokollAktionEnum": "apps.preise.models.Preisprotokoll.Aktion"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)
