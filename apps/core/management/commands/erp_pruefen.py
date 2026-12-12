@@ -54,6 +54,10 @@ PFLICHT_TRIGGER = {
     "ustva_meldung_gobd": "ustva_ustmeldung",
     "ustva_zeile_gobd": "ustva_ustmeldezeile",
     "ustva_protokoll_unveraenderlich": "ustva_ustprotokoll",
+    "ih_auftrag_gobd": "instandhaltung_wartungsauftrag",
+    "ih_entnahme_unveraenderlich": "instandhaltung_ersatzteilentnahme",
+    "ih_zaehlerstand_unveraenderlich": "instandhaltung_zaehlerstand",
+    "ih_protokoll_unveraenderlich": "instandhaltung_ihprotokoll",
 }
 
 

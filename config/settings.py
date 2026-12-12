@@ -108,6 +108,7 @@ ERP_APPS = [
     "apps.intrastat",
     "apps.ustva",
     "apps.paketversand",
+    "apps.instandhaltung",
 ]
 
 INSTALLED_APPS = [
@@ -485,7 +486,16 @@ SPECTACULAR_SETTINGS = {
                             "UStZeitraumtypEnum": "apps.ustva.models.UStMeldung.Zeitraumtyp",
                             "UStMeldungStatusEnum": "apps.ustva.models.UStMeldung.Status",
                             "UStProtokollAktionEnum": "apps.ustva.models.UStProtokoll.Aktion",
-                            "UStZMArtEnum": "apps.ustva.models.Steuerzuordnung.ZMArt"},
+                            "UStZMArtEnum": "apps.ustva.models.Steuerzuordnung.ZMArt",
+                            "IHPrioritaetEnum": "apps.instandhaltung.models.Prioritaet",
+                            "WartungsauftragStatusEnum": "apps.instandhaltung.models.Wartungsauftrag.Status",
+                            "WartungsauftragArtEnum": "apps.instandhaltung.models.Wartungsauftrag.Art",
+                            "StoermeldungStatusEnum": "apps.instandhaltung.models.Stoermeldung.Status",
+                            "IHProtokollAktionEnum": "apps.instandhaltung.models.IHProtokoll.Aktion",
+                            "ZaehlerEinheitEnum": "apps.instandhaltung.models.Zaehler.Einheit",
+                            "WartungsintervallEinheitEnum": "apps.instandhaltung.models.Wartungsplan.Einheit",
+                            "ErsatzteilentnahmeArtEnum": "apps.instandhaltung.models.Ersatzteilentnahme.Art",
+                            "ZaehlerstandQuelleEnum": "apps.instandhaltung.models.Zaehlerstand.Quelle"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)
