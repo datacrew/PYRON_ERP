@@ -737,7 +737,7 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E1. Neue
   vorgemerkte RMA-Folgepunkte (hier nicht umgesetzt): Rücksendeetikett im Etiketten-Modul und E-Mail-Versand des
   Retourenscheins über das Postfach
 
-### P5 / E2 – Umsatzsteuer-Voranmeldung, ZM, OSS (ELSTER-Export) (**umgesetzt** auf Branch `feature/ustva`)
+### P5 / E2 – Umsatzsteuer-Voranmeldung, ZM, OSS (ELSTER-Export) (**umgesetzt** auf Branch `feature/ustva`, PR #33)
 Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E2. Neue App `apps/ustva`.
 - ✅ UStVA-Kennzahlen aus der Fibu je Steuerschlüssel (Kz 81, 86, 41, 43, 89/61, 84/85/67, 66 …, Kz 83),
   Zusammenfassende Meldung je USt-IdNr. und Art L/S/D, OSS-Meldung je Mitgliedstaat und Steuersatz;
