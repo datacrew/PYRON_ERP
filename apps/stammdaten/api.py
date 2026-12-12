@@ -106,6 +106,8 @@ class StuecklisteViewSet(_Basis):
     def perform_destroy(self, instance):
         if instance.geschuetzt:
             raise serializers.ValidationError("Freigegebene bzw. verworfene Revisionen sind nicht löschbar (GoBD).")
+        if instance.status != "FREI":
+            raise serializers.ValidationError("Entwürfe eines Änderungsantrags werden über den Antrag verworfen.")
         instance.delete()
 
 

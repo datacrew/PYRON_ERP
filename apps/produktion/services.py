@@ -25,7 +25,7 @@ from apps.core.events import veroeffentlichen
 from apps.core.nummernkreise import naechste_nummer
 from apps.lager import services as lager
 from apps.lager.models import Bestand, Bestandsart, Charge, Lagerbewegung, LagerFehler, Lagerort
-from apps.stammdaten.models import Artikel, Lohnart, Mitarbeiter
+from apps.stammdaten.models import Artikel, Lohnart, Mitarbeiter, gueltige_revision
 
 from .models import (
     Anwesenheit, FAArbeitsgang, FAMaterial, Fertigmeldung, Fertigungsauftrag, Materialentnahme,
@@ -56,25 +56,39 @@ def _offen_pruefen(fa):
 
 # ---------------------------------------------------------------- Aufträge
 
-def aktiver_arbeitsplan(artikel):
-    return artikel.arbeitsplaene.filter(aktiv=True).order_by("-version").first()
+def aktiver_arbeitsplan(artikel, stichtag=None, charge=""):
+    """Gültiger Arbeitsplan zum Stichtag (Standard heute) bzw. zur Charge – Revisionsauswahl P5 E7."""
+    return gueltige_revision(artikel.arbeitsplaene.all(), stichtag, charge)
+
+
+def gueltige_stueckliste(artikel, stichtag=None, charge=""):
+    """Gültige Stückliste zum Stichtag (Standard heute) bzw. zur Charge – Revisionsauswahl P5 E7."""
+    return gueltige_revision(artikel.stuecklisten.all(), stichtag, charge)
 
 
 def fa_anlegen(artikel, menge, *, termin=None, starttermin=None, stueckliste=None, arbeitsplan=None,
-               ziel_lagerort=None, bemerkung="", uebergeordnet=None, benutzer=None):
+               ziel_lagerort=None, bemerkung="", uebergeordnet=None, benutzer=None, charge=""):
+    """Legt einen Fertigungsauftrag an. Ohne Vorgabe werden Stückliste und Arbeitsplan in der zum Starttermin
+    (sonst Endtermin, sonst heute) und zur geplanten Charge gültigen Revision verwendet (P5 E7); Entwürfe und
+    verworfene bzw. inaktive Revisionen sind nicht zulässig."""
     menge = _d(menge)
     if menge <= 0:
         raise ProduktionFehler("Die Auftragsmenge muss größer als 0 sein.")
     if artikel.art not in FERTIGBARE_ARTEN:
         raise ProduktionFehler(f"{artikel.artikelnummer} ist kein Eigenfertigungsteil "
                                f"(nur Fertigartikel, Halbzeuge, Werkzeuge).")
-    stueckliste = stueckliste or artikel.aktive_stueckliste
-    arbeitsplan = arbeitsplan or aktiver_arbeitsplan(artikel)
+    charge = (charge or "").strip()[:60]
+    stichtag = starttermin or termin or timezone.localdate()
+    stueckliste = stueckliste or gueltige_stueckliste(artikel, stichtag, charge)
+    arbeitsplan = arbeitsplan or aktiver_arbeitsplan(artikel, stichtag, charge)
     if stueckliste is None and arbeitsplan is None:
         raise ProduktionFehler(f"Für {artikel.artikelnummer} gibt es weder Stückliste noch Arbeitsplan.")
     for obj, name in ((stueckliste, "Stückliste"), (arbeitsplan, "Arbeitsplan")):
         if obj is not None and obj.artikel_id != artikel.pk:
             raise ProduktionFehler(f"{name} {obj} gehört nicht zu {artikel.artikelnummer}.")
+        if obj is not None and not obj.verwendbar:
+            raise ProduktionFehler(f"{name} {obj} ist {obj.get_status_display().lower() if obj.aktiv else 'inaktiv'} "
+                                   f"und kann nicht verwendet werden.")
     if ziel_lagerort is None:
         ziel_lagerort = lager.lagerdaten(artikel).standard_lagerort or \
             Lagerort.objects.filter(aktiv=True, ist_wareneingang=False).order_by("code").first()
@@ -82,7 +96,7 @@ def fa_anlegen(artikel, menge, *, termin=None, starttermin=None, stueckliste=Non
         return Fertigungsauftrag.objects.create(
             nummer=naechste_nummer("FERTIGUNGSAUFTRAG"), artikel=artikel, stueckliste=stueckliste,
             arbeitsplan=arbeitsplan, menge=menge, termin=termin, starttermin=starttermin,
-            ziel_lagerort=ziel_lagerort, bemerkung=bemerkung, uebergeordnet=uebergeordnet,
+            ziel_lagerort=ziel_lagerort, bemerkung=bemerkung, uebergeordnet=uebergeordnet, charge=charge,
             erstellt_von=benutzer if getattr(benutzer, "pk", None) else None)
 
 
@@ -633,7 +647,7 @@ def fertigmelden(fa, menge, *, lagerort=None, lagerplatz=None, chargennummer="",
                                    f"{menge.normalize():f} Seriennummer(n) angeben (erfasst: {len(nummern)}).")
         teile = [(n, Decimal(1)) for n in nummern]
     else:
-        teile = [((chargennummer or "").strip() or naechste_nummer("FERTIGUNGSCHARGE"), menge)]
+        teile = [((chargennummer or "").strip() or fa.charge or naechste_nummer("FERTIGUNGSCHARGE"), menge)]
     meldungen, rest = [], dict(anteil)
     for i, (nummer, teil) in enumerate(teile):
         if i == len(teile) - 1:

@@ -369,11 +369,17 @@ class _Revision(models.Model):
         return type(self).objects.filter(pk=self.pk, status__in=REVISION_GESCHUETZT).exists()
 
     def _revisionsschutz_pruefen(self):
-        """Code-Schutz vor dem Datenbank-Trigger: freigegebene/verworfene Revisionen sind unveränderbar; für
-        Erzeugnisse unter Änderungswesen entstehen neue Revisionen nur über einen Änderungsantrag."""
+        """Code-Schutz vor dem Datenbank-Trigger: freigegebene/verworfene Revisionen sind unveränderbar; Entwürfe
+        werden nur im Änderungsantrag bearbeitet; für Erzeugnisse unter Änderungswesen entstehen neue Revisionen
+        nur über einen Änderungsantrag."""
         if self._gespeichert_geschuetzt():
             raise ValidationError(f"{self._meta.verbose_name} {self} ist freigegeben bzw. verworfen und "
                                   f"unveränderbar (GoBD). Änderungen nur über einen Änderungsantrag (ECO).")
+        if self.pk and type(self).objects.filter(pk=self.pk, status=Revisionsstatus.ENTWURF).exists():
+            raise ValidationError(f"{self._meta.verbose_name} {self} ist der Entwurf eines Änderungsantrags – "
+                                  f"bitte im Änderungsantrag (ECO) bearbeiten.")
+        if not self.pk and self.status != Revisionsstatus.FREI:
+            raise ValidationError("Revisionen mit Änderungswesen entstehen nur über einen Änderungsantrag (ECO).")
         if not self.pk and self.status == Revisionsstatus.FREI and self.artikel_id and type(self).objects.filter(
                 artikel_id=self.artikel_id, status=Revisionsstatus.FREIGEGEBEN).exists():
             raise ValidationError(f"Für dieses Erzeugnis gilt das Änderungswesen – neue Revisionen "
@@ -453,6 +459,8 @@ class StuecklistenPosition(models.Model):
             raise ValidationError("Ein Artikel kann nicht Bestandteil seiner eigenen Stückliste sein.")
         if self.stueckliste_id and self.stueckliste.geschuetzt:
             raise ValidationError("Die Stückliste ist freigegeben und unveränderbar (GoBD).")
+        if self.stueckliste_id and self.stueckliste.status == Revisionsstatus.ENTWURF:
+            raise ValidationError("Die Stückliste ist ein Entwurf – bitte im Änderungsantrag (ECO) bearbeiten.")
 
 
 class Arbeitsplan(_Revision):
@@ -619,3 +627,5 @@ class Arbeitsgang(models.Model):
     def clean(self):
         if self.arbeitsplan_id and self.arbeitsplan.geschuetzt:
             raise ValidationError("Der Arbeitsplan ist freigegeben und unveränderbar (GoBD).")
+        if self.arbeitsplan_id and self.arbeitsplan.status == Revisionsstatus.ENTWURF:
+            raise ValidationError("Der Arbeitsplan ist ein Entwurf – bitte im Änderungsantrag (ECO) bearbeiten.")

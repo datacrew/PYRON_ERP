@@ -31,6 +31,9 @@ class FAForm(ErpForm):
     termin = forms.DateField(label="Endtermin", required=False)
     ziel_lagerort = forms.ModelChoiceField(label="Ziel-Lagerort", required=False,
                                            queryset=Lagerort.objects.filter(aktiv=True))
+    charge = forms.CharField(label="Geplante Charge", required=False, max_length=60,
+                             help_text="Optional. Bestimmt bei Revisionen „gültig ab Charge“ die Stücklisten-/"
+                                       "Arbeitsplanrevision und ist Vorgabe für die Fertigmeldung.")
     bemerkung = forms.CharField(label="Bemerkung", required=False, max_length=300)
 
     def __init__(self, *args, **kwargs):
