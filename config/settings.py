@@ -515,6 +515,7 @@ SPECTACULAR_SETTINGS = {
                             "BefoerderungspapierStatusEnum": "apps.gefahrgut.models.Befoerderungspapier.Status",
                             "GGProtokollAktionEnum": "apps.gefahrgut.models.GGProtokoll.Aktion",
                             "PreisprotokollAktionEnum": "apps.preise.models.Preisprotokoll.Aktion",
+                            "ErgebnisEnum": "apps.intercompany.models.ICAbstimmung.Ergebnis",
                             "PruefmittelArtEnum": "apps.pruefmittel.models.Pruefmittel.Art",
                             "PruefmittelStatusEnum": "apps.pruefmittel.models.Pruefmittel.Status",
                             "KalibrierErgebnisEnum": "apps.pruefmittel.models.Kalibrierung.Ergebnis",
