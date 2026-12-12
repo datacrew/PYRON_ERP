@@ -261,12 +261,12 @@ Ergänzt am 10.12.2026. Schätzungen in Personentagen (PT) als Spanne inkl. Test
 **Aufwand:** 8–12 PT
 
 **Abnahmekriterien:**
-- [ ] Prüfmittelverwaltung mit Kalibrierintervallen und Fälligkeitswarnung
-- [ ] 8D-Report-Workflow, Erstmusterprüfbericht, Verknüpfung zu Reklamationen
-- [ ] Tests: Fälligkeiten, 8D-Statusübergänge, PDF-Berichte
-- [ ] Rechte: Qualitätsmodul-Rechte
-- [ ] GoBD: abgeschlossene Berichte und Kalibriernachweise unveränderbar
-- [ ] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
+- [x] Prüfmittelverwaltung mit Kalibrierintervallen und Fälligkeitswarnung
+- [x] 8D-Report-Workflow, Erstmusterprüfbericht, Verknüpfung zu Reklamationen
+- [x] Tests: Fälligkeiten, 8D-Statusübergänge, PDF-Berichte
+- [x] Rechte: Qualitätsmodul-Rechte
+- [x] GoBD: abgeschlossene Berichte und Kalibriernachweise unveränderbar
+- [x] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
 
 ### E7 Stücklistenrevisionen / Änderungswesen (ECO)
 **Aufwand:** 8–12 PT
