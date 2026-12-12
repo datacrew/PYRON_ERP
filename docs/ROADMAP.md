@@ -777,7 +777,7 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E3. Neue
   dem Auftrag; keine Kostenauswertung je Anlage; Wartungen nur an einer Anlage (ohne Arbeitsplatz) wirken nicht in
   der Kapazitätsplanung
 
-### P5 / E4 – Gefahrgut / Gefahrstoffe (ADR, SDB) (**umgesetzt** auf Branch `feature/gefahrgut`, PR #PRNR)
+### P5 / E4 – Gefahrgut / Gefahrstoffe (ADR, SDB) (**umgesetzt** auf Branch `feature/gefahrgut`, PR #35)
 Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E4. Neue App `apps/gefahrgut`.
 - ✅ Gefahrgutdaten am Artikel, pflegbare UN-Stammtabelle mit CSV-Import und Demo-Grunddaten
 - ✅ SDB im DMS mit Versionsstand, unveränderbar (Trigger), Warnung bei veraltetem SDB (Übersicht, Lieferschein, Job)
