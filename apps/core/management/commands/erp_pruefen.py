@@ -51,6 +51,9 @@ PFLICHT_TRIGGER = {
     "paketversand_ereignis_unveraenderlich": "paketversand_trackingereignis",
     "paketversand_packstueck_unveraenderlich": "paketversand_packstueck",
     "paketversand_sendung_gobd": "paketversand_sendung",
+    "ustva_meldung_gobd": "ustva_ustmeldung",
+    "ustva_zeile_gobd": "ustva_ustmeldezeile",
+    "ustva_protokoll_unveraenderlich": "ustva_ustprotokoll",
 }
 
 

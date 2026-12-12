@@ -16,7 +16,7 @@ L, A, AE, F, D = AKTION_CODES  # lesen, anlegen, aendern, freigeben, loeschen
 ALLE = AKTION_CODES
 
 # Sonderschlüssel: "*" = alle Module, "*-verwaltung" = alle außer Verwaltung, Lohndaten (akkord) und
-# personenbezogenen Zeitdaten (zeitdaten)
+# personenbezogenen Zeitdaten (zeitdaten) sowie Umsatzsteuer-Meldungen (ustva, nur Buchhaltung/Leitung)
 PROFILE = {
     "Administrator": ("Vollzugriff auf alle Module inkl. Verwaltung von Benutzern, Gruppen und Rechten",
                       {"*": ALLE}),
@@ -26,7 +26,7 @@ PROFILE = {
                  "produktion": [L, F], "fibu_sepa": [L, F], "dms": [L, F], "verwaltung": [L], "qualitaet": [L, F],
                  "anlagen": [L, F], "projekte": ALLE, "workflows": ALLE, "zeiterfassung": ALLE,
                  "intercompany": [L, F], "druck": [L, A], "etiketten": [L, A], "rma": [L, AE, F],
-                 "intrastat": [L, F], "paketversand": [L]}),
+                 "intrastat": [L, F], "paketversand": [L], "ustva": [L, F]}),
     "Sachbearbeiter Einkauf": ("Einkauf, Lieferanten- und Artikelpflege, Bestellungen",
                                {"stammdaten": [L, A, AE], "einkauf": ALLE, "wareneingang": [L, A], "lager": [L],
                                 "belege": [L, A, AE, F], "reporting": [L], "dms": [L, A], "postfach": [L, A],
@@ -55,7 +55,7 @@ PROFILE = {
                      "einkauf": [L], "wareneingang": [L], "produktion": [L], "akkord": [L], "dms": ALLE, "qualitaet": [L],
                      "postfach": [L, A, AE], "anlagen": ALLE, "projekte": [L],
                      "workflows": [L], "intercompany": ALLE, "druck": [L, A], "etiketten": [L, A], "rma": [L],
-                     "intrastat": ALLE}),
+                     "intrastat": ALLE, "ustva": ALLE}),
     "Nur Lesen": ("Lesezugriff auf alle Fachmodule (ohne Verwaltung, Lohndaten und personenbezogene Zeitdaten)",
                   {"*-verwaltung": [L]}),
     "Betriebsrat": ("Mitbestimmung (§ 80, § 87 BetrVG): anonymisierte Arbeitszeit-Auswertung, Betriebsvereinbarungen, "
@@ -71,7 +71,7 @@ def standardrechte(name, modul_codes):
     if "*" in vorgabe:
         rechte = {code: list(vorgabe["*"]) for code in modul_codes}
     elif "*-verwaltung" in vorgabe:
-        rechte = {code: list(vorgabe["*-verwaltung"]) for code in modul_codes if code not in ("verwaltung", "akkord", "zeitdaten")}
+        rechte = {code: list(vorgabe["*-verwaltung"]) for code in modul_codes if code not in ("verwaltung", "akkord", "zeitdaten", "ustva")}
     rechte.update({code: list(akt) for code, akt in vorgabe.items() if not code.startswith("*")})
     return {code: akt for code, akt in rechte.items() if code in modul_codes}
 
