@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Änderungsanträge{% endblock %}
+{% block content %}
+{% include "aenderungswesen/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="status">Status</label><select class="form-select form-select-sm" name="status" id="status">
+    <option value="offen"{% if f.status == 'offen' %} selected{% endif %}>offen (Entwurf, beantragt)</option>
+    <option value="alle"{% if f.status == 'alle' %} selected{% endif %}>alle</option>
+    {% for k, v in stati %}<option value="{{ k }}"{% if f.status == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="grund">Grund</label><select class="form-select form-select-sm" name="grund" id="grund"><option value="">alle</option>{% for k, v in gruende %}<option value="{{ k }}"{% if f.grund == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-8 col-md-4"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" name="q" id="q" value="{{ f.q }}" placeholder="Nummer, Titel, Referenz, Erzeugnis"></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Erzeugnis</th><th>Titel</th><th>Grund</th><th>Revisionen</th><th>Gültig ab</th><th>Status</th></tr></thead>
+<tbody>{% for a in page_obj %}<tr>
+  <td data-label="Nummer"><a href="{% url 'aenderungswesen:detail' a.pk %}">{{ a.nummer }}</a></td>
+  <td data-label="Erzeugnis">{{ a.artikel.artikelnummer }} <span class="small text-muted">{{ a.artikel.bezeichnung|truncatechars:30 }}</span></td>
+  <td data-label="Titel" class="text-break">{{ a.titel|truncatechars:60 }}</td>
+  <td data-label="Grund" class="small">{{ a.get_grund_display }}</td>
+  <td data-label="Revisionen" class="small">{% if a.stueckliste_neu %}Stückliste V{{ a.stueckliste_neu.version }}{% endif %}{% if a.stueckliste_neu and a.arbeitsplan_neu %}, {% endif %}{% if a.arbeitsplan_neu %}Arbeitsplan V{{ a.arbeitsplan_neu.version }}{% endif %}</td>
+  <td data-label="Gültig ab">{{ a.gueltig_ab|date:"d.m.Y"|default:"ab Freigabe" }}{% if a.gueltig_ab_charge %} <span class="small">(Charge {{ a.gueltig_ab_charge }})</span>{% endif %}</td>
+  <td data-label="Status">{% include "aenderungswesen/_status.html" %}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Änderungsanträge.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

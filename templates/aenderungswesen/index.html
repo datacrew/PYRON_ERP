@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Änderungswesen (ECO){% endblock %}
+{% block content %}
+{% include "aenderungswesen/_nav.html" %}
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><a class="text-reset text-decoration-none" href="{% url 'aenderungswesen:liste' %}?status=ENTWURF"><div class="card"><div class="card-body py-2"><div class="small text-muted">Anträge im Entwurf</div><div class="fs-4">{{ k.entwurf }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><a class="text-reset text-decoration-none" href="{% url 'aenderungswesen:liste' %}?status=BEANTRAGT"><div class="card"><div class="card-body py-2"><div class="small text-muted">Warten auf Freigabe</div><div class="fs-4 {% if k.beantragt %}text-warning{% endif %}">{{ k.beantragt }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><a class="text-reset text-decoration-none" href="{% url 'aenderungswesen:liste' %}?status=FREIGEGEBEN"><div class="card"><div class="card-body py-2"><div class="small text-muted">Freigegeben (30 Tage)</div><div class="fs-4">{{ k.freigegeben_30 }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><a class="text-reset text-decoration-none" href="{% url 'aenderungswesen:revisionen' %}"><div class="card"><div class="card-body py-2"><div class="small text-muted">Erzeugnisse unter ECO / künftig gültig</div><div class="fs-4">{{ k.erzeugnisse }} / {{ k.kuenftig_gueltig }}</div></div></div></a></div>
+</div>
+<div class="row g-3">
+<div class="col-lg-7"><div class="card h-100"><div class="card-header small fw-semibold">Offene Änderungsanträge</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Erzeugnis</th><th>Titel</th><th>Status</th></tr></thead>
+<tbody>{% for a in offen %}<tr>
+  <td data-label="Nummer"><a href="{% url 'aenderungswesen:detail' a.pk %}">{{ a.nummer }}</a></td>
+  <td data-label="Erzeugnis">{{ a.artikel.artikelnummer }}</td>
+  <td data-label="Titel" class="text-break">{{ a.titel|truncatechars:60 }}</td>
+  <td data-label="Status">{% include "aenderungswesen/_status.html" %}</td>
+</tr>{% empty %}<tr><td colspan="4" class="text-center text-muted">Keine offenen Änderungsanträge.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-lg-5">
+<div class="card mb-3"><div class="card-header small fw-semibold">Künftig gültige Revisionen</div>
+<ul class="list-group list-group-flush">{% for art, rev in kuenftig %}<li class="list-group-item small"><a href="{% url 'aenderungswesen:artikel_revisionen' rev.artikel_id %}">{{ rev.artikel.artikelnummer }}</a> {{ art }} V{{ rev.version }} · ab {{ rev.gueltig_ab|date:"d.m.Y" }}{% if rev.gueltig_ab_charge %} · ab Charge {{ rev.gueltig_ab_charge }}{% endif %}</li>{% empty %}<li class="list-group-item small text-muted">Keine Revisionen mit späterem Gültigkeitsbeginn.</li>{% endfor %}</ul></div>
+<div class="card"><div class="card-header small fw-semibold">Zuletzt entschieden</div>
+<ul class="list-group list-group-flush">{% for a in letzte %}<li class="list-group-item small"><a href="{% url 'aenderungswesen:detail' a.pk %}">{{ a.nummer }}</a> {% include "aenderungswesen/_status.html" %} {{ a.artikel.artikelnummer }}<div class="text-muted text-break">{{ a.titel|truncatechars:60 }} · {{ a.entschieden_am|date:"d.m.Y" }}</div></li>{% empty %}<li class="list-group-item small text-muted">Noch keine Entscheidungen.</li>{% endfor %}</ul></div>
+</div></div>
+{% endblock %}

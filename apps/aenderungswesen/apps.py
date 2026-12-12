@@ -19,3 +19,15 @@ class AenderungswesenConfig(AppConfig):
     label = "aenderungswesen"
     verbose_name = "Änderungswesen (ECO)"
     default_auto_field = "django.db.models.BigAutoField"
+    erp_modul = {
+        "code": "aenderungswesen",
+        "name": "Änderungswesen (ECO)",
+        "beschreibung": "Revisionen für Stücklisten und Arbeitspläne mit Gültigkeit ab Datum oder Charge, "
+                        "Änderungsanträge mit Freigabe-Workflow (Beantragen getrennt von Freigeben), "
+                        "Revisionsvergleich und vollständiger, unveränderbarer Änderungshistorie",
+        "icon": "bi-intersect",
+        "reihenfolge": 44,
+        "url_name": "aenderungswesen:index",
+        "dashboard": "apps.aenderungswesen.views.dashboard_hinweise",
+        "geplant": [],
+    }

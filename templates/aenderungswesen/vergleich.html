@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Revisionsvergleich{% endblock %}
+{% block content %}
+{% include "aenderungswesen/_nav.html" %}
+<div class="card mb-3"><div class="card-body">
+<h2 class="h5">Revisionsvergleich {% if art == "arbeitsplan" %}Arbeitsplan{% else %}Stückliste{% endif %}{% if artikel %} – <a href="{% url 'aenderungswesen:artikel_revisionen' artikel.pk %}">{{ artikel.artikelnummer }}</a> {{ artikel.bezeichnung }}{% endif %}</h2>
+{% if auswahl %}<form method="get" class="row g-2 align-items-end">
+  <div class="col-5 col-md-3"><label class="form-label small mb-1" for="ra">Revision A (alt)</label><select class="form-select form-select-sm" name="{{ art }}_a" id="ra">{% for rev in auswahl %}<option value="{{ rev.pk }}"{% if rev_a and rev.pk == rev_a.pk %} selected{% endif %}>V{{ rev.version }} – {{ rev.get_status_display }}</option>{% endfor %}</select></div>
+  <div class="col-4 col-md-3"><label class="form-label small mb-1" for="rb">Revision B (neu)</label><select class="form-select form-select-sm" name="{{ art }}_b" id="rb">{% for rev in auswahl %}<option value="{{ rev.pk }}"{% if rev_b and rev.pk == rev_b.pk %} selected{% endif %}>V{{ rev.version }} – {{ rev.get_status_display }}</option>{% endfor %}</select></div>
+  <div class="col-3 col-md-2"><button class="btn btn-sm btn-primary w-100">Vergleichen</button></div></form>
+{% else %}<p class="text-muted mb-0">Bitte unter <a href="{% url 'aenderungswesen:revisionen' %}">Revisionen</a> ein Erzeugnis wählen und zwei Revisionen vergleichen.</p>{% endif %}
+</div></div>
+{% if fehler %}<div class="alert alert-danger">{{ fehler }}</div>{% endif %}
+{% if erg %}<div class="card"><div class="card-header small fw-semibold">V{{ rev_a.version|default:"–" }} → V{{ rev_b.version|default:"–" }}</div><div class="card-body">{% with v=erg %}{% include "aenderungswesen/_vergleich.html" %}{% endwith %}</div></div>{% endif %}
+{% endblock %}

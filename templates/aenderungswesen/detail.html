@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}{{ a.nummer }} {{ a.titel }}{% endblock %}
+{% block content %}
+{% include "aenderungswesen/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0 text-break">{{ a.nummer }}: {{ a.titel }}</h2> {% include "aenderungswesen/_status.html" %}
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'aenderungswesen:artikel_revisionen' a.artikel_id %}"><i class="bi bi-layers"></i> Revisionen</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'aenderungswesen:pdf' a.pk %}" target="_blank"><i class="bi bi-file-earmark-pdf"></i> PDF</a></div></div>
+
+<div class="row g-3 mb-3">
+<div class="col-lg-7"><div class="card h-100"><div class="card-body">
+<dl class="row small mb-0">
+  <dt class="col-5 col-md-4">Erzeugnis</dt><dd class="col-7 col-md-8 text-break">{{ a.artikel.artikelnummer }} {{ a.artikel.bezeichnung }}</dd>
+  <dt class="col-5 col-md-4">Grund / Priorität</dt><dd class="col-7 col-md-8">{{ a.get_grund_display }} · {{ a.get_prioritaet_display }}</dd>
+  <dt class="col-5 col-md-4">Referenz</dt><dd class="col-7 col-md-8 text-break">{{ a.referenz|default:"–" }}</dd>
+  <dt class="col-5 col-md-4">Gültig ab</dt><dd class="col-7 col-md-8">{{ a.gueltig_ab|date:"d.m.Y"|default:"ab Freigabe" }}{% if a.gueltig_ab_charge %} · ab Charge {{ a.gueltig_ab_charge }}{% endif %}</dd>
+  <dt class="col-5 col-md-4">Stückliste</dt><dd class="col-7 col-md-8">{% if a.stueckliste_neu %}V{{ a.stueckliste_alt.version|default:"–" }} → V{{ a.stueckliste_neu.version }} {% with rev=a.stueckliste_neu %}{% include "aenderungswesen/_revstatus.html" %}{% endwith %}{% else %}nicht betroffen{% endif %}</dd>
+  <dt class="col-5 col-md-4">Arbeitsplan</dt><dd class="col-7 col-md-8">{% if a.arbeitsplan_neu %}V{{ a.arbeitsplan_alt.version|default:"–" }} → V{{ a.arbeitsplan_neu.version }} {% with rev=a.arbeitsplan_neu %}{% include "aenderungswesen/_revstatus.html" %}{% endwith %}{% else %}nicht betroffen{% endif %}</dd>
+  <dt class="col-5 col-md-4">FA-Entwürfe umstellen</dt><dd class="col-7 col-md-8">{{ a.entwuerfe_umstellen|yesno:"ja,nein" }}</dd>
+  <dt class="col-5 col-md-4">Angelegt</dt><dd class="col-7 col-md-8">{{ a.erstellt_am|date:"d.m.Y H:i" }} · {{ a.erstellt_von|default:"System" }}</dd>
+  {% if a.beantragt_am %}<dt class="col-5 col-md-4">Beantragt</dt><dd class="col-7 col-md-8">{{ a.beantragt_am|date:"d.m.Y H:i" }} · {{ a.beantragt_von|default:"–" }}</dd>{% endif %}
+  {% if a.entschieden_am %}<dt class="col-5 col-md-4">Entschieden</dt><dd class="col-7 col-md-8">{{ a.entschieden_am|date:"d.m.Y H:i" }} · {{ a.entschieden_von|default:"–" }}</dd>{% endif %}
+  {% if a.entscheidung_text %}<dt class="col-5 col-md-4">{% if a.status == 'ENTWURF' %}Überarbeitung{% else %}Begründung{% endif %}</dt><dd class="col-7 col-md-8 text-break">{{ a.entscheidung_text }}</dd>{% endif %}
+</dl>
+{% if a.beschreibung %}<hr><div class="small text-break" style="white-space: pre-wrap">{{ a.beschreibung }}</div>{% endif %}
+</div></div></div>
+
+<div class="col-lg-5"><div class="card h-100"><div class="card-header small fw-semibold">Workflow</div><div class="card-body">
+{% if a.status == 'ENTWURF' %}
+  {% if darf_bearbeiten %}
+  <form method="post" class="mb-3">{% csrf_token %}<input type="hidden" name="aktion" value="beantragen">
+    <label class="form-label small mb-1" for="b_text">Hinweis an die Freigabe (optional)</label>
+    <input class="form-control form-control-sm mb-2" name="grund" id="b_text" maxlength="500">
+    <button class="btn btn-primary w-100"><i class="bi bi-send"></i> Zur Freigabe beantragen</button></form>
+  {% else %}<p class="small text-muted">Der Antrag ist in Bearbeitung.</p>{% endif %}
+{% elif a.status == 'BEANTRAGT' %}
+  {% if darf_freigeben %}
+    {% if eigener_antrag %}<div class="alert alert-info small py-2">Vier-Augen-Prinzip: Diesen Antrag haben Sie angelegt bzw. beantragt – die Freigabe muss eine andere Person erteilen.</div>
+    {% else %}
+    <form method="post" class="mb-3">{% csrf_token %}<input type="hidden" name="aktion" value="freigeben">
+      <label class="form-label small mb-1" for="f_text">Bemerkung zur Freigabe (optional)</label>
+      <input class="form-control form-control-sm mb-2" name="grund" id="f_text" maxlength="500">
+      <button class="btn btn-success w-100"><i class="bi bi-check2-circle"></i> Freigeben</button></form>
+    {% endif %}
+    <form method="post" class="mb-3">{% csrf_token %}
+      <label class="form-label small mb-1" for="e_grund">Begründung (Pflicht für Ablehnen / Zurückgeben)</label>
+      <textarea class="form-control form-control-sm mb-2" name="grund" id="e_grund" rows="2" maxlength="500"></textarea>
+      <div class="d-flex flex-wrap gap-2"><button class="btn btn-outline-warning flex-fill" name="aktion" value="zurueckweisen">Zur Überarbeitung</button>
+      <button class="btn btn-outline-danger flex-fill" name="aktion" value="ablehnen">Ablehnen</button></div></form>
+  {% else %}<p class="small text-muted">Wartet auf Freigabe (Recht „freigeben“ im Modul Änderungswesen).</p>{% endif %}
+{% elif a.status == 'FREIGEGEBEN' %}
+  <p class="small">Freigegeben – die neuen Revisionen gelten ab {{ a.gueltig_ab|date:"d.m.Y" }}{% if a.gueltig_ab_charge %} für Aufträge ab Charge {{ a.gueltig_ab_charge }}{% endif %} und sind unveränderbar.</p>
+  <details><summary class="small">Freigabe-Nachweis {% if a.nachweis_ok %}<span class="badge text-bg-success">Prüfsumme gültig</span>{% else %}<span class="badge text-bg-danger">Prüfsumme ungültig</span>{% endif %}</summary>
+  <pre class="small bg-light p-2 mt-2 text-wrap text-break">{{ a.nachweis }}</pre><div class="small text-muted text-break">SHA-256 {{ a.nachweis_pruefsumme }}</div></details>
+{% else %}
+  <p class="small text-muted mb-0">{{ a.get_status_display }} – die Revisionsentwürfe wurden verworfen.</p>
+{% endif %}
+{% if a.ist_offen and darf_bearbeiten %}
+  <form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="aktion" value="zurueckziehen">
+    <details><summary class="small text-danger">Antrag zurückziehen …</summary>
+    <input class="form-control form-control-sm my-2" name="grund" maxlength="500" placeholder="Grund (optional)" aria-label="Grund">
+    <button class="btn btn-sm btn-outline-danger">Zurückziehen</button></details></form>
+{% endif %}
+</div></div></div></div>
+
+{% if editierbar %}
+<details class="card mb-3"><summary class="card-header small fw-semibold">Antragsdaten bearbeiten</summary><div class="card-body">
+  <form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="kopf">{% with form=kopf_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+  <button class="btn btn-primary mt-3">Speichern</button></form></div></details>
+{% endif %}
+
+{% if a.stueckliste_neu %}
+<div class="card mb-3"><div class="card-header small fw-semibold d-flex flex-wrap align-items-center gap-2">Stückliste V{{ a.stueckliste_alt.version|default:"–" }} → V{{ a.stueckliste_neu.version }}
+  {% if editierbar and a.arbeitsplan_neu %}<form method="post" class="ms-auto">{% csrf_token %}<input type="hidden" name="aktion" value="revision_entfernen"><input type="hidden" name="art" value="stueckliste"><button class="btn btn-sm btn-outline-secondary">Stückliste aus Antrag entfernen</button></form>{% endif %}</div>
+<div class="card-body">
+  {% with v=vergleiche.stueckliste %}{% include "aenderungswesen/_vergleich.html" %}{% endwith %}
+  {% if editierbar %}
+  <h3 class="h6 mt-3">Neue Revision bearbeiten</h3>
+  <div class="table-responsive"><table class="table table-sm align-middle tabelle-karten"><thead class="table-light"><tr><th>Pos.</th><th>Komponente</th><th class="text-end">Menge</th><th>Bemerkung</th><th></th></tr></thead>
+  <tbody>{% for p in positionen %}<tr>
+    <td data-label="Pos.">{{ p.position }}</td>
+    <td data-label="Komponente" class="text-break">{{ p.komponente.artikelnummer }} <span class="small text-muted">{{ p.komponente.bezeichnung|truncatechars:40 }}</span></td>
+    <td data-label="Menge" class="text-end">{{ p.menge|floatformat:"-3" }} {{ p.komponente.einheit.kuerzel|default:"" }}</td>
+    <td data-label="Bemerkung" class="small text-break">{{ p.bemerkung|default:"–" }}</td>
+    <td data-label="Aktion" class="text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="?pos={{ p.pk }}#positionsformular" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
+      <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="aktion" value="position_entfernen"><input type="hidden" name="pos_id" value="{{ p.pk }}"><button class="btn btn-sm btn-outline-danger" aria-label="Entfernen"><i class="bi bi-trash"></i></button></form></td>
+  </tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Noch keine Komponenten.</td></tr>{% endfor %}</tbody></table></div>
+  <form method="post" id="positionsformular">{% csrf_token %}<input type="hidden" name="aktion" value="position">{% with form=pos_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <div class="mt-2 d-flex gap-2"><button class="btn btn-sm btn-primary">{% if pos_form.initial.pos_id %}Komponente ändern{% else %}Komponente hinzufügen{% endif %}</button>{% if pos_form.initial.pos_id %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'aenderungswesen:detail' a.pk %}">Abbrechen</a>{% endif %}</div></form>
+  {% endif %}
+</div></div>
+{% elif editierbar %}
+<form method="post" class="mb-3">{% csrf_token %}<input type="hidden" name="aktion" value="revision_ergaenzen"><input type="hidden" name="art" value="stueckliste"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-plus"></i> Stückliste in den Antrag aufnehmen</button></form>
+{% endif %}
+
+{% if a.arbeitsplan_neu %}
+<div class="card mb-3"><div class="card-header small fw-semibold d-flex flex-wrap align-items-center gap-2">Arbeitsplan V{{ a.arbeitsplan_alt.version|default:"–" }} → V{{ a.arbeitsplan_neu.version }}
+  {% if editierbar and a.stueckliste_neu %}<form method="post" class="ms-auto">{% csrf_token %}<input type="hidden" name="aktion" value="revision_entfernen"><input type="hidden" name="art" value="arbeitsplan"><button class="btn btn-sm btn-outline-secondary">Arbeitsplan aus Antrag entfernen</button></form>{% endif %}</div>
+<div class="card-body">
+  {% with v=vergleiche.arbeitsplan %}{% include "aenderungswesen/_vergleich.html" %}{% endwith %}
+  {% if editierbar %}
+  <h3 class="h6 mt-3">Neue Revision bearbeiten</h3>
+  <div class="table-responsive"><table class="table table-sm align-middle tabelle-karten"><thead class="table-light"><tr><th>AG</th><th>Arbeitsgang</th><th>Arbeitsplatz</th><th class="text-end">Rüst / te (min)</th><th></th></tr></thead>
+  <tbody>{% for g in arbeitsgaenge %}<tr>
+    <td data-label="AG">{{ g.position }}</td>
+    <td data-label="Arbeitsgang" class="text-break">{{ g.bezeichnung }}</td>
+    <td data-label="Arbeitsplatz" class="small">{{ g.arbeitsplatz|default:"–" }}</td>
+    <td data-label="Rüst / te" class="text-end">{{ g.ruestzeit_min|floatformat:"-2" }} / {{ g.stueckzeit_min|floatformat:"-3" }}</td>
+    <td data-label="Aktion" class="text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="?ag={{ g.pk }}#agformular" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>
+      <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="aktion" value="arbeitsgang_entfernen"><input type="hidden" name="ag_id" value="{{ g.pk }}"><button class="btn btn-sm btn-outline-danger" aria-label="Entfernen"><i class="bi bi-trash"></i></button></form></td>
+  </tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Noch keine Arbeitsgänge.</td></tr>{% endfor %}</tbody></table></div>
+  <form method="post" id="agformular">{% csrf_token %}<input type="hidden" name="aktion" value="arbeitsgang">{% with form=ag_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <div class="mt-2 d-flex gap-2"><button class="btn btn-sm btn-primary">{% if ag_form.initial.ag_id %}Arbeitsgang ändern{% else %}Arbeitsgang hinzufügen{% endif %}</button>{% if ag_form.initial.ag_id %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'aenderungswesen:detail' a.pk %}">Abbrechen</a>{% endif %}</div></form>
+  {% endif %}
+</div></div>
+{% elif editierbar %}
+<form method="post" class="mb-3">{% csrf_token %}<input type="hidden" name="aktion" value="revision_ergaenzen"><input type="hidden" name="art" value="arbeitsplan"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-plus"></i> Arbeitsplan in den Antrag aufnehmen</button></form>
+{% endif %}
+
+{% if a.ist_offen %}
+<div class="card mb-3"><div class="card-header small fw-semibold">Fertigungsaufträge im Entwurf für dieses Erzeugnis</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>FA</th><th>Starttermin</th><th>Charge</th><th>Stückliste</th><th>Arbeitsplan</th></tr></thead>
+<tbody>{% for fa in fa_entwuerfe %}<tr>
+  <td data-label="FA"><a href="{% url 'produktion:detail' fa.pk %}">{{ fa.nummer }}</a></td>
+  <td data-label="Starttermin">{{ fa.starttermin|default:fa.termin|date:"d.m.Y"|default:"–" }}</td>
+  <td data-label="Charge">{{ fa.charge|default:"–" }}</td>
+  <td data-label="Stückliste">{% if fa.stueckliste %}V{{ fa.stueckliste.version }}{% else %}–{% endif %}</td>
+  <td data-label="Arbeitsplan">{% if fa.arbeitsplan %}V{{ fa.arbeitsplan.version }}{% else %}–{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Fertigungsaufträge im Entwurf.</td></tr>{% endfor %}</tbody></table>
+<div class="card-footer small text-muted">{% if a.entwuerfe_umstellen %}Bei Freigabe werden diese Entwürfe auf die neue Revision umgestellt, sofern sie zu ihrem Starttermin bzw. ihrer Charge gilt.{% else %}Die Umstellung von FA-Entwürfen ist für diesen Antrag ausgeschaltet.{% endif %} Freigegebene und laufende Aufträge bleiben unverändert.</div></div>
+{% endif %}
+
+<div class="card"><div class="card-header small fw-semibold">Änderungshistorie</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Aktion</th><th>Text</th><th>Benutzer</th></tr></thead>
+<tbody>{% for p in protokoll %}<tr>
+  <td data-label="Zeitpunkt">{{ p.zeitpunkt|date:"d.m.Y H:i" }}</td>
+  <td data-label="Aktion">{{ p.get_aktion_display }}</td>
+  <td data-label="Text" class="small text-break">{{ p.text }}</td>
+  <td data-label="Benutzer">{{ p.benutzer|default:"System" }}</td>
+</tr>{% empty %}<tr><td colspan="4" class="text-center text-muted">Keine Einträge.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
