@@ -157,15 +157,22 @@ def kalibrieren(pm, *, datum=None, ergebnis, durchgefuehrt_von, zertifikat_nr=""
                        + (f", nächste Fälligkeit {k.naechste_faelligkeit:%d.%m.%Y}" if k.naechste_faelligkeit
                           else " – Prüfmittel gesperrt"), pruefmittel=pm, benutzer=benutzer)
         if not k.bestanden:
+            protokollieren(Aktion.GESPERRT, pm.sperrgrund, pruefmittel=pm, benutzer=benutzer)
             veroeffentlichen("pruefmittel.gesperrt", pruefmittel=pm.pk, grund=pm.sperrgrund)
+    _zurueckspiegeln(original, pm)
+    return k
+
+
+def _zurueckspiegeln(original, pm):
+    """Überträgt den gesperrt gelesenen Stand auf das Objekt des Aufrufers."""
     for f in ("status", "sperrgrund", "letzte_kalibrierung", "naechste_faelligkeit", "geaendert_am"):
         setattr(original, f, getattr(pm, f))
-    return k
 
 
 def sperren(pm, grund, benutzer=None):
     if not (grund or "").strip():
         raise PMFehler("Bitte einen Sperrgrund angeben.")
+    original = pm
     with transaction.atomic():
         pm = _sperren_lokal(pm)
         if pm.status != PMStatus.AKTIV:
@@ -174,26 +181,34 @@ def sperren(pm, grund, benutzer=None):
         pm.save(update_fields=["status", "sperrgrund", "geaendert_am"])
         protokollieren(Aktion.GESPERRT, pm.sperrgrund, pruefmittel=pm, benutzer=benutzer)
     veroeffentlichen("pruefmittel.gesperrt", pruefmittel=pm.pk, grund=pm.sperrgrund)
+    _zurueckspiegeln(original, pm)
     return pm
 
 
 def entsperren(pm, benutzer=None, heute=None):
     heute = heute or timezone.localdate()
+    original = pm
     with transaction.atomic():
         pm = _sperren_lokal(pm)
         if pm.status != PMStatus.GESPERRT:
             raise PMFehler(f"Prüfmittel {pm.nummer} ist nicht gesperrt.")
         if pm.naechste_faelligkeit is None or pm.naechste_faelligkeit < heute:
             raise PMFehler("Die Kalibrierung ist überfällig – bitte zuerst eine Kalibrierung „i. O.“ erfassen.")
+        letzte = pm.kalibrierungen.order_by("-datum", "-pk").first()
+        if letzte is not None and not letzte.bestanden:
+            raise PMFehler(f"Die letzte Kalibrierung {letzte.nummer} war nicht i. O. – "
+                           "bitte zuerst eine Kalibrierung „i. O.“ erfassen.")
         pm.status, alt, pm.sperrgrund = PMStatus.AKTIV, pm.sperrgrund, ""
         pm.save(update_fields=["status", "sperrgrund", "geaendert_am"])
         protokollieren(Aktion.ENTSPERRT, f"Sperre aufgehoben (war: {alt})", pruefmittel=pm, benutzer=benutzer)
+    _zurueckspiegeln(original, pm)
     return pm
 
 
 def ausmustern(pm, grund, benutzer=None):
     if not (grund or "").strip():
         raise PMFehler("Bitte einen Grund für die Ausmusterung angeben.")
+    original = pm
     with transaction.atomic():
         pm = _sperren_lokal(pm)
         if pm.status == PMStatus.AUSGEMUSTERT:
@@ -201,6 +216,7 @@ def ausmustern(pm, grund, benutzer=None):
         pm.status, pm.sperrgrund = PMStatus.AUSGEMUSTERT, grund.strip()[:300]
         pm.save(update_fields=["status", "sperrgrund", "geaendert_am"])
         protokollieren(Aktion.AUSGEMUSTERT, pm.sperrgrund, pruefmittel=pm, benutzer=benutzer)
+    _zurueckspiegeln(original, pm)
     return pm
 
 
