@@ -137,6 +137,36 @@ def absender():
 
 # ------------------------------------------------------------------ Sendung anlegen
 
+def gefahrgut_pruefen(lieferung, dienstleister, benutzer=None):
+    """Gefahrgut (P5 E4): Sperre, wenn der Lieferschein Gefahrgut enthält und der Dienstleister keine passende
+    Gefahrgut-Freigabe hat (``ERP_GEFAHRGUT_VERSAND_SPERRE``). Ohne App „gefahrgut" ohne Wirkung."""
+    from django.conf import settings
+
+    if "apps.gefahrgut" not in settings.INSTALLED_APPS:
+        return None
+    from apps.gefahrgut.models import GGFehler
+    from apps.gefahrgut.services import versand_freigeben_oder_sperren
+
+    try:
+        return versand_freigeben_oder_sperren(lieferung, dienstleister, benutzer)
+    except GGFehler as exc:
+        protokollieren(Versandprotokoll.Aktion.FEHLER, lieferung=lieferung, dienstleister=dienstleister,
+                       benutzer=benutzer, text=f"Gefahrgut-Sperre: {exc}", fehlerart="Gefahrgut")
+        raise PaketversandFehler(str(exc)) from exc
+
+
+def gefahrgut_hinweis(lieferung, dienstleister):
+    """Vorschau für die Oberfläche (ohne Protokoll): ``(status, meldung)`` mit status OK/WARNUNG/SPERRE."""
+    from django.conf import settings
+
+    if "apps.gefahrgut" not in settings.INSTALLED_APPS or lieferung is None:
+        return "OK", ""
+    from apps.gefahrgut.services import versand_pruefen
+
+    erg = versand_pruefen(lieferung, dienstleister)
+    return erg.status, erg.meldung
+
+
 def sendung_anlegen(lieferung, dienstleister, pakete, benutzer, *, produkt="", empfaenger=None,
                     etikett_format=None):
     """Legt die Sendung beim Dienstleister an, speichert Packstücke und Versandetikett und protokolliert alles.
@@ -147,6 +177,7 @@ def sendung_anlegen(lieferung, dienstleister, pakete, benutzer, *, produkt="", e
     if not dienstleister.aktiv:
         raise PaketversandFehler(f"Versanddienstleister „{dienstleister}“ ist deaktiviert.")
     versandfaehig_pruefen(lieferung)
+    gefahrgut_pruefen(lieferung, dienstleister, benutzer)
     pakete = _pakete_pruefen(pakete, dienstleister)
     e = {**vorschlag(lieferung)["empfaenger"], **{k: (v or "") for k, v in (empfaenger or {}).items()}}
     ziel = A.Adresse(name=e["name"].strip(), strasse=e["strasse"].strip(), plz=e["plz"].strip(), ort=e["ort"].strip(),

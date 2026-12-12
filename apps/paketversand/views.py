@@ -115,6 +115,7 @@ def neu(request):
         services.versandfaehig_pruefen(lieferung)
     except PaketversandFehler as exc:
         hinweis = str(exc)
+    gg_status, gg_hinweis = services.gefahrgut_hinweis(lieferung, dienstleister)
     if request.method == "POST":
         form = SendungForm(request.POST)
         zeilen = _zeilen(_anzahl(request.POST.get("zeilen"), 1), post=request.POST)
@@ -136,7 +137,7 @@ def neu(request):
         zeilen = _zeilen(len(v["pakete"]), v["pakete"])
     return render(request, "paketversand/neu.html", {
         "aktiv": "liste", "lieferung": lieferung, "form": form, "zeilen": zeilen, "hinweis": hinweis,
-        "max_zeilen": MAX_ZEILEN, "dienstleister": dienstleister})
+        "max_zeilen": MAX_ZEILEN, "dienstleister": dienstleister, "gg_status": gg_status, "gg_hinweis": gg_hinweis})
 
 
 def _offene_lieferungen():

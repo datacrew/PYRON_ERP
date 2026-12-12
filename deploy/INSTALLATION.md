@@ -2421,3 +2421,19 @@ Nach dem Update (einmalig):
 - **Grenzen:** keine automatische Zählerübernahme aus BDE/Maschinensteuerung (manuell, mobil oder per API); keine
   Fremdfirmen-Bestellung aus dem Auftrag; keine Kostenauswertung je Anlage; Wartungen nur an einer Anlage (ohne
   Arbeitsplatz) wirken nicht in der Kapazitätsplanung.
+
+## 41. Gefahrgut / Gefahrstoffe – ADR, SDB (P5 / Feature E4)
+
+1. Code aktualisieren: `git pull` (keine neuen Python-Pakete; WeasyPrint/pypdf sind bereits vorhanden).
+2. Migrationen: `python manage.py migrate` (legt `apps/gefahrgut` inkl. GoBD-Trigger, UN-Grunddaten und
+   Etikettenvorlagen an).
+3. Grunddaten/Rechte: `python manage.py erp_grunddaten` (Modul `gefahrgut`, Nummernkreis `BEFOERDERUNGSPAPIER`,
+   Profil **Gefahrgutbeauftragter**, Zeitplan **„Gefahrgut: Sicherheitsdatenblätter prüfen"**).
+4. `python manage.py collectstatic --noinput`, Dienste neu starten (Web und Job-Worker).
+5. Prüfung: `python manage.py erp_pruefen` (Trigger `gg_sdb_unveraenderlich`, `gg_papier_gobd`,
+   `gg_protokoll_unveraenderlich`).
+6. Optionale Settings: `ERP_GEFAHRGUT_SDB_MONATE` (Überprüfungsintervall ohne Gültig-bis, Standard 36),
+   `ERP_GEFAHRGUT_VERSAND_SPERRE` (1 = Sperre, 0 = nur Warnung bei Dienstleister ohne Freigabe; Standard 1).
+7. Unter **Gefahrgut → Freigaben** die Dienstleister mit Gefahrgut-Vertrag freigeben, UN-Stamm per CSV ergänzen.
+
+**Rechtlicher Hinweis:** Die Umsetzung orientiert sich am ADR 2025 (Beförderungspapier 5.4.1, Freistellung 1.1.3.6, LQ 3.4, EQ 3.5). Die Software ersetzt keinen Gefahrgutbeauftragten: Stammdaten, Vorlagen und Abläufe sind vor dem Produktivbetrieb durch den Gefahrgutbeauftragten zu prüfen; die UN-Grunddaten sind nur ein Auszug und keine amtliche Tabelle A.

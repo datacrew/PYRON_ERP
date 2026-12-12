@@ -1,0 +1,3 @@
+{% if anzeigen %}{% if gg %}<a class="btn btn-sm btn-outline-warning" href="{% if darf_aendern %}{% url 'gefahrgut:artikel_bearbeiten' gg.pk %}{% else %}{% url 'gefahrgut:artikel' %}?q={{ artikel.artikelnummer|urlencode }}{% endif %}"><i class="bi bi-exclamation-diamond"></i> Gefahrgut UN {{ gg.un_nummer }}</a>
+<a class="btn btn-sm btn-outline-secondary" href="{% url 'gefahrgut:sdb_versionen' artikel.pk %}"><i class="bi bi-file-earmark-medical"></i> SDB</a>
+{% elif darf_aendern %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'gefahrgut:artikel_neu' %}?artikel={{ artikel.pk }}"><i class="bi bi-exclamation-diamond"></i> Gefahrgutdaten erfassen</a>{% endif %}{% endif %}

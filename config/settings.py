@@ -109,6 +109,7 @@ ERP_APPS = [
     "apps.ustva",
     "apps.paketversand",
     "apps.instandhaltung",
+    "apps.gefahrgut",
 ]
 
 INSTALLED_APPS = [
@@ -405,6 +406,12 @@ ERP_DRUCK_TIMEOUT = int(os.environ.get("ERP_DRUCK_TIMEOUT") or 30)
 ERP_VERSAND_ADAPTER = os.environ.get("ERP_VERSAND_ADAPTER", "auto")
 ERP_VERSAND_TIMEOUT = float(os.environ.get("ERP_VERSAND_TIMEOUT") or 15)
 
+# Gefahrgut (P5 E4): Standard-Überprüfungsintervall für Sicherheitsdatenblätter in Monaten (gilt, wenn am SDB weder
+# „Gültig bis" noch ein eigenes Intervall gepflegt ist) und Verhalten beim Paketversand an Dienstleister ohne
+# Gefahrgut-Freigabe: 1 = Sperre (Standard), 0 = nur Warnung.
+ERP_GEFAHRGUT_SDB_MONATE = int(os.environ.get("ERP_GEFAHRGUT_SDB_MONATE") or 36)
+ERP_GEFAHRGUT_VERSAND_SPERRE = os.environ.get("ERP_GEFAHRGUT_VERSAND_SPERRE", "1") not in ("0", "false", "nein")
+
 # Etiketten (P5 Feature A2): Auflösung der ZPL-Ausgabe in dpi (203 oder 300) und maximale Etiketten je Druck.
 ERP_ETIKETTEN_ZPL_DPI = int(os.environ.get("ERP_ETIKETTEN_ZPL_DPI") or 203)
 ERP_ETIKETTEN_MAX = int(os.environ.get("ERP_ETIKETTEN_MAX") or 1000)
@@ -496,7 +503,15 @@ SPECTACULAR_SETTINGS = {
                             "ZaehlerEinheitEnum": "apps.instandhaltung.models.Zaehler.Einheit",
                             "WartungsintervallEinheitEnum": "apps.instandhaltung.models.Wartungsplan.Einheit",
                             "ErsatzteilentnahmeArtEnum": "apps.instandhaltung.models.Ersatzteilentnahme.Art",
-                            "ZaehlerstandQuelleEnum": "apps.instandhaltung.models.Zaehlerstand.Quelle"},
+                            "ZaehlerstandQuelleEnum": "apps.instandhaltung.models.Zaehlerstand.Quelle",
+                            "GGVerpackungsgruppeEnum": "apps.gefahrgut.models.Verpackungsgruppe",
+                            "GGTunnelcodeEnum": "apps.gefahrgut.models.Tunnelcode",
+                            "GGBefoerderungskategorieEnum": "apps.gefahrgut.models.Befoerderungskategorie",
+                            "GGMengeneinheitEnum": "apps.gefahrgut.models.Mengeneinheit",
+                            "GGEQCodeEnum": "apps.gefahrgut.models.EQCode",
+                            "GGSpracheEnum": "apps.gefahrgut.models.Sprache",
+                            "BefoerderungspapierStatusEnum": "apps.gefahrgut.models.Befoerderungspapier.Status",
+                            "GGProtokollAktionEnum": "apps.gefahrgut.models.GGProtokoll.Aktion"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)

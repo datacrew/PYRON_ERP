@@ -1,0 +1,10 @@
+<div class="card h-100"><div class="card-header small fw-semibold">1000-Punkte-Berechnung (ADR 1.1.3.6)</div>
+<table class="table table-sm align-middle mb-0"><thead class="table-light"><tr><th>Kategorie</th><th class="text-end">Menge (kg/L)</th><th class="text-end">Faktor</th></tr></thead>
+<tbody>{% for kat, menge in e.je_kategorie.items %}<tr><td>{{ kat }}</td><td class="text-end">{{ menge|floatformat:"-3" }}</td><td class="text-end">{% if kat == 0 %}unbegrenzt{% elif kat == 1 %}50{% elif kat == 2 %}3{% elif kat == 3 %}1{% else %}0{% endif %}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted small">Keine voll ADR-pflichtigen Mengen.</td></tr>{% endfor %}</tbody></table>
+<div class="card-body small">
+  <div class="fs-5 mb-1">{% if e.kategorie0 %}Kategorie 0 – unbegrenzt{% elif e.punkte is not None %}{{ e.punkte|floatformat:"-2" }} Punkte{% endif %}
+  {% if e.freistellung %}<span class="badge text-bg-success">Freistellung greift</span>{% elif e.je_kategorie %}<span class="badge text-bg-danger">keine Freistellung</span>{% endif %}</div>
+  <div>{{ e.text }}</div>
+  {% if e.lq_positionen %}<div class="mt-1">LQ: {{ e.lq_positionen }} Position(en), Bruttomasse {{ e.lq_brutto_kg|floatformat:"-3" }} kg (zählen nicht zu den Punkten){% if e.lq_fahrzeug_kennzeichnung %} – <strong>LQ-Kennzeichen am Fahrzeug erforderlich</strong>{% endif %}.</div>{% endif %}
+  {% if e.eq_positionen %}<div class="mt-1">EQ: {{ e.eq_positionen }} Position(en) (freigestellte Mengen, zählen nicht).</div>{% endif %}
+</div></div>

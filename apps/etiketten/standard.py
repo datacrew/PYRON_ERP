@@ -16,7 +16,7 @@ FORMATE = [
      "beschreibung": "Versandetikett der Paketdienste (DHL, DPD, UPS, GLS) – Thermodrucker oder Laser-Etikettenbogen."},
 ]
 
-F100, F62, FA4, F150 = (f["name"] for f in FORMATE)
+F100, F62, FA4, F150 = (f["name"] for f in FORMATE[:4])
 
 
 def _t(x, y, b, h, text, groesse=9, fett=False, ausrichtung="links"):
@@ -144,6 +144,65 @@ VORLAGEN.append(
          _linie(3, 131, 94),
          _t(3, 134, 94, 6, "{testhinweis}", 12, True, "mitte"),
          _t(3, 142, 94, 4, "{dienstleister} – Sendung {sendungsnummer}", 7, ausrichtung="mitte"))})
+
+
+# ------------------------------------------------------------------ Gefahrgut (P5 E4)
+
+FORMATE.append(
+    {"name": "Etikett 100 × 100 mm (Gefahrgut)", "art": "ROLLE", "breite_mm": 100, "hoehe_mm": 100,
+     "beschreibung": "Gefahrzettel-/LQ-Kennzeichnung nach ADR 5.2.2.2 bzw. 3.4.7 (Mindestgröße 100 × 100 mm)."})
+F100Q = FORMATE[4]["name"]
+
+
+def _svg_uri(svg):
+    import base64
+
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode("utf-8")).decode("ascii")
+
+
+# Raute (auf der Spitze stehendes Quadrat) mit innerer Randlinie wie beim Gefahrzettel (ADR 5.2.2.2.1.1).
+RAUTE = _svg_uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+                 '<polygon points="50,1.5 98.5,50 50,98.5 1.5,50" fill="#fff" stroke="#000" stroke-width="2.5"/>'
+                 '<polygon points="50,8 92,50 50,92 8,50" fill="none" stroke="#000" stroke-width="1"/></svg>')
+# LQ-Kennzeichen (ADR 3.4.7.1): Raute, oberer und unterer Teil sowie Rand schwarz, Mitte weiß.
+LQ_ZEICHEN = _svg_uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+                      '<polygon points="50,1 99,50 50,99 1,50" fill="#fff" stroke="#000" stroke-width="2"/>'
+                      '<polygon points="50,1 78,29 22,29" fill="#000"/>'
+                      '<polygon points="22,71 78,71 50,99" fill="#000"/></svg>')
+
+VORLAGEN += [
+    {"name": "Gefahrzettel/UN-Kennzeichnung 100 × 100", "kontext": "GEFAHRGUT", "format": F100Q,
+     "beschreibung": "Versandstück-Kennzeichnung (ADR 5.2.1/5.2.2): Rautenangabe mit Muster der Hauptgefahr, "
+                     "UN-Nummer groß (≥ 12 mm), Benennung, Nebengefahren, Umwelthinweis. Ersetzt keine farbigen "
+                     "Gefahrzettel – bei einfarbigen Druckern vorgedruckte Gefahrzettel verwenden.",
+     "inhalt": _inhalt(
+         {"typ": "bild", "x": 25, "y": 1.5, "b": 50, "h": 50, "src": RAUTE, "drehung": 0},
+         _t(30, 37, 40, 8, "{gefahrzettel_haupt}", 20, True, "mitte"),
+         _t(30, 17, 40, 6, "{lq}", 14, True, "mitte"),
+         _t(3, 54, 94, 16, "{un_text}", 40, True, "mitte"),
+         _t(3, 72, 94, 6, "{benennung}", 10, True, "mitte"),
+         _t(3, 79, 94, 5, "{technische_benennung}", 8, ausrichtung="mitte"),
+         _t(3, 85, 94, 5, "Gefahrzettel {gefahrzettel}   {umweltgefaehrdend}", 8, ausrichtung="mitte"),
+         _linie(3, 91, 94),
+         _t(3, 92.5, 60, 4, "{artikelnummer} {bezeichnung}", 6),
+         _t(60, 92.5, 37, 4, "{firma}", 6, ausrichtung="rechts"))},
+    {"name": "LQ-Kennzeichen 100 × 100", "kontext": "GEFAHRGUT", "format": F100Q,
+     "beschreibung": "Kennzeichen für begrenzte Mengen (LQ) nach ADR 3.4.7.1 – Raute mit schwarzem oberen und "
+                     "unteren Teil (Mindestmaß 100 × 100 mm, bei kleinen Versandstücken 50 × 50 mm zulässig).",
+     "inhalt": _inhalt({"typ": "bild", "x": 2, "y": 2, "b": 96, "h": 96, "src": LQ_ZEICHEN, "drehung": 0})},
+    {"name": "UN-Kennzeichnung 100 × 50", "kontext": "GEFAHRGUT", "format": F100,
+     "beschreibung": "Kompakte UN-Kennzeichnung für die Standardrolle 100 × 50: UN-Nummer, Benennung, Muster, "
+                     "Verpackungsgruppe, Tunnelcode und Code-128 der Artikelnummer.",
+     "inhalt": _inhalt(
+         _t(3, 2, 60, 14, "{un_text}", 34, True),
+         _t(64, 3, 33, 6, "Klasse {gefahrzettel}", 10, True, "rechts"),
+         _t(64, 10, 33, 5, "{lq}", 10, True, "rechts"),
+         _t(3, 17, 94, 5, "{benennung}", 9, True),
+         _t(3, 22.5, 94, 4.5, "{befoerderungstext}", 7),
+         _t(3, 27.5, 94, 4.5, "{umweltgefaehrdend}", 7, True),
+         _bc(3, 33, 60, 13, "code128", "{artikelnummer}"),
+         _t(66, 40, 31, 4, "{firma}", 6, ausrichtung="rechts"))},
+]
 
 
 def standard_anlegen(apps=None):

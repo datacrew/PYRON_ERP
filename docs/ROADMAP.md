@@ -777,6 +777,16 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E3. Neue
   dem Auftrag; keine Kostenauswertung je Anlage; Wartungen nur an einer Anlage (ohne Arbeitsplatz) wirken nicht in
   der Kapazitätsplanung
 
+### P5 / E4 – Gefahrgut / Gefahrstoffe (ADR, SDB) (**umgesetzt** auf Branch `feature/gefahrgut`, PR #35)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E4. Neue App `apps/gefahrgut`.
+- ✅ Gefahrgutdaten am Artikel, pflegbare UN-Stammtabelle mit CSV-Import und Demo-Grunddaten
+- ✅ SDB im DMS mit Versionsstand, unveränderbar (Trigger), Warnung bei veraltetem SDB (Übersicht, Lieferschein, Job)
+- ✅ Prüfung und Beförderungspapier nach ADR 5.4.1 (PDF, archiviert mit Prüfsumme, Nummernkreis)
+- ✅ 1000-Punkte-Berechnung inkl. LQ, Freistellungsanzeige
+- ✅ Gefahrgutetiketten über A2/A1, Sperre/Warnung im Paketversand ohne Dienstleister-Freigabe
+- ✅ Eigenes Recht „Gefahrgutdaten pflegen", Profil Gefahrgutbeauftragter; Tests, REST-API, Hilfe
+- **Rechtlicher Hinweis:** Die Umsetzung orientiert sich am ADR 2025 (Beförderungspapier 5.4.1, Freistellung 1.1.3.6, LQ 3.4, EQ 3.5). Die Software ersetzt keinen Gefahrgutbeauftragten: Stammdaten, Vorlagen und Abläufe sind vor dem Produktivbetrieb durch den Gefahrgutbeauftragten zu prüfen; die UN-Grunddaten sind nur ein Auszug und keine amtliche Tabelle A.
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

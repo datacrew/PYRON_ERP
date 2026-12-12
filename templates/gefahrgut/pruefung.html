@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Gefahrgutprüfung {{ lf.nummer }}{% endblock %}
+{% block content %}
+{% include "gefahrgut/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">Lieferschein {{ lf.nummer }} <span class="small text-muted">{{ lf.lieferdatum|date:"d.m.Y" }} · {{ lf.get_status_display }}</span></h2>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+  {% if p.hat_gefahrgut %}{% include "etiketten/_button.html" with kontext="GEFAHRGUT" ids=gg_ids text="Gefahrgutetiketten" %}{% endif %}
+  {% if darf_anlegen and p.ok and lf.status != 'STORNIERT' %}<form method="post">{% csrf_token %}<button class="btn btn-sm btn-primary"><i class="bi bi-file-earmark-lock"></i> Beförderungspapier erzeugen</button></form>{% endif %}</div></div>
+{% if not p.hat_gefahrgut %}<div class="alert alert-info">Dieser Lieferschein enthält keine Positionen mit aktiven Gefahrgutdaten.</div>{% endif %}
+{% for f in p.fehler %}{% if forloop.first %}<div class="alert alert-danger small"><strong>Pflichtangaben nach ADR 5.4.1 fehlen – Beförderungspapier kann nicht erzeugt werden:</strong><ul class="mb-0">{% endif %}<li>{{ f }}</li>{% if forloop.last %}</ul></div>{% endif %}{% endfor %}
+{% for w in p.warnungen %}{% if forloop.first %}<div class="alert alert-warning small"><ul class="mb-0">{% endif %}<li>{{ w }}</li>{% if forloop.last %}</ul></div>{% endif %}{% endfor %}
+{% if p.hat_gefahrgut %}
+<div class="card mb-3"><div class="card-header small fw-semibold">Angaben im Beförderungspapier (ADR 5.4.1.1.1)</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Pos.</th><th>UN-Nr., Benennung, Muster, VG, (Tunnel)</th><th>Anzahl / Verpackung</th><th class="text-end">Menge</th><th>Kat.</th><th class="text-end">Punkte</th></tr></thead>
+<tbody>{% for x in p.positionen %}<tr>
+  <td data-label="Pos.">{{ x.pos }}</td>
+  <td data-label="Eintrag"><strong>{{ x.gg.befoerderungstext }}</strong><div class="small text-muted">{{ x.artikel.artikelnummer }} {{ x.artikel.bezeichnung|truncatechars:40 }}{% if x.gg.lq %} · <span class="badge text-bg-dark">LQ</span>{% elif x.gg.eq %} · <span class="badge text-bg-info">EQ {{ x.gg.eq_code }}</span>{% endif %}</div></td>
+  <td data-label="Anzahl / Verpackung">{{ x.anzahl|floatformat:"-3" }} × {{ x.gg.verpackung|default:"Versandstück" }}</td>
+  <td data-label="Menge" class="text-end">{{ x.menge|floatformat:"-3" }} {{ x.gg.mengeneinheit }}<div class="small text-muted">brutto {{ x.brutto_kg|floatformat:"-3" }} kg</div></td>
+  <td data-label="Kat.">{{ x.gg.befoerderungskategorie }}</td>
+  <td data-label="Punkte" class="text-end">{% if x.punkte is not None %}{{ x.punkte|floatformat:"-2" }}{% elif x.gg.lq or x.gg.eq %}–{% else %}∞{% endif %}</td>
+</tr>{% endfor %}</tbody></table></div>
+<div class="row g-3 mb-3">
+  <div class="col-md-6">{% include "gefahrgut/_punkte.html" with e=p.ergebnis %}</div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-body small row">
+    <div class="col-6"><div class="text-muted">Absender</div><div class="fw-semibold">{{ p.absender.name|default:"–" }}</div>{{ p.absender.strasse }}<br>{{ p.absender.land }}-{{ p.absender.plz }} {{ p.absender.ort }}</div>
+    <div class="col-6"><div class="text-muted">Empfänger</div><div class="fw-semibold">{{ p.empfaenger.name|default:"–" }}</div>{{ p.empfaenger.strasse }}<br>{{ p.empfaenger.land }}-{{ p.empfaenger.plz }} {{ p.empfaenger.ort }}</div>
+    <div class="col-12 mt-2"><div class="text-muted">Sicherheitsdatenblätter</div>{% for s in p.sdb %}<div>{{ s.artikel.artikelnummer }}: {% include "gefahrgut/_sdb_badge.html" %}</div>{% endfor %}</div>
+  </div></div></div>
+</div>{% endif %}
+<div class="card"><div class="card-header small fw-semibold">Beförderungspapiere zu diesem Lieferschein</div>
+<ul class="list-group list-group-flush">{% for b in papiere %}<li class="list-group-item small"><a href="{% url 'gefahrgut:papier' b.pk %}">{{ b.nummer }}</a> · {{ b.erstellt_am|date:"d.m.Y H:i" }} {% if b.status == 'STORNIERT' %}<span class="badge text-bg-secondary">storniert</span>{% else %}<span class="badge text-bg-success">archiviert</span>{% endif %}</li>{% empty %}<li class="list-group-item small text-muted">Noch kein Beförderungspapier erzeugt.</li>{% endfor %}</ul></div>
+<p class="small text-muted mt-2">Der Lieferschein selbst bleibt unverändert; das Beförderungspapier ist ein eigener, archivierter Beleg. Grundlage ADR 2025 – vor Produktivbetrieb durch den Gefahrgutbeauftragten prüfen lassen.</p>
+{% endblock %}

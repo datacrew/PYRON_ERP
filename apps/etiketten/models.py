@@ -35,6 +35,7 @@ class Kontext(models.TextChoices):
     PACKSTUECK = "PACKSTUECK", "Packstück (Lieferschein)"
     INVENTUR = "INVENTUR", "Zähletikett (Inventur)"
     VERSAND = "VERSAND", "Versandetikett (Paketversand)"
+    GEFAHRGUT = "GEFAHRGUT", "Gefahrgut-Kennzeichnung (ADR)"
     FREI = "FREI", "Frei (ohne Datenquelle)"
 
 

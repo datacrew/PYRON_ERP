@@ -1,7 +1,8 @@
 <div class="mb-3 d-flex flex-wrap gap-2">{% hat_recht "einkauf" as darf_einkauf %}{% if darf_einkauf %}<a class="btn btn-sm btn-outline-primary" href="{% url 'einkauf:katalog_liste' %}?artikel={{ object.pk }}">
   <i class="bi bi-journal-bookmark"></i> Lieferantenkatalog dieses Artikels</a>{% endif %}
   {% if darf_einkauf %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'zoll:kalkulation_neu' %}?artikel={{ object.pk }}"><i class="bi bi-calculator"></i> Einfuhrkalkulation</a>{% endif %}
-  {% include "etiketten/_button.html" with kontext="ARTIKEL" ids=object.pk text="Artikeletikett" %}</div>
+  {% include "etiketten/_button.html" with kontext="ARTIKEL" ids=object.pk text="Artikeletikett" %}
+  {% load gefahrgut_tags %}{% gefahrgut_artikel_buttons object %}</div>
 {% if darf_einkauf %}{% load zoll_tags %}{% referenz_einstandspreis object as ref %}{% if ref %}
 <div class="alert alert-light border small py-2 mb-3"><i class="bi bi-calculator"></i> Referenz-Einstandspreis (Einfuhr):
   <strong>{{ ref.einstandspreis|zahl:4 }} €</strong> je Einheit lt. <a href="{% url 'zoll:kalkulation_detail' ref.kalkulation_id %}">{{ ref.kalkulation.nummer }}</a>

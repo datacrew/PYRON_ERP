@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Beförderungspapiere{% endblock %}
+{% block content %}
+{% include "gefahrgut/_nav.html" %}
+<form class="row g-2 mb-3" method="get">
+  <div class="col-12 col-md-5"><input class="form-control form-control-sm" name="q" value="{{ f.q }}" placeholder="Nummer oder Lieferschein" aria-label="Suche"></div>
+  <div class="col-6 col-md-3"><select class="form-select form-select-sm" name="status" aria-label="Status"><option value="">alle</option>{% for wert, text in stati %}<option value="{{ wert }}" {% if f.status == wert %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Lieferschein</th><th>Erstellt</th><th>Punkte</th><th>Freistellung</th><th>Status</th></tr></thead>
+<tbody>{% for b in page_obj %}<tr>
+  <td data-label="Nummer"><a href="{% url 'gefahrgut:papier' b.pk %}">{{ b.nummer }}</a></td>
+  <td data-label="Lieferschein">{{ b.lieferung.nummer }}</td>
+  <td data-label="Erstellt" class="small">{{ b.erstellt_am|date:"d.m.Y H:i" }}{% if b.erstellt_von %} · {{ b.erstellt_von }}{% endif %}</td>
+  <td data-label="Punkte">{% if b.punkte is not None %}{{ b.punkte|floatformat:"-2" }}{% else %}Kat. 0{% endif %}</td>
+  <td data-label="Freistellung">{{ b.freistellung|yesno:"ja,nein" }}</td>
+  <td data-label="Status">{% if b.status == 'STORNIERT' %}<span class="badge text-bg-secondary">storniert</span>{% else %}<span class="badge text-bg-success">archiviert</span>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine Beförderungspapiere.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

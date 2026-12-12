@@ -123,7 +123,7 @@ class DemoBasis(Basis):
 class FormatTests(Basis):
     def test_standardformate_und_vorlagen_vorhanden(self):
         self.assertEqual(set(Etikettenformat.objects.filter(standard=True).values_list("name", flat=True)),
-                         {F100, F62, FA4, F150})
+                         {F100, F62, FA4, F150, "Etikett 100 × 100 mm (Gefahrgut)"})
         self.assertEqual((self.f100.breite_mm, self.f100.hoehe_mm, self.f100.je_seite), (100, 50, 1))
         self.assertEqual((self.f62.breite_mm, self.f62.hoehe_mm), (62, 29))
         self.assertEqual((self.fa4.spalten, self.fa4.zeilen, self.fa4.je_seite, self.fa4.seite), (3, 7, 21, (210, 297)))
@@ -422,10 +422,19 @@ class ResolverTests(DemoBasis):
         with self.assertRaisesMessage(EtikettenFehler, "Keine Datensätze"):
             D.aufloesen(Kontext.ARTIKEL, [], self.admin)
 
+    def gefahrgut_artikel(self):
+        """Gefahrgutdaten (P5 E4) aus dem UN-Grunddatensatz 1203 für die Gefahrgut-Standardvorlagen."""
+        from apps.gefahrgut.models import ArtikelGefahrgut, UNNummer
+
+        g = ArtikelGefahrgut(artikel=self.artikel)
+        g.von_un_eintrag(UNNummer.objects.get(un_nummer="1203", variante=""))
+        g.save()
+        return g
+
     def test_standardvorlagen_drucken_mit_echten_daten(self):
         faelle = {"ARTIKEL": self.artikel.pk, "CHARGE": self.charge.pk, "LAGERPLATZ": self.platz.pk,
                   "WARENEINGANG": self.we.pk, "PACKSTUECK": self.lieferung.pk,
-                  "INVENTUR": self.inventurposition().pk, "VERSAND": self.versand_packstueck().pk}
+                  "INVENTUR": self.inventurposition().pk, "VERSAND": self.versand_packstueck().pk, "GEFAHRGUT": self.gefahrgut_artikel().pk}
         for v in Etikettenvorlage.objects.filter(standard=True).select_related("format"):
             with self.subTest(v.name):
                 ids = [faelle[v.kontext]]
@@ -628,7 +637,7 @@ class ApiTests(DemoBasis):
         c = self.api(self.admin)
         r = c.get("/api/v1/etiketten/formate/?standard=ja")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()["count"], 4)  # A4-Bogen, 100 × 50, 62 × 29, Versandetikett 100 × 150 (E1)
+        self.assertEqual(r.json()["count"], 5)  # A4-Bogen, 100 × 50, 62 × 29, Versand 100 × 150 (E1), Gefahrgut 100 × 100 (E4)
         self.assertEqual(c.patch(f"/api/v1/etiketten/formate/{self.fa4.pk}/", {"name": "x"}).status_code, 409)
         self.assertEqual(c.delete(f"/api/v1/etiketten/formate/{self.fa4.pk}/").status_code, 409)
         r = c.post(f"/api/v1/etiketten/formate/{self.fa4.pk}/kopieren/", {"name": "Bogen eigen"})

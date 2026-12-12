@@ -239,12 +239,12 @@ Ergänzt am 10.12.2026. Schätzungen in Personentagen (PT) als Spanne inkl. Test
 **Aufwand:** 8–12 PT
 
 **Abnahmekriterien:**
-- [ ] Gefahrgutdaten am Artikel (UN-Nr., Klasse, Verpackungsgruppe, LQ/EQ), Sicherheitsdatenblätter im DMS mit Versionsstand
-- [ ] Prüfung und Angaben im Lieferschein/Beförderungspapier, Gefahrgutetiketten (A2), 1000-Punkte-Berechnung
-- [ ] Tests: Punkteberechnung, Pflichtangaben im Beleg, Warnung bei veraltetem SDB
-- [ ] Rechte: Gefahrgutdaten pflegen nur mit eigenem Recht
-- [ ] GoBD: Beförderungspapiere archiviert, SDB-Versionen unveränderbar
-- [ ] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
+- [x] Gefahrgutdaten am Artikel (UN-Nr., Klasse, Verpackungsgruppe, LQ/EQ), Sicherheitsdatenblätter im DMS mit Versionsstand
+- [x] Prüfung und Angaben im Lieferschein/Beförderungspapier, Gefahrgutetiketten (A2), 1000-Punkte-Berechnung
+- [x] Tests: Punkteberechnung, Pflichtangaben im Beleg, Warnung bei veraltetem SDB
+- [x] Rechte: Gefahrgutdaten pflegen nur mit eigenem Recht
+- [x] GoBD: Beförderungspapiere archiviert, SDB-Versionen unveränderbar
+- [x] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
 
 ### E5 Preislisten, Staffeln, Rabattmatrix
 **Aufwand:** 6–10 PT

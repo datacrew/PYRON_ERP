@@ -1,0 +1,15 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-exclamation-diamond"></i> Gefahrgut</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'core:hilfe_artikel' 'gefahrgut' %}"><i class="bi bi-question-circle"></i> Hilfe</a>
+  {% if darf_aendern and aktiv == 'un' %}<a class="btn btn-sm btn-outline-primary" href="{% url 'gefahrgut:un_import' %}"><i class="bi bi-upload"></i> CSV-Import</a><a class="btn btn-sm btn-primary" href="{% url 'gefahrgut:un_neu' %}"><i class="bi bi-plus"></i> UN-Nummer</a>{% endif %}
+  {% if darf_aendern and aktiv == 'artikel' %}<a class="btn btn-sm btn-primary" href="{% url 'gefahrgut:artikel_neu' %}"><i class="bi bi-plus"></i> Gefahrgutartikel</a>{% endif %}
+  {% if darf_aendern and aktiv == 'sdb' %}<a class="btn btn-sm btn-primary" href="{% url 'gefahrgut:sdb_neu' %}"><i class="bi bi-upload"></i> SDB hochladen</a>{% endif %}</div></div>
+<ul class="nav nav-tabs small mb-3 flex-nowrap overflow-auto">
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'index' %}active{% endif %}" href="{% url 'gefahrgut:index' %}">Übersicht</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'artikel' %}active{% endif %}" href="{% url 'gefahrgut:artikel' %}">Artikel</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'sdb' %}active{% endif %}" href="{% url 'gefahrgut:sdb' %}">Sicherheitsdatenblätter</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'lieferscheine' %}active{% endif %}" href="{% url 'gefahrgut:lieferscheine' %}">Lieferscheine</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'papiere' %}active{% endif %}" href="{% url 'gefahrgut:papiere' %}">Beförderungspapiere</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'un' %}active{% endif %}" href="{% url 'gefahrgut:un' %}">UN-Nummern</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'freigaben' %}active{% endif %}" href="{% url 'gefahrgut:freigaben' %}">Dienstleister</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'protokoll' %}active{% endif %}" href="{% url 'gefahrgut:protokoll' %}">Protokoll</a></li>
+</ul>

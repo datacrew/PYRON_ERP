@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Lieferscheine mit Gefahrgut{% endblock %}
+{% block content %}
+{% include "gefahrgut/_nav.html" %}
+<form class="row g-2 mb-3" method="get">
+  <div class="col-12 col-md-6"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Lieferschein-Nr. oder Empfänger" aria-label="Suche"></div>
+  <div class="col-12 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100">Suchen</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Lieferschein</th><th>Datum</th><th>Empfänger</th><th>Status</th><th>Beförderungspapier</th></tr></thead>
+<tbody>{% for lf in page_obj %}<tr>
+  <td data-label="Lieferschein"><a href="{% url 'gefahrgut:pruefung' lf.pk %}">{{ lf.nummer }}</a></td>
+  <td data-label="Datum">{{ lf.lieferdatum|date:"d.m.Y" }}</td>
+  <td data-label="Empfänger" class="small">{{ lf.name }}, {{ lf.ort }}</td>
+  <td data-label="Status">{{ lf.get_status_display }}</td>
+  <td data-label="Beförderungspapier">{% for p in lf.befoerderungspapiere.all %}<a href="{% url 'gefahrgut:papier' p.pk %}">{{ p.nummer }}</a>{% empty %}<span class="badge text-bg-warning">fehlt</span>{% endfor %}</td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Lieferscheine mit Gefahrgut.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

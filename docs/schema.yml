@@ -5432,7 +5432,7 @@ paths:
         required: false
         in: query
         description: 'Zulässig: ARTIKEL, LAGERPLATZ, CHARGE, WARENEINGANG, PACKSTUECK,
-          INVENTUR, VERSAND, FREI. Mehrere Werte mit Komma.'
+          INVENTUR, VERSAND, GEFAHRGUT, FREI. Mehrere Werte mit Komma.'
         schema:
           type: string
       - name: q
@@ -5565,7 +5565,7 @@ paths:
         required: false
         in: query
         description: 'Zulässig: ARTIKEL, LAGERPLATZ, CHARGE, WARENEINGANG, PACKSTUECK,
-          INVENTUR, VERSAND, FREI. Mehrere Werte mit Komma.'
+          INVENTUR, VERSAND, GEFAHRGUT, FREI. Mehrere Werte mit Komma.'
         schema:
           type: string
       - name: q
@@ -6445,6 +6445,1284 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Sachkonto'
+          description: ''
+  /api/v1/gefahrgut/artikel/:
+    get:
+      operationId: gefahrgut_artikel_list
+      description: Gefahrgutdaten je Artikel; mit ``un_eintrag`` werden die ADR-Felder
+        aus dem UN-Stamm übernommen.
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: artikel
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: befoerderungskategorie
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: eq
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: klasse
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: lq
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: artikel__artikelnummer, artikel__bezeichnung,
+          un_nummer, benennung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: artikel__artikelnummer, un_nummer, befoerderungskategorie, geaendert_am.'
+        schema:
+          type: string
+      - name: umweltgefaehrdend
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: un_nummer
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedArtikelGefahrgutList'
+          description: ''
+    post:
+      operationId: gefahrgut_artikel_create
+      description: Gefahrgutdaten je Artikel; mit ``un_eintrag`` werden die ADR-Felder
+        aus dem UN-Stamm übernommen.
+      tags:
+      - gefahrgut
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArtikelGefahrgut'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ArtikelGefahrgut'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ArtikelGefahrgut'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtikelGefahrgut'
+          description: ''
+  /api/v1/gefahrgut/artikel/{id}/:
+    get:
+      operationId: gefahrgut_artikel_retrieve
+      description: Gefahrgutdaten je Artikel; mit ``un_eintrag`` werden die ADR-Felder
+        aus dem UN-Stamm übernommen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Gefahrgutdaten (Artikel) identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtikelGefahrgut'
+          description: ''
+    put:
+      operationId: gefahrgut_artikel_update
+      description: Gefahrgutdaten je Artikel; mit ``un_eintrag`` werden die ADR-Felder
+        aus dem UN-Stamm übernommen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Gefahrgutdaten (Artikel) identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArtikelGefahrgut'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ArtikelGefahrgut'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ArtikelGefahrgut'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtikelGefahrgut'
+          description: ''
+    patch:
+      operationId: gefahrgut_artikel_partial_update
+      description: Gefahrgutdaten je Artikel; mit ``un_eintrag`` werden die ADR-Felder
+        aus dem UN-Stamm übernommen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Gefahrgutdaten (Artikel) identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedArtikelGefahrgut'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedArtikelGefahrgut'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedArtikelGefahrgut'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtikelGefahrgut'
+          description: ''
+    delete:
+      operationId: gefahrgut_artikel_destroy
+      description: Gefahrgutdaten je Artikel; mit ``un_eintrag`` werden die ADR-Felder
+        aus dem UN-Stamm übernommen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Gefahrgutdaten (Artikel) identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/gefahrgut/freigaben/:
+    get:
+      operationId: gefahrgut_freigaben_list
+      description: Gefahrgut-/LQ-/EQ-Freigaben je Versanddienstleister (Grundlage
+        der Versandsperre im Paketversand).
+      parameters:
+      - name: dienstleister
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: gefahrgut_erlaubt
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: lq_erlaubt
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: dienstleister__name.'
+        schema:
+          type: string
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFreigabeList'
+          description: ''
+    post:
+      operationId: gefahrgut_freigaben_create
+      description: Gefahrgut-/LQ-/EQ-Freigaben je Versanddienstleister (Grundlage
+        der Versandsperre im Paketversand).
+      tags:
+      - gefahrgut
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Freigabe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Freigabe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Freigabe'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Freigabe'
+          description: ''
+  /api/v1/gefahrgut/freigaben/{id}/:
+    get:
+      operationId: gefahrgut_freigaben_retrieve
+      description: Gefahrgut-/LQ-/EQ-Freigaben je Versanddienstleister (Grundlage
+        der Versandsperre im Paketversand).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Gefahrgut-Freigabe Versanddienstleister
+          identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Freigabe'
+          description: ''
+    put:
+      operationId: gefahrgut_freigaben_update
+      description: Gefahrgut-/LQ-/EQ-Freigaben je Versanddienstleister (Grundlage
+        der Versandsperre im Paketversand).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Gefahrgut-Freigabe Versanddienstleister
+          identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Freigabe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Freigabe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Freigabe'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Freigabe'
+          description: ''
+    patch:
+      operationId: gefahrgut_freigaben_partial_update
+      description: Gefahrgut-/LQ-/EQ-Freigaben je Versanddienstleister (Grundlage
+        der Versandsperre im Paketversand).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Gefahrgut-Freigabe Versanddienstleister
+          identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFreigabe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFreigabe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFreigabe'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Freigabe'
+          description: ''
+  /api/v1/gefahrgut/lieferscheine/:
+    get:
+      operationId: gefahrgut_lieferscheine_list
+      description: Lieferscheine mit Gefahrgutpositionen und deren ADR-Prüfung (Pflichtangaben,
+        SDB, 1000 Punkte).
+      parameters:
+      - name: lieferdatum_ab
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: lieferdatum_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: beleg__nummer, name.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: lieferdatum, id.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGGLieferscheinList'
+          description: ''
+  /api/v1/gefahrgut/lieferscheine/{id}/:
+    get:
+      operationId: gefahrgut_lieferscheine_retrieve
+      description: Lieferscheine mit Gefahrgutpositionen und deren ADR-Prüfung (Pflichtangaben,
+        SDB, 1000 Punkte).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Lieferschein identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GGLieferschein'
+          description: ''
+  /api/v1/gefahrgut/lieferscheine/{id}/pruefung/:
+    get:
+      operationId: gefahrgut_lieferscheine_pruefung_retrieve
+      description: Prüfung nach ADR 5.4.1 mit 1000-Punkte-Berechnung (1.1.3.6) und
+        SDB-Warnungen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Lieferschein identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GGPruefung'
+          description: ''
+  /api/v1/gefahrgut/papiere/:
+    get:
+      operationId: gefahrgut_papiere_list
+      description: Beförderungspapiere nach ADR 5.4.1 (PDF im DMS mit SHA-256, unveränderbar,
+        nur Storno).
+      parameters:
+      - name: erstellt_ab
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: erstellt_bis
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: freistellung
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: lieferung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, lieferung__beleg__nummer.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: erstellt_am, nummer.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: ARCHIVIERT, STORNIERT. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPapierList'
+          description: ''
+    post:
+      operationId: gefahrgut_papiere_create
+      description: Beförderungspapiere nach ADR 5.4.1 (PDF im DMS mit SHA-256, unveränderbar,
+        nur Storno).
+      tags:
+      - gefahrgut
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GGPapierErzeugen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GGPapierErzeugen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GGPapierErzeugen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Papier'
+          description: ''
+  /api/v1/gefahrgut/papiere/{id}/:
+    get:
+      operationId: gefahrgut_papiere_retrieve
+      description: Beförderungspapiere nach ADR 5.4.1 (PDF im DMS mit SHA-256, unveränderbar,
+        nur Storno).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Beförderungspapier identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Papier'
+          description: ''
+  /api/v1/gefahrgut/papiere/{id}/pdf/:
+    get:
+      operationId: gefahrgut_papiere_pdf_retrieve
+      description: Archiviertes PDF (Prüfsumme wird kontrolliert).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Beförderungspapier identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/gefahrgut/papiere/{id}/stornieren/:
+    post:
+      operationId: gefahrgut_papiere_stornieren_create
+      description: Beförderungspapiere nach ADR 5.4.1 (PDF im DMS mit SHA-256, unveränderbar,
+        nur Storno).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Beförderungspapier identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GGGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GGGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GGGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Papier'
+          description: ''
+  /api/v1/gefahrgut/protokoll/:
+    get:
+      operationId: gefahrgut_protokoll_list
+      description: Unveränderliches Gefahrgutprotokoll.
+      parameters:
+      - name: ab
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: aktion
+        required: false
+        in: query
+        description: 'Zulässig: UN, IMPORT, ARTIKEL, ART_WEG, SDB, SDB_PRUEF, PAPIER,
+          STORNO, FREIGABE, SPERRE. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: bezug
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: bezug, text.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt.'
+        schema:
+          type: string
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGGProtokollList'
+          description: ''
+  /api/v1/gefahrgut/protokoll/{id}/:
+    get:
+      operationId: gefahrgut_protokoll_retrieve
+      description: Unveränderliches Gefahrgutprotokoll.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Gefahrgutprotokoll identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GGProtokoll'
+          description: ''
+  /api/v1/gefahrgut/punkte/:
+    post:
+      operationId: gefahrgut_punkte_create
+      description: Freie 1000-Punkte-Berechnung nach ADR 1.1.3.6 (Faktoren Kat. 0/1/2/3/4
+        → unbegrenzt/50/3/1/0).
+      tags:
+      - gefahrgut
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GGPunkteAnfrage'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GGPunkteAnfrage'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GGPunkteAnfrage'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GGPunkteergebnis'
+          description: ''
+  /api/v1/gefahrgut/sdb/:
+    get:
+      operationId: gefahrgut_sdb_list
+      description: Sicherheitsdatenblätter (Versionen unveränderbar, Datei revisionssicher
+        im DMS).
+      parameters:
+      - name: aktuell
+        required: false
+        in: query
+        description: Nur die maßgebliche Version je Artikel und Sprache.
+        schema:
+          type: boolean
+      - name: artikel
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: ausgabe_ab
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: ausgabe_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: artikel__artikelnummer, version, hersteller.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: ausgabedatum, erstellt_am, artikel__artikelnummer.'
+        schema:
+          type: string
+      - name: sprache
+        required: false
+        in: query
+        description: 'Zulässig: de, en, fr, it, nl, pl, es, cs. Mehrere Werte mit
+          Komma.'
+        schema:
+          type: string
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSDBList'
+          description: ''
+    post:
+      operationId: gefahrgut_sdb_create
+      description: Sicherheitsdatenblätter (Versionen unveränderbar, Datei revisionssicher
+        im DMS).
+      tags:
+      - gefahrgut
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GGSDBUpload'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SDB'
+          description: ''
+  /api/v1/gefahrgut/sdb/{id}/:
+    get:
+      operationId: gefahrgut_sdb_retrieve
+      description: Sicherheitsdatenblätter (Versionen unveränderbar, Datei revisionssicher
+        im DMS).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Sicherheitsdatenblatt identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SDB'
+          description: ''
+  /api/v1/gefahrgut/sdb/{id}/datei/:
+    get:
+      operationId: gefahrgut_sdb_datei_retrieve
+      description: SDB-Datei aus dem DMS (Prüfsumme wird kontrolliert).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Sicherheitsdatenblatt identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/gefahrgut/sdb/status/:
+    get:
+      operationId: gefahrgut_sdb_status_list
+      description: SDB-Status je aktivem Gefahrgutartikel (OK, BALD, VERALTET, FEHLT).
+        Parameter ``nur_warnungen=1`` liefert nur veraltete/fehlende.
+      parameters:
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGGSDBStatusList'
+          description: ''
+  /api/v1/gefahrgut/un-nummern/:
+    get:
+      operationId: gefahrgut_un_nummern_list
+      description: Stamm der UN-Nummern (Auszug ADR Tabelle A, pflegbar; Deaktivieren
+        statt Löschen).
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: befoerderungskategorie
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: klasse
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: un_nummer, benennung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: un_nummer, benennung, klasse, befoerderungskategorie.'
+        schema:
+          type: string
+      - name: tunnelcode
+        required: false
+        in: query
+        description: 'Zulässig: , B, B1000C, B/D, B/E, C, C5000D, C/D, C/E, D, D/E,
+          E, -. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: umweltgefaehrdend
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: un_nummer
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: verpackungsgruppe
+        required: false
+        in: query
+        description: 'Zulässig: , I, II, III. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUNNummerList'
+          description: ''
+    post:
+      operationId: gefahrgut_un_nummern_create
+      description: Stamm der UN-Nummern (Auszug ADR Tabelle A, pflegbar; Deaktivieren
+        statt Löschen).
+      tags:
+      - gefahrgut
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UNNummer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UNNummer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UNNummer'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UNNummer'
+          description: ''
+  /api/v1/gefahrgut/un-nummern/{id}/:
+    get:
+      operationId: gefahrgut_un_nummern_retrieve
+      description: Stamm der UN-Nummern (Auszug ADR Tabelle A, pflegbar; Deaktivieren
+        statt Löschen).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der UN-Nummer identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UNNummer'
+          description: ''
+    put:
+      operationId: gefahrgut_un_nummern_update
+      description: Stamm der UN-Nummern (Auszug ADR Tabelle A, pflegbar; Deaktivieren
+        statt Löschen).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der UN-Nummer identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UNNummer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UNNummer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UNNummer'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UNNummer'
+          description: ''
+    patch:
+      operationId: gefahrgut_un_nummern_partial_update
+      description: Stamm der UN-Nummern (Auszug ADR Tabelle A, pflegbar; Deaktivieren
+        statt Löschen).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der UN-Nummer identifiziert.
+        required: true
+      tags:
+      - gefahrgut
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUNNummer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUNNummer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUNNummer'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UNNummer'
+          description: ''
+  /api/v1/gefahrgut/un-nummern/import/:
+    post:
+      operationId: gefahrgut_un_nummern_import_create
+      description: CSV-Import; gültige Zeilen werden angelegt/aktualisiert, fehlerhafte
+        mit Zeilennummer gemeldet.
+      tags:
+      - gefahrgut
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GGImport'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GGImportErgebnis'
           description: ''
   /api/v1/instandhaltung/auftraege/:
     get:
@@ -20496,6 +21774,152 @@ components:
         * `BETRIEBSMITTEL` - Betriebsmittel
         * `FERTIGARTIKEL` - Fertigartikel
         * `HANDELSWARE` - Handelsware
+    ArtikelGefahrgut:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        artikel:
+          type: integer
+        artikelnummer:
+          type: string
+          readOnly: true
+        artikelbezeichnung:
+          type: string
+          readOnly: true
+        un_eintrag:
+          type: integer
+          nullable: true
+          title: Eintrag im UN-Stamm
+          description: Vorlage für die ADR-Felder; die Werte am Artikel sind maßgeblich.
+        un_nummer:
+          type: string
+          pattern: ^\d{4}$
+          maxLength: 4
+        benennung:
+          type: string
+          title: Offizielle Benennung
+          description: Offizielle Benennung für die Beförderung (ADR 3.1.2), in Großbuchstaben.
+          maxLength: 300
+        klasse:
+          type: string
+          title: Klasse/Unterklasse
+          pattern: ^(1(\.[1-6])?|2(\.[1-3])?|3|4\.[1-3]|5\.[12]|6\.[12]|7|8|9)$
+          maxLength: 4
+        klassifizierungscode:
+          type: string
+          maxLength: 10
+        nebengefahren:
+          oneOf:
+          - type: string
+            pattern: ^$|^[0-9.]+(\+[0-9.]+)*$
+            maxLength: 30
+          - type: string
+            maxLength: 0
+        verpackungsgruppe:
+          oneOf:
+          - $ref: '#/components/schemas/GGVerpackungsgruppeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        gefahrzettel:
+          type: string
+          title: Gefahrzettel (Muster)
+          description: Muster-Nummern der Gefahrzettel nach 5.2.2.2.2, z. B. „3“ oder
+            „8+6.1“. Leer = wie Klasse + Nebengefahren.
+          maxLength: 30
+        tunnelcode:
+          title: Tunnelbeschränkungscode
+          oneOf:
+          - $ref: '#/components/schemas/GGTunnelcodeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        befoerderungskategorie:
+          allOf:
+          - $ref: '#/components/schemas/GGBefoerderungskategorieEnum'
+          title: Beförderungskategorie
+          minimum: 0
+          maximum: 32767
+        lq_grenze:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+          nullable: true
+          title: LQ-Grenze je Innenverpackung
+          description: ADR 3.4 / Tabelle A Spalte 7a. Leer oder 0 = LQ nicht zulässig.
+        lq_einheit:
+          $ref: '#/components/schemas/GGMengeneinheitEnum'
+        eq_code:
+          allOf:
+          - $ref: '#/components/schemas/GGEQCodeEnum'
+          description: |-
+            Freigestellte Mengen nach ADR 3.5 (Tabelle A Spalte 7b).
+
+            * `E0` - E0 (keine freigestellte Menge)
+            * `E1` - E1
+            * `E2` - E2
+            * `E3` - E3
+            * `E4` - E4
+            * `E5` - E5
+        umweltgefaehrdend:
+          type: boolean
+          title: Umweltgefährdend
+          description: Kennzeichen „umweltgefährdender Stoff“ (5.2.1.8).
+        sondervorschriften:
+          type: string
+          maxLength: 100
+        technische_benennung:
+          type: string
+          description: Bei N.A.G.-Einträgen Pflicht (3.1.2.8), z. B. „enthält Xylol“.
+          maxLength: 200
+        menge_je_einheit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          title: Nettomenge je Artikeleinheit
+          description: 'Basis der 1000-Punkte-Berechnung (1.1.3.6.3): Liter oder kg
+            Nettomenge; bei Gegenständen Bruttomasse, bei Gasen Nennfassungsraum.'
+        mengeneinheit:
+          $ref: '#/components/schemas/GGMengeneinheitEnum'
+        brutto_kg_je_einheit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+          title: Bruttomasse je Einheit (kg)
+          description: Für LQ-Summen und Beförderungspapier; leer = Artikelgewicht.
+        verpackung:
+          type: string
+          title: Art der Verpackung
+          description: Für das Beförderungspapier (5.4.1.1.1 e), z. B. „Kanister 3H1“.
+          maxLength: 80
+        lq:
+          type: boolean
+          title: Versand als begrenzte Menge (LQ)
+          description: Innenverpackung höchstens LQ-Grenze; zählt nicht zu den 1000
+            Punkten.
+        eq:
+          type: boolean
+          title: Versand als freigestellte Menge (EQ)
+        aktiv:
+          type: boolean
+        muster:
+          type: string
+          readOnly: true
+        befoerderungstext:
+          type: string
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+      required:
+      - artikel
+      - artikelbezeichnung
+      - artikelnummer
+      - befoerderungstext
+      - geaendert_am
+      - id
+      - muster
     Aufgabe:
       type: object
       properties:
@@ -21022,6 +22446,14 @@ components:
         * `OFFEN` - Nicht zugeordnet
         * `VERRECHNUNG` - Auf Verrechnungskonto (ungeklärt)
         * `GEBUCHT` - Zugeordnet und gebucht
+    BefoerderungspapierStatusEnum:
+      enum:
+      - ARCHIVIERT
+      - STORNIERT
+      type: string
+      description: |-
+        * `ARCHIVIERT` - Archiviert
+        * `STORNIERT` - Storniert
     Befund:
       type: object
       properties:
@@ -22621,6 +24053,7 @@ components:
             * `rma_beleg` - rma_beleg
             * `rma_retourenschein` - rma_retourenschein
             * `paketversand_etikett` - paketversand_etikett
+            * `gefahrgut_papier` - gefahrgut_papier
             * `raw` - raw
         quelle_id:
           type: integer
@@ -22656,6 +24089,7 @@ components:
       - rma_beleg
       - rma_retourenschein
       - paketversand_etikett
+      - gefahrgut_papier
       - raw
       type: string
       description: |-
@@ -22664,6 +24098,7 @@ components:
         * `rma_beleg` - rma_beleg
         * `rma_retourenschein` - rma_retourenschein
         * `paketversand_etikett` - paketversand_etikett
+        * `gefahrgut_papier` - gefahrgut_papier
         * `raw` - raw
     Druckauftrag:
       type: object
@@ -23587,6 +25022,7 @@ components:
       - PACKSTUECK
       - INVENTUR
       - VERSAND
+      - GEFAHRGUT
       - FREI
       type: string
       description: |-
@@ -23597,6 +25033,7 @@ components:
         * `PACKSTUECK` - Packstück (Lieferschein)
         * `INVENTUR` - Zähletikett (Inventur)
         * `VERSAND` - Versandetikett (Paketversand)
+        * `GEFAHRGUT` - Gefahrgut-Kennzeichnung (ADR)
         * `FREI` - Frei (ohne Datenquelle)
     EtikettenVariablen:
       type: object
@@ -23906,6 +25343,7 @@ components:
             * `PACKSTUECK` - Packstück (Lieferschein)
             * `INVENTUR` - Zähletikett (Inventur)
             * `VERSAND` - Versandetikett (Paketversand)
+            * `GEFAHRGUT` - Gefahrgut-Kennzeichnung (ADR)
             * `FREI` - Frei (ohne Datenquelle)
         format:
           type: integer
@@ -23992,6 +25430,7 @@ components:
             * `PACKSTUECK` - Packstück (Lieferschein)
             * `INVENTUR` - Zähletikett (Inventur)
             * `VERSAND` - Versandetikett (Paketversand)
+            * `GEFAHRGUT` - Gefahrgut-Kennzeichnung (ADR)
             * `FREI` - Frei (ohne Datenquelle)
         format:
           type: integer
@@ -24250,6 +25689,460 @@ components:
         * `NACHARBEIT` - Nacharbeit durch Lieferant
         * `RUECKSENDUNG` - Rücksendung
         * `SONDERFREIGABE` - Sonderfreigabe (Verwendung trotz Abweichung)
+    Freigabe:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        dienstleister:
+          type: integer
+          title: Versanddienstleister
+        dienstleister_name:
+          type: string
+          readOnly: true
+        gefahrgut_erlaubt:
+          type: boolean
+          title: Gefahrgut (volle ADR-Vorschriften) erlaubt
+          description: Nur setzen, wenn ein Gefahrgutvertrag mit dem Dienstleister
+            besteht.
+        lq_erlaubt:
+          type: boolean
+          title: Begrenzte Mengen (LQ) erlaubt
+        eq_erlaubt:
+          type: boolean
+          title: Freigestellte Mengen (EQ) erlaubt
+        bemerkung:
+          type: string
+          title: Bemerkung / Vertrag
+          maxLength: 300
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+      required:
+      - dienstleister
+      - dienstleister_name
+      - geaendert_am
+      - id
+    GGBefoerderungskategorieEnum:
+      enum:
+      - 0
+      - 1
+      - 2
+      - 3
+      - 4
+      type: integer
+      description: |-
+        * `0` - 0 (keine Freistellung nach 1.1.3.6)
+        * `1` - 1 (Faktor 50)
+        * `2` - 2 (Faktor 3)
+        * `3` - 3 (Faktor 1)
+        * `4` - 4 (Faktor 0, unbegrenzt)
+    GGEQCodeEnum:
+      enum:
+      - E0
+      - E1
+      - E2
+      - E3
+      - E4
+      - E5
+      type: string
+      description: |-
+        * `E0` - E0 (keine freigestellte Menge)
+        * `E1` - E1
+        * `E2` - E2
+        * `E3` - E3
+        * `E4` - E4
+        * `E5` - E5
+    GGGrund:
+      type: object
+      properties:
+        grund:
+          type: string
+          maxLength: 300
+      required:
+      - grund
+    GGImport:
+      type: object
+      properties:
+        datei:
+          type: string
+          format: uri
+          description: CSV (UTF-8 oder Windows-1252, Trenner „;“ oder „,“).
+      required:
+      - datei
+    GGImportErgebnis:
+      type: object
+      properties:
+        angelegt:
+          type: integer
+        aktualisiert:
+          type: integer
+        fehler:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: '[{zeile, meldung}]'
+        meldung:
+          type: string
+      required:
+      - aktualisiert
+      - angelegt
+      - fehler
+      - meldung
+    GGLieferschein:
+      type: object
+      properties:
+        id:
+          type: integer
+        nummer:
+          type: string
+        name:
+          type: string
+        ort:
+          type: string
+        lieferdatum:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+        papier:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - lieferdatum
+      - name
+      - nummer
+      - ort
+      - papier
+      - status
+    GGMengeneinheitEnum:
+      enum:
+      - L
+      - KG
+      type: string
+      description: |-
+        * `L` - Liter
+        * `KG` - kg
+    GGPapierErzeugen:
+      type: object
+      properties:
+        lieferung:
+          type: integer
+          description: ID des Lieferscheins (vertrieb.Lieferung).
+      required:
+      - lieferung
+    GGProtokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/GGProtokollAktionEnum'
+          readOnly: true
+        bezug:
+          type: string
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - aktion
+      - benutzer
+      - bezug
+      - id
+      - text
+      - zeitpunkt
+    GGProtokollAktionEnum:
+      enum:
+      - UN
+      - IMPORT
+      - ARTIKEL
+      - ART_WEG
+      - SDB
+      - SDB_PRUEF
+      - PAPIER
+      - STORNO
+      - FREIGABE
+      - SPERRE
+      type: string
+      description: |-
+        * `UN` - UN-Nummer gepflegt
+        * `IMPORT` - CSV-Import UN-Nummern
+        * `ARTIKEL` - Gefahrgutdaten Artikel gepflegt
+        * `ART_WEG` - Gefahrgutdaten Artikel entfernt
+        * `SDB` - Sicherheitsdatenblatt erfasst
+        * `SDB_PRUEF` - SDB-Prüfung
+        * `PAPIER` - Beförderungspapier erzeugt
+        * `STORNO` - Beförderungspapier storniert
+        * `FREIGABE` - Dienstleister-Freigabe gepflegt
+        * `SPERRE` - Versand gesperrt/gewarnt
+    GGPruefung:
+      type: object
+      properties:
+        lieferung:
+          type: integer
+        lieferschein:
+          type: string
+        hat_gefahrgut:
+          type: boolean
+        ok:
+          type: boolean
+        positionen:
+          type: array
+          items: {}
+          readOnly: true
+        ergebnis:
+          $ref: '#/components/schemas/GGPunkteergebnis'
+        absender:
+          type: object
+          additionalProperties: {}
+        empfaenger:
+          type: object
+          additionalProperties: {}
+        fehler:
+          type: array
+          items:
+            type: string
+        warnungen:
+          type: array
+          items:
+            type: string
+      required:
+      - absender
+      - empfaenger
+      - ergebnis
+      - fehler
+      - hat_gefahrgut
+      - lieferschein
+      - lieferung
+      - ok
+      - positionen
+      - warnungen
+    GGPunkteAnfrage:
+      type: object
+      properties:
+        zeilen:
+          type: array
+          items:
+            $ref: '#/components/schemas/GGPunkteZeile'
+      required:
+      - zeilen
+    GGPunkteZeile:
+      type: object
+      properties:
+        kategorie:
+          type: integer
+          maximum: 4
+          minimum: 0
+          description: Beförderungskategorie 0–4
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          description: kg bzw. Liter nach ADR 1.1.3.6.3
+        lq:
+          type: boolean
+          default: false
+        eq:
+          type: boolean
+          default: false
+        brutto_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          default: '0.000'
+      required:
+      - kategorie
+      - menge
+    GGPunkteergebnis:
+      type: object
+      properties:
+        je_kategorie:
+          type: object
+          additionalProperties:
+            type: string
+            format: decimal
+            pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+        punkte:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          nullable: true
+          description: null = Kategorie 0 enthalten (unbegrenzt)
+        kategorie0:
+          type: boolean
+        freistellung:
+          type: boolean
+        lq_brutto_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+        lq_positionen:
+          type: integer
+        eq_positionen:
+          type: integer
+        lq_fahrzeug_kennzeichnung:
+          type: boolean
+        text:
+          type: string
+      required:
+      - eq_positionen
+      - freistellung
+      - je_kategorie
+      - kategorie0
+      - lq_brutto_kg
+      - lq_fahrzeug_kennzeichnung
+      - lq_positionen
+      - punkte
+      - text
+    GGSDBStatus:
+      type: object
+      properties:
+        artikel:
+          type: integer
+        artikelnummer:
+          type: string
+        bezeichnung:
+          type: string
+        status:
+          type: string
+          description: OK, BALD, VERALTET oder FEHLT
+        text:
+          type: string
+        sdb:
+          type: integer
+          nullable: true
+        version:
+          type: string
+          nullable: true
+        pruefen_bis:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - artikel
+      - artikelnummer
+      - bezeichnung
+      - pruefen_bis
+      - status
+      - text
+    GGSDBUpload:
+      type: object
+      properties:
+        artikel:
+          type: integer
+        datei:
+          type: string
+          format: uri
+          description: Sicherheitsdatenblatt als PDF.
+        version:
+          type: string
+          maxLength: 30
+        ausgabedatum:
+          type: string
+          format: date
+        sprache:
+          allOf:
+          - $ref: '#/components/schemas/GGSpracheEnum'
+          default: de
+        gueltig_bis:
+          type: string
+          format: date
+          nullable: true
+        ueberpruefung_monate:
+          type: integer
+          maximum: 120
+          minimum: 1
+          nullable: true
+        hersteller:
+          type: string
+          default: ''
+          maxLength: 200
+        bemerkung:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - artikel
+      - ausgabedatum
+      - datei
+      - version
+    GGSpracheEnum:
+      enum:
+      - de
+      - en
+      - fr
+      - it
+      - nl
+      - pl
+      - es
+      - cs
+      type: string
+      description: |-
+        * `de` - Deutsch
+        * `en` - Englisch
+        * `fr` - Französisch
+        * `it` - Italienisch
+        * `nl` - Niederländisch
+        * `pl` - Polnisch
+        * `es` - Spanisch
+        * `cs` - Tschechisch
+    GGTunnelcodeEnum:
+      enum:
+      - B
+      - B1000C
+      - B/D
+      - B/E
+      - C
+      - C5000D
+      - C/D
+      - C/E
+      - D
+      - D/E
+      - E
+      - '-'
+      type: string
+      description: |-
+        * `` - nicht angegeben
+        * `B` - B
+        * `B1000C` - B1000C
+        * `B/D` - B/D
+        * `B/E` - B/E
+        * `C` - C
+        * `C5000D` - C5000D
+        * `C/D` - C/D
+        * `C/E` - C/E
+        * `D` - D
+        * `D/E` - D/E
+        * `E` - E
+        * `-` - – (keine Beschränkung)
+    GGVerpackungsgruppeEnum:
+      enum:
+      - I
+      - II
+      - III
+      type: string
+      description: |-
+        * `` - keine
+        * `I` - I (hohe Gefahr)
+        * `II` - II (mittlere Gefahr)
+        * `III` - III (geringe Gefahr)
     Geschaeftspartner:
       type: object
       properties:
@@ -28086,6 +29979,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Anlagenklasse'
+    PaginatedArtikelGefahrgutList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArtikelGefahrgut'
     PaginatedArtikelList:
       type: object
       required:
@@ -29031,6 +30959,146 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Fertigungsauftrag'
+    PaginatedFreigabeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Freigabe'
+    PaginatedGGLieferscheinList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GGLieferschein'
+    PaginatedGGProtokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GGProtokoll'
+    PaginatedGGSDBStatusList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GGSDBStatus'
     PaginatedGeschaeftspartnerList:
       type: object
       required:
@@ -29871,6 +31939,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OP'
+    PaginatedPapierList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Papier'
     PaginatedPlanArbeitsgangList:
       type: object
       required:
@@ -30431,6 +32534,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Rueckmeldung'
+    PaginatedSDBList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SDB'
     PaginatedSachkontoList:
       type: object
       required:
@@ -30851,6 +32989,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Tour'
+    PaginatedUNNummerList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UNNummer'
     PaginatedUStMeldezeileList:
       type: object
       required:
@@ -31770,6 +33943,98 @@ components:
       - laenge_cm
       - lfd_nr
       - paketnummer
+    Papier:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        lieferung:
+          type: integer
+          readOnly: true
+          title: Lieferschein
+        lieferschein:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/BefoerderungspapierStatusEnum'
+          readOnly: true
+        punkte:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Punkte (1.1.3.6)
+          description: Leer = Kategorie 0 enthalten (unbegrenzt).
+        freistellung:
+          type: boolean
+          readOnly: true
+          title: Freistellung nach 1.1.3.6
+        inhalt_sha256:
+          type: string
+          readOnly: true
+          title: SHA-256 Inhalt
+        inhalt_ok:
+          type: boolean
+          readOnly: true
+        pdf_sha256:
+          type: string
+          readOnly: true
+          title: SHA-256 PDF
+        dokument:
+          type: integer
+          readOnly: true
+          title: PDF im DMS
+        dokument_nummer:
+          type: string
+          readOnly: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        storno_grund:
+          type: string
+          readOnly: true
+          title: Stornogrund
+        storniert_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        storniert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        daten:
+          readOnly: true
+      required:
+      - daten
+      - dokument
+      - dokument_nummer
+      - erstellt_am
+      - erstellt_von
+      - freistellung
+      - id
+      - inhalt_ok
+      - inhalt_sha256
+      - lieferschein
+      - lieferung
+      - nummer
+      - pdf_sha256
+      - punkte
+      - status
+      - storniert_am
+      - storniert_von
+      - storno_grund
     PartnerQuelleEnum:
       enum:
       - MANUELL
@@ -32029,6 +34294,144 @@ components:
             liegt vor → Präferenzzollsatz.
         aktiv:
           type: boolean
+    PatchedArtikelGefahrgut:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        artikel:
+          type: integer
+        artikelnummer:
+          type: string
+          readOnly: true
+        artikelbezeichnung:
+          type: string
+          readOnly: true
+        un_eintrag:
+          type: integer
+          nullable: true
+          title: Eintrag im UN-Stamm
+          description: Vorlage für die ADR-Felder; die Werte am Artikel sind maßgeblich.
+        un_nummer:
+          type: string
+          pattern: ^\d{4}$
+          maxLength: 4
+        benennung:
+          type: string
+          title: Offizielle Benennung
+          description: Offizielle Benennung für die Beförderung (ADR 3.1.2), in Großbuchstaben.
+          maxLength: 300
+        klasse:
+          type: string
+          title: Klasse/Unterklasse
+          pattern: ^(1(\.[1-6])?|2(\.[1-3])?|3|4\.[1-3]|5\.[12]|6\.[12]|7|8|9)$
+          maxLength: 4
+        klassifizierungscode:
+          type: string
+          maxLength: 10
+        nebengefahren:
+          oneOf:
+          - type: string
+            pattern: ^$|^[0-9.]+(\+[0-9.]+)*$
+            maxLength: 30
+          - type: string
+            maxLength: 0
+        verpackungsgruppe:
+          oneOf:
+          - $ref: '#/components/schemas/GGVerpackungsgruppeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        gefahrzettel:
+          type: string
+          title: Gefahrzettel (Muster)
+          description: Muster-Nummern der Gefahrzettel nach 5.2.2.2.2, z. B. „3“ oder
+            „8+6.1“. Leer = wie Klasse + Nebengefahren.
+          maxLength: 30
+        tunnelcode:
+          title: Tunnelbeschränkungscode
+          oneOf:
+          - $ref: '#/components/schemas/GGTunnelcodeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        befoerderungskategorie:
+          allOf:
+          - $ref: '#/components/schemas/GGBefoerderungskategorieEnum'
+          title: Beförderungskategorie
+          minimum: 0
+          maximum: 32767
+        lq_grenze:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+          nullable: true
+          title: LQ-Grenze je Innenverpackung
+          description: ADR 3.4 / Tabelle A Spalte 7a. Leer oder 0 = LQ nicht zulässig.
+        lq_einheit:
+          $ref: '#/components/schemas/GGMengeneinheitEnum'
+        eq_code:
+          allOf:
+          - $ref: '#/components/schemas/GGEQCodeEnum'
+          description: |-
+            Freigestellte Mengen nach ADR 3.5 (Tabelle A Spalte 7b).
+
+            * `E0` - E0 (keine freigestellte Menge)
+            * `E1` - E1
+            * `E2` - E2
+            * `E3` - E3
+            * `E4` - E4
+            * `E5` - E5
+        umweltgefaehrdend:
+          type: boolean
+          title: Umweltgefährdend
+          description: Kennzeichen „umweltgefährdender Stoff“ (5.2.1.8).
+        sondervorschriften:
+          type: string
+          maxLength: 100
+        technische_benennung:
+          type: string
+          description: Bei N.A.G.-Einträgen Pflicht (3.1.2.8), z. B. „enthält Xylol“.
+          maxLength: 200
+        menge_je_einheit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          title: Nettomenge je Artikeleinheit
+          description: 'Basis der 1000-Punkte-Berechnung (1.1.3.6.3): Liter oder kg
+            Nettomenge; bei Gegenständen Bruttomasse, bei Gasen Nennfassungsraum.'
+        mengeneinheit:
+          $ref: '#/components/schemas/GGMengeneinheitEnum'
+        brutto_kg_je_einheit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+          title: Bruttomasse je Einheit (kg)
+          description: Für LQ-Summen und Beförderungspapier; leer = Artikelgewicht.
+        verpackung:
+          type: string
+          title: Art der Verpackung
+          description: Für das Beförderungspapier (5.4.1.1.1 e), z. B. „Kanister 3H1“.
+          maxLength: 80
+        lq:
+          type: boolean
+          title: Versand als begrenzte Menge (LQ)
+          description: Innenverpackung höchstens LQ-Grenze; zählt nicht zu den 1000
+            Punkten.
+        eq:
+          type: boolean
+          title: Versand als freigestellte Menge (EQ)
+        aktiv:
+          type: boolean
+        muster:
+          type: string
+          readOnly: true
+        befoerderungstext:
+          type: string
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
     PatchedAusfallzeit:
       type: object
       properties:
@@ -32715,6 +35118,7 @@ components:
             * `PACKSTUECK` - Packstück (Lieferschein)
             * `INVENTUR` - Zähletikett (Inventur)
             * `VERSAND` - Versandetikett (Paketversand)
+            * `GEFAHRGUT` - Gefahrgut-Kennzeichnung (ADR)
             * `FREI` - Frei (ohne Datenquelle)
         format:
           type: integer
@@ -32863,6 +35267,38 @@ components:
           items:
             $ref: '#/components/schemas/Arbeitsgang'
           readOnly: true
+    PatchedFreigabe:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        dienstleister:
+          type: integer
+          title: Versanddienstleister
+        dienstleister_name:
+          type: string
+          readOnly: true
+        gefahrgut_erlaubt:
+          type: boolean
+          title: Gefahrgut (volle ADR-Vorschriften) erlaubt
+          description: Nur setzen, wenn ein Gefahrgutvertrag mit dem Dienstleister
+            besteht.
+        lq_erlaubt:
+          type: boolean
+          title: Begrenzte Mengen (LQ) erlaubt
+        eq_erlaubt:
+          type: boolean
+          title: Freigestellte Mengen (EQ) erlaubt
+        bemerkung:
+          type: string
+          title: Bemerkung / Vertrag
+          maxLength: 300
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
     PatchedGeschaeftspartner:
       type: object
       properties:
@@ -33789,6 +36225,105 @@ components:
           items:
             $ref: '#/components/schemas/StuecklistenPosition'
           readOnly: true
+    PatchedUNNummer:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        un_nummer:
+          type: string
+          pattern: ^\d{4}$
+          maxLength: 4
+        benennung:
+          type: string
+          title: Offizielle Benennung
+          description: Offizielle Benennung für die Beförderung (ADR 3.1.2), in Großbuchstaben.
+          maxLength: 300
+        klasse:
+          type: string
+          title: Klasse/Unterklasse
+          pattern: ^(1(\.[1-6])?|2(\.[1-3])?|3|4\.[1-3]|5\.[12]|6\.[12]|7|8|9)$
+          maxLength: 4
+        klassifizierungscode:
+          type: string
+          maxLength: 10
+        nebengefahren:
+          oneOf:
+          - type: string
+            pattern: ^$|^[0-9.]+(\+[0-9.]+)*$
+            maxLength: 30
+          - type: string
+            maxLength: 0
+        verpackungsgruppe:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/GGVerpackungsgruppeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        gefahrzettel:
+          type: string
+          title: Gefahrzettel (Muster)
+          description: Muster-Nummern der Gefahrzettel nach 5.2.2.2.2, z. B. „3“ oder
+            „8+6.1“. Leer = wie Klasse + Nebengefahren.
+          maxLength: 30
+        tunnelcode:
+          title: Tunnelbeschränkungscode
+          oneOf:
+          - $ref: '#/components/schemas/GGTunnelcodeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        befoerderungskategorie:
+          allOf:
+          - $ref: '#/components/schemas/GGBefoerderungskategorieEnum'
+          title: Beförderungskategorie
+          minimum: 0
+          maximum: 32767
+        lq_grenze:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+          nullable: true
+          title: LQ-Grenze je Innenverpackung
+          description: ADR 3.4 / Tabelle A Spalte 7a. Leer oder 0 = LQ nicht zulässig.
+        lq_einheit:
+          $ref: '#/components/schemas/GGMengeneinheitEnum'
+        eq_code:
+          allOf:
+          - $ref: '#/components/schemas/GGEQCodeEnum'
+          description: |-
+            Freigestellte Mengen nach ADR 3.5 (Tabelle A Spalte 7b).
+
+            * `E0` - E0 (keine freigestellte Menge)
+            * `E1` - E1
+            * `E2` - E2
+            * `E3` - E3
+            * `E4` - E4
+            * `E5` - E5
+        umweltgefaehrdend:
+          type: boolean
+          title: Umweltgefährdend
+          description: Kennzeichen „umweltgefährdender Stoff“ (5.2.1.8).
+        sondervorschriften:
+          type: string
+          maxLength: 100
+        variante:
+          type: string
+          default: ''
+          description: Unterscheidet mehrere Einträge gleicher UN-Nummer und Verpackungsgruppe
+            (z. B. unterschiedliche Klassifizierungscodes).
+          maxLength: 40
+        muster:
+          type: string
+          readOnly: true
+        aktiv:
+          type: boolean
+        bemerkung:
+          type: string
+          maxLength: 300
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
     PatchedVerrechnung:
       type: object
       properties:
@@ -36335,6 +38870,96 @@ components:
       - code
       - id
       - zeitpunkt
+    SDB:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        artikel:
+          type: integer
+          readOnly: true
+        artikelnummer:
+          type: string
+          readOnly: true
+        version:
+          type: string
+          readOnly: true
+        ausgabedatum:
+          type: string
+          format: date
+          readOnly: true
+          title: Ausgabedatum / Überarbeitet am
+        sprache:
+          allOf:
+          - $ref: '#/components/schemas/GGSpracheEnum'
+          readOnly: true
+          default: de
+        hersteller:
+          type: string
+          readOnly: true
+          title: Hersteller/Lieferant
+        gueltig_bis:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Gültig bis
+          description: Leer = Ausgabedatum + Überprüfungsintervall.
+        ueberpruefung_monate:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Überprüfungsintervall (Monate)
+          description: Leer = Standard aus ERP_GEFAHRGUT_SDB_MONATE (36 Monate).
+        pruefen_bis:
+          type: string
+          format: date
+          readOnly: true
+        veraltet:
+          type: boolean
+          readOnly: true
+        dokument:
+          type: integer
+          readOnly: true
+          title: DMS-Dokument
+        dokument_nummer:
+          type: string
+          readOnly: true
+        sha256:
+          type: string
+          readOnly: true
+          title: SHA-256 der Datei
+        bemerkung:
+          type: string
+          readOnly: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Erfasst am
+      required:
+      - artikel
+      - artikelnummer
+      - ausgabedatum
+      - bemerkung
+      - dokument
+      - dokument_nummer
+      - erstellt_am
+      - erstellt_von
+      - gueltig_bis
+      - hersteller
+      - id
+      - pruefen_bis
+      - sha256
+      - sprache
+      - ueberpruefung_monate
+      - veraltet
+      - version
     Sachkonto:
       type: object
       properties:
@@ -37729,6 +40354,112 @@ components:
         * `ZUGESTELLT` - Zugestellt
         * `PROBLEM` - Zustellproblem
         * `RUECKLAUF` - Rücklauf an Absender
+    UNNummer:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        un_nummer:
+          type: string
+          pattern: ^\d{4}$
+          maxLength: 4
+        benennung:
+          type: string
+          title: Offizielle Benennung
+          description: Offizielle Benennung für die Beförderung (ADR 3.1.2), in Großbuchstaben.
+          maxLength: 300
+        klasse:
+          type: string
+          title: Klasse/Unterklasse
+          pattern: ^(1(\.[1-6])?|2(\.[1-3])?|3|4\.[1-3]|5\.[12]|6\.[12]|7|8|9)$
+          maxLength: 4
+        klassifizierungscode:
+          type: string
+          maxLength: 10
+        nebengefahren:
+          oneOf:
+          - type: string
+            pattern: ^$|^[0-9.]+(\+[0-9.]+)*$
+            maxLength: 30
+          - type: string
+            maxLength: 0
+        verpackungsgruppe:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/GGVerpackungsgruppeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        gefahrzettel:
+          type: string
+          title: Gefahrzettel (Muster)
+          description: Muster-Nummern der Gefahrzettel nach 5.2.2.2.2, z. B. „3“ oder
+            „8+6.1“. Leer = wie Klasse + Nebengefahren.
+          maxLength: 30
+        tunnelcode:
+          title: Tunnelbeschränkungscode
+          oneOf:
+          - $ref: '#/components/schemas/GGTunnelcodeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        befoerderungskategorie:
+          allOf:
+          - $ref: '#/components/schemas/GGBefoerderungskategorieEnum'
+          title: Beförderungskategorie
+          minimum: 0
+          maximum: 32767
+        lq_grenze:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+          nullable: true
+          title: LQ-Grenze je Innenverpackung
+          description: ADR 3.4 / Tabelle A Spalte 7a. Leer oder 0 = LQ nicht zulässig.
+        lq_einheit:
+          $ref: '#/components/schemas/GGMengeneinheitEnum'
+        eq_code:
+          allOf:
+          - $ref: '#/components/schemas/GGEQCodeEnum'
+          description: |-
+            Freigestellte Mengen nach ADR 3.5 (Tabelle A Spalte 7b).
+
+            * `E0` - E0 (keine freigestellte Menge)
+            * `E1` - E1
+            * `E2` - E2
+            * `E3` - E3
+            * `E4` - E4
+            * `E5` - E5
+        umweltgefaehrdend:
+          type: boolean
+          title: Umweltgefährdend
+          description: Kennzeichen „umweltgefährdender Stoff“ (5.2.1.8).
+        sondervorschriften:
+          type: string
+          maxLength: 100
+        variante:
+          type: string
+          default: ''
+          description: Unterscheidet mehrere Einträge gleicher UN-Nummer und Verpackungsgruppe
+            (z. B. unterschiedliche Klassifizierungscodes).
+          maxLength: 40
+        muster:
+          type: string
+          readOnly: true
+        aktiv:
+          type: boolean
+        bemerkung:
+          type: string
+          maxLength: 300
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+      required:
+      - benennung
+      - geaendert_am
+      - id
+      - klasse
+      - muster
+      - un_nummer
     UStAbgabe:
       type: object
       properties:
