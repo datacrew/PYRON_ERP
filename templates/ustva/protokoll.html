@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}USt-Protokoll{% endblock %}
+{% block content %}
+{% include "ustva/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-8 col-md-4"><label class="form-label small mb-1" for="aktion">Aktion</label><select class="form-select form-select-sm" name="aktion" id="aktion"><option value="">alle</option>{% for k, v in aktionen %}<option value="{{ k }}"{% if aktion == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Meldung</th><th>Aktion</th><th>Text</th><th>Benutzer</th></tr></thead>
+<tbody>{% for p in page_obj %}<tr>
+  <td data-label="Zeitpunkt">{{ p.zeitpunkt|date:"d.m.Y H:i" }}</td>
+  <td data-label="Meldung">{% if p.meldung %}<a href="{% url 'ustva:meldung_detail' p.meldung.pk %}">{{ p.meldung_nummer }}</a>{% else %}{{ p.meldung_nummer|default:"–" }}{% endif %}</td>
+  <td data-label="Aktion">{{ p.get_aktion_display }}</td>
+  <td data-label="Text" class="small text-break">{{ p.text }}</td>
+  <td data-label="Benutzer">{{ p.benutzer|default:"–" }}</td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Einträge.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

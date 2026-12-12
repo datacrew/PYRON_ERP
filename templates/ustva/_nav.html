@@ -1,0 +1,10 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-percent"></i> Umsatzsteuer-Meldungen</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'core:hilfe_artikel' 'ustva' %}"><i class="bi bi-question-circle"></i> Hilfe</a>
+  {% if darf_anlegen and aktiv != 'einstellungen' and aktiv != 'zuordnungen' %}<a class="btn btn-sm btn-primary" href="{% url 'ustva:meldung_neu' %}"><i class="bi bi-plus"></i> Meldung erzeugen</a>{% endif %}</div></div>
+<ul class="nav nav-tabs small mb-3 flex-nowrap overflow-auto">
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'index' %}active{% endif %}" href="{% url 'ustva:index' %}">Fristen</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'meldungen' %}active{% endif %}" href="{% url 'ustva:meldungen' %}">Meldungen</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'zuordnungen' %}active{% endif %}" href="{% url 'ustva:zuordnungen' %}">Steuerschlüssel</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'protokoll' %}active{% endif %}" href="{% url 'ustva:protokoll' %}">Protokoll</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'einstellungen' %}active{% endif %}" href="{% url 'ustva:einstellungen' %}">Einstellungen</a></li>
+</ul>

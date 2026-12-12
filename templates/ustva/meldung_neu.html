@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Umsatzsteuer-Meldung erzeugen{% endblock %}
+{% block content %}
+{% include "ustva/_nav.html" %}
+<div class="card"><div class="card-body">
+  <h2 class="h5">Meldung erzeugen</h2>
+  <p class="small text-muted">Berechnet die Werte aus den Buchungszeilen der Finanzbuchhaltung mit Steuerschlüssel (Belegdatum im Zeitraum): UStVA je Kennzahl, ZM je USt-IdNr. des Erwerbers und Art, OSS je Mitgliedstaat und Steuersatz. Monat oder Quartal richten sich nach den Einstellungen. Existiert für den Zeitraum schon ein Entwurf, wird er neu berechnet.</p>
+  <form method="post">{% csrf_token %}{% include "generic/_formfelder.html" %}
+    <div class="mt-3 d-flex gap-2"><button class="btn btn-primary">Erzeugen</button><a class="btn btn-outline-secondary" href="{% url 'ustva:meldungen' %}">Abbrechen</a></div></form>
+</div></div>
+{% endblock %}

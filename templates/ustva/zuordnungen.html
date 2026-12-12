@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Steuerschlüssel-Zuordnung{% endblock %}
+{% block content %}
+{% include "ustva/_nav.html" %}
+<p class="small text-muted">Die UStVA-Kennzahlen stammen aus den Fibu-Steuerschlüsseln (Kz Bemessung, Kz Steuer, Kz Vorsteuer – Pflege unter Finanzbuchhaltung → Steuerschlüssel). Hier wird ergänzt, welche Schlüssel in die Zusammenfassende Meldung (Art L/S/D) bzw. in die OSS-Meldung (Bestimmungsland) gehen. Ohne Zuordnung gilt: Art „innergemeinschaftliche Lieferung“ → ZM-Art L. Schlüssel mit OSS-Land bleiben in der UStVA außen vor.</p>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Schlüssel</th><th>Art</th><th class="text-end">Satz</th><th>Kz Bem. / USt / VSt</th><th>ZM</th><th>OSS</th>{% if darf_aendern %}<th>Zuordnung ändern</th>{% endif %}</tr></thead>
+<tbody>{% for st in liste %}<tr>
+  <td data-label="Schlüssel" class="font-monospace">{{ st.code }}{% if not st.aktiv %} <span class="badge text-bg-light">inaktiv</span>{% endif %}</td>
+  <td data-label="Art">{{ st.get_art_display }}</td>
+  <td data-label="Satz" class="text-end">{{ st.satz|zahl:2 }} %</td>
+  <td data-label="Kz Bem. / USt / VSt">{{ st.kz_bemessung|default:"–" }} / {{ st.kz_steuer|default:"–" }} / {{ st.kz_vorsteuer|default:"–" }}</td>
+  <td data-label="ZM">{{ st.zm_wirksam|default:"–" }}</td>
+  <td data-label="OSS">{{ st.oss_wirksam|default:"–" }}</td>
+  {% if darf_aendern %}<td data-label="Zuordnung ändern"><form method="post" class="d-flex flex-wrap gap-2 align-items-center">{% csrf_token %}<input type="hidden" name="steuerschluessel" value="{{ st.pk }}">
+    <select class="form-select form-select-sm w-auto" name="zm_art" aria-label="ZM-Art {{ st.code }}">{% for k, v in zm_arten %}<option value="{{ k }}"{% if st.zuordnung.zm_art == k %} selected{% endif %}>{{ v|truncatechars:28 }}</option>{% endfor %}</select>
+    <select class="form-select form-select-sm w-auto" name="oss_land" aria-label="OSS-Land {{ st.code }}">{% for k, v in oss_laender %}<option value="{{ k }}"{% if st.zuordnung.oss_land == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+    <button class="btn btn-sm btn-outline-primary">Speichern</button></form></td>{% endif %}
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Steuerschlüssel im Kontenrahmen.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
