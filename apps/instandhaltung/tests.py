@@ -407,6 +407,14 @@ class OberflaecheTests(Basis):
             with self.subTest(name):
                 self.assertEqual(self.client.get(reverse(f"instandhaltung:{name}", args=args)).status_code, 200)
 
+    def test_hilfe_artikel_zuordnung_und_rechtefilter(self):
+        from apps.core import hilfe
+        hilfe.neu_laden()
+        self.assertEqual(hilfe.fuer_seite(self.ih, "instandhaltung:melden").slug, "instandhaltung")
+        self.assertIn("instandhaltung", {x.slug for x in hilfe.sichtbare(self.werker)})
+        ohne = get_user_model().objects.create_user("ih_ohne", password="x")
+        self.assertNotIn("instandhaltung", {x.slug for x in hilfe.sichtbare(ohne)})
+
     def test_query_budget_listen(self):
         for i in range(6):
             p = self.plan(code=f"QB-{i}", zaehler=self.zaehler(stand=i), intervall_zaehler=D("100"))
