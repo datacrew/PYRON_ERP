@@ -250,12 +250,12 @@ Ergänzt am 10.12.2026. Schätzungen in Personentagen (PT) als Spanne inkl. Test
 **Aufwand:** 6–10 PT
 
 **Abnahmekriterien:**
-- [ ] Preislisten mit Gültigkeit, Mengenstaffeln, Rabattmatrix (Kunden-/Artikelgruppe), Preisfindungsreihenfolge dokumentiert
-- [ ] Anzeige der Preisherkunft im Angebot/Auftrag
-- [ ] Tests: Preisfindung für alle Kombinationen und Prioritäten, Gültigkeitsgrenzen
-- [ ] Rechte: Preise pflegen getrennt von Belege erfassen
-- [ ] GoBD: festgeschriebene Belege behalten ihren Preis; Preisänderungen protokolliert
-- [ ] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
+- [x] Preislisten mit Gültigkeit, Mengenstaffeln, Rabattmatrix (Kunden-/Artikelgruppe), Preisfindungsreihenfolge dokumentiert
+- [x] Anzeige der Preisherkunft im Angebot/Auftrag
+- [x] Tests: Preisfindung für alle Kombinationen und Prioritäten, Gültigkeitsgrenzen
+- [x] Rechte: Preise pflegen getrennt von Belege erfassen
+- [x] GoBD: festgeschriebene Belege behalten ihren Preis; Preisänderungen protokolliert
+- [x] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
 
 ### E6 Prüfmittel & Qualitätsdokumentation (8D, Erstmuster)
 **Aufwand:** 8–12 PT

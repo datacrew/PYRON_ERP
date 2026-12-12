@@ -787,6 +787,16 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E4. Neue
 - ✅ Eigenes Recht „Gefahrgutdaten pflegen", Profil Gefahrgutbeauftragter; Tests, REST-API, Hilfe
 - **Rechtlicher Hinweis:** Die Umsetzung orientiert sich am ADR 2025 (Beförderungspapier 5.4.1, Freistellung 1.1.3.6, LQ 3.4, EQ 3.5). Die Software ersetzt keinen Gefahrgutbeauftragten: Stammdaten, Vorlagen und Abläufe sind vor dem Produktivbetrieb durch den Gefahrgutbeauftragten zu prüfen; die UN-Grunddaten sind nur ein Auszug und keine amtliche Tabelle A.
 
+### P5 / E5 – Preislisten, Staffeln & Rabattmatrix (**umgesetzt** auf Branch `feature/preisfindung`)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E5. Neue App `apps/preise`.
+- ✅ Preislisten (Kunde/Kundengruppe/alle) mit Gültigkeit, Priorität, Mengenstaffeln, Nettopreisliste
+- ✅ Rabattmatrix Kunde/Kundengruppe × Artikel/Artikelgruppe, Preisfindungsreihenfolge dokumentiert (`hilfe/preise.md`)
+- ✅ Preisherkunft je Position in Angebot, Auftrag und Beleg; Preisauskunft (Oberfläche und API)
+- ✅ Tests für alle Ebenen, Prioritäten, Matrix-Zellen und Gültigkeitsgrenzen
+- ✅ Recht „Preise pflegen“ getrennt von der Belegerfassung, Profil Preisverantwortlicher
+- ✅ GoBD: Preise in Positionen kopiert (festgeschriebene Belege unverändert), Preisprotokoll mit Trigger
+- offen/Grenzen: keine Währungspreislisten, keine Rabattkumulation, keine Einkaufspreislisten
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

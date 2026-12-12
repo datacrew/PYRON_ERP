@@ -1735,3 +1735,17 @@ Regeln:
 | `DienstleisterFreigabe` | Gefahrgut-Freigabe je Versanddienstleister (`gefahrgut_erlaubt`, `lq_erlaubt`, `eq_erlaubt`) |
 | `Befoerderungspapier` | Nummer (Nummernkreis `BEFOERDERUNGSPAPIER`), `lieferung`, `status`, `inhalt` (JSON, Pflichtangaben ADR 5.4.1) + `inhalt_sha256`, `punkte`, `freistellung`, `dokument` (PDF) + `pdf_sha256`, Storno-Felder; Trigger `gg_papier_gobd` (nur Storno) |
 | `GGProtokoll` | Unveränderbares Protokoll (Trigger `gg_protokoll_unveraenderlich`) |
+
+### Preise (P5 / Feature E5, `apps/preise`)
+
+| Modell | Zweck / wichtige Felder |
+|---|---|
+| `Kundengruppe`, `Artikelgruppe` | Gruppen der Preisfindung (`code`, `name`) |
+| `KundengruppeZuordnung`, `ArtikelgruppeZuordnung` | 1:1 Kunde → Kundengruppe bzw. Artikel → Artikelgruppe |
+| `Preisliste` | `code`, `partner` *oder* `kundengruppe` (beides leer = alle Kunden), `gueltig_ab`/`gueltig_bis`, `prioritaet` (kleiner gewinnt), `rabatt_erlaubt` (aus = Nettopreisliste), `aktiv` |
+| `Preislistenposition` | Staffelpreis: `preisliste`, `artikel`, `ab_menge`, `preis`; eindeutig je Liste/Artikel/Staffel |
+| `Rabattregel` | Matrixzelle: `partner`/`kundengruppe` × `artikel`/`artikelgruppe` (je leer = alle), `ab_menge`, `rabatt_prozent`, Gültigkeit, `aktiv` |
+| `Preisprotokoll` | `aktion` (ANGELEGT/GEAENDERT/GELOESCHT), `objekt`, `objekt_id`, `bezug`, `alt`/`neu` (JSON), `benutzer`, `zeitpunkt`; Trigger `preise_protokoll_unveraenderlich` |
+
+Zusätzlich: `vertrieb.AuftragPosition.preisherkunft` und `belege.BelegPosition.preisherkunft` (Text, nicht
+editierbar, nicht Teil der Beleg-Prüfsumme).
