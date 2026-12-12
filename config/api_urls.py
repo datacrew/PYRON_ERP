@@ -46,6 +46,7 @@ from apps.rma.api import RMAStatistikView, RueckgabegrundViewSet, Rueckgabeproto
 from apps.paketversand.api import SendungViewSet, VersanddienstleisterViewSet, VersandprotokollViewSet
 from apps.zoll.api import EinfuhrkalkulationViewSet, ZollsatzViewSet
 from apps.intrastat.api import IntrastatmeldungViewSet, IntrastatpositionViewSet
+from apps.ustva.api import UStMeldezeileViewSet, UStMeldungViewSet, UStProtokollViewSet
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -104,6 +105,9 @@ router.register("zoll/saetze", ZollsatzViewSet, basename="zoll-satz")
 router.register("zoll/kalkulationen", EinfuhrkalkulationViewSet, basename="zoll-kalkulation")
 router.register("intrastat/meldungen", IntrastatmeldungViewSet, basename="intrastat-meldung")
 router.register("intrastat/positionen", IntrastatpositionViewSet, basename="intrastat-position")
+router.register("ustva/meldungen", UStMeldungViewSet, basename="ustva-meldung")
+router.register("ustva/zeilen", UStMeldezeileViewSet, basename="ustva-zeile")
+router.register("ustva/protokoll", UStProtokollViewSet, basename="ustva-protokoll")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")

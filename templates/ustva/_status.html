@@ -1,0 +1,1 @@
+<span class="badge text-bg-{% if m.status == 'ABGEGEBEN' %}success{% elif m.status == 'FREIGEGEBEN' %}info{% else %}warning{% endif %}">{{ m.get_status_display }}</span>{% if m.korrektur_von_id %} <span class="badge text-bg-secondary">Korrektur</span>{% endif %}

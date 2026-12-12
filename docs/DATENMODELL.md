@@ -1634,3 +1634,44 @@ Regeln:
   `paketversand_packstueck_unveraenderlich` (weder UPDATE noch DELETE); `paketversand_sendung_gobd` (kein DELETE;
   `nummer`, `lieferung_id`, `dienstleister_id`, `erstellt_am` unveränderbar; `sendungsnummer` und Etikett
   (`etikett`, `etikett_sha256`) nach dem ersten Setzen unveränderbar; `STORNIERT` ist endgültig).
+
+
+### Umsatzsteuer-Voranmeldung, ZM und OSS (P5 / Feature E2, `apps/ustva`)
+
+```mermaid
+erDiagram
+    FIBU_STEUERSCHLUESSEL ||--o| STEUERZUORDNUNG : "steuerschluessel, CASCADE (ZM-Art / OSS-Land)"
+    USTMELDUNG ||--o{ USTMELDEZEILE : "meldung, CASCADE (nur Entwurf, per Trigger)"
+    USTMELDUNG |o--o{ USTMELDUNG : "korrektur_von, PROTECT (Korrekturmeldung)"
+    GESCHAEFTSPARTNER |o--o{ USTMELDEZEILE : "partner, PROTECT (ZM)"
+    USTMELDUNG |o--o{ USTPROTOKOLL : "meldung, SET_NULL (Nummer als Kopie)"
+    FIBU_BUCHUNGSZEILE }o--|| FIBU_STEUERSCHLUESSEL : "Datenquelle der Berechnung"
+```
+
+| Tabelle | Wichtige Felder | Schlüssel / Typen | Werte |
+|---|---|---|---|
+| `ustva_usteinstellung` (neu) | `steuernummer`, `voranmeldung_quartal`, `dauerfristverlaengerung`, `zm_quartal`, `oss_teilnahme`, `berater_name`, `berater_nummer`, `testmerker`, `geaendert_von_id`, `geaendert_am` | genau ein Datensatz (`laden()`) | `steuernummer` 13 Ziffern (ELSTER-Format); `testmerker` Default an |
+| `ustva_steuerzuordnung` (neu) | `steuerschluessel_id`, `zm_art`, `oss_land`, `geaendert_am` | unique `steuerschluessel_id` (1:1 zu `fibu_steuerschluessel`) | `zm_art`: leer, `L`, `S`, `D`; `oss_land`: EU-Länder ohne DE; nie beides zugleich |
+| `ustva_ustmeldung` (neu) | `nummer`, `art`, `jahr`, `zeitraumtyp`, `periode`, `von`, `bis`, `korrektur_von_id`, `korrekturgrund`, `status`, `anzahl_zeilen`, `summe_bemessung`, `summe_steuer`, `anzahl_buchungszeilen`, `werte_pruefsumme`, `berechnet_am`, `erstellt_von_id`, `erstellt_am`, `stb_name`, `stb_datum`, `stb_vermerk`, `freigabe_erfasst_von_id`, `freigabe_erfasst_am`, `abgegeben_von_id`, `abgegeben_am`, `uebermittelt_am`, `transferticket`, `dateiname`, `xml_datei`, `csv_datei`, `pruefsumme_xml`, `pruefsumme_csv` | unique `nummer` (Nummernkreis `UST_MELDUNG`, `UST-JJJJ-nnnn`); unique (`art`, `jahr`, `zeitraumtyp`, `periode`) für Originale (`ust_ein_original_je_zeitraum`, Bedingung `korrektur_von IS NULL`); Check `periode` 1–12, `von ≤ bis` | `art`: `USTVA`, `ZM`, `OSS`; `zeitraumtyp`: `MONAT`, `QUARTAL`; `status`: `ENTWURF`, `FREIGEGEBEN`, `ABGEGEBEN`; `summe_steuer` = Kz 83 (UStVA) bzw. Steuer gesamt (OSS) |
+| `ustva_ustmeldezeile` (neu) | `meldung_id`, `nr`, `kennzahl`, `bezeichnung`, `land`, `ust_id`, `partner_id`, `zm_art`, `satz`, `bemessung`, `wert`, `steuer`, `anzahl` | unique (`meldung`, `nr`) `ust_zeile_nr_eindeutig` | UStVA: `kennzahl` + `wert` (Bemessungsgrundlage in vollen Euro bzw. Steuer in Cent), `bemessung` exakt; ZM: `ust_id`, `zm_art`, `wert` in vollen Euro; OSS: `land`, `satz`, `bemessung`, `steuer` |
+| `ustva_ustprotokoll` (neu) | `meldung_id`, `meldung_nummer`, `aktion`, `text`, `benutzer_id`, `zeitpunkt` | nur Anfügen | `aktion`: `ERSTELLT`, `BERECHNET`, `FREIGEGEBEN`, `FREIGABE_ZURUECK`, `ABGEGEBEN`, `KORREKTUR`, `VERWORFEN`, `EXPORT`, `EINSTELLUNG` |
+
+Regeln:
+- Berechnung (`ustva.services.berechne_ustva/_zm/_oss`) aus `fibu_buchungszeile` mit Steuerschlüssel und
+  Belegdatum im Zeitraum, je eine Aggregatabfrage. UStVA: Bemessungsgrundlage nach `kz_bemessung` (Ausgang
+  Haben − Soll, Eingang Soll − Haben), Steuerzeilen nach `kz_steuer` (Umsatzsteuer bzw. Gegenkonto zweiseitiger
+  Schlüssel) und `kz_vorsteuer` (Default 66). Bemessungsgrundlage auf volle Euro abgerundet (Richtung null); Steuer
+  zu Kz 81/86/87/89/93 aus der gerundeten Bemessungsgrundlage, übrige Steuer centgenau; Kz 83 = Umsatzsteuer −
+  Vorsteuer. Schlüssel mit `oss_land` gehen nur in die OSS-Meldung.
+- ZM: Gruppierung nach Partner (Buchungszeile, sonst erste Partnerzeile derselben Buchung) und ZM-Art; Betrag
+  kaufmännisch auf volle Euro. Ländercode aus dem Präfix der USt-IdNr. (`EL` ↔ GR).
+- Je Art und Zeitraum genau ein Original; nach der Abgabe nur Korrekturmeldungen (`korrektur_von`, Grund Pflicht,
+  höchstens eine offene Meldung je Zeitraum). UStVA-Korrektur mit Kz 10 = 1.
+- Freigabe (`freigabe_dokumentieren`): nur Entwurf, Name und Datum (nicht in der Zukunft) Pflicht; Werte werden
+  neu berechnet und geprüft (keine Fehler), `werte_pruefsumme` (SHA-256) eingefroren. Abgabe (`abgeben`): nur
+  `FREIGEGEBEN` und unveränderte Fibu-Werte; erzeugt `xml_datei`/`csv_datei` mit SHA-256.
+- GoBD (PostgreSQL-Trigger, Migration `ustva 0002_gobd_trigger`, alle in `erp_pruefen`): `ustva_meldung_gobd`
+  (`ABGEGEBEN` weder änderbar noch löschbar; `FREIGEGEBEN` nicht löschbar, nur Abgabe ohne Änderung von Werten und
+  Freigabe oder Rücknahme nach `ENTWURF`; `ABGEGEBEN` nur aus `FREIGEGEBEN` mit `stb_name`, `stb_datum`, beiden
+  Dateien und passender SHA-256); `ustva_zeile_gobd` (kein INSERT/UPDATE/DELETE bei `FREIGEGEBEN`/`ABGEGEBEN`);
+  `ustva_protokoll_unveraenderlich` (nur das `SET_NULL` von `meldung_id` beim Verwerfen eines Entwurfs erlaubt).

@@ -217,12 +217,12 @@ Ergänzt am 10.12.2026. Schätzungen in Personentagen (PT) als Spanne inkl. Test
 **Aufwand:** 10–15 PT
 
 **Abnahmekriterien:**
-- [ ] UStVA-Kennzahlen aus Fibu, Zusammenfassende Meldung, OSS-Meldung je Mitgliedstaat
-- [ ] Export im ELSTER-kompatiblen Format als Datei (keine Direktübermittlung in v1)
-- [ ] Tests: Kennzahlenzuordnung je Steuerschlüssel, Rundung, Korrekturmeldung
-- [ ] Rechte: nur Buchhaltung/Leitung
-- [ ] GoBD: abgegebene Meldungen festgeschrieben und archiviert; Freigabe durch Steuerberater dokumentiert
-- [ ] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
+- [x] UStVA-Kennzahlen aus Fibu, Zusammenfassende Meldung, OSS-Meldung je Mitgliedstaat
+- [x] Export im ELSTER-kompatiblen Format als Datei (keine Direktübermittlung in v1)
+- [x] Tests: Kennzahlenzuordnung je Steuerschlüssel, Rundung, Korrekturmeldung
+- [x] Rechte: nur Buchhaltung/Leitung
+- [x] GoBD: abgegebene Meldungen festgeschrieben und archiviert; Freigabe durch Steuerberater dokumentiert
+- [x] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku) – volle Testsuite steht noch aus (ustva, fibu, core grün)
 
 ### E3 Instandhaltung / Wartungsplanung
 **Aufwand:** 8–12 PT

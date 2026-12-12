@@ -2297,3 +2297,63 @@ bei einer restriktiven Firewall freigeben.
 - **Grenzen:** Die HTTP-Adapter sind gegen nachgebildete Antworten getestet, nicht gegen die Live-Systeme – die
   Abnahme in der Sandbox (Schritt 4) ist Pflicht. DHL legt je Packstück eine Sendung an. Keine Zoll-/Exportdokumente,
   Rücksendeetiketten oder Abholaufträge; Sendungsverfolgung nur per Abfrage (keine Webhooks).
+
+
+## 39. Umsatzsteuer-Voranmeldung, ZM und OSS (P5 / Feature E2)
+
+Die neue App **Umsatzsteuer-Meldungen** berechnet Umsatzsteuer-Voranmeldung (UStVA), Zusammenfassende Meldung (ZM)
+und OSS-Meldung aus den Buchungen der Finanzbuchhaltung, dokumentiert die Freigabe durch den Steuerberater und
+schreibt abgegebene Meldungen samt Exportdateien (SHA-256) fest. **Es wird nichts an das Finanzamt oder das BZSt
+übermittelt** – die Dateien (ELSTER-XML, CSV) geben Sie an den Steuerberater weiter bzw. laden sie im Portal hoch.
+
+Das Update bringt drei Migrationen:
+
+- `ustva 0001_initial`: neue Tabellen `ustva_usteinstellung`, `ustva_steuerzuordnung`, `ustva_ustmeldung`,
+  `ustva_ustmeldezeile` und `ustva_ustprotokoll`.
+- `ustva 0002_gobd_trigger`: Datenbank-Trigger `ustva_meldung_gobd` (abgegebene Meldungen unveränderbar und nicht
+  löschbar; freigegebene nur abgeben oder zurücknehmen; Abgabe nur mit dokumentierter Freigabe, Exportdateien und
+  passender SHA-256), `ustva_zeile_gobd` (Meldezeilen ab Freigabe fest) und `ustva_protokoll_unveraenderlich`
+  (nur Anfügen). `erp_pruefen` prüft alle drei.
+- `ustva 0003_grunddaten`: Nummernkreis `UST_MELDUNG` (`UST-JJJJ-nnnn`, jährlich neu) und der Einstellungsdatensatz
+  (monatliche Voranmeldung, Testmerker an).
+
+Das Rechte-Modul **Umsatzsteuer-Meldungen** (`ustva`) wird über die App-Registrierung angelegt. Nach
+`erp_grunddaten` erhalten **Buchhaltung** alle Rechte und **Leitung** *lesen* und *freigeben*; alle anderen
+Standardprofile (auch „Nur Lesen") erhalten keinen Zugriff. Wurden Profile individuell angepasst, ergänzt
+`erp_grunddaten` nur fehlende Module und überschreibt nichts.
+
+**Neue Python-Pakete und `.env`-Variablen gibt es nicht.**
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+# Prüfung: Pflicht-Trigger inkl. der drei USt-Trigger
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Nach dem Update (einmalig, durch die Buchhaltung):
+
+1. **Umsatzsteuer-Meldungen → Einstellungen:** Steuernummer im 13-stelligen ELSTER-Format (z. B. `9181081508155`),
+   Voranmeldungszeitraum, Dauerfristverlängerung, ZM-Zeitraum, OSS-Teilnahme und Steuerberater pflegen. Der
+   **Testmerker** bleibt an, bis der Steuerberater das Dateiformat abgenommen hat.
+2. **Verwaltung → Firmendaten:** eigene USt-IdNr. (`DE` + 9 Ziffern) hinterlegen – Pflicht für ZM und OSS.
+3. **Umsatzsteuer-Meldungen → Zuordnungen:** Steuerschlüssel für sonstige Leistungen (ZM-Art „S"),
+   Dreiecksgeschäfte („D") bzw. OSS-Bestimmungsländer zuordnen. Ohne Zuordnung gehen IGL-Schlüssel als „L" in die ZM.
+4. **Kunden mit EU-Lieferungen:** USt-IdNr. am Geschäftspartner pflegen (sonst Prüffehler in der ZM).
+5. Die erste Meldung (Vormonat) mit dem Steuerberater gegen dessen Auswertung abgleichen.
+
+- **REST-API:** neue Endpunkte `/api/v1/ustva/meldungen/` (Aktionen `neu_berechnen`, `freigabe`,
+  `freigabe_zuruecknehmen`, `abgeben`, `korrektur`, `pruefung`, `xml`, `csv`), `/api/v1/ustva/zeilen/` und
+  `/api/v1/ustva/protokoll/`. Bestehende Endpunkte bleiben unverändert.
+- **Grenzen:** keine Direktübermittlung (kein ERiC); das ELSTER-XML ist nicht gegen das offizielle Schema validiert;
+  Feiertage bleiben bei den Fristen unberücksichtigt; keine Sondervorauszahlung (Kz 39) und keine Jahreserklärung.

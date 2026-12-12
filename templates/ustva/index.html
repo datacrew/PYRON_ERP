@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Umsatzsteuer-Meldungen{% endblock %}
+{% block content %}
+{% include "ustva/_nav.html" %}
+{% if not einst.steuernummer %}<div class="alert alert-warning small py-2"><i class="bi bi-exclamation-triangle"></i> Die Steuernummer im ELSTER-Format fehlt – bitte in den <a href="{% url 'ustva:einstellungen' %}">Einstellungen</a> pflegen.</div>{% endif %}
+{% if einst.testmerker %}<div class="alert alert-info small py-2"><i class="bi bi-info-circle"></i> Der Testmerker ist gesetzt – die ELSTER-Datei wird als Testfall gekennzeichnet.</div>{% endif %}
+<p class="small text-muted">UStVA {% if einst.voranmeldung_quartal %}vierteljährlich{% else %}monatlich{% endif %}{% if einst.dauerfristverlaengerung %} mit Dauerfristverlängerung{% endif %} · ZM {% if einst.zm_quartal %}vierteljährlich{% else %}monatlich{% endif %} · OSS {% if einst.oss_teilnahme %}aktiv (vierteljährlich){% else %}nicht aktiv{% endif %}. Fristen ohne Feiertage gerechnet.</p>
+<div class="row g-3">{% for block in uebersicht %}
+<div class="col-lg-{% if uebersicht|length == 3 %}4{% else %}6{% endif %}"><div class="card h-100"><div class="card-header small fw-semibold">{{ block.name }}</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitraum</th><th>Frist</th><th>Meldung</th></tr></thead>
+<tbody>{% for z in block.zeilen %}<tr>
+  <td data-label="Zeitraum">{{ z.text }}</td>
+  <td data-label="Frist">{{ z.frist|date:"d.m.Y" }}{% if z.ueberfaellig %} <span class="badge text-bg-danger">überfällig</span>{% endif %}</td>
+  <td data-label="Meldung">{% for m in z.meldungen %}<a href="{% url 'ustva:meldung_detail' m.pk %}">{{ m.nummer }}</a> {% include "ustva/_status.html" %}<br>{% empty %}
+    {% if darf_anlegen %}<a class="btn btn-sm btn-outline-primary" href="{% url 'ustva:meldung_neu' %}?art={{ block.art }}&jahr={{ z.jahr }}&periode={{ z.periode }}">Erzeugen</a>{% else %}<span class="text-muted small">keine</span>{% endif %}{% endfor %}</td>
+</tr>{% endfor %}</tbody></table></div></div>{% endfor %}
+</div>
+<p class="small text-muted mt-2">Keine Direktübermittlung: Die archivierten Dateien werden über die Steuerberater-Software, „Mein ELSTER“ bzw. BZStOnline übermittelt. Formate vor dem Produktivbetrieb mit dem Steuerberater abstimmen.</p>
+{% endblock %}

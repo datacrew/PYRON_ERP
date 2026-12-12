@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}USt-Meldung {{ m.nummer }}{% endblock %}
+{% block content %}
+{% include "ustva/_nav.html" %}
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h5">{{ m.nummer }} – {{ m.get_art_display }} {{ m.zeitraum_text }} {% include "ustva/_status.html" %}</h2>
+  <dl class="row small mb-0">
+    <dt class="col-sm-3">Zeitraum / Frist</dt><dd class="col-sm-9">{{ m.von|date:"d.m.Y" }} – {{ m.bis|date:"d.m.Y" }}; Abgabe bis {{ frist|date:"d.m.Y" }}</dd>
+    {% if m.korrektur_von %}<dt class="col-sm-3">Korrektur zu</dt><dd class="col-sm-9"><a href="{% url 'ustva:meldung_detail' m.korrektur_von.pk %}">{{ m.korrektur_von.nummer }}</a> – {{ m.korrekturgrund }}{% if ist_ustva %} (berichtigte Anmeldung, Kz 10 = 1){% endif %}</dd>{% endif %}
+    <dt class="col-sm-3">Summen</dt><dd class="col-sm-9">Bemessungsgrundlagen {{ m.summe_bemessung|euro }}{% if not ist_zm %}; {% if ist_ustva %}Kz 83{% else %}Steuer{% endif %} {{ m.summe_steuer|euro }}{% endif %} · {{ m.anzahl_buchungszeilen }} Buchungszeile(n)</dd>
+    <dt class="col-sm-3">Berechnet</dt><dd class="col-sm-9">{{ m.berechnet_am|date:"d.m.Y H:i"|default:"–" }}; erstellt {{ m.erstellt_am|date:"d.m.Y H:i" }}{% if m.erstellt_von %} von {{ m.erstellt_von }}{% endif %}</dd>
+    {% if m.stb_datum %}<dt class="col-sm-3">Freigabe Steuerberater</dt><dd class="col-sm-9">{{ m.stb_name }} am {{ m.stb_datum|date:"d.m.Y" }}{% if m.stb_vermerk %} – {{ m.stb_vermerk }}{% endif %}<div class="text-muted">erfasst {{ m.freigabe_erfasst_am|date:"d.m.Y H:i" }}{% if m.freigabe_erfasst_von %} von {{ m.freigabe_erfasst_von }}{% endif %}</div></dd>{% endif %}
+    {% if m.ist_abgegeben %}
+    <dt class="col-sm-3">Abgegeben</dt><dd class="col-sm-9">{{ m.abgegeben_am|date:"d.m.Y H:i" }}{% if m.abgegeben_von %} von {{ m.abgegeben_von }}{% endif %}; übermittelt {{ m.uebermittelt_am|date:"d.m.Y" }}{% if m.transferticket %}, Transferticket {{ m.transferticket }}{% endif %}</dd>
+    <dt class="col-sm-3">Archiv (SHA-256)</dt><dd class="col-sm-9">{% if m.pruefsummen_ok %}<span class="text-success"><i class="bi bi-shield-check"></i> Prüfsummen stimmen</span>{% else %}<span class="text-danger"><i class="bi bi-shield-exclamation"></i> Prüfsumme weicht ab!</span>{% endif %}
+      <div class="font-monospace small text-break">XML {{ m.pruefsumme_xml }}<br>CSV {{ m.pruefsumme_csv }}</div></dd>
+    {% endif %}
+  </dl>
+  {% if abweichung %}<div class="alert alert-warning small py-2 mt-2 mb-0"><i class="bi bi-exclamation-triangle"></i> Die Werte der Finanzbuchhaltung haben sich seit der Abgabe geändert – bitte eine Korrekturmeldung anlegen.</div>{% endif %}
+  {% if korrekturen %}<div class="small mt-2">Korrekturen: {% for k in korrekturen %}<a href="{% url 'ustva:meldung_detail' k.pk %}">{{ k.nummer }}</a> ({{ k.get_status_display }}){% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'ustva:download' m.pk 'xml' %}"><i class="bi bi-filetype-xml"></i> {% if not m.ist_abgegeben %}Vorschau {% endif %}{% if ist_ustva %}ELSTER-XML{% else %}XML{% endif %}</a>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'ustva:download' m.pk 'csv' %}"><i class="bi bi-filetype-csv"></i> {% if not m.ist_abgegeben %}Vorschau {% endif %}CSV{% if ist_zm %} (BZStOnline){% endif %}</a>
+    {% if m.ist_entwurf %}
+      {% if darf_anlegen %}<form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="neu_berechnen"><button class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-repeat"></i> Neu berechnen</button></form>{% endif %}
+      {% if darf_loeschen %}<form method="post" onsubmit="return confirm('Entwurf verwerfen?')">{% csrf_token %}<input type="hidden" name="aktion" value="verwerfen"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Verwerfen</button></form>{% endif %}
+    {% endif %}
+  </div>
+</div></div>
+
+{% if not m.ist_abgegeben %}
+<div class="card mb-3"><div class="card-header small">Plausibilitätsprüfung</div><div class="card-body small">
+  {% for e in pruefung %}<div class="{% if e.stufe == 'FEHLER' %}text-danger{% else %}text-warning-emphasis{% endif %}"><i class="bi {% if e.stufe == 'FEHLER' %}bi-x-circle{% else %}bi-exclamation-triangle{% endif %}"></i> {{ e.text }}</div>
+  {% empty %}<div class="text-success"><i class="bi bi-check-circle"></i> Keine Auffälligkeiten.</div>{% endfor %}
+</div></div>
+{% endif %}
+
+{% if darf_freigeben and m.ist_entwurf %}
+<div class="card mb-3"><div class="card-body"><h3 class="h6">Freigabe durch den Steuerberater dokumentieren</h3>
+  <p class="small text-muted">Die Werte werden vor der Freigabe neu berechnet und mit einer SHA-256-Prüfsumme eingefroren. Danach sind die Zeilen unveränderbar; ändern sich die Fibu-Werte, muss die Freigabe zurückgenommen werden.</p>
+  <form method="post" class="row g-2 align-items-end">{% csrf_token %}<input type="hidden" name="aktion" value="freigabe">
+    <div class="col-12 col-md-4"><label class="form-label small mb-1" for="id_stb_name">Steuerberater *</label>{{ freigabe_form.stb_name }}</div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="id_stb_datum">Datum *</label>{{ freigabe_form.stb_datum }}</div>
+    <div class="col-6 col-md-4"><label class="form-label small mb-1" for="id_stb_vermerk">Vermerk</label>{{ freigabe_form.stb_vermerk }}</div>
+    <div class="col-12 col-md-2"><button class="btn btn-sm btn-info w-100"{% if hat_fehler %} disabled{% endif %}><i class="bi bi-person-check"></i> Freigabe erfassen</button></div></form>
+</div></div>
+{% endif %}
+
+{% if darf_freigeben and m.status == 'FREIGEGEBEN' %}
+<div class="card mb-3"><div class="card-body"><h3 class="h6">Abgabe</h3>
+  <p class="small text-muted">Erzeugt die Exportdateien, archiviert sie mit SHA-256 und schreibt die Meldung fest. Übermitteln Sie die Datei über die Steuerberater-Software, „Mein ELSTER“ bzw. BZStOnline und tragen Sie optional das Transferticket ein.</p>
+  <form method="post" class="row g-2 align-items-end" onsubmit="return confirm('Meldung abgeben und festschreiben? Danach ist sie unveränderbar.')">{% csrf_token %}<input type="hidden" name="aktion" value="abgeben">
+    <div class="col-6 col-md-3"><label class="form-label small mb-1" for="id_uebermittelt_am">Übermittelt am</label>{{ abgabe_form.uebermittelt_am }}</div>
+    <div class="col-6 col-md-5"><label class="form-label small mb-1" for="id_transferticket">Transferticket</label>{{ abgabe_form.transferticket }}</div>
+    <div class="col-12 col-md-4"><button class="btn btn-sm btn-success w-100"><i class="bi bi-lock"></i> Abgeben &amp; festschreiben</button></div></form>
+  <hr><form method="post" class="row g-2 align-items-end">{% csrf_token %}<input type="hidden" name="aktion" value="freigabe_zuruecknehmen">
+    <div class="col-12 col-md-8"><label class="form-label small mb-1" for="id_grund">Grund für die Rücknahme der Freigabe *</label>{{ grund_form.grund }}</div>
+    <div class="col-12 col-md-4"><button class="btn btn-sm btn-outline-warning w-100">Freigabe zurücknehmen</button></div></form>
+</div></div>
+{% endif %}
+
+{% if darf_anlegen and m.ist_abgegeben %}
+<div class="card mb-3"><div class="card-body"><h3 class="h6">Korrekturmeldung</h3>
+  <p class="small text-muted">Legt eine neue Meldung für denselben Zeitraum mit den aktuellen, vollständigen Werten an{% if ist_ustva %} (berichtigte Anmeldung, Kz 10 = 1){% endif %}. Die abgegebene Meldung bleibt unverändert archiviert.</p>
+  <form method="post" class="row g-2 align-items-end">{% csrf_token %}<input type="hidden" name="aktion" value="korrektur">
+    <div class="col-12 col-md-8"><label class="form-label small mb-1" for="id_grund">Grund der Korrektur *</label>{{ grund_form.grund }}</div>
+    <div class="col-12 col-md-4"><button class="btn btn-sm btn-outline-primary w-100">Korrektur anlegen</button></div></form>
+</div></div>
+{% endif %}
+
+<div class="card mb-3"><div class="card-header small">Zeilen</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  {% if ist_ustva %}<th>Kz</th><th>Bezeichnung</th><th class="text-end">Bemessung exakt</th><th class="text-end">Gemeldet</th><th class="text-end">Steuer</th>
+  {% elif ist_zm %}<th>Nr.</th><th>USt-IdNr.</th><th>Erwerber</th><th>Art</th><th class="text-end">Bemessung exakt</th><th class="text-end">Gemeldet (€)</th>
+  {% else %}<th>Nr.</th><th>Land</th><th class="text-end">Satz</th><th class="text-end">Bemessung</th><th class="text-end">Steuer</th>{% endif %}<th class="text-end">Buchungen</th></tr></thead>
+<tbody>{% for z in zeilen %}<tr>
+  {% if ist_ustva %}<td data-label="Kz" class="font-monospace">{{ z.kennzahl }}</td><td data-label="Bezeichnung" class="small">{{ z.bezeichnung }}</td>
+    <td data-label="Bemessung exakt" class="text-end">{% if z.bemessung is not None %}{{ z.bemessung|euro }}{% else %}–{% endif %}</td>
+    <td data-label="Gemeldet" class="text-end fw-semibold">{% if z.bemessung is not None %}{{ z.wert|zahl:0 }} €{% else %}{{ z.wert|euro }}{% endif %}</td>
+    <td data-label="Steuer" class="text-end">{% if z.steuer is not None %}{{ z.steuer|euro }}{% else %}–{% endif %}</td>
+  {% elif ist_zm %}<td data-label="Nr.">{{ z.nr }}</td><td data-label="USt-IdNr." class="font-monospace">{{ z.ust_id|default:"–" }}</td><td data-label="Erwerber">{{ z.bezeichnung }}</td><td data-label="Art">{{ z.zm_art }}</td>
+    <td data-label="Bemessung exakt" class="text-end">{{ z.bemessung|euro }}</td><td data-label="Gemeldet (€)" class="text-end fw-semibold">{{ z.wert|zahl:0 }}</td>
+  {% else %}<td data-label="Nr.">{{ z.nr }}</td><td data-label="Land">{{ z.land }}</td><td data-label="Satz" class="text-end">{{ z.satz|zahl:2 }} %</td>
+    <td data-label="Bemessung" class="text-end">{{ z.bemessung|euro }}</td><td data-label="Steuer" class="text-end">{{ z.steuer|euro }}</td>{% endif %}
+  <td data-label="Buchungen" class="text-end">{{ z.anzahl }}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Zeilen (Nullmeldung).</td></tr>{% endfor %}</tbody></table></div>
+
+<details class="card"><summary class="card-header small" style="min-height:44px">Protokoll ({{ protokoll|length }})</summary>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Aktion</th><th>Text</th><th>Benutzer</th></tr></thead>
+<tbody>{% for p in protokoll %}<tr><td data-label="Zeitpunkt">{{ p.zeitpunkt|date:"d.m.Y H:i" }}</td><td data-label="Aktion">{{ p.get_aktion_display }}</td><td data-label="Text" class="small text-break">{{ p.text }}</td><td data-label="Benutzer">{{ p.benutzer|default:"–" }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-center text-muted">Keine Einträge.</td></tr>{% endfor %}</tbody></table></details>
+{% endblock %}

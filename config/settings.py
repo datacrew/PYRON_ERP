@@ -106,6 +106,7 @@ ERP_APPS = [
     "apps.rma",
     "apps.zoll",
     "apps.intrastat",
+    "apps.ustva",
     "apps.paketversand",
 ]
 
@@ -479,7 +480,12 @@ SPECTACULAR_SETTINGS = {
                             "VersanddienstleisterAdapterEnum": "apps.paketversand.models.Versanddienstleister.Adapter",
                             "PaketEtikettformatEnum": "apps.paketversand.models.Etikettformat",
                             "TrackingereignisStatusEnum": "apps.paketversand.models.Trackingereignis.Status",
-                            "VersandprotokollAktionEnum": "apps.paketversand.models.Versandprotokoll.Aktion"},
+                            "VersandprotokollAktionEnum": "apps.paketversand.models.Versandprotokoll.Aktion",
+                            "UStMeldungArtEnum": "apps.ustva.models.UStMeldung.Art",
+                            "UStZeitraumtypEnum": "apps.ustva.models.UStMeldung.Zeitraumtyp",
+                            "UStMeldungStatusEnum": "apps.ustva.models.UStMeldung.Status",
+                            "UStProtokollAktionEnum": "apps.ustva.models.UStProtokoll.Aktion",
+                            "UStZMArtEnum": "apps.ustva.models.Steuerzuordnung.ZMArt"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)
