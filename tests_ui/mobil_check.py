@@ -161,6 +161,19 @@ def seiten(page, basis):
         if href.split("?")[0].rstrip("/").split("/")[-1].isdigit():
             liste.append(href.split("?")[0])
             break
+    # Instandhaltung (E3): Übersicht, mobile Störmeldung, Listen inkl. Auftrags-/Plandetail, Formulare, Protokoll
+    liste += ["/instandhaltung/", "/instandhaltung/melden/", "/instandhaltung/stoermeldungen/",
+              "/instandhaltung/auftraege/", "/instandhaltung/auftraege/neu/", "/instandhaltung/plaene/",
+              "/instandhaltung/plaene/neu/", "/instandhaltung/zaehler/", "/instandhaltung/zaehler/neu/",
+              "/instandhaltung/protokoll/"]
+    for start, abfrage in (("/instandhaltung/auftraege/", "?status=offen"), ("/instandhaltung/auftraege/", "?status=ERLEDIGT"),
+                           ("/instandhaltung/plaene/", "")):
+        page.goto(basis + start + abfrage)
+        for href in page.locator(f'main a[href^="{start}"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+            href = href.split("?")[0]
+            if href.rstrip("/").split("/")[-1].isdigit() and href not in liste:
+                liste.append(href)
+                break
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):
