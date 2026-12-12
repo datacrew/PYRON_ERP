@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Erstmusterprüfbericht {{ b.nummer }}{% endblock %}
+{% block content %}
+{% include "pruefmittel/_nav.html" %}
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h2 class="h5 m-0">{{ b.nummer }} · {{ b.artikel.artikelnummer }} {{ b.artikel.bezeichnung }}</h2> {% include "pruefmittel/_status_empb.html" %}
+    <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'pruefmittel:empb_pdf' b.pk %}"><i class="bi bi-file-earmark-pdf"></i> PDF</a></div>
+  <dl class="row small mb-0">
+    <dt class="col-sm-3">Richtung / Anlass</dt><dd class="col-sm-9">{{ b.get_richtung_display }} · {{ b.get_anlass_display }}</dd>
+    <dt class="col-sm-3">Partner</dt><dd class="col-sm-9">{% if b.partner %}{{ b.partner.nummer }} {{ b.partner.name }}{% else %}–{% endif %}</dd>
+    <dt class="col-sm-3">Zeichnung / Index</dt><dd class="col-sm-9">{{ b.zeichnung|default:"–" }} / {{ b.zeichnung_index|default:"–" }}</dd>
+    <dt class="col-sm-3">Muster / Los</dt><dd class="col-sm-9">{{ b.muster_menge|menge }} / {{ b.los|default:"–" }}</dd>
+    <dt class="col-sm-3">Prüfdatum / Prüfer</dt><dd class="col-sm-9">{{ b.pruef_datum|date:"d.m.Y" }} · {{ b.pruefer|default:"–" }}</dd>
+    {% if b.abweichung %}<dt class="col-sm-3">Reklamation</dt><dd class="col-sm-9"><a href="{% url 'qualitaet:abweichung' b.abweichung.pk %}">{{ b.abweichung.nummer }}</a> {{ b.abweichung.titel }}</dd>{% endif %}
+    {% if b.entscheidung %}<dt class="col-sm-3">Entscheidung</dt><dd class="col-sm-9">{{ b.get_entscheidung_display }} am {{ b.abgeschlossen_am|date:"d.m.Y" }} von {{ b.abgeschlossen_von|default:"–" }}{% if b.begruendung %}<div style="white-space:pre-wrap">{{ b.begruendung }}</div>{% endif %}</dd>{% endif %}
+    {% if b.stornogrund %}<dt class="col-sm-3">Stornogrund</dt><dd class="col-sm-9">{{ b.stornogrund }}</dd>{% endif %}
+    {% if b.bemerkung %}<dt class="col-sm-3">Bemerkung</dt><dd class="col-sm-9">{{ b.bemerkung|linebreaksbr }}</dd>{% endif %}
+  </dl>
+</div></div>
+
+<div class="card mb-3"><div class="card-header small fw-semibold d-flex flex-wrap gap-2">Merkmale <span class="ms-auto">{{ zaehler.IO }} i. O. · <span class="{% if zaehler.NIO %}text-danger{% endif %}">{{ zaehler.NIO }} n. i. O.</span> · {{ zaehler.OFFEN }} offen</span></div>
+<form method="post">{% csrf_token %}
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Pos.</th><th>Merkmal</th><th>Vorgabe</th><th>Ist / Ergebnis</th><th>Befund</th><th>Prüfmittel</th><th>Ergebnis</th>{% if b.ist_offen and darf_aendern %}<th></th>{% endif %}</tr></thead>
+<tbody>{% for m in merkmale %}<tr>
+  <td data-label="Pos.">{{ m.position }}</td>
+  <td data-label="Merkmal">{{ m.merkmal }}</td>
+  <td data-label="Vorgabe" class="small">{% if m.art == 'VARIABEL' %}{{ m.sollwert|menge }} {{ m.einheit }} <span class="text-muted">({{ m.untergrenze|menge }} … {{ m.obergrenze|menge }})</span>{% else %}{{ m.vorgabe|default:"–" }}{% endif %}</td>
+  <td data-label="Ist / Ergebnis">{% if b.ist_offen and darf_aendern %}{% if m.art == 'VARIABEL' %}<input class="form-control form-control-sm" name="ist_{{ m.pk }}" value="{% if m.istwert is not None %}{{ m.istwert|menge }}{% endif %}" inputmode="decimal" aria-label="Istwert Pos. {{ m.position }}" style="min-width:6rem">{% else %}<select class="form-select form-select-sm" name="erg_{{ m.pk }}" aria-label="Ergebnis Pos. {{ m.position }}"><option value="">offen</option><option value="IO"{% if m.ergebnis == 'IO' %} selected{% endif %}>i. O.</option><option value="NIO"{% if m.ergebnis == 'NIO' %} selected{% endif %}>n. i. O.</option></select>{% endif %}{% else %}{% if m.art == 'VARIABEL' %}{% if m.istwert is not None %}{{ m.istwert|menge }} {{ m.einheit }}{% else %}–{% endif %}{% else %}–{% endif %}{% endif %}</td>
+  <td data-label="Befund">{% if b.ist_offen and darf_aendern %}<input class="form-control form-control-sm" name="befund_{{ m.pk }}" value="{{ m.befund }}" maxlength="200" aria-label="Befund Pos. {{ m.position }}">{% else %}{{ m.befund|default:"–" }}{% endif %}</td>
+  <td data-label="Prüfmittel">{% if m.pruefmittel %}<a href="{% url 'pruefmittel:detail' m.pruefmittel_id %}">{{ m.pruefmittel.nummer }}</a>{% else %}–{% endif %}</td>
+  <td data-label="Ergebnis"><span class="badge {% if m.ergebnis == 'IO' %}text-bg-success{% elif m.ergebnis == 'NIO' %}text-bg-danger{% else %}text-bg-light border{% endif %}">{{ m.get_ergebnis_display }}</span></td>
+  {% if b.ist_offen and darf_aendern %}<td data-label="Aktion" class="text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="{% url 'pruefmittel:merkmal_bearbeiten' b.pk m.pk %}" title="Bearbeiten" aria-label="Merkmal {{ m.position }} bearbeiten"><i class="bi bi-pencil"></i></a>
+    <button class="btn btn-sm btn-outline-danger" name="aktion" value="merkmal_entfernen" formnovalidate onclick="this.form.merkmal.value='{{ m.pk }}'" title="Entfernen" aria-label="Merkmal {{ m.position }} entfernen"><i class="bi bi-trash"></i></button></td>{% endif %}
+</tr>{% empty %}<tr><td colspan="8" class="text-center text-muted">Noch keine Merkmale erfasst.</td></tr>{% endfor %}</tbody></table>
+{% if b.ist_offen and darf_aendern and merkmale %}<input type="hidden" name="merkmal" value=""><div class="card-body border-top"><button class="btn btn-primary" name="aktion" value="messwerte">Messwerte speichern &amp; bewerten</button>
+  <span class="small text-muted ms-2">Messende Merkmale werden gegen Soll ± Toleranz automatisch bewertet.</span></div>{% endif %}
+</form></div>
+
+{% if b.ist_offen %}
+<div class="row g-3 mb-3">
+{% if darf_aendern %}
+<div class="col-lg-7"><div class="card h-100"><div class="card-body"><h3 class="h6">Merkmal hinzufügen</h3>
+  <p class="small text-muted">Nur aktive Prüfmittel mit gültiger Kalibrierung können verwendet werden.</p>
+  <form method="post">{% csrf_token %}{% with form=merkmal_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-primary mt-3" name="aktion" value="merkmal">Merkmal hinzufügen</button></form>
+</div></div></div>
+{% endif %}
+<div class="col-lg-5">
+{% if darf_freigeben %}<div class="card mb-3 border-success"><div class="card-body"><h3 class="h6">Entscheidung</h3>
+  <p class="small text-muted">„Freigegeben“ nur, wenn alle Merkmale i. O. sind. Die Entscheidung wird mit SHA-256 festgeschrieben (GoBD).</p>
+  <form method="post">{% csrf_token %}{% with form=entscheidung_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-success mt-3" name="aktion" value="abschliessen">Entscheidung festschreiben</button></form></div></div>{% endif %}
+{% if darf_loeschen %}<div class="card border-danger"><div class="card-body"><h3 class="h6">Stornieren</h3>
+  <form method="post">{% csrf_token %}{% with form=grund_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-outline-danger mt-3" name="aktion" value="stornieren">Stornieren</button></form></div></div>{% endif %}
+</div>
+</div>
+{% if darf_aendern %}<details class="card mb-3"><summary class="card-header small fw-semibold">Kopfdaten bearbeiten</summary><div class="card-body">
+  <form method="post">{% csrf_token %}{% with form=kopf_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-primary mt-3" name="aktion" value="kopf">Kopfdaten speichern</button></form></div></details>{% endif %}
+{% endif %}
+
+{% if b.nachweis_pruefsumme %}<div class="card mb-3 border-success"><div class="card-header small fw-semibold">Festgeschriebener Bericht
+  {% if b.nachweis_ok %}<span class="badge text-bg-success">Prüfsumme gültig</span>{% else %}<span class="badge text-bg-danger">Prüfsumme ungültig</span>{% endif %}</div>
+  <div class="card-body small text-muted text-break">SHA-256: {{ b.nachweis_pruefsumme }}</div></div>{% endif %}
+
+<div class="card"><div class="card-header small fw-semibold">Protokoll</div>
+<ul class="list-group list-group-flush">{% for p in protokoll %}<li class="list-group-item small">{{ p.zeitpunkt|date:"d.m.Y H:i" }} · {{ p.get_aktion_display }} · {{ p.benutzer|default:"System" }}<div class="text-muted text-break">{{ p.text }}</div></li>{% empty %}<li class="list-group-item small text-muted">Keine Einträge.</li>{% endfor %}</ul></div>
+{% endblock %}

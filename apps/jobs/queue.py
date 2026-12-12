@@ -282,6 +282,9 @@ STANDARD_ZEITPLAENE = [
     ("Gefahrgut: Sicherheitsdatenblätter prüfen", "gefahrgut.sdb_pruefung", 1440, True,
      "Prüft täglich die Sicherheitsdatenblätter der Gefahrgutartikel auf Veralterung und benachrichtigt die "
      "Gefahrgutbeauftragten per E-Mail (P5 Feature E4). Ohne Gefahrgutartikel ohne Wirkung."),
+    ("Prüfmittel: Kalibrierfälligkeiten", "pruefmittel.faelligkeit", 1440, True,
+     "Sperrt täglich Prüfmittel mit überfälliger Kalibrierung und meldet bald fällige (P5 Feature E6). Ohne "
+     "aktive Prüfmittel ohne Wirkung."),
 ]
 
 

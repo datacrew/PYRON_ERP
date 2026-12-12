@@ -54,6 +54,8 @@ from apps.gefahrgut.api import (ArtikelGefahrgutViewSet, FreigabeViewSet, GGProt
 from apps.preise.api import (ArtikelgruppeViewSet, ArtikelzuordnungViewSet, KundengruppeViewSet,
                              KundenzuordnungViewSet, PositionViewSet, PreisauskunftView, PreislisteViewSet,
                              PreisprotokollViewSet, RabattregelViewSet)
+from apps.pruefmittel.api import (AchtDViewSet, EmpbMerkmalViewSet, EmpbViewSet, KalibrierungViewSet,
+                                  KennzahlenView as PMKennzahlenView, PMProtokollViewSet, PruefmittelViewSet)
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -137,6 +139,12 @@ router.register("preise/artikelgruppen", ArtikelgruppeViewSet, basename="preis-a
 router.register("preise/kundenzuordnungen", KundenzuordnungViewSet, basename="preis-kundenzuordnung")
 router.register("preise/artikelzuordnungen", ArtikelzuordnungViewSet, basename="preis-artikelzuordnung")
 router.register("preise/protokoll", PreisprotokollViewSet, basename="preis-protokoll")
+router.register("pruefmittel/pruefmittel", PruefmittelViewSet, basename="pm-pruefmittel")
+router.register("pruefmittel/kalibrierungen", KalibrierungViewSet, basename="pm-kalibrierung")
+router.register("pruefmittel/8d", AchtDViewSet, basename="pm-8d")
+router.register("pruefmittel/erstmuster", EmpbViewSet, basename="pm-empb")
+router.register("pruefmittel/merkmale", EmpbMerkmalViewSet, basename="pm-merkmal")
+router.register("pruefmittel/protokoll", PMProtokollViewSet, basename="pm-protokoll")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")
@@ -184,6 +192,7 @@ urlpatterns = [
     path("intercompany/salden/", SaldenView.as_view(), name="intercompany-salden"),
     path("intercompany/eliminierung/", EliminierungView.as_view(), name="intercompany-eliminierung"),
     path("preise/auskunft/", PreisauskunftView.as_view(), name="preise-auskunft"),
+    path("pruefmittel/kennzahlen/", PMKennzahlenView.as_view(), name="pruefmittel-kennzahlen"),
     path("rma/statistik/", RMAStatistikView.as_view(), name="rma-statistik"),
     path("berichte/", BerichtListeView.as_view(), name="berichte"),
     path("berichte/<str:code>/", BerichtAbrufView.as_view(), name="bericht-abruf"),

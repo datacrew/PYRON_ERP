@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 22mm 18mm 30mm 22mm;
+    @bottom-left { content: element(fuss); width: 150mm; }
+    @bottom-right { content: "Seite " counter(page) " von " counter(pages); width: 18mm; white-space: nowrap;
+      font-family: "DejaVu Sans", Arial, sans-serif; font-size: 7.5pt; color: #555; text-align: right; } }
+  body { font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif; font-size: 9pt; color: #111; }
+  .kopf { display: flex; justify-content: space-between; border-bottom: 1pt solid #111; padding-bottom: 2mm; margin-bottom: 4mm; }
+  .kopf .firma { font-size: 13pt; font-weight: bold; }
+  h1 { font-size: 13pt; margin: 0 0 3mm; }
+  h2 { font-size: 10pt; margin: 4mm 0 1mm; border-bottom: .5pt solid #111; }
+  .feld { min-height: 8mm; white-space: pre-wrap; }
+  .fuss { position: running(fuss); font-size: 6.5pt; color: #555; width: 150mm; }
+  .fuss td { vertical-align: top; padding-right: 2.5mm; white-space: nowrap; }
+  table.daten { width: 100%; border-collapse: collapse; }
+  table.daten td { padding: .6mm 2mm .6mm 0; vertical-align: top; } table.daten td.l { color: #555; width: 38mm; }
+  table.liste { width: 100%; border-collapse: collapse; font-size: 8pt; margin-top: 2mm; }
+  table.liste th, table.liste td { border: .4pt solid #888; padding: .8mm 1.2mm; text-align: left; vertical-align: top; }
+  table.liste th { background: #eee; }
+  .r { text-align: right !important; }
+  .stempel { display: inline-block; border: 1.2pt solid #111; padding: 1mm 3mm; font-weight: bold; font-size: 11pt; }
+  .nio { color: #b00020; font-weight: bold; }
+  .pruefsumme { font-size: 6.5pt; color: #555; margin-top: 6mm; word-break: break-all; }
+  .unterschrift td { width: 45%; border-top: .5pt solid #111; padding-top: 1mm; font-size: 8pt; }
+</style></head>
+<body>
+<div class="fuss"><table><tr>
+  <td>{{ mandant.name }}<br>{{ mandant.strasse }}<br>{{ mandant.plz }} {{ mandant.ort }}</td>
+  <td>{% if mandant.telefon %}Tel. {{ mandant.telefon }}<br>{% endif %}{{ mandant.email }}<br>{{ mandant.web }}</td>
+  <td>Erstellt {{ erstellt|date:"d.m.Y H:i" }}<br>{% block fussinfo %}{% endblock %}</td>
+</tr></table></div>
+<div class="kopf"><div class="firma">{{ mandant.name }}</div><div>{% block kopfrechts %}{% endblock %}</div></div>
+{% block inhalt %}{% endblock %}
+{% block pruefsumme %}{% endblock %}
+</body></html>

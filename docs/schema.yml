@@ -16567,6 +16567,1521 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/pruefmittel/8d/:
+    get:
+      operationId: pruefmittel_8d_list
+      description: |-
+        8D-Reports (D1–D8) mit Statuskette; verknüpfbar mit Lieferanten- (``abweichung``) und Kundenreklamation
+        (``rueckgabe``).
+      parameters:
+      - name: abweichung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: art
+        required: false
+        in: query
+        description: 'Zulässig: KUNDE, LIEFERANT, INTERN. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: artikel
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: partner
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, titel, referenz.'
+        schema:
+          type: string
+      - name: rueckgabe
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: nummer, eroeffnet_am, zieltermin.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: D2, D3, D4, D5, D7, D8, ABGESCHLOSSEN, STORNIERT.
+          Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: ziel_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAchtDList'
+          description: ''
+    post:
+      operationId: pruefmittel_8d_create
+      description: |-
+        8D-Reports (D1–D8) mit Statuskette; verknüpfbar mit Lieferanten- (``abweichung``) und Kundenreklamation
+        (``rueckgabe``).
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AchtD'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AchtD'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AchtD'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AchtD'
+          description: ''
+  /api/v1/pruefmittel/8d/{id}/:
+    get:
+      operationId: pruefmittel_8d_retrieve
+      description: |-
+        8D-Reports (D1–D8) mit Statuskette; verknüpfbar mit Lieferanten- (``abweichung``) und Kundenreklamation
+        (``rueckgabe``).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der 8D-Report identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AchtD'
+          description: ''
+    put:
+      operationId: pruefmittel_8d_update
+      description: |-
+        8D-Reports (D1–D8) mit Statuskette; verknüpfbar mit Lieferanten- (``abweichung``) und Kundenreklamation
+        (``rueckgabe``).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der 8D-Report identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AchtD'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AchtD'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AchtD'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AchtD'
+          description: ''
+    patch:
+      operationId: pruefmittel_8d_partial_update
+      description: |-
+        8D-Reports (D1–D8) mit Statuskette; verknüpfbar mit Lieferanten- (``abweichung``) und Kundenreklamation
+        (``rueckgabe``).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der 8D-Report identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAchtD'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAchtD'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAchtD'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AchtD'
+          description: ''
+  /api/v1/pruefmittel/8d/{id}/abschliessen/:
+    post:
+      operationId: pruefmittel_8d_abschliessen_create
+      description: 'Abschluss auf D8: Report wird mit SHA-256 festgeschrieben (danach
+        unveränderbar).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der 8D-Report identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AchtD'
+          description: ''
+  /api/v1/pruefmittel/8d/{id}/pdf/:
+    get:
+      operationId: pruefmittel_8d_pdf_retrieve
+      description: |-
+        8D-Reports (D1–D8) mit Statuskette; verknüpfbar mit Lieferanten- (``abweichung``) und Kundenreklamation
+        (``rueckgabe``).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der 8D-Report identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/pruefmittel/8d/{id}/stornieren/:
+    post:
+      operationId: pruefmittel_8d_stornieren_create
+      description: |-
+        8D-Reports (D1–D8) mit Statuskette; verknüpfbar mit Lieferanten- (``abweichung``) und Kundenreklamation
+        (``rueckgabe``).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der 8D-Report identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PMGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PMGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PMGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AchtD'
+          description: ''
+  /api/v1/pruefmittel/8d/{id}/weiter/:
+    post:
+      operationId: pruefmittel_8d_weiter_create
+      description: Nächste Stufe (Pflichtfelder der aktuellen Stufe müssen gefüllt
+        sein).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der 8D-Report identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AchtD'
+          description: ''
+  /api/v1/pruefmittel/8d/{id}/zurueck/:
+    post:
+      operationId: pruefmittel_8d_zurueck_create
+      description: |-
+        8D-Reports (D1–D8) mit Statuskette; verknüpfbar mit Lieferanten- (``abweichung``) und Kundenreklamation
+        (``rueckgabe``).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der 8D-Report identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AchtD'
+          description: ''
+  /api/v1/pruefmittel/erstmuster/:
+    get:
+      operationId: pruefmittel_erstmuster_list
+      description: Erstmusterprüfberichte mit Merkmalen und Entscheidung (freigegeben
+        / bedingt / abgelehnt).
+      parameters:
+      - name: abweichung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: artikel
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: entscheidung
+        required: false
+        in: query
+        description: 'Zulässig: FREIGEGEBEN, BEDINGT, ABGELEHNT. Mehrere Werte mit
+          Komma.'
+        schema:
+          type: string
+      - name: partner
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, zeichnung, los.'
+        schema:
+          type: string
+      - name: richtung
+        required: false
+        in: query
+        description: 'Zulässig: LIEFERANT, KUNDE. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: nummer, pruef_datum.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: OFFEN, ABGESCHLOSSEN, STORNIERT. Mehrere Werte mit
+          Komma.'
+        schema:
+          type: string
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEmpbList'
+          description: ''
+    post:
+      operationId: pruefmittel_erstmuster_create
+      description: Erstmusterprüfberichte mit Merkmalen und Entscheidung (freigegeben
+        / bedingt / abgelehnt).
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Empb'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Empb'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Empb'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Empb'
+          description: ''
+  /api/v1/pruefmittel/erstmuster/{id}/:
+    get:
+      operationId: pruefmittel_erstmuster_retrieve
+      description: Erstmusterprüfberichte mit Merkmalen und Entscheidung (freigegeben
+        / bedingt / abgelehnt).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Erstmusterprüfbericht identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Empb'
+          description: ''
+    put:
+      operationId: pruefmittel_erstmuster_update
+      description: Erstmusterprüfberichte mit Merkmalen und Entscheidung (freigegeben
+        / bedingt / abgelehnt).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Erstmusterprüfbericht identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Empb'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Empb'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Empb'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Empb'
+          description: ''
+    patch:
+      operationId: pruefmittel_erstmuster_partial_update
+      description: Erstmusterprüfberichte mit Merkmalen und Entscheidung (freigegeben
+        / bedingt / abgelehnt).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Erstmusterprüfbericht identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEmpb'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEmpb'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEmpb'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Empb'
+          description: ''
+  /api/v1/pruefmittel/erstmuster/{id}/abschliessen/:
+    post:
+      operationId: pruefmittel_erstmuster_abschliessen_create
+      description: Entscheidung festschreiben (SHA-256); „FREIGEGEBEN“ nur, wenn alle
+        Merkmale i. O. sind.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Erstmusterprüfbericht identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PMEmpbEntscheidung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PMEmpbEntscheidung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PMEmpbEntscheidung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Empb'
+          description: ''
+  /api/v1/pruefmittel/erstmuster/{id}/merkmal/:
+    post:
+      operationId: pruefmittel_erstmuster_merkmal_create
+      description: Merkmal hinzufügen (Position leer = fortlaufend); nur verwendbare
+        Prüfmittel.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Erstmusterprüfbericht identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmpbMerkmal'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmpbMerkmal'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmpbMerkmal'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmpbMerkmal'
+          description: ''
+  /api/v1/pruefmittel/erstmuster/{id}/pdf/:
+    get:
+      operationId: pruefmittel_erstmuster_pdf_retrieve
+      description: Erstmusterprüfberichte mit Merkmalen und Entscheidung (freigegeben
+        / bedingt / abgelehnt).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Erstmusterprüfbericht identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/pruefmittel/erstmuster/{id}/stornieren/:
+    post:
+      operationId: pruefmittel_erstmuster_stornieren_create
+      description: Erstmusterprüfberichte mit Merkmalen und Entscheidung (freigegeben
+        / bedingt / abgelehnt).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Erstmusterprüfbericht identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PMGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PMGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PMGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Empb'
+          description: ''
+  /api/v1/pruefmittel/kalibrierungen/:
+    get:
+      operationId: pruefmittel_kalibrierungen_list
+      description: Kalibriernachweise (unveränderbar, SHA-256). Erfassen über ``pruefmittel/{id}/kalibrieren/``.
+      parameters:
+      - name: datum_ab
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: datum_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: ergebnis
+        required: false
+        in: query
+        description: 'Zulässig: IO, IO_JUSTIERT, NIO. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: pruefmittel
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, zertifikat_nr, durchgefuehrt_von.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: datum, nummer.'
+        schema:
+          type: string
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedKalibrierungList'
+          description: ''
+  /api/v1/pruefmittel/kalibrierungen/{id}/:
+    get:
+      operationId: pruefmittel_kalibrierungen_retrieve
+      description: Kalibriernachweise (unveränderbar, SHA-256). Erfassen über ``pruefmittel/{id}/kalibrieren/``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kalibriernachweis identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kalibrierung'
+          description: ''
+  /api/v1/pruefmittel/kalibrierungen/{id}/pdf/:
+    get:
+      operationId: pruefmittel_kalibrierungen_pdf_retrieve
+      description: Kalibriernachweise (unveränderbar, SHA-256). Erfassen über ``pruefmittel/{id}/kalibrieren/``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Kalibriernachweis identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/pruefmittel/kennzahlen/:
+    get:
+      operationId: pruefmittel_kennzahlen_retrieve
+      description: Kennzahlen der Übersicht (Fälligkeiten, offene 8D-Reports und Erstmuster).
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PMKennzahlen'
+          description: ''
+  /api/v1/pruefmittel/merkmale/:
+    get:
+      operationId: pruefmittel_merkmale_list
+      description: |-
+        Merkmale der Erstmusterprüfberichte: Messwert/Befund erfassen (neu bewerten) oder entfernen – nur bei
+        offenem Bericht.
+      parameters:
+      - name: art
+        required: false
+        in: query
+        description: 'Zulässig: VARIABEL, ATTRIBUTIV. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: bericht
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: ergebnis
+        required: false
+        in: query
+        description: 'Zulässig: OFFEN, IO, NIO. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: pruefmittel
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: merkmal.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: position.'
+        schema:
+          type: string
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEmpbMerkmalList'
+          description: ''
+  /api/v1/pruefmittel/merkmale/{id}/:
+    get:
+      operationId: pruefmittel_merkmale_retrieve
+      description: |-
+        Merkmale der Erstmusterprüfberichte: Messwert/Befund erfassen (neu bewerten) oder entfernen – nur bei
+        offenem Bericht.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der EMPB-Merkmal identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmpbMerkmal'
+          description: ''
+    put:
+      operationId: pruefmittel_merkmale_update
+      description: |-
+        Merkmale der Erstmusterprüfberichte: Messwert/Befund erfassen (neu bewerten) oder entfernen – nur bei
+        offenem Bericht.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der EMPB-Merkmal identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmpbMerkmal'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmpbMerkmal'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmpbMerkmal'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmpbMerkmal'
+          description: ''
+    patch:
+      operationId: pruefmittel_merkmale_partial_update
+      description: |-
+        Merkmale der Erstmusterprüfberichte: Messwert/Befund erfassen (neu bewerten) oder entfernen – nur bei
+        offenem Bericht.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der EMPB-Merkmal identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEmpbMerkmal'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEmpbMerkmal'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEmpbMerkmal'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmpbMerkmal'
+          description: ''
+    delete:
+      operationId: pruefmittel_merkmale_destroy
+      description: |-
+        Merkmale der Erstmusterprüfberichte: Messwert/Befund erfassen (neu bewerten) oder entfernen – nur bei
+        offenem Bericht.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der EMPB-Merkmal identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/pruefmittel/protokoll/:
+    get:
+      operationId: pruefmittel_protokoll_list
+      description: Unveränderliches Prüfmittel-/QS-Protokoll.
+      parameters:
+      - name: achtd
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: aktion
+        required: false
+        in: query
+        description: 'Zulässig: PRUEFMITTEL, KALIBRIERUNG, GESPERRT, ENTSPERRT, AUSGEMUSTERT,
+          FAELLIGKEIT, ACHTD, ACHTD_STATUS, ACHTD_ABSCHL, EMPB, EMPB_ENTSCH, STORNIERT.
+          Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: empb
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: pruefmittel
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: bezug, text.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt.'
+        schema:
+          type: string
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPMProtokollList'
+          description: ''
+  /api/v1/pruefmittel/protokoll/{id}/:
+    get:
+      operationId: pruefmittel_protokoll_retrieve
+      description: Unveränderliches Prüfmittel-/QS-Protokoll.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Prüfmittel-/QS-Protokoll identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PMProtokoll'
+          description: ''
+  /api/v1/pruefmittel/pruefmittel/:
+    get:
+      operationId: pruefmittel_pruefmittel_list
+      description: Prüfmittel mit Kalibrierintervall, Fälligkeit (Ampel) und Sperrstatus.
+      parameters:
+      - name: art
+        required: false
+        in: query
+        description: 'Zulässig: MESSMITTEL, LEHRE, PRUEFGERAET, MESSMASCHINE, SONSTIG.
+          Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: extern
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: faellig_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, bezeichnung, seriennummer, standort.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: nummer, bezeichnung, naechste_faelligkeit, letzte_kalibrierung.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: AKTIV, GESPERRT, AUSGEMUSTERT. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: verantwortlich
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPruefmittelList'
+          description: ''
+    post:
+      operationId: pruefmittel_pruefmittel_create
+      description: Prüfmittel mit Kalibrierintervall, Fälligkeit (Ampel) und Sperrstatus.
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Pruefmittel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Pruefmittel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Pruefmittel'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pruefmittel'
+          description: ''
+  /api/v1/pruefmittel/pruefmittel/{id}/:
+    get:
+      operationId: pruefmittel_pruefmittel_retrieve
+      description: Prüfmittel mit Kalibrierintervall, Fälligkeit (Ampel) und Sperrstatus.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Prüfmittel identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pruefmittel'
+          description: ''
+    put:
+      operationId: pruefmittel_pruefmittel_update
+      description: Prüfmittel mit Kalibrierintervall, Fälligkeit (Ampel) und Sperrstatus.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Prüfmittel identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Pruefmittel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Pruefmittel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Pruefmittel'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pruefmittel'
+          description: ''
+    patch:
+      operationId: pruefmittel_pruefmittel_partial_update
+      description: Prüfmittel mit Kalibrierintervall, Fälligkeit (Ampel) und Sperrstatus.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Prüfmittel identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPruefmittel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPruefmittel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPruefmittel'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pruefmittel'
+          description: ''
+  /api/v1/pruefmittel/pruefmittel/{id}/ausmustern/:
+    post:
+      operationId: pruefmittel_pruefmittel_ausmustern_create
+      description: Prüfmittel mit Kalibrierintervall, Fälligkeit (Ampel) und Sperrstatus.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Prüfmittel identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PMGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PMGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PMGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pruefmittel'
+          description: ''
+  /api/v1/pruefmittel/pruefmittel/{id}/entsperren/:
+    post:
+      operationId: pruefmittel_pruefmittel_entsperren_create
+      description: Prüfmittel mit Kalibrierintervall, Fälligkeit (Ampel) und Sperrstatus.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Prüfmittel identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pruefmittel'
+          description: ''
+  /api/v1/pruefmittel/pruefmittel/{id}/kalibrieren/:
+    post:
+      operationId: pruefmittel_pruefmittel_kalibrieren_create
+      description: Kalibriernachweis erfassen (unveränderbar); „NIO“ sperrt, „IO“/„IO_JUSTIERT“
+        hebt eine Sperre auf.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Prüfmittel identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PMKalibrieren'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PMKalibrieren'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PMKalibrieren'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kalibrierung'
+          description: ''
+  /api/v1/pruefmittel/pruefmittel/{id}/kalibrierungen/:
+    get:
+      operationId: pruefmittel_pruefmittel_kalibrierungen_list
+      description: Prüfmittel mit Kalibrierintervall, Fälligkeit (Ampel) und Sperrstatus.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Prüfmittel identifiziert.
+        required: true
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedKalibrierungList'
+          description: ''
+  /api/v1/pruefmittel/pruefmittel/{id}/sperren/:
+    post:
+      operationId: pruefmittel_pruefmittel_sperren_create
+      description: Prüfmittel mit Kalibrierintervall, Fälligkeit (Ampel) und Sperrstatus.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Prüfmittel identifiziert.
+        required: true
+      tags:
+      - pruefmittel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PMGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PMGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PMGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pruefmittel'
+          description: ''
+  /api/v1/pruefmittel/pruefmittel/faelligkeit/:
+    post:
+      operationId: pruefmittel_pruefmittel_faelligkeit_create
+      description: Fälligkeitsprüfung sofort ausführen (sperrt überfällige aktive
+        Prüfmittel).
+      tags:
+      - pruefmittel
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PMFaelligkeitErgebnis'
+          description: ''
   /api/v1/qualitaet/abweichungen/:
     get:
       operationId: qualitaet_abweichungen_list
@@ -22399,6 +23914,167 @@ components:
         * `MASSNAHMEN` - Maßnahmen in Umsetzung
         * `ABGESCHLOSSEN` - Abgeschlossen
         * `STORNIERT` - Storniert
+    AchtD:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        titel:
+          type: string
+          maxLength: 200
+        art:
+          $ref: '#/components/schemas/AchtDArtEnum'
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AchtDStatusEnum'
+          readOnly: true
+        abweichung:
+          type: integer
+          nullable: true
+          title: Lieferantenreklamation
+        abweichung_nummer:
+          type: string
+          readOnly: true
+        rueckgabe:
+          type: integer
+          nullable: true
+          title: Kundenreklamation (RMA)
+        rueckgabe_nummer:
+          type: string
+          readOnly: true
+        partner:
+          type: integer
+          nullable: true
+          title: Kunde / Lieferant
+        artikel:
+          type: integer
+          nullable: true
+        referenz:
+          type: string
+          title: Referenz des Kunden/Lieferanten
+          maxLength: 80
+        teamleiter:
+          type: integer
+          nullable: true
+        eroeffnet_am:
+          type: string
+          format: date
+          readOnly: true
+          title: Eröffnet am
+        zieltermin:
+          type: string
+          format: date
+          nullable: true
+        d1_team:
+          type: string
+          description: Teammitglieder mit Funktion (eine Person je Zeile).
+        d2_problem:
+          type: string
+          title: D2 Problembeschreibung
+          description: Was, wo, wann, wie viele? (5W2H / Ist–Ist-nicht)
+        d3_sofort:
+          type: string
+          title: D3 Sofortmaßnahmen
+          description: 'Eindämmung: Sperrung, Sortierung, Nacharbeit – mit Wirksamkeit.'
+        d4_ursache:
+          type: string
+          title: D4 Grundursache
+          description: Ursache für Entstehen und Nichtentdecken (z. B. Ishikawa, 5×Warum).
+        d5_massnahmen:
+          type: string
+          title: D5 Geplante Abstellmaßnahmen
+        d6_umsetzung:
+          type: string
+          title: D6 Umsetzung & Wirksamkeitsnachweis
+        d7_vorbeugung:
+          type: string
+          title: D7 Vorbeugemaßnahmen
+          description: Übertragung auf ähnliche Produkte/Prozesse, FMEA, Lessons Learned.
+        d8_abschluss:
+          type: string
+          title: D8 Abschluss / Würdigung des Teams
+        fehlende_pflichtfelder:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        abgeschlossen_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        abgeschlossen_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        stornogrund:
+          type: string
+          readOnly: true
+        nachweis_pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme (SHA-256)
+        nachweis_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - abgeschlossen_am
+      - abgeschlossen_von
+      - abweichung_nummer
+      - eroeffnet_am
+      - erstellt_am
+      - erstellt_von
+      - fehlende_pflichtfelder
+      - id
+      - nachweis_ok
+      - nachweis_pruefsumme
+      - nummer
+      - rueckgabe_nummer
+      - status
+      - stornogrund
+    AchtDArtEnum:
+      enum:
+      - KUNDE
+      - LIEFERANT
+      - INTERN
+      type: string
+      description: |-
+        * `KUNDE` - Kundenreklamation
+        * `LIEFERANT` - Lieferantenreklamation
+        * `INTERN` - Interner Fehler
+    AchtDStatusEnum:
+      enum:
+      - D2
+      - D3
+      - D4
+      - D5
+      - D7
+      - D8
+      - ABGESCHLOSSEN
+      - STORNIERT
+      type: string
+      description: |-
+        * `D2` - D1/D2 Team & Problembeschreibung
+        * `D3` - D3 Sofortmaßnahmen
+        * `D4` - D4 Ursachenanalyse
+        * `D5` - D5/D6 Abstellmaßnahmen & Umsetzung
+        * `D7` - D7 Vorbeugung
+        * `D8` - D8 Abschluss vorbereiten
+        * `ABGESCHLOSSEN` - Abgeschlossen
+        * `STORNIERT` - Storniert
     Adresse:
       type: object
       properties:
@@ -26457,6 +28133,262 @@ components:
       - menge
       - offen_menge
       - position
+    Empb:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        artikel:
+          type: integer
+        richtung:
+          $ref: '#/components/schemas/EmpbRichtungEnum'
+        partner:
+          type: integer
+          nullable: true
+          title: Lieferant / Kunde
+        anlass:
+          $ref: '#/components/schemas/EmpbAnlassEnum'
+        zeichnung:
+          type: string
+          title: Zeichnungsnummer
+          maxLength: 80
+        zeichnung_index:
+          type: string
+          title: Änderungsindex
+          maxLength: 20
+        muster_menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,0})?$
+          title: Anzahl Muster
+        los:
+          type: string
+          title: Los / Charge der Muster
+          maxLength: 60
+        abweichung:
+          type: integer
+          nullable: true
+          title: Zugehörige Reklamation
+        pruefer:
+          type: integer
+          nullable: true
+          title: Prüfer
+        pruef_datum:
+          type: string
+          format: date
+          title: Prüfdatum
+        bemerkung:
+          type: string
+        status:
+          allOf:
+          - $ref: '#/components/schemas/EmpbStatusEnum'
+          readOnly: true
+        entscheidung:
+          allOf:
+          - $ref: '#/components/schemas/EmpbEntscheidungEnum'
+          readOnly: true
+        begruendung:
+          type: string
+          readOnly: true
+          title: Begründung / Auflagen
+        abgeschlossen_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Entschieden am
+        abgeschlossen_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Entschieden von
+        stornogrund:
+          type: string
+          readOnly: true
+        nachweis_pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme (SHA-256)
+        nachweis_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+        merkmale:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmpbMerkmal'
+          readOnly: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - abgeschlossen_am
+      - abgeschlossen_von
+      - artikel
+      - begruendung
+      - entscheidung
+      - erstellt_am
+      - erstellt_von
+      - id
+      - merkmale
+      - nachweis_ok
+      - nachweis_pruefsumme
+      - nummer
+      - status
+      - stornogrund
+    EmpbAnlassEnum:
+      enum:
+      - NEUTEIL
+      - AENDERUNG
+      - LIEFERANT
+      - VERFAHREN
+      - UNTERBRECHUNG
+      - SONSTIG
+      type: string
+      description: |-
+        * `NEUTEIL` - Neuteil
+        * `AENDERUNG` - Produkt-/Zeichnungsänderung
+        * `LIEFERANT` - Lieferanten- oder Standortwechsel
+        * `VERFAHREN` - Verfahrens-/Werkzeugänderung
+        * `UNTERBRECHUNG` - Lieferunterbrechung > 12 Monate
+        * `SONSTIG` - Sonstiges
+    EmpbEntscheidungEnum:
+      enum:
+      - FREIGEGEBEN
+      - BEDINGT
+      - ABGELEHNT
+      type: string
+      description: |-
+        * `FREIGEGEBEN` - Freigegeben
+        * `BEDINGT` - Bedingt freigegeben
+        * `ABGELEHNT` - Abgelehnt – Nachbemusterung
+    EmpbMerkmal:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        bericht:
+          type: integer
+          readOnly: true
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Pos.
+        merkmal:
+          type: string
+          maxLength: 200
+        art:
+          $ref: '#/components/schemas/EmpbMerkmalArtEnum'
+        sollwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+        toleranz_unten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: Abweichung nach unten, z. B. -0,05
+        toleranz_oben:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: Abweichung nach oben, z. B. 0,05
+        untergrenze:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        obergrenze:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        einheit:
+          type: string
+          maxLength: 20
+        vorgabe:
+          type: string
+          title: Vorgabe (attributiv)
+          maxLength: 200
+        istwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+        befund:
+          type: string
+          maxLength: 200
+        pruefmittel:
+          type: integer
+          nullable: true
+          title: Prüfmittel
+        ergebnis:
+          allOf:
+          - $ref: '#/components/schemas/EmpbMerkmalErgebnisEnum'
+          description: |-
+            Nur bei attributiven Merkmalen; messende werden automatisch gegen Soll ± Toleranz bewertet.
+
+            * `OFFEN` - Offen
+            * `IO` - i. O.
+            * `NIO` - n. i. O.
+      required:
+      - bericht
+      - id
+      - merkmal
+      - obergrenze
+      - untergrenze
+    EmpbMerkmalArtEnum:
+      enum:
+      - VARIABEL
+      - ATTRIBUTIV
+      type: string
+      description: |-
+        * `VARIABEL` - Messend (Soll/Toleranz)
+        * `ATTRIBUTIV` - Attributiv (i. O./n. i. O.)
+    EmpbMerkmalErgebnisEnum:
+      enum:
+      - OFFEN
+      - IO
+      - NIO
+      type: string
+      description: |-
+        * `OFFEN` - Offen
+        * `IO` - i. O.
+        * `NIO` - n. i. O.
+    EmpbRichtungEnum:
+      enum:
+      - LIEFERANT
+      - KUNDE
+      type: string
+      description: |-
+        * `LIEFERANT` - Wareneingang – Erstmuster des Lieferanten
+        * `KUNDE` - Bemusterung an den Kunden
+    EmpbStatusEnum:
+      enum:
+      - OFFEN
+      - ABGESCHLOSSEN
+      - STORNIERT
+      type: string
+      description: |-
+        * `OFFEN` - In Prüfung
+        * `ABGESCHLOSSEN` - Abgeschlossen
+        * `STORNIERT` - Storniert
     EndeArtEnum:
       enum:
       - UNTERBRECHUNG
@@ -29624,6 +31556,100 @@ components:
         * `ERLEDIGT` - Erledigt
         * `FEHLER` - Fehlgeschlagen
         * `ABGEBROCHEN` - Abgebrochen
+    KalibrierErgebnisEnum:
+      enum:
+      - IO
+      - IO_JUSTIERT
+      - NIO
+      type: string
+      description: |-
+        * `IO` - i. O.
+        * `IO_JUSTIERT` - i. O. nach Justierung
+        * `NIO` - nicht i. O.
+    Kalibrierung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+          title: Nachweisnummer
+        pruefmittel:
+          type: integer
+          readOnly: true
+        pruefmittel_nummer:
+          type: string
+          readOnly: true
+        datum:
+          type: string
+          format: date
+          readOnly: true
+          title: Kalibriert am
+        ergebnis:
+          allOf:
+          - $ref: '#/components/schemas/KalibrierErgebnisEnum'
+          readOnly: true
+        durchgefuehrt_von:
+          type: string
+          readOnly: true
+          title: Durchgeführt von (Name / Dienstleister)
+        zertifikat_nr:
+          type: string
+          readOnly: true
+          title: Zertifikat-/Kalibrierschein-Nr.
+        normal:
+          type: string
+          readOnly: true
+          title: Verwendetes Normal / Referenz
+        messwerte:
+          type: string
+          readOnly: true
+          title: Messwerte / Abweichungen
+        bemerkung:
+          type: string
+          readOnly: true
+        naechste_faelligkeit:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Nächste Fälligkeit
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Erfasst von
+        erfasst_am:
+          type: string
+          format: date-time
+          readOnly: true
+        nachweis_pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme (SHA-256)
+        nachweis_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+      required:
+      - bemerkung
+      - benutzer
+      - datum
+      - durchgefuehrt_von
+      - erfasst_am
+      - ergebnis
+      - id
+      - messwerte
+      - nachweis_ok
+      - nachweis_pruefsumme
+      - naechste_faelligkeit
+      - normal
+      - nummer
+      - pruefmittel
+      - pruefmittel_nummer
+      - zertifikat_nr
     Kalkulationsposition:
       type: object
       properties:
@@ -31430,6 +33456,172 @@ components:
           type: string
           format: uri
           nullable: true
+    PMEmpbEntscheidung:
+      type: object
+      properties:
+        entscheidung:
+          $ref: '#/components/schemas/EmpbEntscheidungEnum'
+        begruendung:
+          type: string
+          default: ''
+      required:
+      - entscheidung
+    PMFaelligkeitErgebnis:
+      type: object
+      properties:
+        geprueft:
+          type: integer
+        gesperrt:
+          type: array
+          items:
+            type: string
+        bald:
+          type: array
+          items:
+            type: string
+        meldung:
+          type: string
+      required:
+      - bald
+      - geprueft
+      - gesperrt
+      - meldung
+    PMGrund:
+      type: object
+      properties:
+        grund:
+          type: string
+          maxLength: 300
+      required:
+      - grund
+    PMKalibrieren:
+      type: object
+      properties:
+        datum:
+          type: string
+          format: date
+          nullable: true
+        ergebnis:
+          $ref: '#/components/schemas/KalibrierErgebnisEnum'
+        durchgefuehrt_von:
+          type: string
+          maxLength: 150
+        zertifikat_nr:
+          type: string
+          default: ''
+          maxLength: 80
+        normal:
+          type: string
+          default: ''
+          maxLength: 150
+        messwerte:
+          type: string
+          default: ''
+        bemerkung:
+          type: string
+          default: ''
+      required:
+      - durchgefuehrt_von
+      - ergebnis
+    PMKennzahlen:
+      type: object
+      properties:
+        aktiv:
+          type: integer
+        gesperrt:
+          type: integer
+        ueberfaellig:
+          type: integer
+        bald:
+          type: integer
+        achtd_offen:
+          type: integer
+        achtd_ueberfaellig:
+          type: integer
+        empb_offen:
+          type: integer
+      required:
+      - achtd_offen
+      - achtd_ueberfaellig
+      - aktiv
+      - bald
+      - empb_offen
+      - gesperrt
+      - ueberfaellig
+    PMProtokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/PMProtokollAktionEnum'
+          readOnly: true
+        pruefmittel:
+          type: integer
+          readOnly: true
+          nullable: true
+        achtd:
+          type: integer
+          readOnly: true
+          nullable: true
+        empb:
+          type: integer
+          readOnly: true
+          nullable: true
+        bezug:
+          type: string
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - achtd
+      - aktion
+      - benutzer
+      - bezug
+      - empb
+      - id
+      - pruefmittel
+      - text
+      - zeitpunkt
+    PMProtokollAktionEnum:
+      enum:
+      - PRUEFMITTEL
+      - KALIBRIERUNG
+      - GESPERRT
+      - ENTSPERRT
+      - AUSGEMUSTERT
+      - FAELLIGKEIT
+      - ACHTD
+      - ACHTD_STATUS
+      - ACHTD_ABSCHL
+      - EMPB
+      - EMPB_ENTSCH
+      - STORNIERT
+      type: string
+      description: |-
+        * `PRUEFMITTEL` - Prüfmittel gepflegt
+        * `KALIBRIERUNG` - Kalibrierung erfasst
+        * `GESPERRT` - Prüfmittel gesperrt
+        * `ENTSPERRT` - Prüfmittel entsperrt
+        * `AUSGEMUSTERT` - Prüfmittel ausgemustert
+        * `FAELLIGKEIT` - Fälligkeitsprüfung
+        * `ACHTD` - 8D-Report bearbeitet
+        * `ACHTD_STATUS` - 8D-Statuswechsel
+        * `ACHTD_ABSCHL` - 8D-Report abgeschlossen
+        * `EMPB` - EMPB bearbeitet
+        * `EMPB_ENTSCH` - EMPB entschieden
+        * `STORNIERT` - Storniert
     PaginatedAbstimmungList:
       type: object
       required:
@@ -31500,6 +33692,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Abweichung'
+    PaginatedAchtDList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AchtD'
     PaginatedAfaLaufList:
       type: object
       required:
@@ -32480,6 +34707,76 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EinfuhrkalkulationListe'
+    PaginatedEmpbList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Empb'
+    PaginatedEmpbMerkmalList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmpbMerkmal'
     PaginatedErsatzteilentnahmeList:
       type: object
       required:
@@ -33145,6 +35442,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Job'
+    PaginatedKalibrierungList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Kalibrierung'
     PaginatedKanalArtikelList:
       type: object
       required:
@@ -33705,6 +36037,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OP'
+    PaginatedPMProtokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PMProtokoll'
     PaginatedPapierList:
       type: object
       required:
@@ -34195,6 +36562,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Protokoll'
+    PaginatedPruefmittelList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pruefmittel'
     PaginatedPruefpunktList:
       type: object
       required:
@@ -36052,6 +38454,122 @@ components:
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
           title: Gutschrift / Belastung Lieferant (€)
+    PatchedAchtD:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        titel:
+          type: string
+          maxLength: 200
+        art:
+          $ref: '#/components/schemas/AchtDArtEnum'
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AchtDStatusEnum'
+          readOnly: true
+        abweichung:
+          type: integer
+          nullable: true
+          title: Lieferantenreklamation
+        abweichung_nummer:
+          type: string
+          readOnly: true
+        rueckgabe:
+          type: integer
+          nullable: true
+          title: Kundenreklamation (RMA)
+        rueckgabe_nummer:
+          type: string
+          readOnly: true
+        partner:
+          type: integer
+          nullable: true
+          title: Kunde / Lieferant
+        artikel:
+          type: integer
+          nullable: true
+        referenz:
+          type: string
+          title: Referenz des Kunden/Lieferanten
+          maxLength: 80
+        teamleiter:
+          type: integer
+          nullable: true
+        eroeffnet_am:
+          type: string
+          format: date
+          readOnly: true
+          title: Eröffnet am
+        zieltermin:
+          type: string
+          format: date
+          nullable: true
+        d1_team:
+          type: string
+          description: Teammitglieder mit Funktion (eine Person je Zeile).
+        d2_problem:
+          type: string
+          title: D2 Problembeschreibung
+          description: Was, wo, wann, wie viele? (5W2H / Ist–Ist-nicht)
+        d3_sofort:
+          type: string
+          title: D3 Sofortmaßnahmen
+          description: 'Eindämmung: Sperrung, Sortierung, Nacharbeit – mit Wirksamkeit.'
+        d4_ursache:
+          type: string
+          title: D4 Grundursache
+          description: Ursache für Entstehen und Nichtentdecken (z. B. Ishikawa, 5×Warum).
+        d5_massnahmen:
+          type: string
+          title: D5 Geplante Abstellmaßnahmen
+        d6_umsetzung:
+          type: string
+          title: D6 Umsetzung & Wirksamkeitsnachweis
+        d7_vorbeugung:
+          type: string
+          title: D7 Vorbeugemaßnahmen
+          description: Übertragung auf ähnliche Produkte/Prozesse, FMEA, Lessons Learned.
+        d8_abschluss:
+          type: string
+          title: D8 Abschluss / Würdigung des Teams
+        fehlende_pflichtfelder:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        abgeschlossen_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        abgeschlossen_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        stornogrund:
+          type: string
+          readOnly: true
+        nachweis_pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme (SHA-256)
+        nachweis_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
     PatchedAnlageBearbeiten:
       type: object
       properties:
@@ -36949,6 +39467,179 @@ components:
           description: Überschreibt den Schacht des Druckers, z. B. Briefpapier aus
             „Tray1“.
           maxLength: 40
+    PatchedEmpb:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        artikel:
+          type: integer
+        richtung:
+          $ref: '#/components/schemas/EmpbRichtungEnum'
+        partner:
+          type: integer
+          nullable: true
+          title: Lieferant / Kunde
+        anlass:
+          $ref: '#/components/schemas/EmpbAnlassEnum'
+        zeichnung:
+          type: string
+          title: Zeichnungsnummer
+          maxLength: 80
+        zeichnung_index:
+          type: string
+          title: Änderungsindex
+          maxLength: 20
+        muster_menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,0})?$
+          title: Anzahl Muster
+        los:
+          type: string
+          title: Los / Charge der Muster
+          maxLength: 60
+        abweichung:
+          type: integer
+          nullable: true
+          title: Zugehörige Reklamation
+        pruefer:
+          type: integer
+          nullable: true
+          title: Prüfer
+        pruef_datum:
+          type: string
+          format: date
+          title: Prüfdatum
+        bemerkung:
+          type: string
+        status:
+          allOf:
+          - $ref: '#/components/schemas/EmpbStatusEnum'
+          readOnly: true
+        entscheidung:
+          allOf:
+          - $ref: '#/components/schemas/EmpbEntscheidungEnum'
+          readOnly: true
+        begruendung:
+          type: string
+          readOnly: true
+          title: Begründung / Auflagen
+        abgeschlossen_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Entschieden am
+        abgeschlossen_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Entschieden von
+        stornogrund:
+          type: string
+          readOnly: true
+        nachweis_pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme (SHA-256)
+        nachweis_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+        merkmale:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmpbMerkmal'
+          readOnly: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedEmpbMerkmal:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        bericht:
+          type: integer
+          readOnly: true
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Pos.
+        merkmal:
+          type: string
+          maxLength: 200
+        art:
+          $ref: '#/components/schemas/EmpbMerkmalArtEnum'
+        sollwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+        toleranz_unten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: Abweichung nach unten, z. B. -0,05
+        toleranz_oben:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          description: Abweichung nach oben, z. B. 0,05
+        untergrenze:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        obergrenze:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        einheit:
+          type: string
+          maxLength: 20
+        vorgabe:
+          type: string
+          title: Vorgabe (attributiv)
+          maxLength: 200
+        istwert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+        befund:
+          type: string
+          maxLength: 200
+        pruefmittel:
+          type: integer
+          nullable: true
+          title: Prüfmittel
+        ergebnis:
+          allOf:
+          - $ref: '#/components/schemas/EmpbMerkmalErgebnisEnum'
+          description: |-
+            Nur bei attributiven Merkmalen; messende werden automatisch gegen Soll ± Toleranz bewertet.
+
+            * `OFFEN` - Offen
+            * `IO` - i. O.
+            * `NIO` - n. i. O.
     PatchedEtikettenformat:
       type: object
       properties:
@@ -38129,6 +40820,89 @@ components:
         verantwortlich:
           type: integer
           nullable: true
+    PatchedPruefmittel:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          title: Prüfmittelnummer
+          description: Leer = Vergabe aus dem Nummernkreis PRUEFMITTEL.
+          maxLength: 30
+        bezeichnung:
+          type: string
+          maxLength: 150
+        art:
+          $ref: '#/components/schemas/PruefmittelArtEnum'
+        hersteller:
+          type: string
+          maxLength: 100
+        typ:
+          type: string
+          title: Typ / Modell
+          maxLength: 100
+        seriennummer:
+          type: string
+          maxLength: 60
+        messbereich:
+          type: string
+          title: Messbereich / Genauigkeit
+          maxLength: 100
+        standort:
+          type: string
+          maxLength: 100
+        verantwortlich:
+          type: integer
+          nullable: true
+        intervall_monate:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Kalibrierintervall (Monate)
+        warn_tage:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Warnung (Tage vor Fälligkeit)
+        extern:
+          type: boolean
+          title: Externe Kalibrierung
+          description: Kalibrierung durch einen akkreditierten Dienstleister (DAkkS).
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PruefmittelStatusEnum'
+          readOnly: true
+        sperrgrund:
+          type: string
+          readOnly: true
+        letzte_kalibrierung:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        naechste_faelligkeit:
+          type: string
+          format: date
+          nullable: true
+          title: Nächste Kalibrierung fällig
+          description: 'Ohne Kalibrierung: erste Fälligkeit (leer = sofort fällig).'
+        ampel:
+          type: string
+          readOnly: true
+          description: ok · bald · ueberfaellig · gesperrt · ausgemustert
+        bemerkung:
+          type: string
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
     PatchedRabattregel:
       type: object
       description: Ruft ``full_clean`` des Modells auf (Gültigkeit, Kunde-oder-Gruppe
@@ -40117,6 +42891,122 @@ components:
         * `dms.rechnung` - Rechnungsfreigabe (DMS)
         * `fibu.eingangsrechnung` - Rechnungsfreigabe (Fibu)
         * `rma.genehmigung` - Retourengenehmigung (RMA)
+    Pruefmittel:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          title: Prüfmittelnummer
+          description: Leer = Vergabe aus dem Nummernkreis PRUEFMITTEL.
+          maxLength: 30
+        bezeichnung:
+          type: string
+          maxLength: 150
+        art:
+          $ref: '#/components/schemas/PruefmittelArtEnum'
+        hersteller:
+          type: string
+          maxLength: 100
+        typ:
+          type: string
+          title: Typ / Modell
+          maxLength: 100
+        seriennummer:
+          type: string
+          maxLength: 60
+        messbereich:
+          type: string
+          title: Messbereich / Genauigkeit
+          maxLength: 100
+        standort:
+          type: string
+          maxLength: 100
+        verantwortlich:
+          type: integer
+          nullable: true
+        intervall_monate:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Kalibrierintervall (Monate)
+        warn_tage:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Warnung (Tage vor Fälligkeit)
+        extern:
+          type: boolean
+          title: Externe Kalibrierung
+          description: Kalibrierung durch einen akkreditierten Dienstleister (DAkkS).
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PruefmittelStatusEnum'
+          readOnly: true
+        sperrgrund:
+          type: string
+          readOnly: true
+        letzte_kalibrierung:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        naechste_faelligkeit:
+          type: string
+          format: date
+          nullable: true
+          title: Nächste Kalibrierung fällig
+          description: 'Ohne Kalibrierung: erste Fälligkeit (leer = sofort fällig).'
+        ampel:
+          type: string
+          readOnly: true
+          description: ok · bald · ueberfaellig · gesperrt · ausgemustert
+        bemerkung:
+          type: string
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+      required:
+      - ampel
+      - bezeichnung
+      - erstellt_am
+      - geaendert_am
+      - id
+      - letzte_kalibrierung
+      - sperrgrund
+      - status
+    PruefmittelArtEnum:
+      enum:
+      - MESSMITTEL
+      - LEHRE
+      - PRUEFGERAET
+      - MESSMASCHINE
+      - SONSTIG
+      type: string
+      description: |-
+        * `MESSMITTEL` - Messmittel (Messschieber, Bügelmessschraube …)
+        * `LEHRE` - Lehre / Normal
+        * `PRUEFGERAET` - Prüfgerät / Prüfstand
+        * `MESSMASCHINE` - Koordinatenmessgerät
+        * `SONSTIG` - Sonstiges
+    PruefmittelStatusEnum:
+      enum:
+      - AKTIV
+      - GESPERRT
+      - AUSGEMUSTERT
+      type: string
+      description: |-
+        * `AKTIV` - Aktiv
+        * `GESPERRT` - Gesperrt
+        * `AUSGEMUSTERT` - Ausgemustert
     Pruefpunkt:
       type: object
       properties:

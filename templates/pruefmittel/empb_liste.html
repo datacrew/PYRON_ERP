@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Erstmusterprüfberichte{% endblock %}
+{% block content %}
+{% include "pruefmittel/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="status">Status</label><select class="form-select form-select-sm" name="status" id="status"><option value="">alle</option>{% for k, v in stati %}<option value="{{ k }}"{% if f.status == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="entscheidung">Entscheidung</label><select class="form-select form-select-sm" name="entscheidung" id="entscheidung"><option value="">alle</option>{% for k, v in entscheidungen %}<option value="{{ k }}"{% if f.entscheidung == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-8 col-md-4"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" name="q" id="q" value="{{ f.q }}" placeholder="Nummer, Artikel, Zeichnung, Partner"></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Artikel</th><th>Richtung</th><th>Partner</th><th>Anlass</th><th>Zeichnung</th><th>Prüfdatum</th><th>Prüfer</th><th>Status</th></tr></thead>
+<tbody>{% for b in page_obj %}<tr>
+  <td data-label="Nummer"><a href="{% url 'pruefmittel:empb_detail' b.pk %}">{{ b.nummer }}</a></td>
+  <td data-label="Artikel">{{ b.artikel.artikelnummer }} {{ b.artikel.bezeichnung }}</td>
+  <td data-label="Richtung" class="small">{% if b.richtung == 'KUNDE' %}an Kunden{% else %}vom Lieferanten{% endif %}</td>
+  <td data-label="Partner">{{ b.partner.name|default:"–" }}</td>
+  <td data-label="Anlass" class="small">{{ b.get_anlass_display }}</td>
+  <td data-label="Zeichnung">{{ b.zeichnung|default:"–" }}{% if b.zeichnung_index %} / {{ b.zeichnung_index }}{% endif %}</td>
+  <td data-label="Prüfdatum">{{ b.pruef_datum|date:"d.m.Y" }}</td>
+  <td data-label="Prüfer">{{ b.pruefer|default:"–" }}</td>
+  <td data-label="Status">{% include "pruefmittel/_status_empb.html" %}</td>
+</tr>{% empty %}<tr><td colspan="9" class="text-center text-muted">Keine Erstmusterprüfberichte.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}8D-Reports{% endblock %}
+{% block content %}
+{% include "pruefmittel/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="status">Status</label><select class="form-select form-select-sm" name="status" id="status"><option value="offen"{% if f.status == 'offen' %} selected{% endif %}>offen (D1–D8)</option><option value="alle"{% if f.status == 'alle' %} selected{% endif %}>alle</option>{% for k, v in stati %}<option value="{{ k }}"{% if f.status == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="art">Art</label><select class="form-select form-select-sm" name="art" id="art"><option value="">alle</option>{% for k, v in arten %}<option value="{{ k }}"{% if f.art == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-8 col-md-4"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" name="q" id="q" value="{{ f.q }}" placeholder="Nummer, Titel, Referenz, Partner"></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Titel</th><th>Art</th><th>Kunde / Lieferant</th><th>Reklamation</th><th>Teamleiter</th><th>Eröffnet</th><th>Ziel</th><th>Status</th></tr></thead>
+<tbody>{% for r in page_obj %}<tr>
+  <td data-label="Nummer"><a href="{% url 'pruefmittel:achtd_detail' r.pk %}">{{ r.nummer }}</a></td>
+  <td data-label="Titel">{{ r.titel }}</td>
+  <td data-label="Art" class="small">{{ r.get_art_display }}</td>
+  <td data-label="Kunde / Lieferant">{{ r.partner.name|default:"–" }}</td>
+  <td data-label="Reklamation" class="small">{% if r.abweichung %}{{ r.abweichung.nummer }}{% endif %}{% if r.rueckgabe %} {{ r.rueckgabe.nummer }}{% endif %}{% if not r.abweichung and not r.rueckgabe %}–{% endif %}</td>
+  <td data-label="Teamleiter">{{ r.teamleiter|default:"–" }}</td>
+  <td data-label="Eröffnet">{{ r.eroeffnet_am|date:"d.m.Y" }}</td>
+  <td data-label="Ziel"><span class="{% if r.ist_offen and r.zieltermin and r.zieltermin < heute %}text-danger fw-semibold{% endif %}">{{ r.zieltermin|date:"d.m.Y"|default:"–" }}</span></td>
+  <td data-label="Status">{% include "pruefmittel/_status_8d.html" %}</td>
+</tr>{% empty %}<tr><td colspan="9" class="text-center text-muted">Keine 8D-Reports.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

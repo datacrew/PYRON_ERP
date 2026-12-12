@@ -1749,3 +1749,14 @@ Regeln:
 
 Zusätzlich: `vertrieb.AuftragPosition.preisherkunft` und `belege.BelegPosition.preisherkunft` (Text, nicht
 editierbar, nicht Teil der Beleg-Prüfsumme).
+
+### Prüfmittel & Qualitätsdokumentation (P5 / Feature E6, `apps/pruefmittel`)
+
+| Modell | Zweck / wichtige Felder |
+|---|---|
+| `Pruefmittel` | Nummer (Nummernkreis `PRUEFMITTEL`, `PM-`), `bezeichnung`, `art` (Messmittel/Lehre/Prüfgerät/Messmaschine/Sonstig), `hersteller`, `typ`, `seriennummer`, `messbereich`, `standort`, `verantwortlich`, `intervall_monate` (≥ 1), `warn_tage`, `extern`, `status` (AKTIV/GESPERRT/AUSGEMUSTERT), `sperrgrund`, `letzte_kalibrierung`, `naechste_faelligkeit`; Ampel `ampel()` |
+| `Kalibrierung` | Kalibriernachweis (Nummernkreis `KALIBRIERUNG`, `KAL-`): `pruefmittel`, `datum`, `ergebnis` (IO/IO_JUSTIERT/NIO), `durchgefuehrt_von`, `zertifikat_nr`, `normal`, `messwerte`, `naechste_faelligkeit`, `nachweis` + `nachweis_pruefsumme` (SHA-256); Trigger `pm_kalibrierung_unveraenderlich` (ab Erfassung unveränderbar) |
+| `AchtDReport` | 8D-Report (Nummernkreis `ACHTD`, `8D-`): `titel`, `art` (KUNDE/LIEFERANT/INTERN), `status` (D2, D3, D4, D5, D7, D8, ABGESCHLOSSEN, STORNIERT), `abweichung` (→ `qualitaet.Abweichung`), `rueckgabe` (→ `rma.Rueckgabe`), `partner`, `artikel`, `referenz`, `teamleiter`, `zieltermin`, Texte `d1_team` … `d8_abschluss`, Abschluss-/Storno-Felder, Nachweis + Prüfsumme; Trigger `pm_achtd_gobd` |
+| `Erstmusterbericht` | EMPB (Nummernkreis `EMPB`, `EMPB-`): `artikel`, `richtung` (LIEFERANT/KUNDE), `partner`, `anlass`, `zeichnung`/`zeichnung_index`, `muster_menge`, `los`, `abweichung`, `pruefer`, `pruef_datum`, `status` (OFFEN/ABGESCHLOSSEN/STORNIERT), `entscheidung` (FREIGEGEBEN/BEDINGT/ABGELEHNT), `begruendung`, Nachweis + Prüfsumme; Trigger `pm_empb_gobd` |
+| `EmpbMerkmal` | Merkmal je Bericht: `position` (eindeutig je Bericht), `merkmal`, `art` (VARIABEL/ATTRIBUTIV), `sollwert`, `toleranz_unten`/`toleranz_oben`, `einheit`, `vorgabe`, `istwert`, `befund`, `pruefmittel`, `ergebnis` (OFFEN/IO/NIO); Trigger `pm_merkmal_gobd` (nur bei offenem Bericht änderbar) |
+| `PMProtokoll` | QS-Protokoll: `aktion`, `pruefmittel`/`achtd`/`empb`, `bezug`, `text`, `benutzer`, `zeitpunkt`; Trigger `pm_protokoll_unveraenderlich` |

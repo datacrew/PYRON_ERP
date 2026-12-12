@@ -1114,6 +1114,38 @@ Neue App `apps/preise` (Menümodul **Preise**, Rechte-Modul `preise`).
   Rabattkumulation, keine Einkaufspreislisten (nur Verkauf).
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 42.
 
+### Prüfmittel & Qualitätsdokumentation – 8D, Erstmuster (P5 / Feature E6)
+
+Neue App `apps/pruefmittel` (Menümodul **Prüfmittel & QS-Dokumentation**, Rechte-Modul `pruefmittel`).
+- **Prüfmittelverwaltung** (`PM-`): Art, Hersteller/Typ/Seriennummer, Messbereich, Standort, Verantwortlicher,
+  **Kalibrierintervall** (Monate) und **Warnfrist** (Tage). Ampel ok · bald fällig · überfällig · gesperrt ·
+  ausgemustert; Sperren/Entsperren/Ausmustern mit Pflichtgrund.
+- **Kalibriernachweise** (`KAL-`): Ergebnis i. O. / i. O. nach Justierung / n. i. O., Dienstleister, Zertifikat,
+  Normal, Messwerte; die nächste Fälligkeit wird aus dem Intervall berechnet. „n. i. O.“ sperrt das Prüfmittel,
+  entsperrt wird erst nach einer Kalibrierung „i. O.“. PDF-Kalibriernachweis.
+- **Fälligkeitswarnung**: Übersicht mit Fälligkeiten der nächsten 60 Tage; täglicher Hintergrundauftrag
+  `pruefmittel.faelligkeit` („Prüfmittel: Kalibrierfälligkeiten“) sperrt überfällige Prüfmittel und meldet bald
+  fällige (Ereignisse `pruefmittel.faellig`/`pruefmittel.gesperrt`).
+- **8D-Report** (`8D-`): Workflow D1/D2 → D3 → D4 → D5/D6 → D7 → D8 → Abgeschlossen mit Pflichtfeldern je Stufe,
+  Zurückstufen und Storno mit Grund; Anlage aus einer **Lieferantenreklamation** (Abweichung) oder einer
+  **Kundenreklamation** (RMA) mit Vorbelegung, verknüpfte Reports erscheinen dort. PDF-Bericht.
+- **Erstmusterprüfbericht** (`EMPB-`, VDA-/PPAP-orientiert): Lieferanten- oder Kundenbemusterung, Anlass,
+  Zeichnung/Index, Merkmale messend (Soll/Toleranz, automatische Bewertung) oder attributiv, Prüfmittel je Merkmal
+  (gesperrte/überfällige Prüfmittel werden abgewiesen), Entscheidung freigegeben/bedingt/abgelehnt. PDF-Bericht.
+- **GoBD:** Kalibriernachweise sind ab Erfassung unveränderbar, 8D-Reports und EMPB ab Abschluss/Storno
+  (Nachweistext mit SHA-256-Prüfsumme; Trigger `pm_kalibrierung_unveraenderlich`, `pm_achtd_gobd`,
+  `pm_empb_gobd`, `pm_merkmal_gobd`, `pm_protokoll_unveraenderlich`); alle Aktionen im **QS-Protokoll**.
+- **Rechte:** Modul `pruefmittel` (lesen; anlegen = Prüfmittel/Berichte anlegen und kalibrieren; ändern = bearbeiten
+  und 8D-Stufen; freigeben = sperren/entsperren und Berichte abschließen; löschen = ausmustern/stornieren). Neues Profil
+  **Qualitätsbeauftragter**; Produktion, Fertigungsleitung und Lager lesen bzw. erfassen, Leitung liest und gibt frei.
+- REST-API unter `/api/v1/pruefmittel/` (`pruefmittel` inkl. `kalibrieren`/`sperren`/`entsperren`/`ausmustern`/
+  `faelligkeit`, `kalibrierungen` inkl. `pdf`, `8d` inkl. `weiter`/`zurueck`/`abschliessen`/`stornieren`/`pdf`,
+  `erstmuster` inkl. `merkmal`/`abschliessen`/`stornieren`/`pdf`, `merkmale`, `protokoll`) und
+  `GET /api/v1/pruefmittel/kennzahlen/`; Demodaten `pruefmittel_demodaten`; 22 Tests in `apps/pruefmittel/tests.py`.
+- **Grenzen:** keine Messsystemanalyse (MSA/GR&R), keine Prüfmittel-Ausleihe, kein PPAP-Vorlagestufen-Paket,
+  keine Anhänge direkt am Bericht (Dokumente über das DMS), 8D ohne Teamkalender/Aufgabenverfolgung.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 43.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |

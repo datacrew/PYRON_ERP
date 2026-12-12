@@ -1,0 +1,2 @@
+{% if anzeigen %}{% for b in berichte %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'pruefmittel:achtd_detail' b.pk %}" title="8D-Report {{ b.get_status_display }}"><i class="bi bi-diagram-3"></i> {{ b.nummer }} · {{ b.get_status_display }}</a>{% endfor %}
+{% if darf_anlegen %}<a class="btn btn-sm btn-outline-primary" href="{% url 'pruefmittel:achtd_neu' %}?{{ feld }}={{ bezug.pk }}"><i class="bi bi-diagram-3"></i> 8D-Report anlegen</a>{% endif %}{% endif %}

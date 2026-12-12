@@ -8,6 +8,7 @@
   <div class="ms-auto d-flex flex-wrap gap-2">
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'rma:pdf' r.pk 'retourenschein' %}" target="_blank"><i class="bi bi-file-earmark-pdf"></i> Retourenschein</a>{% include "druck/_drucken_button.html" with quelle="rma_retourenschein" pk=r.pk %}
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'rma:pdf' r.pk 'beleg' %}" target="_blank"><i class="bi bi-file-earmark-pdf"></i> RMA-Beleg</a>{% include "druck/_drucken_button.html" with quelle="rma_beleg" pk=r.pk %}
+    {% load pruefmittel_tags %}{% achtd_buttons rueckgabe=r %}
   </div></div>
 {% load workflows_tags %}{% workflow_status r %}
 <div class="card mb-3"><div class="card-body"><dl class="row mb-0 small">

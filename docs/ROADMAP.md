@@ -797,6 +797,16 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E5. Neue
 - ✅ GoBD: Preise in Positionen kopiert (festgeschriebene Belege unverändert), Preisprotokoll mit Trigger
 - offen/Grenzen: keine Währungspreislisten, keine Rabattkumulation, keine Einkaufspreislisten
 
+### P5 / E6 – Prüfmittel & Qualitätsdokumentation (8D, Erstmuster) (**umgesetzt** auf Branch `feature/pruefmittel`)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E6. Neue App `apps/pruefmittel`.
+- ✅ Prüfmittelverwaltung mit Kalibrierintervall, Warnfrist, Ampel; täglicher Job sperrt überfällige Prüfmittel
+- ✅ Kalibriernachweise (PDF), Sperre bei „n. i. O.“, Entsperren erst nach Kalibrierung „i. O.“
+- ✅ 8D-Workflow D1–D8 mit Pflichtfeldern je Stufe, Anlage aus Abweichung (Lieferant) oder RMA (Kunde)
+- ✅ Erstmusterprüfbericht mit messenden/attributiven Merkmalen, Prüfmittelprüfung, Entscheidung, PDF
+- ✅ Rechte-Modul `pruefmittel`, Profil Qualitätsbeauftragter
+- ✅ GoBD: Kalibriernachweise sowie abgeschlossene 8D-Reports/EMPB per Trigger unveränderbar, QS-Protokoll
+- offen/Grenzen: keine MSA/GR&R, keine Prüfmittel-Ausleihe, kein PPAP-Paket, Anhänge nur über das DMS
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

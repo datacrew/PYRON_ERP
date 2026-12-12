@@ -2450,3 +2450,37 @@ Nach dem Update (einmalig):
 5. Prüfung: `python manage.py erp_pruefen` (Trigger `preise_protokoll_unveraenderlich`).
 6. Optional für Test-/Vorführsysteme: `python manage.py preise_demodaten`.
 7. Kundengruppen/Artikelgruppen anlegen, Preislisten erfassen und mit **Preise → Preisauskunft** prüfen.
+
+## 43. Prüfmittel & Qualitätsdokumentation – 8D, Erstmuster (P5 / Feature E6)
+
+Die neue App **Prüfmittel & QS-Dokumentation** verwaltet Prüfmittel mit Kalibrierintervallen, Kalibriernachweise,
+8D-Reports (verknüpft mit Lieferanten- und Kundenreklamationen) und Erstmusterprüfberichte (EMPB). Keine neuen
+Python-Pakete.
+
+Das Update bringt drei Migrationen:
+
+- `pruefmittel 0001_initial`: neue Tabellen `pruefmittel_pruefmittel`, `pruefmittel_kalibrierung`,
+  `pruefmittel_achtdreport`, `pruefmittel_erstmusterbericht`, `pruefmittel_empbmerkmal` und `pruefmittel_pmprotokoll`.
+- `pruefmittel 0002_gobd_trigger`: Datenbank-Trigger `pm_kalibrierung_unveraenderlich` (Kalibriernachweise nur mit
+  passender SHA-256 einfügbar, danach unveränderbar), `pm_achtd_gobd` und `pm_empb_gobd` (abgeschlossene/stornierte
+  Berichte unveränderbar, nie löschbar; Abschluss nur mit Nachweis und Prüfsumme), `pm_merkmal_gobd` (Merkmale nur bei
+  offenem Bericht) und `pm_protokoll_unveraenderlich`. `erp_pruefen` prüft alle fünf.
+- `pruefmittel 0003_grunddaten`: Nummernkreise `PRUEFMITTEL` (`PM-nnnnn`), `KALIBRIERUNG` (`KAL-JJJJ-nnnnn`),
+  `ACHTD` (`8D-JJJJ-nnnn`) und `EMPB` (`EMPB-JJJJ-nnnn`).
+
+Schritte:
+
+1. Code aktualisieren: `git pull`.
+2. Migrationen: `python manage.py migrate`.
+3. Grunddaten/Rechte: `python manage.py erp_grunddaten` (Modul `pruefmittel`, neues Profil **Qualitätsbeauftragter**,
+   erweiterte Profile Leitung, Sachbearbeitung Einkauf, Produktion, Fertigungsleitung, Lagerist). Legt außerdem den
+   täglichen Zeitplan **„Prüfmittel: Kalibrierfälligkeiten"** (Job `pruefmittel.faelligkeit`) an: er sperrt aktive
+   Prüfmittel mit überfälliger Kalibrierung und meldet bald fällige. Ohne Prüfmittel bleibt er wirkungslos.
+4. `python manage.py collectstatic --noinput`, Dienste (inkl. Job-Worker) neu starten.
+5. Prüfung: `python manage.py erp_pruefen` (fünf `pm_`-Trigger).
+6. Optional für Test-/Vorführsysteme: `python manage.py pruefmittel_demodaten` (5 Prüfmittel, ein 8D-Report, ein EMPB).
+7. Bestehende Prüfmittel erfassen: je Prüfmittel Intervall und Warnfrist pflegen und die letzte Kalibrierung als
+   Nachweis erfassen – erst dann rechnet die Fälligkeit. **Achtung:** Prüfmittel ohne Kalibrierung gelten als
+   überfällig und werden vom nächsten Job-Lauf gesperrt. Der Zeitplan wird **aktiv** angelegt; bei Bedarf bis zum
+   Ende der Ersterfassung unter **Hintergrundaufträge → Zeitpläne** deaktivieren (gesperrte Prüfmittel werden durch
+   eine Kalibrierung „i. O.“ wieder freigegeben).
