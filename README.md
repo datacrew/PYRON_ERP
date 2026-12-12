@@ -1067,6 +1067,29 @@ ein **Arbeitsplatz** (wirkt in der Kapazitätsplanung) und/oder eine **Anlage** 
   Arbeitsplatz (nur Anlage) wirken nicht in der Kapazitätsplanung.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 40.
 
+### Gefahrgut / Gefahrstoffe – ADR, SDB (P5 / Feature E4)
+
+Neue App `apps/gefahrgut` (Menümodul **Gefahrgut**, Rechte-Modul `gefahrgut`).
+- **UN-Stammtabelle** (pflegbar, CSV-Import mit Fehlerzeilen, Demo-Auszug als Grunddaten) und **Gefahrgutdaten am
+  Artikel**: UN-Nr. (4-stellig geprüft), offizielle Benennung, Klasse, Nebengefahren, Verpackungsgruppe,
+  Tunnelbeschränkungscode, Beförderungskategorie, LQ/EQ-Kennzeichen und -Grenzen, umweltgefährdend.
+- **Sicherheitsdatenblätter** im DMS mit Version, Ausgabedatum, Sprache und Gültig-bis/Überprüfungsintervall;
+  Versionen per DB-Trigger unveränderbar. Warnung bei veraltetem SDB in der Übersicht, als Hinweis am Lieferschein
+  und über den Zeitplan **„Gefahrgut: Sicherheitsdatenblätter prüfen"** (Benachrichtigung/Mail an Pflegeberechtigte).
+- **Prüfung je Lieferschein** mit **1000-Punkte-Berechnung** (ADR 1.1.3.6, Faktoren 0/1/2/3/4 → unbegrenzt/50/3/1/0,
+  LQ-Mengen getrennt) und **Beförderungspapier** nach ADR 5.4.1 als PDF (WeasyPrint), im DMS mit SHA-256 archiviert,
+  GoBD-Trigger, Nummernkreis `BEFOERDERUNGSPAPIER` (GG-…). Der Lieferschein selbst bleibt unverändert.
+- **Etiketten** (A2, Kontext `GEFAHRGUT`: Gefahrzettel-/UN-Kennzeichnung, LQ-Kennzeichen), Druck über A1.
+- **Paketversand (E1):** Sperre (Standard) bzw. Warnung, wenn Gefahrgut an einen Dienstleister ohne Freigabe geht
+  (`ERP_GEFAHRGUT_VERSAND_SPERRE`).
+- **Rechte:** lesen getrennt von aendern = **Gefahrgutdaten pflegen**; neues Profil **Gefahrgutbeauftragter**.
+- REST-API unter `/api/v1/gefahrgut/` (`un-nummern`, `artikel`, `sdb`, `lieferscheine`, `punkte`, `papiere`,
+  `freigaben`, `protokoll`); Hilfeartikel `hilfe/gefahrgut.md`; 35 Tests in `apps/gefahrgut/tests.py`.
+- **Rechtlicher Hinweis:** Die Umsetzung orientiert sich am ADR 2025 (Beförderungspapier 5.4.1, Freistellung 1.1.3.6, LQ 3.4, EQ 3.5). Die Software ersetzt keinen Gefahrgutbeauftragten: Stammdaten, Vorlagen und Abläufe sind vor dem Produktivbetrieb durch den Gefahrgutbeauftragten zu prüfen; die UN-Grunddaten sind nur ein Auszug und keine amtliche Tabelle A.
+- **Grenzen:** UN-Stamm nur Auszug; Gefahrzettel vereinfacht (Text-Rauten, ZPL ohne Bilder); keine
+  Zusammenladeverbote, keine Seefracht/Luftfracht (IMDG/IATA); Mail nur über das Standard-Versandpostfach.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 41.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |

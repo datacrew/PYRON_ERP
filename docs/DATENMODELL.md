@@ -1724,3 +1724,14 @@ Regeln:
   Verweisen durch `SET_NULL` erlaubt; `ERLEDIGT` nur mit `erledigt_am`, Nachweis und passender SHA-256; löschen nur
   `OFFEN`); `ih_entnahme_unveraenderlich` (Anfügen nur an offenen Aufträgen, sonst unveränderbar);
   `ih_zaehlerstand_unveraenderlich` und `ih_protokoll_unveraenderlich`.
+
+### Gefahrgut / Gefahrstoffe (P5 / Feature E4, `apps/gefahrgut`)
+
+| Modell | Zweck / wichtige Felder |
+|---|---|
+| `UNNummer` | UN-Stammtabelle: `un_nummer` (4-stellig), `benennung`, `klasse`, `nebengefahren`, `verpackungsgruppe`, `tunnelcode`, `befoerderungskategorie` (0–4), `lq_grenze`/`lq_einheit`, `eq_code`, `umweltgefaehrdend`, `gefahrzettel`, `sondervorschriften`; eindeutig je UN-Nr./VG/Variante |
+| `ArtikelGefahrgut` | 1:1 zum Artikel, gleiche Gefahrgutfelder plus `un_eintrag`, `technische_benennung`, `lq`/`eq`-Kennzeichen, `menge_je_einheit`, `brutto_kg_je_einheit`, `verpackung` |
+| `Sicherheitsdatenblatt` | SDB-Version im DMS: `artikel`, `dokument`, `version`, `ausgabedatum`, `sprache`, `gueltig_bis`, `ueberpruefung_monate`, `sha256`; Trigger `gg_sdb_unveraenderlich` |
+| `DienstleisterFreigabe` | Gefahrgut-Freigabe je Versanddienstleister (`gefahrgut_erlaubt`, `lq_erlaubt`, `eq_erlaubt`) |
+| `Befoerderungspapier` | Nummer (Nummernkreis `BEFOERDERUNGSPAPIER`), `lieferung`, `status`, `inhalt` (JSON, Pflichtangaben ADR 5.4.1) + `inhalt_sha256`, `punkte`, `freistellung`, `dokument` (PDF) + `pdf_sha256`, Storno-Felder; Trigger `gg_papier_gobd` (nur Storno) |
+| `GGProtokoll` | Unveränderbares Protokoll (Trigger `gg_protokoll_unveraenderlich`) |
