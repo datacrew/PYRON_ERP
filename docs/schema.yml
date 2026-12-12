@@ -14560,6 +14560,591 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthToken'
           description: ''
+  /api/v1/ustva/meldungen/:
+    get:
+      operationId: ustva_meldungen_list
+      description: Umsatzsteuer-Voranmeldungen, Zusammenfassende Meldungen und OSS-Meldungen
+        (Original/Korrektur).
+      parameters:
+      - name: art
+        required: false
+        in: query
+        description: 'Zulässig: USTVA, ZM, OSS. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: jahr
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: periode
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, stb_name, transferticket.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: jahr, periode, nummer, abgegeben_am, erstellt_am.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: ENTWURF, FREIGEGEBEN, ABGEGEBEN. Mehrere Werte mit
+          Komma.'
+        schema:
+          type: string
+      - name: zeitraumtyp
+        required: false
+        in: query
+        description: 'Zulässig: MONAT, QUARTAL. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - ustva
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUStMeldungList'
+          description: ''
+    post:
+      operationId: ustva_meldungen_create
+      description: Umsatzsteuer-Voranmeldungen, Zusammenfassende Meldungen und OSS-Meldungen
+        (Original/Korrektur).
+      tags:
+      - ustva
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UStMeldungErzeugen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UStMeldungErzeugen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UStMeldungErzeugen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UStMeldung'
+          description: ''
+  /api/v1/ustva/meldungen/{id}/:
+    get:
+      operationId: ustva_meldungen_retrieve
+      description: Umsatzsteuer-Voranmeldungen, Zusammenfassende Meldungen und OSS-Meldungen
+        (Original/Korrektur).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Umsatzsteuer-Meldung identifiziert.
+        required: true
+      tags:
+      - ustva
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UStMeldung'
+          description: ''
+    delete:
+      operationId: ustva_meldungen_destroy
+      description: Umsatzsteuer-Voranmeldungen, Zusammenfassende Meldungen und OSS-Meldungen
+        (Original/Korrektur).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Umsatzsteuer-Meldung identifiziert.
+        required: true
+      tags:
+      - ustva
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '204':
+          description: No response body
+        '409':
+          description: Meldung ist kein Entwurf.
+  /api/v1/ustva/meldungen/{id}/abgeben/:
+    post:
+      operationId: ustva_meldungen_abgeben_create
+      description: 'Abgabe: Exportdateien erzeugen, mit SHA-256 archivieren und festschreiben.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Umsatzsteuer-Meldung identifiziert.
+        required: true
+      tags:
+      - ustva
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UStAbgabe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UStAbgabe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UStAbgabe'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UStMeldung'
+          description: ''
+  /api/v1/ustva/meldungen/{id}/csv/:
+    get:
+      operationId: ustva_meldungen_csv_retrieve
+      description: 'CSV-Datei (ZM: BZStOnline-Import): archiviert (abgegeben) bzw.
+        Vorschau.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Umsatzsteuer-Meldung identifiziert.
+        required: true
+      tags:
+      - ustva
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/ustva/meldungen/{id}/freigabe/:
+    post:
+      operationId: ustva_meldungen_freigabe_create
+      description: Freigabe durch den Steuerberater dokumentieren (Werte werden neu
+        berechnet und eingefroren).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Umsatzsteuer-Meldung identifiziert.
+        required: true
+      tags:
+      - ustva
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UStFreigabe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UStFreigabe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UStFreigabe'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UStMeldung'
+          description: ''
+  /api/v1/ustva/meldungen/{id}/freigabe_zuruecknehmen/:
+    post:
+      operationId: ustva_meldungen_freigabe_zuruecknehmen_create
+      description: Freigabe zurücknehmen (vor der Abgabe) – Meldung wird wieder ein
+        Entwurf.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Umsatzsteuer-Meldung identifiziert.
+        required: true
+      tags:
+      - ustva
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UStGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UStGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UStGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UStMeldung'
+          description: ''
+  /api/v1/ustva/meldungen/{id}/korrektur/:
+    post:
+      operationId: ustva_meldungen_korrektur_create
+      description: Korrekturmeldung (berichtigte Anmeldung, Kz 10) zu einer abgegebenen
+        Meldung anlegen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Umsatzsteuer-Meldung identifiziert.
+        required: true
+      tags:
+      - ustva
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UStGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UStGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UStGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UStMeldung'
+          description: ''
+  /api/v1/ustva/meldungen/{id}/neu_berechnen/:
+    post:
+      operationId: ustva_meldungen_neu_berechnen_create
+      description: Entwurf mit den aktuellen Fibu-Werten neu berechnen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Umsatzsteuer-Meldung identifiziert.
+        required: true
+      tags:
+      - ustva
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UStMeldung'
+          description: ''
+  /api/v1/ustva/meldungen/{id}/pruefung/:
+    get:
+      operationId: ustva_meldungen_pruefung_list
+      description: Plausibilitätsprüfung (Fehler verhindern Freigabe und Abgabe).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Umsatzsteuer-Meldung identifiziert.
+        required: true
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      tags:
+      - ustva
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUStPruefpunktList'
+          description: ''
+  /api/v1/ustva/meldungen/{id}/xml/:
+    get:
+      operationId: ustva_meldungen_xml_retrieve
+      description: 'XML-Datei (UStVA: ELSTER-Format): archiviert (abgegeben) bzw.
+        Vorschau.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Umsatzsteuer-Meldung identifiziert.
+        required: true
+      tags:
+      - ustva
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/xml:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/ustva/protokoll/:
+    get:
+      operationId: ustva_protokoll_list
+      description: Unveränderliches Protokoll (Erstellung, Berechnung, Freigabe, Abgabe,
+        Export, Einstellungen).
+      parameters:
+      - name: aktion
+        required: false
+        in: query
+        description: 'Zulässig: ERSTELLT, BERECHNET, FREIGEGEBEN, FREIGABE_ZURUECK,
+          ABGEGEBEN, KORREKTUR, VERWORFEN, EXPORT, EINSTELLUNG. Mehrere Werte mit
+          Komma.'
+        schema:
+          type: string
+      - name: meldung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: meldung_nummer, text.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt.'
+        schema:
+          type: string
+      tags:
+      - ustva
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUStProtokollList'
+          description: ''
+  /api/v1/ustva/protokoll/{id}/:
+    get:
+      operationId: ustva_protokoll_retrieve
+      description: Unveränderliches Protokoll (Erstellung, Berechnung, Freigabe, Abgabe,
+        Export, Einstellungen).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der USt-Protokolleintrag identifiziert.
+        required: true
+      tags:
+      - ustva
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UStProtokoll'
+          description: ''
+  /api/v1/ustva/zeilen/:
+    get:
+      operationId: ustva_zeilen_list
+      description: Zeilen der Meldungen (Kennzahlen, USt-IdNr. bzw. Land/Steuersatz).
+      parameters:
+      - name: kennzahl
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: land
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: meldung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: meldung, nr, kennzahl.'
+        schema:
+          type: string
+      - name: ust_id
+        required: false
+        in: query
+        description: Beginnt mit.
+        schema:
+          type: string
+      tags:
+      - ustva
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUStMeldezeileList'
+          description: ''
+  /api/v1/ustva/zeilen/{id}/:
+    get:
+      operationId: ustva_zeilen_retrieve
+      description: Zeilen der Meldungen (Kennzahlen, USt-IdNr. bzw. Land/Steuersatz).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Meldezeile identifiziert.
+        required: true
+      tags:
+      - ustva
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UStMeldezeile'
+          description: ''
   /api/v1/versand/lvs/kommissionierauftraege/:
     get:
       operationId: versand_lvs_kommissionierauftraege_retrieve
@@ -28640,6 +29225,146 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Tour'
+    PaginatedUStMeldezeileList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UStMeldezeile'
+    PaginatedUStMeldungList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UStMeldung'
+    PaginatedUStProtokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UStProtokoll'
+    PaginatedUStPruefpunktList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UStPruefpunkt'
     PaginatedUmplanungList:
       type: object
       required:
@@ -35018,6 +35743,423 @@ components:
         * `ZUGESTELLT` - Zugestellt
         * `PROBLEM` - Zustellproblem
         * `RUECKLAUF` - Rücklauf an Absender
+    UStAbgabe:
+      type: object
+      properties:
+        uebermittelt_am:
+          type: string
+          format: date
+          nullable: true
+        transferticket:
+          type: string
+          default: ''
+          maxLength: 60
+    UStFreigabe:
+      type: object
+      properties:
+        stb_name:
+          type: string
+          maxLength: 120
+        stb_datum:
+          type: string
+          format: date
+        stb_vermerk:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - stb_datum
+      - stb_name
+    UStGrund:
+      type: object
+      properties:
+        grund:
+          type: string
+          maxLength: 300
+      required:
+      - grund
+    UStMeldezeile:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        meldung:
+          type: integer
+          readOnly: true
+        nr:
+          type: integer
+          readOnly: true
+          title: Nr.
+        kennzahl:
+          type: string
+          readOnly: true
+        bezeichnung:
+          type: string
+          readOnly: true
+        land:
+          type: string
+          readOnly: true
+        ust_id:
+          type: string
+          readOnly: true
+          title: USt-IdNr.
+        partner:
+          type: integer
+          readOnly: true
+          nullable: true
+        zm_art:
+          type: string
+          readOnly: true
+        satz:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Steuersatz %
+        bemessung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Bemessungsgrundlage exakt (€)
+        wert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Gemeldeter Wert (€)
+          description: 'UStVA/ZM: Bemessungsgrundlage in vollen Euro bzw. Steuer in
+            Cent.'
+        steuer:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Steuer (€)
+        anzahl:
+          type: integer
+          readOnly: true
+          title: Buchungszeilen
+      required:
+      - anzahl
+      - bemessung
+      - bezeichnung
+      - id
+      - kennzahl
+      - land
+      - meldung
+      - nr
+      - partner
+      - satz
+      - steuer
+      - ust_id
+      - wert
+      - zm_art
+    UStMeldung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        art:
+          allOf:
+          - $ref: '#/components/schemas/UStMeldungArtEnum'
+          readOnly: true
+        jahr:
+          type: integer
+          readOnly: true
+        zeitraumtyp:
+          allOf:
+          - $ref: '#/components/schemas/UStZeitraumtypEnum'
+          readOnly: true
+          title: Zeitraum
+        periode:
+          type: integer
+          readOnly: true
+          title: Monat bzw. Quartal
+        zeitraum_text:
+          type: string
+          readOnly: true
+        von:
+          type: string
+          format: date
+          readOnly: true
+        bis:
+          type: string
+          format: date
+          readOnly: true
+        korrektur_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Korrigiert Meldung
+        korrektur_von_nummer:
+          type: string
+          readOnly: true
+        korrekturgrund:
+          type: string
+          readOnly: true
+          title: Grund der Korrektur
+        status:
+          allOf:
+          - $ref: '#/components/schemas/UStMeldungStatusEnum'
+          readOnly: true
+        anzahl_zeilen:
+          type: integer
+          readOnly: true
+          title: Zeilen
+        summe_bemessung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Summe Bemessungsgrundlagen (€)
+        summe_steuer:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Summe Steuer bzw. Zahllast (€)
+          description: 'UStVA: Kz 83 (− = Überschuss); OSS: Steuer gesamt; ZM: 0.'
+        anzahl_buchungszeilen:
+          type: integer
+          readOnly: true
+          title: Ausgewertete Buchungszeilen
+        werte_pruefsumme:
+          type: string
+          readOnly: true
+          title: SHA-256 der Werte
+        berechnet_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        stb_name:
+          type: string
+          readOnly: true
+          title: Freigegeben durch (Steuerberater)
+        stb_datum:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Freigabe am
+        stb_vermerk:
+          type: string
+          readOnly: true
+          title: Vermerk zur Freigabe
+        freigabe_erfasst_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        freigabe_erfasst_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        abgegeben_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        abgegeben_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Abgegeben (festgeschrieben) am
+        uebermittelt_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Übermittelt am
+        transferticket:
+          type: string
+          readOnly: true
+          title: Transferticket / Eingangsbestätigung
+        dateiname:
+          type: string
+          readOnly: true
+          title: Dateiname (ohne Endung)
+        pruefsumme_xml:
+          type: string
+          readOnly: true
+          title: SHA-256 XML
+        pruefsumme_csv:
+          type: string
+          readOnly: true
+          title: SHA-256 CSV
+        pruefsummen_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+      required:
+      - abgegeben_am
+      - abgegeben_von
+      - anzahl_buchungszeilen
+      - anzahl_zeilen
+      - art
+      - berechnet_am
+      - bis
+      - dateiname
+      - erstellt_am
+      - erstellt_von
+      - freigabe_erfasst_am
+      - freigabe_erfasst_von
+      - id
+      - jahr
+      - korrektur_von
+      - korrektur_von_nummer
+      - korrekturgrund
+      - nummer
+      - periode
+      - pruefsumme_csv
+      - pruefsumme_xml
+      - pruefsummen_ok
+      - status
+      - stb_datum
+      - stb_name
+      - stb_vermerk
+      - summe_bemessung
+      - summe_steuer
+      - transferticket
+      - uebermittelt_am
+      - von
+      - werte_pruefsumme
+      - zeitraum_text
+      - zeitraumtyp
+    UStMeldungArtEnum:
+      enum:
+      - USTVA
+      - ZM
+      - OSS
+      type: string
+      description: |-
+        * `USTVA` - Umsatzsteuer-Voranmeldung
+        * `ZM` - Zusammenfassende Meldung
+        * `OSS` - OSS-Meldung
+    UStMeldungErzeugen:
+      type: object
+      description: Originalmeldung anlegen; ein vorhandener Entwurf desselben Zeitraums
+        wird neu berechnet.
+      properties:
+        art:
+          $ref: '#/components/schemas/UStMeldungArtEnum'
+        jahr:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+        periode:
+          type: integer
+          maximum: 12
+          minimum: 1
+          description: Monat (1–12) bzw. Quartal (1–4).
+      required:
+      - art
+      - jahr
+      - periode
+    UStMeldungStatusEnum:
+      enum:
+      - ENTWURF
+      - FREIGEGEBEN
+      - ABGEGEBEN
+      type: string
+      description: |-
+        * `ENTWURF` - Entwurf
+        * `FREIGEGEBEN` - Vom Steuerberater freigegeben
+        * `ABGEGEBEN` - Abgegeben
+    UStProtokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        meldung:
+          type: integer
+          readOnly: true
+          nullable: true
+        meldung_nummer:
+          type: string
+          readOnly: true
+          title: Meldung
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/UStProtokollAktionEnum'
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - aktion
+      - benutzer
+      - id
+      - meldung
+      - meldung_nummer
+      - text
+      - zeitpunkt
+    UStProtokollAktionEnum:
+      enum:
+      - ERSTELLT
+      - BERECHNET
+      - FREIGEGEBEN
+      - FREIGABE_ZURUECK
+      - ABGEGEBEN
+      - KORREKTUR
+      - VERWORFEN
+      - EXPORT
+      - EINSTELLUNG
+      type: string
+      description: |-
+        * `ERSTELLT` - Erstellt
+        * `BERECHNET` - Neu berechnet
+        * `FREIGEGEBEN` - Freigabe Steuerberater
+        * `FREIGABE_ZURUECK` - Freigabe zurückgenommen
+        * `ABGEGEBEN` - Abgegeben und festgeschrieben
+        * `KORREKTUR` - Korrektur angelegt
+        * `VERWORFEN` - Entwurf verworfen
+        * `EXPORT` - Datei heruntergeladen
+        * `EINSTELLUNG` - Einstellung/Zuordnung geändert
+    UStPruefpunkt:
+      type: object
+      properties:
+        stufe:
+          $ref: '#/components/schemas/StufeEnum'
+        text:
+          type: string
+      required:
+      - stufe
+      - text
+    UStZeitraumtypEnum:
+      enum:
+      - MONAT
+      - QUARTAL
+      type: string
+      description: |-
+        * `MONAT` - Monat
+        * `QUARTAL` - Quartal
     UebernahmeErgebnis:
       type: object
       properties:
