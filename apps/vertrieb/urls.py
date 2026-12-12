@@ -57,7 +57,7 @@ urlpatterns += crud_urls(
      ("%", "wahrscheinlichkeit"), ("Abschluss", "abschluss_erwartet")],
     suchfelder=["titel", "partner__name", "lead__firma"])
 urlpatterns += crud_urls(
-    "kundenpreise", Kundenpreis, "vertrieb",
+    "kundenpreise", Kundenpreis, "preise",
     ["partner", "artikel", "ab_menge", "preis", "rabatt_prozent", "gueltig_ab", "gueltig_bis"],
     [("Artikel", "artikel"), ("Kunde", "partner"), ("Ab Menge", "ab_menge"), ("Preis", "preis"),
      ("Rabatt %", "rabatt_prozent"), ("Gültig bis", "gueltig_bis")],

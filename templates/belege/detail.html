@@ -45,7 +45,7 @@
 <div class="card"><table class="table table-sm mb-0">
   <thead class="table-light"><tr><th>Pos.</th><th>Artikel</th><th>Bezeichnung</th><th class="text-end">Menge</th><th>Einheit</th><th class="text-end">Einzelpreis</th><th class="text-end">Rabatt</th><th class="text-end">USt</th><th class="text-end">Gesamt netto</th></tr></thead>
   <tbody>{% for p in positionen %}
-    <tr><td>{{ p.position }}</td><td>{{ p.artikel.artikelnummer|default:"" }}</td><td>{{ p.bezeichnung }}</td><td class="text-end">{{ p.menge|menge }}</td><td>{{ p.einheit }}</td>
+    <tr><td>{{ p.position }}</td><td>{{ p.artikel.artikelnummer|default:"" }}</td><td>{{ p.bezeichnung }}{% if p.preisherkunft %}<div class="small text-muted" title="Preisherkunft"><i class="bi bi-tags"></i> {{ p.preisherkunft }}</div>{% endif %}</td><td class="text-end">{{ p.menge|menge }}</td><td>{{ p.einheit }}</td>
       <td class="text-end">{{ p.einzelpreis|euro }}</td><td class="text-end">{% if p.rabatt_prozent %}{{ p.rabatt_prozent|zahl }} %{% endif %}</td>
       <td class="text-end">{{ p.steuersatz|zahl:0 }} %</td><td class="text-end">{{ p.betrag_netto|euro }}</td></tr>
   {% empty %}<tr><td colspan="9" class="text-muted text-center">Noch keine Positionen.</td></tr>{% endfor %}</tbody>
