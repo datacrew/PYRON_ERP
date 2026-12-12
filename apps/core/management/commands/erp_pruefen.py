@@ -58,6 +58,9 @@ PFLICHT_TRIGGER = {
     "ih_entnahme_unveraenderlich": "instandhaltung_ersatzteilentnahme",
     "ih_zaehlerstand_unveraenderlich": "instandhaltung_zaehlerstand",
     "ih_protokoll_unveraenderlich": "instandhaltung_ihprotokoll",
+    "gg_sdb_unveraenderlich": "gefahrgut_sicherheitsdatenblatt",
+    "gg_papier_gobd": "gefahrgut_befoerderungspapier",
+    "gg_protokoll_unveraenderlich": "gefahrgut_ggprotokoll",
 }
 
 

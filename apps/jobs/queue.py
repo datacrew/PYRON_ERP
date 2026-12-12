@@ -279,6 +279,9 @@ STANDARD_ZEITPLAENE = [
     ("Instandhaltung: Wartungsfälligkeiten", "instandhaltung.faelligkeit", 1440, True,
      "Erzeugt täglich Wartungsaufträge für fällige zeit- und zählerbasierte Wartungspläne (P5 Feature E3). Ohne "
      "aktive Pläne ohne Wirkung."),
+    ("Gefahrgut: Sicherheitsdatenblätter prüfen", "gefahrgut.sdb_pruefung", 1440, True,
+     "Prüft täglich die Sicherheitsdatenblätter der Gefahrgutartikel auf Veralterung und benachrichtigt die "
+     "Gefahrgutbeauftragten per E-Mail (P5 Feature E4). Ohne Gefahrgutartikel ohne Wirkung."),
 ]
 
 
