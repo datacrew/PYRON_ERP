@@ -47,6 +47,8 @@ from apps.paketversand.api import SendungViewSet, VersanddienstleisterViewSet, V
 from apps.zoll.api import EinfuhrkalkulationViewSet, ZollsatzViewSet
 from apps.intrastat.api import IntrastatmeldungViewSet, IntrastatpositionViewSet
 from apps.ustva.api import UStMeldezeileViewSet, UStMeldungViewSet, UStProtokollViewSet
+from apps.instandhaltung.api import (IHProtokollViewSet, StoermeldungViewSet, WartungsauftragViewSet,
+                                     WartungsplanViewSet, ZaehlerstandViewSet, ZaehlerViewSet)
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -108,6 +110,12 @@ router.register("intrastat/positionen", IntrastatpositionViewSet, basename="intr
 router.register("ustva/meldungen", UStMeldungViewSet, basename="ustva-meldung")
 router.register("ustva/zeilen", UStMeldezeileViewSet, basename="ustva-zeile")
 router.register("ustva/protokoll", UStProtokollViewSet, basename="ustva-protokoll")
+router.register("instandhaltung/zaehler", ZaehlerViewSet, basename="ih-zaehler")
+router.register("instandhaltung/zaehlerstaende", ZaehlerstandViewSet, basename="ih-zaehlerstand")
+router.register("instandhaltung/plaene", WartungsplanViewSet, basename="ih-plan")
+router.register("instandhaltung/stoermeldungen", StoermeldungViewSet, basename="ih-stoermeldung")
+router.register("instandhaltung/auftraege", WartungsauftragViewSet, basename="ih-auftrag")
+router.register("instandhaltung/protokoll", IHProtokollViewSet, basename="ih-protokoll")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")

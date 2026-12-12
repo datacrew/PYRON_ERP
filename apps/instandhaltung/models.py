@@ -145,8 +145,8 @@ class Wartungsplan(_Objekt):
         ordering = ["code"]
         constraints = [
             _objekt_constraint("ih_plan_objekt"),
-            models.CheckConstraint(condition=Q(intervall_wert__gt=0) | Q(zaehler__isnull=False,
-                                                                           intervall_zaehler__gt=0),
+            models.CheckConstraint(condition=Q(intervall_wert__gt=0)
+                                   | Q(zaehler__isnull=False, intervall_zaehler__gt=0),
                                    name="ih_plan_intervall"),
             models.CheckConstraint(condition=Q(dauer_tage__gte=1), name="ih_plan_dauer"),
         ]

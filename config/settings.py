@@ -487,6 +487,7 @@ SPECTACULAR_SETTINGS = {
                             "UStMeldungStatusEnum": "apps.ustva.models.UStMeldung.Status",
                             "UStProtokollAktionEnum": "apps.ustva.models.UStProtokoll.Aktion",
                             "UStZMArtEnum": "apps.ustva.models.Steuerzuordnung.ZMArt",
+                            "PrioritaetEnum": "apps.anlagen.models.Investition.Prioritaet",
                             "IHPrioritaetEnum": "apps.instandhaltung.models.Prioritaet",
                             "WartungsauftragStatusEnum": "apps.instandhaltung.models.Wartungsauftrag.Status",
                             "WartungsauftragArtEnum": "apps.instandhaltung.models.Wartungsauftrag.Art",

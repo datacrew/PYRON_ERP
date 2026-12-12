@@ -6446,6 +6446,1201 @@ paths:
               schema:
                 $ref: '#/components/schemas/Sachkonto'
           description: ''
+  /api/v1/instandhaltung/auftraege/:
+    get:
+      operationId: instandhaltung_auftraege_list
+      description: 'Wartungsaufträge: einplanen (Ausfallzeit), beginnen, Ersatzteile,
+        erledigen (Nachweis), stornieren.'
+      parameters:
+      - name: anlage
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: arbeitsplatz
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: art
+        required: false
+        in: query
+        description: 'Zulässig: PLAN, STOERUNG, SONSTIG. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: erledigt_ab
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: faellig_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: plan
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: prioritaet
+        required: false
+        in: query
+        description: 'Zulässig: 1, 2, 3, 4. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, titel.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: nummer, faellig_am, geplant_von, erledigt_am, prioritaet.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: OFFEN, GEPLANT, IN_ARBEIT, ERLEDIGT, STORNIERT. Mehrere
+          Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWartungsauftragList'
+          description: ''
+    post:
+      operationId: instandhaltung_auftraege_create
+      description: 'Wartungsaufträge: einplanen (Ausfallzeit), beginnen, Ersatzteile,
+        erledigen (Nachweis), stornieren.'
+      tags:
+      - instandhaltung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IHAuftragAnlegen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IHAuftragAnlegen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IHAuftragAnlegen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wartungsauftrag'
+          description: ''
+  /api/v1/instandhaltung/auftraege/{id}/:
+    get:
+      operationId: instandhaltung_auftraege_retrieve
+      description: 'Wartungsaufträge: einplanen (Ausfallzeit), beginnen, Ersatzteile,
+        erledigen (Nachweis), stornieren.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Wartungsauftrag identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wartungsauftrag'
+          description: ''
+  /api/v1/instandhaltung/auftraege/{id}/beginnen/:
+    post:
+      operationId: instandhaltung_auftraege_beginnen_create
+      description: 'Wartungsaufträge: einplanen (Ausfallzeit), beginnen, Ersatzteile,
+        erledigen (Nachweis), stornieren.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Wartungsauftrag identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wartungsauftrag'
+          description: ''
+  /api/v1/instandhaltung/auftraege/{id}/einplanen/:
+    post:
+      operationId: instandhaltung_auftraege_einplanen_create
+      description: Einplanen; mit Arbeitsplatz wird eine Ausfallzeit in der Kapazitätsplanung
+        angelegt/angepasst.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Wartungsauftrag identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IHEinplanen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IHEinplanen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IHEinplanen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wartungsauftrag'
+          description: ''
+  /api/v1/instandhaltung/auftraege/{id}/entnahmen/:
+    get:
+      operationId: instandhaltung_auftraege_entnahmen_list
+      description: 'Wartungsaufträge: einplanen (Ausfallzeit), beginnen, Ersatzteile,
+        erledigen (Nachweis), stornieren.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Wartungsauftrag identifiziert.
+        required: true
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedErsatzteilentnahmeList'
+          description: ''
+  /api/v1/instandhaltung/auftraege/{id}/erledigen/:
+    post:
+      operationId: instandhaltung_auftraege_erledigen_create
+      description: 'Erledigen: Wartungsnachweis erzeugen und per SHA-256 festschreiben
+        (danach unveränderbar).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Wartungsauftrag identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IHErledigen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IHErledigen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IHErledigen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wartungsauftrag'
+          description: ''
+  /api/v1/instandhaltung/auftraege/{id}/ersatzteil/:
+    post:
+      operationId: instandhaltung_auftraege_ersatzteil_create
+      description: Ersatzteil aus dem Lager entnehmen bzw. zurückgeben (Lagerbewegung
+        mit Quelle „instandhaltung“).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Wartungsauftrag identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IHErsatzteil'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IHErsatzteil'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IHErsatzteil'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ersatzteilentnahme'
+          description: ''
+  /api/v1/instandhaltung/auftraege/{id}/nachweis/:
+    get:
+      operationId: instandhaltung_auftraege_nachweis_retrieve
+      description: Wartungsnachweis als Textdatei (nur erledigte Aufträge).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Wartungsauftrag identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            text/plain:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/instandhaltung/auftraege/{id}/stornieren/:
+    post:
+      operationId: instandhaltung_auftraege_stornieren_create
+      description: 'Wartungsaufträge: einplanen (Ausfallzeit), beginnen, Ersatzteile,
+        erledigen (Nachweis), stornieren.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Wartungsauftrag identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IHGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IHGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IHGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wartungsauftrag'
+          description: ''
+  /api/v1/instandhaltung/plaene/:
+    get:
+      operationId: instandhaltung_plaene_list
+      description: Wartungspläne (zeit- und/oder zählerbasiert, „was zuerst eintritt“)
+        mit Fälligkeit und Ersatzteilen.
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: anlage
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: arbeitsplatz
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: code, bezeichnung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: code, letzte_ausfuehrung.'
+        schema:
+          type: string
+      - name: zaehler
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWartungsplanList'
+          description: ''
+    post:
+      operationId: instandhaltung_plaene_create
+      description: Wartungspläne (zeit- und/oder zählerbasiert, „was zuerst eintritt“)
+        mit Fälligkeit und Ersatzteilen.
+      tags:
+      - instandhaltung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Wartungsplan'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Wartungsplan'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Wartungsplan'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wartungsplan'
+          description: ''
+  /api/v1/instandhaltung/plaene/{id}/:
+    get:
+      operationId: instandhaltung_plaene_retrieve
+      description: Wartungspläne (zeit- und/oder zählerbasiert, „was zuerst eintritt“)
+        mit Fälligkeit und Ersatzteilen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Wartungsplan identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wartungsplan'
+          description: ''
+    put:
+      operationId: instandhaltung_plaene_update
+      description: Wartungspläne (zeit- und/oder zählerbasiert, „was zuerst eintritt“)
+        mit Fälligkeit und Ersatzteilen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Wartungsplan identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Wartungsplan'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Wartungsplan'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Wartungsplan'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wartungsplan'
+          description: ''
+    patch:
+      operationId: instandhaltung_plaene_partial_update
+      description: Wartungspläne (zeit- und/oder zählerbasiert, „was zuerst eintritt“)
+        mit Fälligkeit und Ersatzteilen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Wartungsplan identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedWartungsplan'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedWartungsplan'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedWartungsplan'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wartungsplan'
+          description: ''
+  /api/v1/instandhaltung/plaene/{id}/ausloesen/:
+    post:
+      operationId: instandhaltung_plaene_ausloesen_create
+      description: Wartungsauftrag aus dem Plan sofort erzeugen (unabhängig von der
+        Fälligkeit).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Wartungsplan identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wartungsauftrag'
+          description: ''
+  /api/v1/instandhaltung/protokoll/:
+    get:
+      operationId: instandhaltung_protokoll_list
+      description: Unveränderliches Instandhaltungsprotokoll.
+      parameters:
+      - name: aktion
+        required: false
+        in: query
+        description: 'Zulässig: PLAN, AUFTRAG, GEPLANT, BEGONNEN, ENTNAHME, RUECKGABE,
+          ERLEDIGT, STORNIERT, STOERUNG, ABGELEHNT, ZAEHLER, FAELLIG. Mehrere Werte
+          mit Komma.'
+        schema:
+          type: string
+      - name: auftrag
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: plan
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: bezug, text.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt.'
+        schema:
+          type: string
+      - name: stoermeldung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedIHProtokollList'
+          description: ''
+  /api/v1/instandhaltung/protokoll/{id}/:
+    get:
+      operationId: instandhaltung_protokoll_retrieve
+      description: Unveränderliches Instandhaltungsprotokoll.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Instandhaltungsprotokoll identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IHProtokoll'
+          description: ''
+  /api/v1/instandhaltung/stoermeldungen/:
+    get:
+      operationId: instandhaltung_stoermeldungen_list
+      description: Störmeldungen (Werker/Mobil melden; Planung übernimmt als Störungsauftrag
+        oder lehnt ab).
+      parameters:
+      - name: anlage
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: arbeitsplatz
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: prioritaet
+        required: false
+        in: query
+        description: 'Zulässig: 1, 2, 3, 4. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, beschreibung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: gemeldet_am, nummer, prioritaet.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: NEU, IN_ARBEIT, BEHOBEN, ABGELEHNT. Mehrere Werte
+          mit Komma.'
+        schema:
+          type: string
+      - name: stillstand
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStoermeldungList'
+          description: ''
+    post:
+      operationId: instandhaltung_stoermeldungen_create
+      description: Störmeldungen (Werker/Mobil melden; Planung übernimmt als Störungsauftrag
+        oder lehnt ab).
+      tags:
+      - instandhaltung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Stoermeldung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Stoermeldung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Stoermeldung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stoermeldung'
+          description: ''
+  /api/v1/instandhaltung/stoermeldungen/{id}/:
+    get:
+      operationId: instandhaltung_stoermeldungen_retrieve
+      description: Störmeldungen (Werker/Mobil melden; Planung übernimmt als Störungsauftrag
+        oder lehnt ab).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Störmeldung identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stoermeldung'
+          description: ''
+  /api/v1/instandhaltung/stoermeldungen/{id}/ablehnen/:
+    post:
+      operationId: instandhaltung_stoermeldungen_ablehnen_create
+      description: Störmeldungen (Werker/Mobil melden; Planung übernimmt als Störungsauftrag
+        oder lehnt ab).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Störmeldung identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IHGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IHGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IHGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stoermeldung'
+          description: ''
+  /api/v1/instandhaltung/stoermeldungen/{id}/uebernehmen/:
+    post:
+      operationId: instandhaltung_stoermeldungen_uebernehmen_create
+      description: Als Störungsauftrag übernehmen (bei Stillstand sofort Ausfallzeit
+        für heute).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Störmeldung identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wartungsauftrag'
+          description: ''
+  /api/v1/instandhaltung/zaehler/:
+    get:
+      operationId: instandhaltung_zaehler_list
+      description: Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage (Grundlage
+        zählerbasierter Wartung).
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: anlage
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: arbeitsplatz
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: einheit
+        required: false
+        in: query
+        description: 'Zulässig: h, Stk, km. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: bezeichnung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: bezeichnung, stand.'
+        schema:
+          type: string
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedZaehlerList'
+          description: ''
+    post:
+      operationId: instandhaltung_zaehler_create
+      description: Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage (Grundlage
+        zählerbasierter Wartung).
+      tags:
+      - instandhaltung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Zaehler'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Zaehler'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Zaehler'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zaehler'
+          description: ''
+  /api/v1/instandhaltung/zaehler/{id}/:
+    get:
+      operationId: instandhaltung_zaehler_retrieve
+      description: Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage (Grundlage
+        zählerbasierter Wartung).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Zähler identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zaehler'
+          description: ''
+    put:
+      operationId: instandhaltung_zaehler_update
+      description: Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage (Grundlage
+        zählerbasierter Wartung).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Zähler identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Zaehler'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Zaehler'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Zaehler'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zaehler'
+          description: ''
+    patch:
+      operationId: instandhaltung_zaehler_partial_update
+      description: Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage (Grundlage
+        zählerbasierter Wartung).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Zähler identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedZaehler'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedZaehler'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedZaehler'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zaehler'
+          description: ''
+  /api/v1/instandhaltung/zaehlerstaende/:
+    get:
+      operationId: instandhaltung_zaehlerstaende_list
+      description: Zählerablesungen (unveränderbar; der Stand darf nicht kleiner werden).
+      parameters:
+      - name: quelle
+        required: false
+        in: query
+        description: 'Zulässig: MANUELL, MOBIL, API, ERLEDIGUNG. Mehrere Werte mit
+          Komma.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt, stand.'
+        schema:
+          type: string
+      - name: zaehler
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedZaehlerstandList'
+          description: ''
+    post:
+      operationId: instandhaltung_zaehlerstaende_create
+      description: Zählerablesungen (unveränderbar; der Stand darf nicht kleiner werden).
+      tags:
+      - instandhaltung
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IHZaehlerAblesung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IHZaehlerAblesung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IHZaehlerAblesung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zaehlerstand'
+          description: ''
+  /api/v1/instandhaltung/zaehlerstaende/{id}/:
+    get:
+      operationId: instandhaltung_zaehlerstaende_retrieve
+      description: Zählerablesungen (unveränderbar; der Stand darf nicht kleiner werden).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Zählerstand identifiziert.
+        required: true
+      tags:
+      - instandhaltung
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zaehlerstand'
+          description: ''
   /api/v1/intercompany/abstimmungen/:
     get:
       operationId: intercompany_abstimmungen_list
@@ -22301,6 +23496,80 @@ components:
           nullable: true
       required:
       - art
+    Ersatzteilentnahme:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        auftrag:
+          type: integer
+          readOnly: true
+        art:
+          allOf:
+          - $ref: '#/components/schemas/ErsatzteilentnahmeArtEnum'
+          readOnly: true
+        artikel:
+          type: integer
+          readOnly: true
+        artikelnummer:
+          type: string
+          readOnly: true
+        charge:
+          type: integer
+          readOnly: true
+          nullable: true
+        lagerort:
+          type: integer
+          readOnly: true
+        lagerplatz:
+          type: integer
+          readOnly: true
+          nullable: true
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          readOnly: true
+        wert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Wert (€)
+        bewegung:
+          type: integer
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - art
+      - artikel
+      - artikelnummer
+      - auftrag
+      - benutzer
+      - bewegung
+      - charge
+      - id
+      - lagerort
+      - lagerplatz
+      - menge
+      - wert
+      - zeitpunkt
+    ErsatzteilentnahmeArtEnum:
+      enum:
+      - ENTNAHME
+      - RUECKGABE
+      type: string
+      description: |-
+        * `ENTNAHME` - Entnahme
+        * `RUECKGABE` - Rückgabe
     EtikettenAusgabeEnum:
       enum:
       - PDF
@@ -23289,6 +24558,258 @@ components:
         * `ENTWURF` - Entwurf
         * `GEBUCHT` - Gebucht
         * `STORNIERT` - Storniert
+    IHAuftragAnlegen:
+      type: object
+      properties:
+        titel:
+          type: string
+          maxLength: 200
+        beschreibung:
+          type: string
+        art:
+          allOf:
+          - $ref: '#/components/schemas/WartungsauftragArtEnum'
+          default: SONSTIG
+        arbeitsplatz:
+          type: integer
+          nullable: true
+          description: Nur mit Arbeitsplatz wirkt die Wartung als Ausfallzeit in der
+            Kapazitätsplanung.
+        anlage:
+          type: integer
+          nullable: true
+        prioritaet:
+          allOf:
+          - $ref: '#/components/schemas/IHPrioritaetEnum'
+          title: Priorität
+        faellig_am:
+          type: string
+          format: date
+          nullable: true
+          title: Fällig am
+        zustaendig:
+          type: integer
+          nullable: true
+          title: Zuständig
+        checkliste:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          description: Tätigkeiten (eine je Eintrag).
+      required:
+      - titel
+    IHEinplanen:
+      type: object
+      properties:
+        von:
+          type: string
+          format: date
+        bis:
+          type: string
+          format: date
+          nullable: true
+        stunden_je_tag:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          nullable: true
+          description: Leer = ganztägiger Stillstand.
+      required:
+      - von
+    IHErledigen:
+      type: object
+      properties:
+        erledigt_am:
+          type: string
+          format: date
+          nullable: true
+        ergebnis:
+          type: string
+        ausgefuehrt_von:
+          type: string
+          default: ''
+          maxLength: 120
+        arbeitszeit_stunden:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+        zaehlerstand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        erledigte_punkte:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+          description: Indizes der erledigten Checklistenpunkte.
+      required:
+      - ergebnis
+    IHErsatzteil:
+      type: object
+      properties:
+        artikel:
+          type: integer
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        lagerort:
+          type: integer
+        lagerplatz:
+          type: integer
+          nullable: true
+        chargennummer:
+          type: string
+          default: ''
+          maxLength: 60
+        rueckgabe:
+          type: boolean
+          default: false
+      required:
+      - artikel
+      - lagerort
+      - menge
+    IHFaelligkeit:
+      type: object
+      properties:
+        faellig:
+          type: boolean
+        datum:
+          type: string
+          format: date
+          nullable: true
+        zaehlerstand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        zaehler_aktuell:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        grund:
+          type: string
+      required:
+      - datum
+      - faellig
+      - grund
+      - zaehler_aktuell
+      - zaehlerstand
+    IHGrund:
+      type: object
+      properties:
+        grund:
+          type: string
+          maxLength: 300
+      required:
+      - grund
+    IHPrioritaetEnum:
+      enum:
+      - '1'
+      - '2'
+      - '3'
+      - '4'
+      type: string
+      description: |-
+        * `1` - Niedrig
+        * `2` - Mittel
+        * `3` - Hoch
+        * `4` - Stillstand
+    IHProtokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/IHProtokollAktionEnum'
+          readOnly: true
+        auftrag:
+          type: integer
+          readOnly: true
+          nullable: true
+        plan:
+          type: integer
+          readOnly: true
+          nullable: true
+        stoermeldung:
+          type: integer
+          readOnly: true
+          nullable: true
+        bezug:
+          type: string
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - aktion
+      - auftrag
+      - benutzer
+      - bezug
+      - id
+      - plan
+      - stoermeldung
+      - text
+      - zeitpunkt
+    IHProtokollAktionEnum:
+      enum:
+      - PLAN
+      - AUFTRAG
+      - GEPLANT
+      - BEGONNEN
+      - ENTNAHME
+      - RUECKGABE
+      - ERLEDIGT
+      - STORNIERT
+      - STOERUNG
+      - ABGELEHNT
+      - ZAEHLER
+      - FAELLIG
+      type: string
+      description: |-
+        * `PLAN` - Wartungsplan gepflegt
+        * `AUFTRAG` - Auftrag angelegt
+        * `GEPLANT` - Auftrag eingeplant
+        * `BEGONNEN` - Arbeit begonnen
+        * `ENTNAHME` - Ersatzteil entnommen
+        * `RUECKGABE` - Ersatzteil zurückgegeben
+        * `ERLEDIGT` - Erledigt (Nachweis festgeschrieben)
+        * `STORNIERT` - Storniert
+        * `STOERUNG` - Störung gemeldet
+        * `ABGELEHNT` - Störmeldung abgelehnt
+        * `ZAEHLER` - Zählerstand erfasst
+        * `FAELLIG` - Fälligkeitsprüfung
+    IHZaehlerAblesung:
+      type: object
+      properties:
+        zaehler:
+          type: integer
+        stand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        bemerkung:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - stand
+      - zaehler
     Instanzschritt:
       type: object
       properties:
@@ -27335,6 +28856,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EinfuhrkalkulationListe'
+    PaginatedErsatzteilentnahmeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ersatzteilentnahme'
     PaginatedEtikettendruckList:
       type: object
       required:
@@ -27545,6 +29101,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Gesellschaft'
+    PaginatedIHProtokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/IHProtokoll'
     PaginatedIntrastatmeldungList:
       type: object
       required:
@@ -29120,6 +30711,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Steuersatz'
+    PaginatedStoermeldungList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Stoermeldung'
     PaginatedStuecklisteList:
       type: object
       required:
@@ -29680,6 +31306,76 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Wareneingang'
+    PaginatedWartungsauftragList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Wartungsauftrag'
+    PaginatedWartungsplanList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Wartungsplan'
     PaginatedWorkflowdefinitionList:
       type: object
       required:
@@ -29785,6 +31481,76 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Workflowprotokoll'
+    PaginatedZaehlerList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Zaehler'
+    PaginatedZaehlerstandList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Zaehlerstand'
     PaginatedZeitkorrekturList:
       type: object
       required:
@@ -32265,6 +34031,125 @@ components:
           type: string
           description: Kommentar für das Protokoll.
           maxLength: 300
+    PatchedWartungsplan:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 30
+        bezeichnung:
+          type: string
+          maxLength: 150
+        beschreibung:
+          type: string
+        arbeitsplatz:
+          type: integer
+          nullable: true
+          description: Nur mit Arbeitsplatz wirkt die Wartung als Ausfallzeit in der
+            Kapazitätsplanung.
+        anlage:
+          type: integer
+          nullable: true
+        objekt_text:
+          type: string
+          readOnly: true
+        taetigkeiten:
+          type: string
+          title: Checkliste (eine Tätigkeit je Zeile)
+        intervall_wert:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Zeitintervall
+          description: Leer = nur zählerbasiert
+        intervall_einheit:
+          allOf:
+          - $ref: '#/components/schemas/WartungsintervallEinheitEnum'
+          title: Einheit
+        zaehler:
+          type: integer
+          nullable: true
+          title: Zähler
+        intervall_zaehler:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Zählerintervall
+          description: z. B. 500 Betriebsstunden; leer = nur zeitbasiert
+        beginn:
+          type: string
+          format: date
+          title: Erste Fälligkeit ab
+          description: Basis für die erste zeitbasierte Fälligkeit, solange keine
+            Ausführung erfasst ist.
+        letzte_ausfuehrung:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Letzte Ausführung
+        letzter_zaehlerstand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Zählerstand bei letzter Ausführung
+        vorlauf_tage:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Vorlauf (Tage)
+          description: Auftrag wird so viele Tage vor Fälligkeit erzeugt.
+        vorlauf_zaehler:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Vorlauf (Zählereinheiten)
+        dauer_stunden:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          nullable: true
+          title: Geplanter Stillstand je Tag (h)
+          description: Leer = ganztägig
+        dauer_tage:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Dauer (Tage)
+        automatisch_einplanen:
+          type: boolean
+          description: Der Job plant den Auftrag direkt am Fälligkeitstag ein (Ausfallzeit
+            in der Kapazitätsplanung).
+        verantwortlich:
+          type: integer
+          nullable: true
+        aktiv:
+          type: boolean
+        teile:
+          type: array
+          items:
+            $ref: '#/components/schemas/WartungsplanTeil'
+          readOnly: true
+        naechste_faelligkeit:
+          allOf:
+          - $ref: '#/components/schemas/IHFaelligkeit'
+          readOnly: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
     PatchedWorkflowdefinition:
       type: object
       properties:
@@ -32322,6 +34207,42 @@ components:
           format: date-time
           readOnly: true
           title: Geändert am
+    PatchedZaehler:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        bezeichnung:
+          type: string
+          maxLength: 100
+        arbeitsplatz:
+          type: integer
+          nullable: true
+          description: Nur mit Arbeitsplatz wirkt die Wartung als Ausfallzeit in der
+            Kapazitätsplanung.
+        anlage:
+          type: integer
+          nullable: true
+        objekt_text:
+          type: string
+          readOnly: true
+        einheit:
+          $ref: '#/components/schemas/ZaehlerEinheitEnum'
+        stand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Aktueller Stand
+        stand_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Stand vom
+        aktiv:
+          type: boolean
     PlanArbeitsgang:
       type: object
       properties:
@@ -35304,6 +37225,71 @@ components:
       - code
       - id
       - satz
+    Stoermeldung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        arbeitsplatz:
+          type: integer
+          nullable: true
+          description: Nur mit Arbeitsplatz wirkt die Wartung als Ausfallzeit in der
+            Kapazitätsplanung.
+        anlage:
+          type: integer
+          nullable: true
+        objekt_text:
+          type: string
+          readOnly: true
+        beschreibung:
+          type: string
+        prioritaet:
+          allOf:
+          - $ref: '#/components/schemas/IHPrioritaetEnum'
+          title: Priorität
+        stillstand:
+          type: boolean
+          title: Maschine steht
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StoermeldungStatusEnum'
+          readOnly: true
+        gemeldet_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        gemeldet_am:
+          type: string
+          format: date-time
+          readOnly: true
+        ablehnungsgrund:
+          type: string
+          readOnly: true
+      required:
+      - ablehnungsgrund
+      - beschreibung
+      - gemeldet_am
+      - gemeldet_von
+      - id
+      - nummer
+      - objekt_text
+      - status
+    StoermeldungStatusEnum:
+      enum:
+      - NEU
+      - IN_ARBEIT
+      - BEHOBEN
+      - ABGELEHNT
+      type: string
+      description: |-
+        * `NEU` - Neu
+        * `IN_ARBEIT` - In Bearbeitung
+        * `BEHOBEN` - Behoben
+        * `ABGELEHNT` - Abgelehnt
     Storno:
       type: object
       properties:
@@ -37138,6 +39124,375 @@ components:
       - lagerort
       - lieferschein_nr
       - positionen
+    Wartungsauftrag:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        art:
+          allOf:
+          - $ref: '#/components/schemas/WartungsauftragArtEnum'
+          readOnly: true
+        titel:
+          type: string
+          readOnly: true
+        beschreibung:
+          type: string
+          readOnly: true
+        arbeitsplatz:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Nur mit Arbeitsplatz wirkt die Wartung als Ausfallzeit in der
+            Kapazitätsplanung.
+        anlage:
+          type: integer
+          readOnly: true
+          nullable: true
+        objekt_text:
+          type: string
+          readOnly: true
+        plan:
+          type: integer
+          readOnly: true
+          nullable: true
+        plan_code:
+          type: string
+          readOnly: true
+        stoermeldung:
+          type: integer
+          readOnly: true
+          nullable: true
+        stoermeldung_nummer:
+          type: string
+          readOnly: true
+        prioritaet:
+          allOf:
+          - $ref: '#/components/schemas/IHPrioritaetEnum'
+          readOnly: true
+          title: Priorität
+        status:
+          allOf:
+          - $ref: '#/components/schemas/WartungsauftragStatusEnum'
+          readOnly: true
+        faellig_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Fällig am
+        faellig_zaehlerstand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Fällig bei Zählerstand
+        checkliste:
+          readOnly: true
+        geplant_von:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        geplant_bis:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        stunden_je_tag:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Stillstand je Tag (h)
+          description: Leer = ganztägig
+        ausfallzeit:
+          type: integer
+          readOnly: true
+          nullable: true
+        zustaendig:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Zuständig
+        begonnen_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        erledigt_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        erledigt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Erledigt (erfasst) von
+        ausgefuehrt_von:
+          type: string
+          readOnly: true
+          title: Ausgeführt von (Name/Firma)
+        arbeitszeit_stunden:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Arbeitszeit (h)
+        zaehlerstand_erledigung:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Zählerstand bei Erledigung
+        ergebnis:
+          type: string
+          readOnly: true
+          title: Ergebnis / Befund
+        nachweis_pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme Nachweis (SHA-256)
+        nachweis_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+        stornogrund:
+          type: string
+          readOnly: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - anlage
+      - arbeitsplatz
+      - arbeitszeit_stunden
+      - art
+      - ausfallzeit
+      - ausgefuehrt_von
+      - begonnen_am
+      - beschreibung
+      - checkliste
+      - ergebnis
+      - erledigt_am
+      - erledigt_von
+      - erstellt_am
+      - erstellt_von
+      - faellig_am
+      - faellig_zaehlerstand
+      - geplant_bis
+      - geplant_von
+      - id
+      - nachweis_ok
+      - nachweis_pruefsumme
+      - nummer
+      - objekt_text
+      - plan
+      - plan_code
+      - prioritaet
+      - status
+      - stoermeldung
+      - stoermeldung_nummer
+      - stornogrund
+      - stunden_je_tag
+      - titel
+      - zaehlerstand_erledigung
+      - zustaendig
+    WartungsauftragArtEnum:
+      enum:
+      - PLAN
+      - STOERUNG
+      - SONSTIG
+      type: string
+      description: |-
+        * `PLAN` - Planmäßige Wartung
+        * `STOERUNG` - Störungsbeseitigung
+        * `SONSTIG` - Sonstige Instandsetzung
+    WartungsauftragStatusEnum:
+      enum:
+      - OFFEN
+      - GEPLANT
+      - IN_ARBEIT
+      - ERLEDIGT
+      - STORNIERT
+      type: string
+      description: |-
+        * `OFFEN` - Offen
+        * `GEPLANT` - Geplant
+        * `IN_ARBEIT` - In Arbeit
+        * `ERLEDIGT` - Erledigt
+        * `STORNIERT` - Storniert
+    WartungsintervallEinheitEnum:
+      enum:
+      - TAGE
+      - WOCHEN
+      - MONATE
+      type: string
+      description: |-
+        * `TAGE` - Tage
+        * `WOCHEN` - Wochen
+        * `MONATE` - Monate
+    Wartungsplan:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 30
+        bezeichnung:
+          type: string
+          maxLength: 150
+        beschreibung:
+          type: string
+        arbeitsplatz:
+          type: integer
+          nullable: true
+          description: Nur mit Arbeitsplatz wirkt die Wartung als Ausfallzeit in der
+            Kapazitätsplanung.
+        anlage:
+          type: integer
+          nullable: true
+        objekt_text:
+          type: string
+          readOnly: true
+        taetigkeiten:
+          type: string
+          title: Checkliste (eine Tätigkeit je Zeile)
+        intervall_wert:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Zeitintervall
+          description: Leer = nur zählerbasiert
+        intervall_einheit:
+          allOf:
+          - $ref: '#/components/schemas/WartungsintervallEinheitEnum'
+          title: Einheit
+        zaehler:
+          type: integer
+          nullable: true
+          title: Zähler
+        intervall_zaehler:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Zählerintervall
+          description: z. B. 500 Betriebsstunden; leer = nur zeitbasiert
+        beginn:
+          type: string
+          format: date
+          title: Erste Fälligkeit ab
+          description: Basis für die erste zeitbasierte Fälligkeit, solange keine
+            Ausführung erfasst ist.
+        letzte_ausfuehrung:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Letzte Ausführung
+        letzter_zaehlerstand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Zählerstand bei letzter Ausführung
+        vorlauf_tage:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Vorlauf (Tage)
+          description: Auftrag wird so viele Tage vor Fälligkeit erzeugt.
+        vorlauf_zaehler:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Vorlauf (Zählereinheiten)
+        dauer_stunden:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          nullable: true
+          title: Geplanter Stillstand je Tag (h)
+          description: Leer = ganztägig
+        dauer_tage:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Dauer (Tage)
+        automatisch_einplanen:
+          type: boolean
+          description: Der Job plant den Auftrag direkt am Fälligkeitstag ein (Ausfallzeit
+            in der Kapazitätsplanung).
+        verantwortlich:
+          type: integer
+          nullable: true
+        aktiv:
+          type: boolean
+        teile:
+          type: array
+          items:
+            $ref: '#/components/schemas/WartungsplanTeil'
+          readOnly: true
+        naechste_faelligkeit:
+          allOf:
+          - $ref: '#/components/schemas/IHFaelligkeit'
+          readOnly: true
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+      required:
+      - bezeichnung
+      - code
+      - erstellt_am
+      - geaendert_am
+      - id
+      - letzte_ausfuehrung
+      - letzter_zaehlerstand
+      - naechste_faelligkeit
+      - objekt_text
+      - teile
+    WartungsplanTeil:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        artikel:
+          type: integer
+          title: Ersatzteil
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+      required:
+      - artikel
+      - id
+      - menge
     Workflowdefinition:
       type: object
       properties:
@@ -37430,6 +39785,107 @@ components:
       - status
       - zone
       - zugewiesen_an
+    Zaehler:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        bezeichnung:
+          type: string
+          maxLength: 100
+        arbeitsplatz:
+          type: integer
+          nullable: true
+          description: Nur mit Arbeitsplatz wirkt die Wartung als Ausfallzeit in der
+            Kapazitätsplanung.
+        anlage:
+          type: integer
+          nullable: true
+        objekt_text:
+          type: string
+          readOnly: true
+        einheit:
+          $ref: '#/components/schemas/ZaehlerEinheitEnum'
+        stand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Aktueller Stand
+        stand_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Stand vom
+        aktiv:
+          type: boolean
+      required:
+      - bezeichnung
+      - id
+      - objekt_text
+      - stand
+      - stand_am
+    ZaehlerEinheitEnum:
+      enum:
+      - h
+      - Stk
+      - km
+      type: string
+      description: |-
+        * `h` - Betriebsstunden
+        * `Stk` - Stück / Takte
+        * `km` - Kilometer
+    Zaehlerstand:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        zaehler:
+          type: integer
+          readOnly: true
+        stand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+        quelle:
+          allOf:
+          - $ref: '#/components/schemas/ZaehlerstandQuelleEnum'
+          readOnly: true
+        bemerkung:
+          type: string
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - bemerkung
+      - benutzer
+      - id
+      - quelle
+      - stand
+      - zaehler
+      - zeitpunkt
+    ZaehlerstandQuelleEnum:
+      enum:
+      - MANUELL
+      - MOBIL
+      - API
+      - ERLEDIGUNG
+      type: string
+      description: |-
+        * `MANUELL` - Manuell
+        * `MOBIL` - Mobil / Werker
+        * `API` - Schnittstelle
+        * `ERLEDIGUNG` - Bei Auftragserledigung
     Zeile:
       type: object
       properties:
