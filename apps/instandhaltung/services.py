@@ -126,7 +126,7 @@ def auftrag_aus_plan(plan, f=None, benutzer=None, heute=None):
     heute = heute or timezone.localdate()
     f = f or faelligkeit(plan, heute)
     with transaction.atomic():
-        plan = Wartungsplan.objects.select_for_update().select_related("zaehler").get(pk=plan.pk)
+        plan = Wartungsplan.objects.select_for_update(of=("self",)).select_related("zaehler").get(pk=plan.pk)
         if plan.auftraege.filter(status__in=Wartungsauftrag.OFFENE_STATI).exists():
             raise IHFehler(f"Für den Wartungsplan {plan.code} gibt es bereits einen offenen Auftrag.")
         a = _auftrag_erzeugen(
