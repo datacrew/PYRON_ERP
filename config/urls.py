@@ -34,6 +34,7 @@ urlpatterns = [
     path("zoll/", include("apps.zoll.urls")),
     path("intrastat/", include("apps.intrastat.urls")),
     path("ustva/", include("apps.ustva.urls")),
+    path("instandhaltung/", include("apps.instandhaltung.urls")),
     path("fibu/sepa/", include("apps.fibu_sepa.urls")),
     path("fibu/", include("apps.fibu.urls")),
     path("vertrieb/", include("apps.vertrieb.urls")),

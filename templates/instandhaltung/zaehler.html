@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Zähler{% endblock %}
+{% block content %}
+{% include "instandhaltung/_nav.html" %}
+<div class="row g-3">
+<div class="col-lg-7"><div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zähler</th><th>Objekt</th><th class="text-end">Stand</th><th>Stand vom</th><th></th></tr></thead>
+<tbody>{% for z in liste %}<tr>
+  <td data-label="Zähler">{{ z.bezeichnung }}{% if not z.aktiv %} <span class="badge text-bg-secondary">inaktiv</span>{% endif %}</td>
+  <td data-label="Objekt" class="small">{{ z.objekt_text }}</td>
+  <td data-label="Stand" class="text-end">{{ z.stand|floatformat:"-2" }} {{ z.einheit }}</td>
+  <td data-label="Stand vom">{{ z.stand_am|date:"d.m.Y H:i"|default:"–" }}</td>
+  <td data-label="">{% if darf_aendern %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'instandhaltung:zaehler_bearbeiten' z.pk %}" aria-label="Bearbeiten"><i class="bi bi-pencil"></i></a>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Zähler.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-lg-5">{% if darf_anlegen %}<div class="card mb-3"><div class="card-body"><h2 class="h6">Zählerstand ablesen</h2>
+  <form method="post">{% csrf_token %}{% with form=zform %}{% include "generic/_formfelder.html" %}{% endwith %}<button class="btn btn-primary mt-3">Speichern</button></form></div></div>{% endif %}
+<div class="card"><div class="card-header small fw-semibold">Letzte Ablesungen (unveränderbar)</div>
+<ul class="list-group list-group-flush">{% for s in staende %}<li class="list-group-item small">{{ s.zeitpunkt|date:"d.m.Y H:i" }} · {{ s.zaehler.bezeichnung }}: <strong>{{ s.stand|floatformat:"-2" }}</strong> · {{ s.get_quelle_display }} · {{ s.benutzer|default:"–" }}{% if s.bemerkung %}<div class="text-muted">{{ s.bemerkung }}</div>{% endif %}</li>{% empty %}<li class="list-group-item small text-muted">Keine Ablesungen.</li>{% endfor %}</ul></div></div>
+</div>
+{% endblock %}

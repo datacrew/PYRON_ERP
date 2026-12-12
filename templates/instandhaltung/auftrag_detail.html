@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Wartungsauftrag {{ a.nummer }}{% endblock %}
+{% block content %}
+{% include "instandhaltung/_nav.html" %}
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h2 class="h5 m-0">{{ a.nummer }} · {{ a.titel }}</h2> {% include "instandhaltung/_status.html" %} {% with p=a %}{% include "instandhaltung/_prio.html" %}{% endwith %}
+    {% if a.status == 'ERLEDIGT' %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'instandhaltung:nachweis' a.pk %}"><i class="bi bi-file-earmark-check"></i> Wartungsnachweis</a>{% endif %}</div>
+  <dl class="row small mb-0">
+    <dt class="col-sm-3">Art</dt><dd class="col-sm-9">{{ a.get_art_display }}{% if a.plan %} – Plan <a href="{% url 'instandhaltung:plan_detail' a.plan.pk %}">{{ a.plan.code }}</a>{% endif %}{% if a.stoermeldung %} – Störmeldung {{ a.stoermeldung.nummer }}{% endif %}</dd>
+    <dt class="col-sm-3">Objekt</dt><dd class="col-sm-9">{{ a.objekt_text }}</dd>
+    <dt class="col-sm-3">Fällig</dt><dd class="col-sm-9">{{ a.faellig_am|date:"d.m.Y"|default:"–" }}{% if a.faellig_zaehlerstand is not None %} bzw. bei Zählerstand {{ a.faellig_zaehlerstand|floatformat:"-2" }}{% endif %}</dd>
+    <dt class="col-sm-3">Geplant</dt><dd class="col-sm-9">{% if a.geplant_von %}{{ a.geplant_von|date:"d.m.Y" }}–{{ a.geplant_bis|date:"d.m.Y" }}, {% if a.stunden_je_tag %}{{ a.stunden_je_tag|floatformat:"-2" }} h/Tag{% else %}ganztägig{% endif %}{% if a.ausfallzeit %} <span class="badge text-bg-info">Ausfallzeit in der Kapazitätsplanung</span>{% endif %}{% else %}–{% endif %}</dd>
+    <dt class="col-sm-3">Zuständig</dt><dd class="col-sm-9">{{ a.zustaendig|default:"–" }}{% if a.begonnen_am %} · begonnen {{ a.begonnen_am|date:"d.m.Y H:i" }}{% endif %}</dd>
+    {% if a.beschreibung %}<dt class="col-sm-3">Beschreibung</dt><dd class="col-sm-9">{{ a.beschreibung|linebreaksbr }}</dd>{% endif %}
+    {% if a.stornogrund %}<dt class="col-sm-3">Stornogrund</dt><dd class="col-sm-9">{{ a.stornogrund }}</dd>{% endif %}
+  </dl>
+</div></div>
+
+{% if a.status == 'ERLEDIGT' %}
+<div class="card mb-3 border-success"><div class="card-header small fw-semibold">Wartungsnachweis (festgeschrieben)
+  {% if a.nachweis_ok %}<span class="badge text-bg-success">Prüfsumme gültig</span>{% else %}<span class="badge text-bg-danger">Prüfsumme ungültig</span>{% endif %}</div>
+  <div class="card-body"><pre class="small mb-2 text-wrap">{{ a.nachweis }}</pre><div class="small text-muted text-break">SHA-256: {{ a.nachweis_pruefsumme }} · erfasst von {{ a.erledigt_von|default:"–" }}</div></div></div>
+{% elif a.checkliste %}
+<div class="card mb-3"><div class="card-header small fw-semibold">Checkliste</div><ul class="list-group list-group-flush">{% for p in a.checkliste %}<li class="list-group-item small">{{ forloop.counter }}. {{ p.text }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<div class="card mb-3"><div class="card-header small fw-semibold">Ersatzteile</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Art</th><th>Artikel</th><th class="text-end">Menge</th><th>Lager</th><th class="text-end">Wert</th><th>Benutzer</th></tr></thead>
+<tbody>{% for e in entnahmen %}<tr>
+  <td data-label="Zeitpunkt">{{ e.zeitpunkt|date:"d.m.Y H:i" }}</td><td data-label="Art">{{ e.get_art_display }}</td>
+  <td data-label="Artikel">{{ e.artikel.artikelnummer }} {{ e.artikel.bezeichnung }}{% if e.charge %} <span class="small text-muted">({{ e.charge.chargennummer }})</span>{% endif %}</td>
+  <td data-label="Menge" class="text-end">{{ e.menge|floatformat:"-3" }}</td><td data-label="Lager">{{ e.lagerort.code }}{% if e.lagerplatz %} / {{ e.lagerplatz.code }}{% endif %}</td>
+  <td data-label="Wert" class="text-end">{{ e.wert|euro }}</td><td data-label="Benutzer">{{ e.benutzer|default:"–" }}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Ersatzteile gebucht.</td></tr>{% endfor %}</tbody></table>
+{% if plan_teile and a.ist_offen %}<div class="card-body small border-top">Vorgesehen laut Plan: {% for t in plan_teile %}<a href="?artikel={{ t.artikel_id }}&menge={{ t.menge|floatformat:'-3' }}#entnahme">{{ t.menge|floatformat:"-3" }} × {{ t.artikel.artikelnummer }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+</div>
+
+{% if a.ist_offen %}
+<div class="row g-3 mb-3">
+{% if darf_aendern %}
+<div class="col-lg-6"><div class="card h-100"><div class="card-body"><h3 class="h6">Einplanen</h3>
+  <p class="small text-muted">{% if a.arbeitsplatz %}Der Zeitraum wird als Ausfallzeit des Arbeitsplatzes {{ a.arbeitsplatz.code }} in die Kapazitätsplanung übernommen.{% else %}Ohne Arbeitsplatz keine Kapazitätswirkung.{% endif %}</p>
+  <form method="post">{% csrf_token %}{% with form=einplanen_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <div class="mt-3 d-flex flex-wrap gap-2"><button class="btn btn-primary" name="aktion" value="einplanen">Einplanen</button>
+    {% if a.status != 'IN_ARBEIT' %}<button class="btn btn-outline-warning" name="aktion" value="beginnen" formnovalidate>Arbeit beginnen</button>{% endif %}</div></form>
+</div></div></div>
+<div class="col-lg-6" id="entnahme"><div class="card h-100"><div class="card-body"><h3 class="h6">Ersatzteil entnehmen / zurückgeben</h3>
+  <form method="post">{% csrf_token %}{% with form=entnahme_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-primary mt-3" name="aktion" value="entnahme">Buchen</button></form>
+</div></div></div>
+{% endif %}
+{% if darf_freigeben %}
+<div class="col-lg-8"><div class="card h-100 border-success"><div class="card-body"><h3 class="h6">Erledigen und Nachweis festschreiben</h3>
+  <p class="small text-muted">Der Wartungsnachweis wird mit SHA-256 festgeschrieben und ist danach unveränderbar (GoBD).</p>
+  <form method="post">{% csrf_token %}
+    {% if a.checkliste %}<div class="mb-2">{% for p in a.checkliste %}<div class="form-check"><input class="form-check-input" type="checkbox" name="punkt" value="{{ forloop.counter0 }}" id="punkt{{ forloop.counter0 }}"><label class="form-check-label small" for="punkt{{ forloop.counter0 }}">{{ p.text }}</label></div>{% endfor %}</div>{% endif %}
+    {% with form=erledigen_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-success mt-3" name="aktion" value="erledigen">Erledigt melden</button></form>
+</div></div></div>
+{% endif %}
+{% if darf_loeschen and a.status != 'IN_ARBEIT' %}
+<div class="col-lg-4"><div class="card h-100 border-danger"><div class="card-body"><h3 class="h6">Stornieren</h3>
+  <form method="post">{% csrf_token %}{% with form=grund_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-outline-danger mt-3" name="aktion" value="stornieren">Stornieren</button></form>
+</div></div></div>
+{% endif %}
+</div>
+{% endif %}
+
+<div class="card"><div class="card-header small fw-semibold">Protokoll</div>
+<ul class="list-group list-group-flush">{% for p in protokoll %}<li class="list-group-item small">{{ p.zeitpunkt|date:"d.m.Y H:i" }} · {{ p.get_aktion_display }} · {{ p.benutzer|default:"System" }}<div class="text-muted text-break">{{ p.text }}</div></li>{% empty %}<li class="list-group-item small text-muted">Keine Einträge.</li>{% endfor %}</ul></div>
+{% endblock %}

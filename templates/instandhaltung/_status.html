@@ -1,0 +1,1 @@
+<span class="badge {% if a.status == 'ERLEDIGT' %}text-bg-success{% elif a.status == 'STORNIERT' %}text-bg-secondary{% elif a.status == 'IN_ARBEIT' %}text-bg-warning{% elif a.status == 'GEPLANT' %}text-bg-info{% else %}text-bg-light border{% endif %}">{{ a.get_status_display }}</span>

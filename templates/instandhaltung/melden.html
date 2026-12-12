@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Störung melden{% endblock %}
+{% block content %}
+{% include "instandhaltung/_nav.html" %}
+<div class="row g-3">
+<div class="col-lg-7"><div class="card border-warning"><div class="card-body">
+  <h2 class="h5"><i class="bi bi-exclamation-triangle text-warning"></i> Störung melden</h2>
+  <form method="post" class="ih-melden">{% csrf_token %}<input type="hidden" name="aktion" value="stoerung">
+    {% with form=form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-warning btn-lg w-100 mt-3"><i class="bi bi-send"></i> Störung absenden</button></form>
+</div></div></div>
+<div class="col-lg-5">
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h6"><i class="bi bi-speedometer2"></i> Zählerstand ablesen</h2>
+  <form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="zaehler">
+    {% with form=zform %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-outline-primary btn-lg w-100 mt-3">Zählerstand speichern</button></form>
+</div></div>
+<div class="card"><div class="card-header small fw-semibold">Meine letzten Meldungen</div>
+<ul class="list-group list-group-flush">{% for p in eigene %}<li class="list-group-item small">{{ p.nummer }} · {{ p.get_status_display }} · {{ p.objekt_text }}<div class="text-muted">{{ p.beschreibung|truncatechars:80 }}</div></li>{% empty %}<li class="list-group-item small text-muted">Noch keine Meldungen.</li>{% endfor %}</ul></div>
+</div></div>
+{% endblock %}
