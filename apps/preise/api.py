@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_serializer
-from rest_framework import serializers, status, viewsets
+from rest_framework import generics, serializers, status, viewsets
 from rest_framework.response import Response
 
 from apps.core.api_standard import Filter
@@ -209,7 +209,7 @@ class PreisprotokollViewSet(viewsets.ReadOnlyModelViewSet):
     sortier_felder = ("zeitpunkt",)
 
 
-class PreisauskunftViewSet(viewsets.GenericViewSet):
+class PreisauskunftView(BenutzerMixin, generics.GenericAPIView):
     """Preisauskunft: Preis, Rabatt und Preisherkunft nach der dokumentierten Preisfindungsreihenfolge."""
     permission_classes = [ModulRecht]
     modul_code = MODUL
@@ -218,7 +218,7 @@ class PreisauskunftViewSet(viewsets.GenericViewSet):
     @extend_schema(parameters=[OpenApiParameter("partner", OpenApiTypes.INT), OpenApiParameter(
         "artikel", OpenApiTypes.INT, required=True), OpenApiParameter("menge", OpenApiTypes.DECIMAL),
         OpenApiParameter("datum", OpenApiTypes.DATE)], responses={200: AuskunftSerializer})
-    def list(self, request):
+    def get(self, request):
         ser = AuskunftAnfrageSerializer(data=request.query_params)
         ser.is_valid(raise_exception=True)
         d = ser.validated_data
@@ -233,5 +233,5 @@ class PreisauskunftViewSet(viewsets.GenericViewSet):
 
 
 __all__ = ["ArtikelgruppeViewSet", "ArtikelzuordnungViewSet", "KundengruppeViewSet", "KundenzuordnungViewSet",
-           "PositionViewSet", "PreisauskunftViewSet", "PreislisteViewSet", "PreisprotokollViewSet",
+           "PositionViewSet", "PreisauskunftView", "PreislisteViewSet", "PreisprotokollViewSet",
            "RabattregelViewSet"]

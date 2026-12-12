@@ -1108,7 +1108,7 @@ Neue App `apps/preise` (Menümodul **Preise**, Rechte-Modul `preise`).
 - **Rechte:** Preise pflegen (Modul `preise`) getrennt von der Belegerfassung; Kundenpreise jetzt ebenfalls über
   `preise`. Neues Profil **Preisverantwortlicher**; Vertrieb liest.
 - REST-API unter `/api/v1/preise/` (`preislisten`, `positionen`, `rabattregeln`, `kundengruppen`, `artikelgruppen`,
-  `kundenzuordnungen`, `artikelzuordnungen`, `protokoll`, `auskunft`); Demodaten `preise_demodaten`;
+  `kundenzuordnungen`, `artikelzuordnungen`, `protokoll`) und `GET /api/v1/preise/auskunft/`; Demodaten `preise_demodaten`;
   38 Tests in `apps/preise/tests.py`.
 - **Grenzen:** keine Währungs-/Fremdsprachenpreislisten, keine Aktionszeiträume je Position (nur je Liste), keine
   Rabattkumulation, keine Einkaufspreislisten (nur Verkauf).

@@ -52,7 +52,7 @@ from apps.instandhaltung.api import (IHProtokollViewSet, StoermeldungViewSet, Wa
 from apps.gefahrgut.api import (ArtikelGefahrgutViewSet, FreigabeViewSet, GGProtokollViewSet, LieferscheinViewSet,
                                 PapierViewSet, PunkteViewSet, SDBViewSet, UNNummerViewSet)
 from apps.preise.api import (ArtikelgruppeViewSet, ArtikelzuordnungViewSet, KundengruppeViewSet,
-                             KundenzuordnungViewSet, PositionViewSet, PreisauskunftViewSet, PreislisteViewSet,
+                             KundenzuordnungViewSet, PositionViewSet, PreisauskunftView, PreislisteViewSet,
                              PreisprotokollViewSet, RabattregelViewSet)
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
@@ -137,7 +137,6 @@ router.register("preise/artikelgruppen", ArtikelgruppeViewSet, basename="preis-a
 router.register("preise/kundenzuordnungen", KundenzuordnungViewSet, basename="preis-kundenzuordnung")
 router.register("preise/artikelzuordnungen", ArtikelzuordnungViewSet, basename="preis-artikelzuordnung")
 router.register("preise/protokoll", PreisprotokollViewSet, basename="preis-protokoll")
-router.register("preise/auskunft", PreisauskunftViewSet, basename="preis-auskunft")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")
@@ -184,6 +183,7 @@ urlpatterns = [
     path("zeiterfassung/meine-zeiten/", MeineZeitenView.as_view(), name="zeiterfassung-meine-zeiten"),
     path("intercompany/salden/", SaldenView.as_view(), name="intercompany-salden"),
     path("intercompany/eliminierung/", EliminierungView.as_view(), name="intercompany-eliminierung"),
+    path("preise/auskunft/", PreisauskunftView.as_view(), name="preise-auskunft"),
     path("rma/statistik/", RMAStatistikView.as_view(), name="rma-statistik"),
     path("berichte/", BerichtListeView.as_view(), name="berichte"),
     path("berichte/<str:code>/", BerichtAbrufView.as_view(), name="bericht-abruf"),

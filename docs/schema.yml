@@ -14339,7 +14339,7 @@ paths:
           description: No response body
   /api/v1/preise/auskunft/:
     get:
-      operationId: preise_auskunft_list
+      operationId: preise_auskunft_retrieve
       description: 'Preisauskunft: Preis, Rabatt und Preisherkunft nach der dokumentierten
         Preisfindungsreihenfolge.'
       parameters:
@@ -14362,20 +14362,6 @@ paths:
         name: partner
         schema:
           type: integer
-      - name: seite
-        required: false
-        in: query
-        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
-        schema:
-          type: integer
-      - name: seitengroesse
-        required: false
-        in: query
-        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 500
       tags:
       - preise
       security:
@@ -14387,7 +14373,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedPreisauskunftList'
+                $ref: '#/components/schemas/Preisauskunft'
           description: ''
   /api/v1/preise/kundengruppen/:
     get:
@@ -33824,41 +33810,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PlanZeile'
-    PaginatedPreisauskunftList:
-      type: object
-      required:
-      - count
-      - results
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?seite=4
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?seite=2
-        seite:
-          type: integer
-          example: 1
-          description: Aktuelle Seite (ab 1)
-        seiten:
-          type: integer
-          example: 3
-          description: Anzahl Seiten
-        seitengroesse:
-          type: integer
-          example: 50
-          description: Einträge je Seite
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/Preisauskunft'
     PaginatedPreislisteList:
       type: object
       required:
