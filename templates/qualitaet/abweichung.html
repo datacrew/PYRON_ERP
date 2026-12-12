@@ -8,6 +8,7 @@
   <div class="ms-auto d-flex flex-wrap gap-2">
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'qualitaet:abweichung_pdf' a.pk %}" target="_blank"><i class="bi bi-file-earmark-pdf"></i> Reklamation (PDF)</a>
     {% if a.ist_bearbeitbar and darf_aendern %}<a class="btn btn-sm btn-outline-primary" href="{% url 'qualitaet:abweichung_bearbeiten' a.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}
+    {% load pruefmittel_tags %}{% achtd_buttons abweichung=a %}
   </div></div>
 {% if lieferantenstatus.status != "FREIGEGEBEN" %}<div class="alert alert-{{ lieferantenstatus.farbe }} small py-2">Lieferant ist {{ lieferantenstatus.get_status_display|lower }}{% if lieferantenstatus.grund %}: {{ lieferantenstatus.grund }}{% endif %}</div>{% endif %}
 <div class="card mb-3"><div class="card-body"><dl class="row mb-0 small">
