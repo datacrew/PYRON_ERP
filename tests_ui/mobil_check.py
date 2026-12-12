@@ -153,6 +153,14 @@ def seiten(page, basis):
         if teil.isdigit():
             liste.append(f"/paketversand/neu/?lieferung={teil}")  # Erfassung mit Packstücken
             break
+    # Umsatzsteuer-Meldungen (E2): Übersicht, Meldungen inkl. Detail, Zuordnungen, Protokoll, Einstellungen
+    liste += ["/ustva/", "/ustva/meldungen/", "/ustva/meldungen/neu/", "/ustva/zuordnungen/", "/ustva/protokoll/",
+              "/ustva/einstellungen/"]
+    page.goto(basis + "/ustva/meldungen/")
+    for href in page.locator('main a[href^="/ustva/meldungen/"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+        if href.split("?")[0].rstrip("/").split("/")[-1].isdigit():
+            liste.append(href.split("?")[0])
+            break
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):

@@ -977,6 +977,51 @@ Neue App `apps/paketversand` (eigenes Menümodul **Paketversand**, Rechte-Modul 
   Abholaufträge; Verfolgung nur per Abfrage (keine Webhooks); GLS-Etikett vereinfacht ausgewertet.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 38.
 
+### Umsatzsteuer-Voranmeldung, ZM und OSS (P5 / Feature E2)
+
+Neue App `apps/ustva` (Menümodul **Umsatzsteuer-Meldungen**, Rechte-Modul `ustva`). Die Meldungen werden aus den
+Buchungszeilen der Finanzbuchhaltung mit Steuerschlüssel berechnet (Belegdatum im Meldezeitraum).
+
+- **Umsatzsteuer-Voranmeldung (UStVA):** Kennzahlen je Steuerschlüssel (`kz_bemessung`, `kz_steuer`,
+  `kz_vorsteuer`, z. B. U19 → Kz 81, U7 → 86, IGL → 41, AUS → 43, IGE19 → 89/61, RC19 → 84/85/67, V19/V7 → 66).
+  Bemessungsgrundlagen werden auf volle Euro **abgerundet** (Richtung null); die Steuer zu Kz 81/86/87/89/93 wird
+  wie bei ELSTER aus der gerundeten Bemessungsgrundlage berechnet (Abweichung > 1 € zur gebuchten Steuer als
+  Warnung), alle übrigen Steuerbeträge centgenau. Kz 83 = Umsatzsteuer − Vorsteuer (negativ = Überschuss).
+- **Zusammenfassende Meldung (ZM):** Summe je USt-IdNr. des Erwerbers und Art **L** (Lieferung), **S** (sonstige
+  Leistung) oder **D** (Dreiecksgeschäft), kaufmännisch auf volle Euro gerundet. Partner aus der Buchungszeile,
+  sonst aus der Personenkontenzeile derselben Buchung. Schlüssel der Art IGL gelten ohne Zuordnung als „L".
+- **OSS-Meldung:** Bemessungsgrundlage und Steuer centgenau je Mitgliedstaat und Steuersatz (nur Schlüssel mit
+  hinterlegtem OSS-Land; diese Umsätze fehlen dann in der UStVA). Nur bei aktivierter OSS-Teilnahme, vierteljährlich.
+- **Zeiträume und Fristen:** monatlich oder vierteljährlich (Einstellungen), Dauerfristverlängerung (+1 Monat),
+  ZM am 25. des Folgemonats, OSS am Monatsende nach dem Quartal; Sa/So verschieben auf Montag. Übersicht mit
+  den letzten sechs Zeiträumen je Art und überfälligen Meldungen.
+- **Ablauf:** Entwurf (neu berechnen, verwerfen) → **Freigabe durch den Steuerberater** (Name, Datum, Vermerk;
+  Werte werden neu berechnet, geprüft und per SHA-256 eingefroren) → **Abgabe** (Exportdateien erzeugt, mit
+  SHA-256 archiviert, festgeschrieben). Ändert sich die Fibu nach der Freigabe, ist die Abgabe gesperrt. Zu einer
+  abgegebenen Meldung legt **Korrektur** eine berichtigte Meldung an (UStVA mit Kz 10 = 1, vollständige Werte).
+- **Prüfung** vor Freigabe/Abgabe: Steuernummer (13-stelliges ELSTER-Format) bzw. eigene USt-IdNr., fehlende oder
+  deutsche USt-IdNr. in der ZM, Steuersatz in der OSS-Meldung, Zeitraum noch nicht beendet (Fehler); Nullmeldung,
+  ungesperrte Buchungsperioden, Rundungsabweichungen (Warnung).
+- **Export als Datei (keine Direktübermittlung in v1):** UStVA als ELSTER-XML „Anmeldungssteuern" (Datenteil zur
+  Übermittlung über ERiC bzw. die Steuerberater-Software, Testmerker standardmäßig an) und Kennzahlen-CSV; ZM als
+  CSV im BZStOnline-Importformat und XML; OSS als CSV/XML je Mitgliedstaat. Vor der Abgabe als „VORSCHAU_…".
+- **GoBD:** Trigger `ustva_meldung_gobd` (abgegebene Meldungen unveränderbar und nicht löschbar; freigegebene nur
+  abgeben oder zurücknehmen; Abgabe nur mit dokumentierter Freigabe, Dateien und korrekter SHA-256),
+  `ustva_zeile_gobd` (Zeilen ab Freigabe fest) und `ustva_protokoll_unveraenderlich` – alle in `erp_pruefen`.
+  Das Protokoll hält Anlage, Berechnung, Freigabe, Rücknahme, Abgabe, Korrektur, Download und Einstellungen fest.
+- **Rechte:** lesen = ansehen/Download; anlegen = Meldung anlegen, neu berechnen, Korrektur; freigeben =
+  Steuerberater-Freigabe, Rücknahme, Abgabe; aendern = Einstellungen/Zuordnungen; loeschen = Entwurf verwerfen.
+  Profile: **Buchhaltung** alle Rechte, **Leitung** lesen/freigeben (Administrator wie immer Vollzugriff); alle
+  übrigen Profile ohne Zugriff.
+- **REST-API:** `/api/v1/ustva/meldungen/` (POST legt an; Aktionen `neu_berechnen`, `freigabe`,
+  `freigabe_zuruecknehmen`, `abgeben`, `korrektur`, `pruefung`, `xml`, `csv`; DELETE nur für Entwürfe),
+  `/api/v1/ustva/zeilen/`, `/api/v1/ustva/protokoll/`. Fachfehler → 409.
+- Hilfeartikel `hilfe/ustva.md`.
+- **Grenzen:** keine Direktübermittlung (kein ERiC), ELSTER-XML nicht gegen das offizielle Schema validiert
+  (vor Produktivbetrieb mit dem Steuerberater abstimmen); Feiertage in den Fristen nicht berücksichtigt; keine
+  Sondervorauszahlung (Kz 39) und keine Umsatzsteuer-Jahreserklärung.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 39.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |

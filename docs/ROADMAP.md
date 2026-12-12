@@ -737,6 +737,26 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E1. Neue
   vorgemerkte RMA-Folgepunkte (hier nicht umgesetzt): Rücksendeetikett im Etiketten-Modul und E-Mail-Versand des
   Retourenscheins über das Postfach
 
+### P5 / E2 – Umsatzsteuer-Voranmeldung, ZM, OSS (ELSTER-Export) (**umgesetzt** auf Branch `feature/ustva`)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E2. Neue App `apps/ustva`.
+- ✅ UStVA-Kennzahlen aus der Fibu je Steuerschlüssel (Kz 81, 86, 41, 43, 89/61, 84/85/67, 66 …, Kz 83),
+  Zusammenfassende Meldung je USt-IdNr. und Art L/S/D, OSS-Meldung je Mitgliedstaat und Steuersatz;
+  Zuordnung von Steuerschlüsseln zu ZM-Art bzw. OSS-Land; Zeiträume monatlich/vierteljährlich mit Fristen
+  (Dauerfristverlängerung) und Übersicht überfälliger Meldungen
+- ✅ Export als Datei, keine Direktübermittlung: UStVA als ELSTER-XML „Anmeldungssteuern" (Testmerker) und CSV,
+  ZM als CSV im BZStOnline-Importformat und XML, OSS als CSV/XML; Vorschau vor der Abgabe
+- ✅ Tests: Kennzahlenzuordnung je Steuerschlüssel, Rundung (Bemessungsgrundlage abgerundet, Steuer aus gerundeter
+  Bemessungsgrundlage, negative Werte), Korrekturmeldung (Kz 10), ZM, OSS, Fristen
+- ✅ Rechte-Modul `ustva`: nur Buchhaltung (alle Rechte) und Leitung (lesen/freigeben)
+- ✅ GoBD: Freigabe durch den Steuerberater dokumentiert (Name, Datum, Vermerk, Werte-SHA-256), abgegebene Meldungen
+  mit archivierten Exportdateien (SHA-256) festgeschrieben; drei Trigger in `erp_pruefen`; unveränderliches Protokoll
+- ✅ Hilfeseite `hilfe/ustva.md`, REST-API `ustva/meldungen`, `ustva/zeilen`, `ustva/protokoll`;
+  `docs/schema.yml` neu erzeugt
+- ✅ 19 Tests `apps/ustva/tests.py` (inkl. Rechte, API, GoBD-Trigger, Query-Budget ≤ 15); USt-Seiten im Mobil-Check
+- offen/Grenzen: keine Direktübermittlung über ERiC; ELSTER-XML nicht gegen das offizielle Schema validiert
+  (Abstimmung mit dem Steuerberater vor Produktivbetrieb); Feiertage in Fristen nicht berücksichtigt; keine
+  Sondervorauszahlung (Kz 39), keine Umsatzsteuer-Jahreserklärung
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.
