@@ -757,7 +757,7 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E2. Neue
   (Abstimmung mit dem Steuerberater vor Produktivbetrieb); Feiertage in Fristen nicht berücksichtigt; keine
   Sondervorauszahlung (Kz 39), keine Umsatzsteuer-Jahreserklärung
 
-### P5 / E3 – Instandhaltung / Wartungsplanung (**umgesetzt** auf Branch `feature/instandhaltung`)
+### P5 / E3 – Instandhaltung / Wartungsplanung (**umgesetzt** auf Branch `feature/instandhaltung`, PR #34)
 Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E3. Neue App `apps/instandhaltung`.
 - ✅ Wartungspläne je Arbeitsplatz und/oder Anlage, zeitbasiert, zählerbasiert oder beides („was zuerst eintritt"),
   mit Vorlauf, Checkliste, Ersatzteilen und optional automatischer Einplanung; Zähler mit unveränderbaren
