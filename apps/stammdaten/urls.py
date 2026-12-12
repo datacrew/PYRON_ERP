@@ -79,7 +79,8 @@ urlpatterns += crud_urls(
 urlpatterns += crud_urls(
     "stueckliste", Stueckliste, M,
     felder=["artikel", "version", "bezeichnung", "basismenge", "aktiv"],
-    spalten=[("Erzeugnis", "artikel"), ("Version", "version"), ("Bezeichnung", "bezeichnung"), ("Aktiv", "aktiv")],
+    spalten=[("Erzeugnis", "artikel"), ("Version", "version"), ("Bezeichnung", "bezeichnung"),
+             ("Revisionsstatus", "status"), ("Gültig ab", "gueltig_ab"), ("Aktiv", "aktiv")],
     suchfelder=["artikel__artikelnummer", "artikel__bezeichnung", "bezeichnung"],
     inlines=[("Komponenten", StuecklistenPosition, ["position", "komponente", "menge", "bemerkung"])],
     queryset=Stueckliste.objects.select_related("artikel"),
@@ -88,7 +89,8 @@ urlpatterns += crud_urls(
 urlpatterns += crud_urls(
     "arbeitsplan", Arbeitsplan, M,
     felder=["artikel", "version", "bezeichnung", "aktiv"],
-    spalten=[("Erzeugnis", "artikel"), ("Version", "version"), ("Bezeichnung", "bezeichnung"), ("Aktiv", "aktiv")],
+    spalten=[("Erzeugnis", "artikel"), ("Version", "version"), ("Bezeichnung", "bezeichnung"),
+             ("Revisionsstatus", "status"), ("Gültig ab", "gueltig_ab"), ("Aktiv", "aktiv")],
     suchfelder=["artikel__artikelnummer", "bezeichnung"],
     inlines=[("Arbeitsgänge", Arbeitsgang,
               ["position", "bezeichnung", "arbeitsplatz", "ruestzeit_min", "stueckzeit_min", "lohngruppe",

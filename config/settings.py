@@ -112,6 +112,7 @@ ERP_APPS = [
     "apps.gefahrgut",
     "apps.preise",
     "apps.pruefmittel",
+    "apps.aenderungswesen",
 ]
 
 INSTALLED_APPS = [

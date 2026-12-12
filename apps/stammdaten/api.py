@@ -52,7 +52,22 @@ class StuecklisteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Stueckliste
-        fields = ["id", "artikel", "version", "bezeichnung", "basismenge", "aktiv", "positionen"]
+        fields = ["id", "artikel", "version", "bezeichnung", "basismenge", "aktiv", "status", "gueltig_ab",
+                  "gueltig_ab_charge", "freigegeben_am", "positionen"]
+        # Revisionsfelder (P5 E7) setzt ausschließlich das Änderungswesen
+        read_only_fields = ["status", "gueltig_ab", "gueltig_ab_charge", "freigegeben_am"]
+
+    def validate(self, daten):
+        """Revisionsschutz (P5 E7): freigegebene Revisionen unveränderbar, neue Revisionen für Erzeugnisse unter
+        Änderungswesen nur über einen Änderungsantrag."""
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        obj = self.instance or Stueckliste(artikel=daten.get("artikel"))
+        try:
+            obj._revisionsschutz_pruefen()
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages) from None
+        return daten
 
 
 class _Basis(viewsets.ModelViewSet):
@@ -84,8 +99,14 @@ class GeschaeftspartnerViewSet(_Basis):
 class StuecklisteViewSet(_Basis):
     queryset = Stueckliste.objects.prefetch_related("positionen__komponente")
     serializer_class = StuecklisteSerializer
-    filter_felder = {"artikel": Filter("artikel", "ganzzahl"), "aktiv": Filter("aktiv", "bool")}
+    filter_felder = {"artikel": Filter("artikel", "ganzzahl"), "aktiv": Filter("aktiv", "bool"),
+                     "status": Filter("status", "auswahl")}
     sortier_felder = {"artikel": "artikel__artikelnummer", "version": "version"}
+
+    def perform_destroy(self, instance):
+        if instance.geschuetzt:
+            raise serializers.ValidationError("Freigegebene bzw. verworfene Revisionen sind nicht löschbar (GoBD).")
+        instance.delete()
 
 
 class KontoViewSet(viewsets.ReadOnlyModelViewSet):
