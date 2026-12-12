@@ -124,6 +124,7 @@ def kalibrieren(pm, *, datum=None, ergebnis, durchgefuehrt_von, zertifikat_nr=""
         raise PMFehler("Das Kalibrierdatum darf nicht in der Zukunft liegen.")
     if not (durchgefuehrt_von or "").strip():
         raise PMFehler("Bitte angeben, wer kalibriert hat (Name oder Dienstleister).")
+    original = pm
     with transaction.atomic():
         pm = _sperren_lokal(pm)
         if pm.status == PMStatus.AUSGEMUSTERT:
@@ -157,6 +158,8 @@ def kalibrieren(pm, *, datum=None, ergebnis, durchgefuehrt_von, zertifikat_nr=""
                           else " – Prüfmittel gesperrt"), pruefmittel=pm, benutzer=benutzer)
         if not k.bestanden:
             veroeffentlichen("pruefmittel.gesperrt", pruefmittel=pm.pk, grund=pm.sperrgrund)
+    for f in ("status", "sperrgrund", "letzte_kalibrierung", "naechste_faelligkeit", "geaendert_am"):
+        setattr(original, f, getattr(pm, f))
     return k
 
 
@@ -364,7 +367,7 @@ def achtd_nachweis_text(r):
 
 def achtd_abschliessen(r, benutzer=None, datum=None):
     with transaction.atomic():
-        r = AchtDReport.objects.select_for_update().select_related("partner", "artikel", "abweichung",
+        r = AchtDReport.objects.select_for_update(of=("self",)).select_related("partner", "artikel", "abweichung",
                                                                    "rueckgabe").get(pk=r.pk)
         _offen_pruefen(r)
         if r.status != AchtDReport.Status.D8:
@@ -532,7 +535,7 @@ def empb_abschliessen(b, entscheidung, begruendung="", benutzer=None, datum=None
         raise PMFehler("Bitte eine Entscheidung wählen.")
     begruendung = (begruendung or "").strip()
     with transaction.atomic():
-        b = Erstmusterbericht.objects.select_for_update().select_related("artikel", "partner", "pruefer").get(pk=b.pk)
+        b = Erstmusterbericht.objects.select_for_update(of=("self",)).select_related("artikel", "partner", "pruefer").get(pk=b.pk)
         _offen_pruefen(b)
         merkmale = list(b.merkmale.select_related("pruefmittel").order_by("position", "pk"))
         if not merkmale:

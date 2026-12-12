@@ -1,0 +1,30 @@
+{% extends "pruefmittel/pdf/_basis.html" %}
+{% block kopfrechts %}Kalibriernachweis <strong>{{ k.nummer }}</strong>{% endblock %}
+{% block fussinfo %}Kalibriernachweis {{ k.nummer }}{% endblock %}
+{% block inhalt %}
+<h1>Kalibriernachweis {{ k.nummer }}</h1>
+<p><span class="stempel{% if not k.bestanden %} nio{% endif %}">{{ k.get_ergebnis_display }}</span></p>
+<h2>Prüfmittel</h2>
+<table class="daten">
+  <tr><td class="l">Prüfmittelnummer</td><td><strong>{{ pm.nummer }}</strong> {{ pm.bezeichnung }}</td></tr>
+  <tr><td class="l">Art</td><td>{{ pm.get_art_display }}</td></tr>
+  <tr><td class="l">Hersteller / Typ</td><td>{{ pm.hersteller|default:"–" }} {{ pm.typ }}</td></tr>
+  <tr><td class="l">Seriennummer</td><td>{{ pm.seriennummer|default:"–" }}</td></tr>
+  <tr><td class="l">Messbereich</td><td>{{ pm.messbereich|default:"–" }}</td></tr>
+  <tr><td class="l">Standort</td><td>{{ pm.standort|default:"–" }}</td></tr>
+  <tr><td class="l">Kalibrierintervall</td><td>{{ pm.intervall_monate }} Monate{% if pm.extern %} · externe Kalibrierung{% endif %}</td></tr>
+</table>
+<h2>Kalibrierung</h2>
+<table class="daten">
+  <tr><td class="l">Kalibriert am</td><td>{{ k.datum|date:"d.m.Y" }}</td></tr>
+  <tr><td class="l">Durchgeführt von</td><td>{{ k.durchgefuehrt_von }}</td></tr>
+  <tr><td class="l">Zertifikat-Nr.</td><td>{{ k.zertifikat_nr|default:"–" }}</td></tr>
+  <tr><td class="l">Normal / Referenz</td><td>{{ k.normal|default:"–" }}</td></tr>
+  <tr><td class="l">Nächste Fälligkeit</td><td><strong>{% if k.naechste_faelligkeit %}{{ k.naechste_faelligkeit|date:"d.m.Y" }}{% else %}– (Prüfmittel gesperrt){% endif %}</strong></td></tr>
+  <tr><td class="l">Erfasst</td><td>{{ k.erfasst_am|date:"d.m.Y H:i" }} von {% if k.benutzer %}{{ k.benutzer.get_full_name|default:k.benutzer.username }}{% else %}System{% endif %}</td></tr>
+</table>
+<h2>Messwerte / Abweichungen</h2><div class="feld">{{ k.messwerte|default:"–" }}</div>
+<h2>Bemerkung</h2><div class="feld">{{ k.bemerkung|default:"–" }}</div>
+<table class="unterschrift" style="width:100%; margin-top:14mm"><tr><td>Datum, Unterschrift Prüfer</td><td style="border:0; width:10%"></td><td>Datum, Unterschrift Prüfmittelverantwortlicher</td></tr></table>
+{% endblock %}
+{% block pruefsumme %}<div class="pruefsumme">Unveränderbarer Nachweis (GoBD) · SHA-256 {{ k.nachweis_pruefsumme }}</div>{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "pruefmittel/pdf/_basis.html" %}
+{% block kopfrechts %}Erstmusterprüfbericht <strong>{{ b.nummer }}</strong>{% endblock %}
+{% block fussinfo %}EMPB {{ b.nummer }} · {{ b.get_status_display }}{% endblock %}
+{% block inhalt %}
+<h1>Erstmusterprüfbericht {{ b.nummer }}</h1>
+<table class="daten">
+  <tr><td class="l">Artikel</td><td><strong>{{ b.artikel.artikelnummer }}</strong> {{ b.artikel.bezeichnung }}</td>
+      <td class="l">Zeichnung / Index</td><td>{{ b.zeichnung|default:"–" }} / {{ b.zeichnung_index|default:"–" }}</td></tr>
+  <tr><td class="l">Richtung</td><td>{{ b.get_richtung_display }}</td><td class="l">Anlass</td><td>{{ b.get_anlass_display }}</td></tr>
+  <tr><td class="l">Lieferant / Kunde</td><td>{% if b.partner %}{{ b.partner.nummer }} {{ b.partner.name }}{% else %}–{% endif %}</td>
+      <td class="l">Muster / Los</td><td>{{ b.muster_menge|menge }} / {{ b.los|default:"–" }}</td></tr>
+  <tr><td class="l">Prüfdatum</td><td>{{ b.pruef_datum|date:"d.m.Y" }}</td>
+      <td class="l">Prüfer</td><td>{% if b.pruefer %}{{ b.pruefer.get_full_name|default:b.pruefer.username }}{% else %}–{% endif %}</td></tr>
+  {% if b.abweichung %}<tr><td class="l">Reklamation</td><td colspan="3">{{ b.abweichung.nummer }} {{ b.abweichung.titel }}</td></tr>{% endif %}
+</table>
+<h2>Merkmale</h2>
+<table class="liste">
+  <thead><tr><th>Pos.</th><th>Merkmal</th><th>Vorgabe</th><th class="r">Min</th><th class="r">Max</th><th>Ist / Befund</th><th>Prüfmittel</th><th>Ergebnis</th></tr></thead>
+  <tbody>{% for m in merkmale %}<tr>
+    <td>{{ m.position }}</td><td>{{ m.merkmal }}</td>
+    {% if m.art == "VARIABEL" %}<td>{{ m.sollwert|menge }} {{ m.einheit }}</td><td class="r">{{ m.untergrenze|menge }}</td><td class="r">{{ m.obergrenze|menge }}</td>
+    <td>{% if m.istwert is not None %}{{ m.istwert|menge }} {{ m.einheit }}{% else %}–{% endif %}{% if m.befund %} · {{ m.befund }}{% endif %}</td>
+    {% else %}<td>{{ m.vorgabe|default:"–" }}</td><td class="r">–</td><td class="r">–</td><td>{{ m.befund|default:"–" }}</td>{% endif %}
+    <td>{{ m.pruefmittel.nummer|default:"–" }}</td>
+    <td{% if m.ergebnis == "NIO" %} class="nio"{% endif %}>{{ m.get_ergebnis_display }}</td>
+  </tr>{% empty %}<tr><td colspan="8">Keine Merkmale erfasst.</td></tr>{% endfor %}</tbody>
+</table>
+<h2>Entscheidung</h2>
+{% if b.entscheidung %}<p><span class="stempel{% if b.entscheidung == 'ABGELEHNT' %} nio{% endif %}">{{ b.get_entscheidung_display }}</span>
+  &nbsp; am {{ b.abgeschlossen_am|date:"d.m.Y" }}{% if b.abgeschlossen_von %} von {{ b.abgeschlossen_von.get_full_name|default:b.abgeschlossen_von.username }}{% endif %}</p>
+{% elif b.status == "STORNIERT" %}<p>Storniert: {{ b.stornogrund }}</p>{% else %}<p>Noch offen (in Prüfung).</p>{% endif %}
+<div class="feld">{{ b.begruendung }}</div>
+{% if b.bemerkung %}<h2>Bemerkung</h2><div class="feld">{{ b.bemerkung }}</div>{% endif %}
+<table class="unterschrift" style="width:100%; margin-top:12mm"><tr><td>Datum, Unterschrift Prüfer</td><td style="border:0; width:10%"></td><td>Datum, Unterschrift Qualitätsleitung</td></tr></table>
+{% endblock %}
+{% block pruefsumme %}{% if b.nachweis_pruefsumme %}<div class="pruefsumme">Festgeschrieben (GoBD) · SHA-256 {{ b.nachweis_pruefsumme }}</div>{% else %}<div class="pruefsumme">Arbeitsstand – nicht abgeschlossen.</div>{% endif %}{% endblock %}

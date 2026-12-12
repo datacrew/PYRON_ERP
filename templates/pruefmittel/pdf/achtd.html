@@ -1,0 +1,20 @@
+{% extends "pruefmittel/pdf/_basis.html" %}
+{% block kopfrechts %}8D-Report <strong>{{ r.nummer }}</strong>{% endblock %}
+{% block fussinfo %}8D-Report {{ r.nummer }} · {{ r.get_status_display }}{% endblock %}
+{% block inhalt %}
+<h1>8D-Report {{ r.nummer }}: {{ r.titel }}</h1>
+<table class="daten">
+  <tr><td class="l">Art</td><td>{{ r.get_art_display }}</td><td class="l">Status</td><td><strong>{{ r.get_status_display }}</strong></td></tr>
+  <tr><td class="l">Kunde / Lieferant</td><td>{% if r.partner %}{{ r.partner.nummer }} {{ r.partner.name }}{% else %}–{% endif %}</td>
+      <td class="l">Referenz</td><td>{{ r.referenz|default:"–" }}</td></tr>
+  <tr><td class="l">Artikel</td><td>{% if r.artikel %}{{ r.artikel.artikelnummer }} {{ r.artikel.bezeichnung }}{% else %}–{% endif %}</td>
+      <td class="l">Teamleiter</td><td>{% if r.teamleiter %}{{ r.teamleiter.get_full_name|default:r.teamleiter.username }}{% else %}–{% endif %}</td></tr>
+  <tr><td class="l">Reklamation / RMA</td><td>{{ r.abweichung.nummer|default:"–" }} / {{ r.rueckgabe.nummer|default:"–" }}</td>
+      <td class="l">Eröffnet / Ziel</td><td>{{ r.eroeffnet_am|date:"d.m.Y" }} / {{ r.zieltermin|date:"d.m.Y"|default:"–" }}</td></tr>
+  {% if r.abgeschlossen_am %}<tr><td class="l">Abgeschlossen</td><td colspan="3">{{ r.abgeschlossen_am|date:"d.m.Y" }}{% if r.abgeschlossen_von %} von {{ r.abgeschlossen_von.get_full_name|default:r.abgeschlossen_von.username }}{% endif %}</td></tr>{% endif %}
+  {% if r.stornogrund %}<tr><td class="l">Stornogrund</td><td colspan="3">{{ r.stornogrund }}</td></tr>{% endif %}
+</table>
+{% for titel, text in stufen %}<h2>{{ titel }}</h2><div class="feld">{{ text|default:"–" }}</div>{% endfor %}
+<table class="unterschrift" style="width:100%; margin-top:12mm"><tr><td>Datum, Unterschrift Teamleiter</td><td style="border:0; width:10%"></td><td>Datum, Unterschrift Qualitätsleitung</td></tr></table>
+{% endblock %}
+{% block pruefsumme %}{% if r.nachweis_pruefsumme %}<div class="pruefsumme">Festgeschrieben (GoBD) · SHA-256 {{ r.nachweis_pruefsumme }}</div>{% else %}<div class="pruefsumme">Arbeitsstand – nicht abgeschlossen.</div>{% endif %}{% endblock %}
