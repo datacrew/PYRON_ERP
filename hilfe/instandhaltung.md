@@ -34,7 +34,7 @@ Die Instandhaltung sieht neue Meldungen in der [Übersicht](url:instandhaltung:i
 Ein [Wartungsplan](url:instandhaltung:plaene) gehört zu einem Arbeitsplatz und/oder einer Anlage. **Nur mit Arbeitsplatz** wirkt die Wartung in der Kapazitätsplanung.
 
 * **Zeitbasiert:** Intervall in Tagen, Wochen oder Monaten. Die erste Fälligkeit ist „Erste Fälligkeit ab", danach jeweils letzte Ausführung + Intervall (Monatsende wird gekappt, z. B. 31.01. + 1 Monat = 28.02.).
-* **Zählerbasiert:** Zähler und Zählerintervall, z. B. alle 500 Betriebsstunden ab dem Stand der letzten Ausführung.
+* **Zählerbasiert:** Zähler und Zählerintervall, z. B. alle 500 Betriebsstunden ab dem Stand der letzten Ausführung (ohne erfasste Ausführung ab Zählerstand 0).
 * **Beides:** Es gilt, **was zuerst eintritt**.
 * **Vorlauf:** Ein Auftrag entsteht schon so viele Tage bzw. Zählereinheiten vor der Fälligkeit.
 * **Checkliste** (eine Tätigkeit je Zeile) und **Ersatzteile** werden in jeden Auftrag übernommen.

@@ -1675,3 +1675,52 @@ Regeln:
   Freigabe oder Rücknahme nach `ENTWURF`; `ABGEGEBEN` nur aus `FREIGEGEBEN` mit `stb_name`, `stb_datum`, beiden
   Dateien und passender SHA-256); `ustva_zeile_gobd` (kein INSERT/UPDATE/DELETE bei `FREIGEGEBEN`/`ABGEGEBEN`);
   `ustva_protokoll_unveraenderlich` (nur das `SET_NULL` von `meldung_id` beim Verwerfen eines Entwurfs erlaubt).
+
+
+### Instandhaltung / Wartungsplanung (P5 / Feature E3, `apps/instandhaltung`)
+
+```mermaid
+erDiagram
+    ARBEITSPLATZ |o--o{ WARTUNGSPLAN : "arbeitsplatz, PROTECT (Kapazitätswirkung)"
+    ANLAGE |o--o{ WARTUNGSPLAN : "anlage, PROTECT"
+    ZAEHLER ||--o{ ZAEHLERSTAND : "zaehler, PROTECT (unveränderbar)"
+    ZAEHLER |o--o{ WARTUNGSPLAN : "zaehler, PROTECT (zählerbasiert)"
+    WARTUNGSPLAN ||--o{ WARTUNGSPLANTEIL : "plan, CASCADE (Ersatzteile)"
+    WARTUNGSPLAN |o--o{ WARTUNGSAUFTRAG : "plan, PROTECT"
+    STOERMELDUNG |o--o{ WARTUNGSAUFTRAG : "stoermeldung, PROTECT"
+    WARTUNGSAUFTRAG |o--o| AUSFALLZEIT : "ausfallzeit, 1:1 SET_NULL (produktion)"
+    WARTUNGSAUFTRAG ||--o{ ERSATZTEILENTNAHME : "auftrag, PROTECT"
+    ERSATZTEILENTNAHME }o--|| LAGERBEWEGUNG : "bewegung, PROTECT"
+    WARTUNGSAUFTRAG |o--o{ IHPROTOKOLL : "auftrag, PROTECT"
+```
+
+Arbeitsplatz/Anlage (`arbeitsplatz_id`, `anlage_id`, beide `PROTECT`) haben Zähler, Wartungsplan, Störmeldung und
+Wartungsauftrag gemeinsam; mindestens eines von beiden ist Pflicht (Checks `ih_*_objekt`).
+
+| Tabelle | Wichtige Felder | Schlüssel / Typen | Werte |
+|---|---|---|---|
+| `instandhaltung_zaehler` (neu) | `arbeitsplatz_id`, `anlage_id`, `bezeichnung`, `einheit`, `stand`, `stand_am`, `aktiv` | Check `ih_zaehler_objekt` | `einheit`: `h`, `Stk`, `km`; `stand` = letzte Ablesung |
+| `instandhaltung_zaehlerstand` (neu) | `zaehler_id`, `stand`, `zeitpunkt`, `quelle`, `bemerkung`, `benutzer_id` | nur Anfügen (Trigger) | `quelle`: `MANUELL`, `MOBIL`, `API`, `ERLEDIGUNG`; nie kleiner als der aktuelle Stand |
+| `instandhaltung_wartungsplan` (neu) | `code`, `bezeichnung`, `beschreibung`, `taetigkeiten`, `intervall_wert`, `intervall_einheit`, `zaehler_id`, `intervall_zaehler`, `beginn`, `letzte_ausfuehrung`, `letzter_zaehlerstand`, `vorlauf_tage`, `vorlauf_zaehler`, `dauer_stunden`, `dauer_tage`, `automatisch_einplanen`, `verantwortlich_id`, `aktiv`, `erstellt_am`, `geaendert_am` + Objekt | unique `code`; Checks `ih_plan_objekt`, `ih_plan_intervall` (Zeitintervall > 0 oder Zähler mit Zählerintervall > 0), `ih_plan_dauer` (≥ 1 Tag) | `intervall_einheit`: `TAGE`, `WOCHEN`, `MONATE`; `taetigkeiten` eine Tätigkeit je Zeile; `dauer_stunden` leer = ganztägig |
+| `instandhaltung_wartungsplanteil` (neu) | `plan_id`, `artikel_id`, `menge` | unique (`plan`, `artikel`); Check `menge > 0` | Ersatzteile, die in jeden Auftrag übernommen werden |
+| `instandhaltung_stoermeldung` (neu) | `nummer`, `beschreibung`, `prioritaet`, `stillstand`, `status`, `gemeldet_von_id`, `gemeldet_am`, `ablehnungsgrund` + Objekt | unique `nummer` (Nummernkreis `STOERUNG`, `SM-JJJJ-nnnnn`); Index `status` | `prioritaet`: `1` niedrig … `4` Stillstand; `status`: `NEU`, `IN_ARBEIT`, `BEHOBEN`, `ABGELEHNT` |
+| `instandhaltung_wartungsauftrag` (neu) | `nummer`, `art`, `titel`, `beschreibung`, `plan_id`, `stoermeldung_id`, `prioritaet`, `status`, `faellig_am`, `faellig_zaehlerstand`, `checkliste` (JSON), `geplant_von`, `geplant_bis`, `stunden_je_tag`, `ausfallzeit_id`, `zustaendig_id`, `begonnen_am`, `erledigt_am`, `erledigt_von_id`, `ausgefuehrt_von`, `arbeitszeit_stunden`, `zaehlerstand_erledigung`, `ergebnis`, `nachweis`, `nachweis_pruefsumme`, `stornogrund`, `erstellt_von_id`, `erstellt_am` + Objekt | unique `nummer` (Nummernkreis `WARTUNG`, `WA-JJJJ-nnnnn`); unique `ausfallzeit_id` (1:1); Checks `ih_auftrag_objekt`, `ih_auftrag_zeitfolge`; Index `status` | `art`: `PLAN`, `STOERUNG`, `SONSTIG`; `status`: `OFFEN`, `GEPLANT`, `IN_ARBEIT`, `ERLEDIGT`, `STORNIERT`; `nachweis_pruefsumme` = SHA-256 von `nachweis` |
+| `instandhaltung_ersatzteilentnahme` (neu) | `auftrag_id`, `art`, `artikel_id`, `charge_id`, `lagerort_id`, `lagerplatz_id`, `menge`, `wert`, `bewegung_id`, `benutzer_id`, `zeitpunkt` | Check `menge > 0`; nur Anfügen (Trigger) | `art`: `ENTNAHME` (Lagerabgang), `RUECKGABE` (Zugang) |
+| `instandhaltung_ihprotokoll` (neu) | `aktion`, `auftrag_id`, `plan_id`, `stoermeldung_id`, `bezug`, `text`, `benutzer_id`, `zeitpunkt` | nur Anfügen (Trigger) | `aktion`: `PLAN`, `AUFTRAG`, `GEPLANT`, `BEGONNEN`, `ENTNAHME`, `RUECKGABE`, `ERLEDIGT`, `STORNIERT`, `STOERUNG`, `ABGELEHNT`, `ZAEHLER`, `FAELLIG` |
+
+Regeln:
+- Fälligkeit (`instandhaltung.services`): zeitbasiert = (`letzte_ausfuehrung` bzw. `beginn`) + Intervall
+  (Monatsende gekappt); zählerbasiert = `letzter_zaehlerstand` (ohne Ausführung 0) + `intervall_zaehler`; bei
+  beiden gilt das frühere Ereignis. Ein Auftrag entsteht ab Fälligkeit − Vorlauf; je Plan höchstens ein offener
+  Auftrag (Sperre `SELECT … FOR UPDATE OF` auf den Plan). Job `instandhaltung.faelligkeit` (Standard-Zeitplan, täglich).
+- Einplanen: Mit Arbeitsplatz genau eine `produktion_ausfallzeit` (Grund `WARTUNG` bzw. `STOERUNG`, `stunden_je_tag`
+  leer = ganztägig), beim Umplanen geändert, beim Storno gelöscht, bei früherer Erledigung gekürzt bzw. gelöscht.
+- Ersatzteile über `lager.services` (Abgang/Zugang zum Durchschnittspreis, Beleg = Auftragsnummer); Rückgabe höchstens
+  bis zur entnommenen Menge; Storno nur, wenn alles zurückgebucht ist.
+- Erledigen: Ergebnis Pflicht, Datum nicht in der Zukunft; Nachweistext + SHA-256; Plan erhält `letzte_ausfuehrung`
+  und ggf. `letzter_zaehlerstand` (Zählerstand bei Erledigung wird als Ablesung `ERLEDIGUNG` gespeichert).
+- GoBD (PostgreSQL-Trigger, Migration `instandhaltung 0002_gobd_trigger`, alle in `erp_pruefen`):
+  `ih_auftrag_gobd` (`ERLEDIGT`/`STORNIERT` weder änderbar noch löschbar, nur Leeren von Benutzer-/Ausfallzeit-
+  Verweisen durch `SET_NULL` erlaubt; `ERLEDIGT` nur mit `erledigt_am`, Nachweis und passender SHA-256; löschen nur
+  `OFFEN`); `ih_entnahme_unveraenderlich` (Anfügen nur an offenen Aufträgen, sonst unveränderbar);
+  `ih_zaehlerstand_unveraenderlich` und `ih_protokoll_unveraenderlich`.

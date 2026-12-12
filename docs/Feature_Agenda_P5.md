@@ -228,12 +228,12 @@ Ergänzt am 10.12.2026. Schätzungen in Personentagen (PT) als Spanne inkl. Test
 **Aufwand:** 8–12 PT
 
 **Abnahmekriterien:**
-- [ ] Wartungspläne je Anlage/Arbeitsplatz (zeit- und zählerbasiert), Wartungsaufträge, Störmeldungen
-- [ ] Übernahme als Ausfallzeit in die Kapazitätsplanung, Ersatzteilentnahme aus dem Lager
-- [ ] Tests: Fälligkeitsberechnung, Auftragserzeugung per Job, Kapazitätswirkung
-- [ ] Rechte: Melden (Werker/Mobil) getrennt von Planen
-- [ ] GoBD: Wartungsnachweise unveränderbar protokolliert
-- [ ] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
+- [x] Wartungspläne je Anlage/Arbeitsplatz (zeit- und zählerbasiert), Wartungsaufträge, Störmeldungen
+- [x] Übernahme als Ausfallzeit in die Kapazitätsplanung, Ersatzteilentnahme aus dem Lager
+- [x] Tests: Fälligkeitsberechnung, Auftragserzeugung per Job, Kapazitätswirkung
+- [x] Rechte: Melden (Werker/Mobil) getrennt von Planen
+- [x] GoBD: Wartungsnachweise unveränderbar protokolliert
+- [x] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
 
 ### E4 Gefahrgut / Gefahrstoffe (ADR, SDB)
 **Aufwand:** 8–12 PT
