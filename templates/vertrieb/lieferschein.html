@@ -14,6 +14,7 @@
   {% if lf.status != 'STORNIERT' and not lf.rechnung and darf_freigeben %}<form method="post" action="{% url 'vertrieb:lieferschein_aktion' lf.pk 'stornieren' %}" onsubmit="return confirm('Lieferschein stornieren?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Stornieren</button></form>{% endif %}
   </div></div>
 {% include "vertrieb/_nav.html" with aktiv="lieferscheine" %}
+{% load gefahrgut_tags %}{% gefahrgut_hinweis lf %}
 <div class="row g-3 mb-3">
   <div class="col-lg-4"><div class="card h-100"><div class="card-body small"><div class="text-muted">Lieferanschrift</div><div class="fw-semibold">{{ lf.name }}</div>{{ lf.strasse }}<br>{{ lf.land }}-{{ lf.plz }} {{ lf.ort }}</div></div></div>
   <div class="col-lg-8"><div class="card h-100"><div class="card-body small row">

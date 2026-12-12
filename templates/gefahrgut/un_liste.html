@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}UN-Nummern{% endblock %}
+{% block content %}
+{% include "gefahrgut/_nav.html" %}
+<form class="row g-2 mb-3" method="get">
+  <div class="col-12 col-md-5"><input class="form-control form-control-sm" name="q" value="{{ f.q }}" placeholder="UN-Nummer oder Benennung" aria-label="Suche"></div>
+  <div class="col-6 col-md-2"><input class="form-control form-control-sm" name="klasse" value="{{ f.klasse }}" placeholder="Klasse" aria-label="Klasse"></div>
+  <div class="col-6 col-md-3"><div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="alle" value="1" id="alle" {% if f.alle == '1' %}checked{% endif %}><label class="form-check-label small" for="alle">auch inaktive</label></div></div>
+  <div class="col-12 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>UN</th><th>Benennung</th><th>Klasse</th><th>Muster</th><th>VG</th><th>Tunnel</th><th>Kat.</th><th>LQ</th><th>EQ</th><th>Umwelt</th></tr></thead>
+<tbody>{% for u in page_obj %}<tr{% if not u.aktiv %} class="text-muted"{% endif %}>
+  <td data-label="UN">{% if darf_aendern %}<a href="{% url 'gefahrgut:un_bearbeiten' u.pk %}">UN {{ u.un_nummer }}</a>{% else %}UN {{ u.un_nummer }}{% endif %}{% if u.variante %} <span class="small text-muted">{{ u.variante }}</span>{% endif %}</td>
+  <td data-label="Benennung" class="small">{{ u.benennung }}</td>
+  <td data-label="Klasse">{{ u.klasse }}{% if u.klassifizierungscode %} <span class="small text-muted">{{ u.klassifizierungscode }}</span>{% endif %}</td>
+  <td data-label="Muster">{{ u.muster_text }}</td>
+  <td data-label="VG">{{ u.verpackungsgruppe|default:"–" }}</td>
+  <td data-label="Tunnel">{{ u.tunnelcode|default:"–" }}</td>
+  <td data-label="Kat.">{{ u.befoerderungskategorie }}</td>
+  <td data-label="LQ" class="small">{{ u.lq_text }}</td>
+  <td data-label="EQ">{{ u.eq_code }}</td>
+  <td data-label="Umwelt">{{ u.umweltgefaehrdend|yesno:"ja,nein" }}</td>
+</tr>{% empty %}<tr><td colspan="10" class="text-center text-muted">Keine UN-Nummern gefunden.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+<p class="small text-muted mt-2">Demo-Grunddaten nach ADR 2025, Tabelle A – vor Produktivbetrieb vom Gefahrgutbeauftragten prüfen und ergänzen (CSV-Import).</p>
+{% endblock %}

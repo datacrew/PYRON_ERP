@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Sicherheitsdatenblätter{% endblock %}
+{% block content %}
+{% include "gefahrgut/_nav.html" %}
+<div class="d-flex flex-wrap gap-2 mb-3 small">
+  <a class="btn btn-sm {% if not status %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?">Alle</a>
+  <a class="btn btn-sm {% if status == 'WARNUNG' %}btn-danger{% else %}btn-outline-danger{% endif %}" href="?status=WARNUNG">Veraltet/fehlt</a>
+  <a class="btn btn-sm {% if status == 'BALD' %}btn-warning{% else %}btn-outline-warning{% endif %}" href="?status=BALD">Bald zu prüfen</a>
+  <a class="btn btn-sm {% if status == 'OK' %}btn-success{% else %}btn-outline-success{% endif %}" href="?status=OK">Aktuell</a>
+</div>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Artikel</th><th>UN</th><th>Status</th><th>Version</th><th>Ausgabe</th><th>Zu prüfen bis</th></tr></thead>
+<tbody>{% for s in page_obj %}<tr>
+  <td data-label="Artikel"><a href="{% url 'gefahrgut:sdb_versionen' s.artikel.pk %}">{{ s.artikel.artikelnummer }}</a> <span class="small">{{ s.artikel.bezeichnung|truncatechars:40 }}</span></td>
+  <td data-label="UN">UN {{ s.gefahrgut.un_nummer }}</td>
+  <td data-label="Status">{% include "gefahrgut/_sdb_badge.html" %}</td>
+  <td data-label="Version">{% if s.sdb %}V{{ s.sdb.version }} ({{ s.sdb.sprache|upper }}){% else %}–{% endif %}</td>
+  <td data-label="Ausgabe">{{ s.sdb.ausgabedatum|date:"d.m.Y"|default:"–" }}</td>
+  <td data-label="Zu prüfen bis">{{ s.pruefen_bis|date:"d.m.Y"|default:"–" }}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine Einträge.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

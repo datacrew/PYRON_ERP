@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Gefahrgut{% endblock %}
+{% block content %}
+{% include "gefahrgut/_nav.html" %}
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md"><div class="card"><div class="card-body py-2"><div class="small text-muted">Gefahrgutartikel</div><div class="fs-4">{{ k.artikel }}</div></div></div></div>
+  <div class="col-6 col-md"><a class="text-reset text-decoration-none" href="{% url 'gefahrgut:sdb' %}?status=WARNUNG"><div class="card"><div class="card-body py-2"><div class="small text-muted">SDB veraltet/fehlt</div><div class="fs-4 {% if k.veraltet %}text-danger{% endif %}">{{ k.veraltet }}</div></div></div></a></div>
+  <div class="col-6 col-md"><a class="text-reset text-decoration-none" href="{% url 'gefahrgut:sdb' %}?status=BALD"><div class="card"><div class="card-body py-2"><div class="small text-muted">SDB bald zu prüfen</div><div class="fs-4 {% if k.bald %}text-warning{% endif %}">{{ k.bald }}</div></div></div></a></div>
+  <div class="col-6 col-md"><div class="card"><div class="card-body py-2"><div class="small text-muted">Beförderungspapiere (30 Tage)</div><div class="fs-4">{{ k.papiere }}</div></div></div></div>
+  <div class="col-6 col-md"><div class="card"><div class="card-body py-2"><div class="small text-muted">UN-Nummern im Stamm</div><div class="fs-4">{{ k.un }}</div></div></div></div>
+</div>
+{% if darf_aendern %}<form method="post" class="mb-3">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Sicherheitsdatenblätter jetzt prüfen</button>
+  <span class="small text-muted ms-2">Läuft zusätzlich täglich als Job („Gefahrgut: Sicherheitsdatenblätter prüfen“) mit E-Mail an die Pflegeberechtigten.</span></form>{% endif %}
+<div class="alert alert-light border small py-2"><i class="bi bi-shield-exclamation"></i> Grundlage: ADR 2025. Gefahrgutdaten, Punkteberechnung und Beförderungspapier sind vor dem Produktivbetrieb durch den Gefahrgutbeauftragten zu prüfen; das ERP ersetzt keine Gefahrgutberatung.</div>
+<div class="row g-3">
+<div class="col-lg-7"><div class="card h-100"><div class="card-header small fw-semibold">Sicherheitsdatenblätter mit Handlungsbedarf</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Artikel</th><th>UN</th><th>SDB</th><th>Zu prüfen bis</th></tr></thead>
+<tbody>{% for s in warn %}<tr>
+  <td data-label="Artikel"><a href="{% url 'gefahrgut:sdb_versionen' s.artikel.pk %}">{{ s.artikel.artikelnummer }}</a> {{ s.artikel.bezeichnung|truncatechars:40 }}</td>
+  <td data-label="UN">UN {{ s.gefahrgut.un_nummer }}</td>
+  <td data-label="SDB">{% include "gefahrgut/_sdb_badge.html" %}{% if s.sdb %} <span class="small text-muted">V{{ s.sdb.version }}</span>{% endif %}</td>
+  <td data-label="Zu prüfen bis">{{ s.pruefen_bis|date:"d.m.Y"|default:"–" }}</td>
+</tr>{% empty %}<tr><td colspan="4" class="text-center text-muted">Alle Sicherheitsdatenblätter sind aktuell.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-lg-5"><div class="card h-100"><div class="card-header small fw-semibold">Letzte Beförderungspapiere</div>
+<ul class="list-group list-group-flush">{% for p in papiere %}<li class="list-group-item small"><a href="{% url 'gefahrgut:papier' p.pk %}">{{ p.nummer }}</a> zu {{ p.lieferung.nummer }}
+  {% if p.status == 'STORNIERT' %}<span class="badge text-bg-secondary">storniert</span>{% elif p.freistellung %}<span class="badge text-bg-success">1.1.3.6 frei</span>{% else %}<span class="badge text-bg-warning">volle ADR</span>{% endif %}
+  <div class="text-muted">{{ p.erstellt_am|date:"d.m.Y H:i" }}{% if p.punkte is not None %} · {{ p.punkte|floatformat:"-2" }} Punkte{% else %} · Kat. 0{% endif %}</div></li>{% empty %}<li class="list-group-item small text-muted">Noch keine Beförderungspapiere.</li>{% endfor %}</ul></div></div>
+</div>
+{% endblock %}

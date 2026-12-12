@@ -21,6 +21,7 @@
 {% else %}
 <div class="alert alert-info small py-2"><i class="bi bi-truck"></i> Zu Lieferschein <strong>{{ lieferung.nummer }}</strong> vom {{ lieferung.lieferdatum|date:"d.m.Y" }} – {{ lieferung.auftrag.partner.name }} · {{ lieferung.gewicht|zahl }} kg · {{ lieferung.packstuecke }} Packst.</div>
 {% if hinweis %}<div class="alert alert-warning small py-2">{{ hinweis }}</div>{% endif %}
+{% if gg_hinweis %}<div class="alert alert-{% if gg_status == 'SPERRE' %}danger{% else %}warning{% endif %} small py-2"><i class="bi bi-exclamation-diamond"></i> <strong>Gefahrgut ({{ dienstleister }}):</strong> {{ gg_hinweis }}</div>{% endif %}
 <form method="post" novalidate>{% csrf_token %}
   <input type="hidden" name="lieferung" value="{{ lieferung.pk }}"><input type="hidden" name="zeilen" value="{{ zeilen|length }}">
   <div class="card mb-3"><div class="card-header small fw-semibold">Dienstleister und Empfänger</div><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>

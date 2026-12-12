@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Gefahrgutartikel{% endblock %}
+{% block content %}
+{% include "gefahrgut/_nav.html" %}
+<form class="row g-2 mb-3" method="get">
+  <div class="col-12 col-md-5"><input class="form-control form-control-sm" name="q" value="{{ f.q }}" placeholder="Artikel oder UN-Nummer" aria-label="Suche"></div>
+  <div class="col-6 col-md-3"><select class="form-select form-select-sm" name="kategorie" aria-label="Beförderungskategorie"><option value="">alle Kategorien</option>{% for wert, text in kategorien %}<option value="{{ wert }}" {% if f.kategorie == wert|stringformat:"s" %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><select class="form-select form-select-sm" name="art" aria-label="Art"><option value="">alle</option><option value="lq" {% if f.art == 'lq' %}selected{% endif %}>LQ</option><option value="eq" {% if f.art == 'eq' %}selected{% endif %}>EQ</option><option value="umwelt" {% if f.art == 'umwelt' %}selected{% endif %}>umweltgefährdend</option></select></div>
+  <div class="col-12 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Artikel</th><th>Eintrag Beförderungspapier</th><th>Kat.</th><th>Menge je Einheit</th><th>Versand</th><th>Aktionen</th></tr></thead>
+<tbody>{% for g in page_obj %}<tr{% if not g.aktiv %} class="text-muted"{% endif %}>
+  <td data-label="Artikel">{{ g.artikel.artikelnummer }} <span class="small">{{ g.artikel.bezeichnung|truncatechars:40 }}</span>{% if not g.aktiv %} <span class="badge text-bg-secondary">inaktiv</span>{% endif %}</td>
+  <td data-label="Eintrag" class="small">{{ g.befoerderungstext }}</td>
+  <td data-label="Kat.">{{ g.befoerderungskategorie }}</td>
+  <td data-label="Menge je Einheit">{{ g.menge_je_einheit|floatformat:"-3" }} {{ g.mengeneinheit }}</td>
+  <td data-label="Versand">{% if g.lq %}<span class="badge text-bg-dark">LQ</span>{% elif g.eq %}<span class="badge text-bg-info">EQ {{ g.eq_code }}</span>{% else %}<span class="badge text-bg-warning">ADR</span>{% endif %}{% if g.umweltgefaehrdend %} <span class="badge text-bg-success">Umwelt</span>{% endif %}</td>
+  <td data-label="Aktionen"><div class="d-flex flex-wrap gap-1">
+    {% if darf_aendern %}<a class="btn btn-sm btn-outline-primary" href="{% url 'gefahrgut:artikel_bearbeiten' g.pk %}">Bearbeiten</a>{% endif %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'gefahrgut:sdb_versionen' g.artikel_id %}">SDB</a>
+    {% include "etiketten/_button.html" with kontext="GEFAHRGUT" ids=g.pk text="Etikett" %}</div></td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine Gefahrgutartikel erfasst.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Gefahrgut-Freigaben{% endblock %}
+{% block content %}
+{% include "gefahrgut/_nav.html" %}
+<p class="small">Paketsendungen mit Gefahrgut werden nur an Dienstleister mit passender Freigabe übergeben. Ohne Freigabe wird der Versand gesperrt (Einstellung <code>ERP_GEFAHRGUT_VERSAND_SPERRE</code>, sonst nur Warnung).</p>
+<div class="row g-3">{% for dl, fg in zeilen %}
+<div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body">
+  <h2 class="h6">{{ dl.name }} <span class="small text-muted">{{ dl.code }}</span>{% if not dl.aktiv %} <span class="badge text-bg-secondary">inaktiv</span>{% endif %}</h2>
+  {% if darf_aendern %}<form method="post">{% csrf_token %}<input type="hidden" name="dienstleister" value="{{ dl.pk }}">
+    <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" name="gefahrgut_erlaubt" id="g{{ dl.pk }}" {% if fg.gefahrgut_erlaubt %}checked{% endif %}><label class="form-check-label" for="g{{ dl.pk }}">Gefahrgut (volle ADR)</label></div>
+    <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" name="lq_erlaubt" id="l{{ dl.pk }}" {% if fg.lq_erlaubt %}checked{% endif %}><label class="form-check-label" for="l{{ dl.pk }}">Begrenzte Mengen (LQ)</label></div>
+    <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" name="eq_erlaubt" id="e{{ dl.pk }}" {% if fg.eq_erlaubt %}checked{% endif %}><label class="form-check-label" for="e{{ dl.pk }}">Freigestellte Mengen (EQ)</label></div>
+    <input class="form-control form-control-sm mb-2" name="bemerkung" maxlength="300" value="{{ fg.bemerkung|default:'' }}" placeholder="Bemerkung / Vertrag" aria-label="Bemerkung">
+    <button class="btn btn-sm btn-primary">Speichern</button></form>
+  {% else %}<ul class="small mb-0"><li>Gefahrgut: {{ fg.gefahrgut_erlaubt|yesno:"ja,nein,nein" }}</li><li>LQ: {{ fg.lq_erlaubt|yesno:"ja,nein,nein" }}</li><li>EQ: {{ fg.eq_erlaubt|yesno:"ja,nein,nein" }}</li>{% if fg.bemerkung %}<li>{{ fg.bemerkung }}</li>{% endif %}</ul>{% endif %}
+</div></div></div>
+{% empty %}<div class="col-12 text-muted">Keine Versanddienstleister angelegt (Paketversand → Dienstleister).</div>{% endfor %}</div>
+{% endblock %}

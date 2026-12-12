@@ -155,6 +155,18 @@ def gefahrgut_pruefen(lieferung, dienstleister, benutzer=None):
         raise PaketversandFehler(str(exc)) from exc
 
 
+def gefahrgut_hinweis(lieferung, dienstleister):
+    """Vorschau für die Oberfläche (ohne Protokoll): ``(status, meldung)`` mit status OK/WARNUNG/SPERRE."""
+    from django.conf import settings
+
+    if "apps.gefahrgut" not in settings.INSTALLED_APPS or lieferung is None:
+        return "OK", ""
+    from apps.gefahrgut.services import versand_pruefen
+
+    erg = versand_pruefen(lieferung, dienstleister)
+    return erg.status, erg.meldung
+
+
 def sendung_anlegen(lieferung, dienstleister, pakete, benutzer, *, produkt="", empfaenger=None,
                     etikett_format=None):
     """Legt die Sendung beim Dienstleister an, speichert Packstücke und Versandetikett und protokolliert alles.

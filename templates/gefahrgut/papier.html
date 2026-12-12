@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Beförderungspapier {{ obj.nummer }}{% endblock %}
+{% block content %}
+{% include "gefahrgut/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">Beförderungspapier {{ obj.nummer }}
+  {% if obj.status == 'STORNIERT' %}<span class="badge text-bg-secondary">storniert</span>{% else %}<span class="badge text-bg-success">archiviert</span>{% endif %}</h2>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'gefahrgut:papier_pdf' obj.pk %}"><i class="bi bi-file-pdf"></i> PDF</a>
+  {% include "druck/_drucken_button.html" with quelle="gefahrgut_papier" pk=obj.pk %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'gefahrgut:pruefung' obj.lieferung_id %}">Lieferschein {{ obj.lieferung.nummer }}</a></div></div>
+{% if not obj.inhalt_ok %}<div class="alert alert-danger">Prüfsumme des festgeschriebenen Inhalts stimmt nicht!</div>{% endif %}
+{% if obj.status == 'STORNIERT' %}<div class="alert alert-secondary small">Storniert am {{ obj.storniert_am|date:"d.m.Y H:i" }}{% if obj.storniert_von %} von {{ obj.storniert_von }}{% endif %}: {{ obj.storno_grund }}</div>{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-md-6"><div class="card h-100"><div class="card-body small row">
+    <div class="col-6"><div class="text-muted">Absender</div><div class="fw-semibold">{{ d.absender.name }}</div>{{ d.absender.strasse }}<br>{{ d.absender.land }}-{{ d.absender.plz }} {{ d.absender.ort }}</div>
+    <div class="col-6"><div class="text-muted">Empfänger</div><div class="fw-semibold">{{ d.empfaenger.name }}</div>{{ d.empfaenger.strasse }}<br>{{ d.empfaenger.land }}-{{ d.empfaenger.plz }} {{ d.empfaenger.ort }}</div>
+  </div></div></div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-body small">
+    <div><span class="text-muted">Datum:</span> {{ d.datum }} · <span class="text-muted">Stand:</span> {{ d.adr_stand }}</div>
+    <div><span class="text-muted">Punkte (1.1.3.6):</span> {% if d.punkte is not None %}{{ d.punkte }}{% else %}Kategorie 0 – unbegrenzt{% endif %} · Freistellung {{ obj.freistellung|yesno:"ja,nein" }}</div>
+    <div class="mt-1">{{ d.hinweis }}</div>
+    <div class="mt-1 text-break"><span class="text-muted">SHA-256 Inhalt:</span> <code>{{ obj.inhalt_sha256 }}</code></div>
+    <div class="text-break"><span class="text-muted">SHA-256 PDF:</span> <code>{{ obj.pdf_sha256 }}</code> · DMS {{ obj.dokument.nummer }}</div>
+  </div></div></div>
+</div>
+<div class="card mb-3"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Pos.</th><th>Eintrag</th><th>Anzahl / Verpackung</th><th>Menge</th><th>Kat.</th></tr></thead>
+<tbody>{% for x in d.positionen %}<tr><td data-label="Pos.">{{ x.pos }}</td><td data-label="Eintrag"><strong>{{ x.text }}</strong>{% if x.lq %} <span class="badge text-bg-dark">LQ</span>{% elif x.eq %} <span class="badge text-bg-info">EQ {{ x.eq_code }}</span>{% endif %}</td>
+  <td data-label="Anzahl / Verpackung">{{ x.anzahl }} × {{ x.verpackung|default:"Versandstück" }}</td><td data-label="Menge">{{ x.menge }} {{ x.einheit }} <span class="small text-muted">(brutto {{ x.brutto_kg }} kg)</span></td><td data-label="Kat.">{{ x.kategorie }}</td></tr>{% endfor %}</tbody></table></div>
+{% if darf_loeschen and obj.status == 'ARCHIVIERT' %}<div class="card"><div class="card-body"><h3 class="h6">Stornieren</h3>
+  <form method="post" onsubmit="return confirm('Beförderungspapier stornieren?')">{% csrf_token %}{% include "generic/_formfelder.html" %}<button class="btn btn-sm btn-outline-danger mt-2">Stornieren</button></form>
+  <p class="small text-muted mt-2 mb-0">Das PDF bleibt archiviert; danach kann ein neues Beförderungspapier erzeugt werden.</p></div></div>{% endif %}
+{% endblock %}
