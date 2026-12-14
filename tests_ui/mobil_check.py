@@ -221,6 +221,14 @@ def seiten(page, basis):
                         "els => els.slice(0, 1).map(f => f.getAttribute('action') + '?' +"
                         " new URLSearchParams(new FormData(f)).toString())")
                 break
+    # Vertragsverwaltung (E9): Übersicht, Liste, Kalender, Formulare und – falls vorhanden – ein Vertrag
+    liste += ["/vertraege/", "/vertraege/liste/", "/vertraege/kalender/", "/vertraege/kalender/?ansicht=faellig",
+              "/vertraege/neu/", "/vertraege/arten/", "/vertraege/protokoll/"]
+    page.goto(basis + "/vertraege/liste/")
+    for href in page.locator('main a[href^="/vertraege/"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+        if href.rstrip("/").split("/")[-1].isdigit():
+            liste += [href, href + "bearbeiten/", href + "version/1/"]
+            break
     # Kunden-/Lieferantenportal (E8): interne Verwaltung …
     liste += ["/portale/", "/portale/benutzer/", "/portale/benutzer/neu/", "/portale/bestaetigungen/?status=",
               "/portale/protokoll/"]
