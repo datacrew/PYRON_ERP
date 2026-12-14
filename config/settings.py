@@ -563,7 +563,14 @@ SPECTACULAR_SETTINGS = {
                             "PortalRolleEnum": "apps.portale.models.PortalBenutzer.Rolle",
                             "PortalBestaetigungArtEnum": "apps.portale.models.Lieferantenbestaetigung.Art",
                             "PortalBestaetigungStatusEnum": "apps.portale.models.Lieferantenbestaetigung.Status",
-                            "PortalProtokollAktionEnum": "apps.portale.models.PortalProtokoll.Aktion"},
+                            "PortalProtokollAktionEnum": "apps.portale.models.PortalProtokoll.Aktion",
+                            "VertragStatusEnum": "apps.vertraege.models.Vertrag.Status",
+                            "VertragstypEnum": "apps.vertraege.models.Vertragstyp",
+                            "VertragAusrichtungEnum": "apps.vertraege.models.Vertrag.Ausrichtung",
+                            "VertragRhythmusEnum": "apps.vertraege.models.Vertrag.Rhythmus",
+                            "VertragKuendigerEnum": "apps.vertraege.models.Vertrag.Kuendiger",
+                            "VertragsfristArtEnum": "apps.vertraege.models.Vertragsfrist.Art",
+                            "VertragProtokollAktionEnum": "apps.vertraege.models.VertragProtokoll.Aktion"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)
