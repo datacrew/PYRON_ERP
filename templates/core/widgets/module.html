@@ -4,7 +4,7 @@
     <a href="{{ k.url }}" class="text-decoration-none text-reset">
       <div class="card kachel h-100"><div class="card-body py-2">
         <div class="d-flex align-items-center"><i class="bi {{ k.modul.icon }} fs-4 text-primary me-2"></i>
-          <span class="fw-semibold">{{ k.modul.name }}</span>
+          <span class="fw-semibold text-break" style="min-width:0">{{ k.modul.name }}</span>
           {% if k.modul.geplant %}<span class="badge bg-light text-secondary border ms-auto">in Planung</span>{% endif %}</div>
         {% if groesse != 'klein' %}<div class="small text-muted">{{ k.modul.beschreibung }}</div>{% endif %}
       </div></div>
