@@ -21,6 +21,8 @@ pikepdf>=8
 pypdf>=4
 Pillow>=10
 pyzbar>=0.1.9
+# Zwei-Faktor-Anmeldung (P5 E10): TOTP nach RFC 6238 (pyotp, MIT, reines Python); QR-Code über segno (s. o.)
+pyotp>=2.9,<3
 # E-Mail: verschlüsselte Zugangsdaten (Fernet), Microsoft Graph (HTTPS)
 cryptography>=42
 requests>=2.31
