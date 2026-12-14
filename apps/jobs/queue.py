@@ -285,6 +285,10 @@ STANDARD_ZEITPLAENE = [
     ("Prüfmittel: Kalibrierfälligkeiten", "pruefmittel.faelligkeit", 1440, True,
      "Sperrt täglich Prüfmittel mit überfälliger Kalibrierung und meldet bald fällige (P5 Feature E6). Ohne "
      "aktive Prüfmittel ohne Wirkung."),
+    ("Verträge: Fristenüberwachung", "vertraege.fristen", 1440, True,
+     "Verlängert täglich Verträge mit Verlängerungsautomatik, beendet abgelaufene bzw. gekündigte Verträge und "
+     "erinnert die Verantwortlichen an anstehende Kündigungs-, Verlängerungs- und Wiedervorlagetermine "
+     "(P5 Feature E9). Ohne laufende Verträge ohne Wirkung."),
 ]
 
 
