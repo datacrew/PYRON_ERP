@@ -127,7 +127,8 @@ class KonfigurationTests(TestCase):
         from django.conf import settings
 
         self.assertFalse(settings.ERP_LDAP_AKTIV)
-        self.assertEqual(settings.AUTHENTICATION_BACKENDS, [LOKAL])
+        # P5 E10: Das Sperr-Backend (Sperre nach Fehlversuchen) steht vor allen anderen Backends
+        self.assertEqual(settings.AUTHENTICATION_BACKENDS, ["apps.core.sicherheit_backend.SperrBackend", LOKAL])
 
     def test_aktiv_reihenfolge_timeout_tls(self):
         e = ldap_einstellungen({**ENV, "ERP_LDAP_STARTTLS": "1", "ERP_LDAP_CA_DATEI": "/etc/ssl/ca.pem"})
