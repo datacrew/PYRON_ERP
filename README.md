@@ -1214,6 +1214,39 @@ sowie die interne **Portalverwaltung** unter `/portale/` (Menümodul **Portalver
   Datenbank (kein Redis). Betrieb über eigene Subdomain per Reverse-Proxy möglich (INSTALLATION, Abschnitt 45).
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 45.
 
+### Vertragsverwaltung mit Fristen (P5 / Feature E9)
+
+Neue App `apps/vertraege` unter `/vertraege/` (Menümodul **Verträge**, Rechte-Modul `vertraege`).
+- **Verträge** (`V-JJJJ-nnnn`, Nummernkreis `VERTRAG`): Kunden-, Lieferanten- und sonstige Verträge mit Vertragsart,
+  Partner (Geschäftspartner oder Freitext), Beginn/Ende bzw. Erstlaufzeit, Mindestlaufzeit, Kündigungsfrist (Tage,
+  Wochen, Monate) zum Laufzeit-, Monats-, Quartals-, Halbjahres- oder Jahresende, Verlängerungsautomatik, Betrag mit
+  Zahlungsrhythmus (Jahreswert), Verantwortlichem, Wiedervorlage und Status Entwurf → Aktiv → Gekündigt → Beendet
+  (bzw. Storniert aus dem Entwurf).
+- **Fristen:** letzter Kündigungstag (Monatsende-Logik: 30.06. − 3 Monate = 31.03.), Verlängerung, Vertragsende,
+  Ende der Mindestlaufzeit, Wiedervorlagen und manuelle Fristen mit Erinnerungsdatum; **Fristenkalender** (3 Monate,
+  überfällig, „fällig“) und Dashboard-Hinweise.
+- **Job** `vertraege.fristen` (Zeitplan „Verträge: Fristenüberwachung“, täglich): verlängert Verträge automatisch,
+  beendet abgelaufene/gekündigte und erinnert den Verantwortlichen genau einmal je Frist (Ereignis
+  `vertraege.frist_faellig`, E-Mail über das Versandpostfach, abschaltbar mit `ERP_VERTRAEGE_MAIL=0`).
+- **Freigabe** mit SHA-256-Nachweis, optional über den Workflow-Prozess `vertraege.freigabe` (z. B. ab Jahreswert).
+- **DMS:** Vertragsurkunde, Nachträge und Korrespondenz hochladen (Dokumentart Vertrag, versioniert mit SHA-256) oder
+  vorhandene Dokumente verknüpfen; Vertragsblatt als PDF.
+- **GoBD:** jede Änderung schreibt eine unveränderliche Version (vollständiger Stand, Hashkette, Trigger
+  `vt_version_gobd`); Verträge nicht löschbar, beendete/stornierte unveränderbar (`vt_vertrag_gobd`); Protokoll
+  append-only (`vt_protokoll_unveraenderlich`).
+- **Rechte:** Modul `vertraege` (lesen; anlegen; ändern = bearbeiten, kündigen, verlängern, beenden, Fristen;
+  freigeben; löschen = Entwurf stornieren). **Vertrauliche Verträge** sehen nur Verantwortlicher, Ersteller,
+  Mitglieder der berechtigten Gruppen und Superuser (Listen, Kalender, Kennzahlen, PDF, API). Neues Profil
+  **Vertragsverwaltung**; Leitung (lesen, freigeben), Einkauf/Vertrieb (lesen, anlegen, ändern), Buchhaltung und
+  Nur Lesen (lesen).
+- REST-API unter `/api/v1/vertraege/`: `vertraege` (inkl. `freigeben`/`kuendigen`/`verlaengern`/`beenden`/
+  `stornieren`/`fristen`/`versionen`/`dokumente`/`pdf`), `fristen` (inkl. `erledigen`, `?faellig=true`), `arten`,
+  `protokoll`, `kennzahlen`; Demodaten `vertraege_demodaten`; 28 Tests in `apps/vertraege/tests.py`.
+- **Grenzen:** Kennzahlen-Jahreswerte nur für EUR (keine Währungsumrechnung); bei unbefristeten Verträgen wird der
+  nächste Kündigungstermin nur angezeigt, überwacht wird das Ende der Mindestlaufzeit; kein iCal-Export; keine
+  Vertragsvorlagen/Textbausteine; Upload max. 50 MB; verknüpfte DMS-Dokumente folgen den DMS-Rechten.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 46.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
