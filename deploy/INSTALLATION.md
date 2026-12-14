@@ -2484,3 +2484,38 @@ Schritte:
    überfällig und werden vom nächsten Job-Lauf gesperrt. Der Zeitplan wird **aktiv** angelegt; bei Bedarf bis zum
    Ende der Ersterfassung unter **Hintergrundaufträge → Zeitpläne** deaktivieren (gesperrte Prüfmittel werden durch
    eine Kalibrierung „i. O.“ wieder freigegeben).
+
+## 44. Stücklistenrevisionen & Änderungswesen – ECO (P5 / Feature E7)
+
+Die neue App **Änderungswesen** führt Revisionen für Stücklisten und Arbeitspläne, Änderungsanträge (ECO) mit
+Freigabe-Workflow und Vier-Augen-Prinzip, Gültigkeit ab Datum oder Charge, Revisionsvergleich und ein lückenloses
+Änderungsprotokoll. Keine neuen Python-Pakete.
+
+Das Update bringt fünf Migrationen:
+
+- `stammdaten 0009_revisionen`: Revisionsfelder `status`, `gueltig_ab`, `gueltig_ab_charge`, `freigegeben_am` an
+  Stückliste und Arbeitsplan. Bestehende Stücklisten/Arbeitspläne erhalten den Status **Frei** und bleiben
+  unverändert nutzbar; sie werden erst beim ersten Änderungsantrag als freigegebene Revision eingefroren.
+- `produktion 0003_fa_charge`: Feld `charge` am Fertigungsauftrag (Revisionsauswahl nach Ab-Charge).
+- `aenderungswesen 0001_initial`: Tabellen `aenderungswesen_aenderungsantrag` und
+  `aenderungswesen_aenderungsprotokoll`.
+- `aenderungswesen 0002_gobd_trigger`: Trigger `eco_stueckliste_gobd`, `eco_arbeitsplan_gobd`, `eco_stklpos_gobd`,
+  `eco_arbeitsgang_gobd` (freigegebene Revisionen samt Positionen/Arbeitsgängen unveränderbar), `eco_antrag_gobd`
+  (entschiedene Anträge unveränderbar, nie löschbar) und `eco_protokoll_unveraenderlich`.
+- `aenderungswesen 0003_grunddaten`: Nummernkreis `AENDERUNGSANTRAG` (`ECO-JJJJ-nnnn`).
+
+Schritte:
+
+1. Code aktualisieren: `git pull`.
+2. Migrationen: `python manage.py migrate`.
+3. Profile/Rechte: `python manage.py erp_profile` (bzw. `erp_grunddaten`): Modul `aenderungswesen`, neues Profil
+   **Arbeitsvorbereitung** (beantragen), erweiterte Profile Produktion, Fertigungsleitung, Leitung und
+   Qualitätsbeauftragter.
+4. Optional in `.env`: `ERP_ECO_VIER_AUGEN=1` (Standard; Freigeben nur durch eine andere Person als den
+   Antragsteller). `0` erlaubt die Selbstfreigabe, z. B. in Kleinbetrieben.
+5. `python manage.py collectstatic --noinput`, Dienste neu starten.
+6. Prüfung: `python manage.py erp_pruefen` (sechs zusätzliche `eco_`-Trigger).
+7. Optional für Test-/Vorführsysteme: `python manage.py aenderungswesen_demodaten` (drei Änderungsanträge:
+   freigegeben mit künftiger Gültigkeit, beantragt, Entwurf).
+
+Hinweis: Abschnitt 43 (Prüfmittel, Feature E6) ist bereits im Hauptzweig enthalten.
