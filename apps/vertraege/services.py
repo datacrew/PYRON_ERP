@@ -654,8 +654,8 @@ def dokument_verknuepfen(v, dokument, benutzer=None, bemerkung=""):
         raise VertragFehler("Stornierte Verträge erhalten keine Dokumente mehr.")
     with transaction.atomic():
         vd, neu = VertragDokument.objects.get_or_create(
-            vertrag=v, dokument=dokument, defaults={"bemerkung": bemerkung[:200],
-                                                 "verknuepft_von": _benutzer(benutzer)})
+            vertrag=v, dokument=dokument,
+            defaults={"bemerkung": (bemerkung or "")[:200], "verknuepft_von": _benutzer(benutzer)})
         if not neu:
             raise VertragFehler(f"Dokument {dokument.nummer} ist bereits mit dem Vertrag verknüpft.")
         protokollieren(Aktion.DOKUMENT, f"{dokument.nummer} verknüpft: {dokument.titel}", vertrag=v, benutzer=benutzer)

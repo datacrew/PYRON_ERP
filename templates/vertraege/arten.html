@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Vertragsarten{% endblock %}
+{% block content %}
+{% include "vertraege/_nav.html" %}
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Kürzel</th><th>Bezeichnung</th><th>Üblicher Typ</th><th>Beschreibung</th><th class="text-end">Verträge</th><th>Aktiv</th></tr></thead>
+<tbody>{% for a in arten %}<tr>
+  <td data-label="Kürzel">{% if darf_aendern %}<a href="{% url 'vertraege:art_bearbeiten' a.pk %}">{{ a.code }}</a>{% else %}{{ a.code }}{% endif %}</td>
+  <td data-label="Bezeichnung">{{ a.bezeichnung }}</td>
+  <td data-label="Üblicher Typ" class="small">{{ a.get_typ_display|default:"beliebig" }}</td>
+  <td data-label="Beschreibung" class="small">{{ a.beschreibung|default:"–" }}</td>
+  <td data-label="Verträge" class="text-end">{{ a.anzahl }}</td>
+  <td data-label="Aktiv">{% if a.aktiv %}<span class="badge text-bg-success">aktiv</span>{% else %}<span class="badge text-bg-secondary">inaktiv</span>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine Vertragsarten.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

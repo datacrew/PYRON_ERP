@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Fristenkalender{% endblock %}
+{% block content %}
+{% include "vertraege/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="ansicht">Ansicht</label><select class="form-select form-select-sm" name="ansicht" id="ansicht">
+    <option value=""{% if f.ansicht != 'faellig' %} selected{% endif %}>Kalender (3 Monate)</option>
+    <option value="faellig"{% if f.ansicht == 'faellig' %} selected{% endif %}>jetzt fällig (Erinnerungszeitraum, überfällig)</option></select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="monat">Ab Monat</label><input class="form-control form-control-sm" type="month" name="monat" id="monat" value="{{ start|date:'Y-m' }}"></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="typ">Typ</label><select class="form-select form-select-sm" name="typ" id="typ"><option value="">alle</option>{% for k, t in typen %}<option value="{{ k }}"{% if f.typ == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3 d-flex flex-wrap gap-3">
+    <div class="form-check"><input class="form-check-input" type="checkbox" name="mein" id="mein" value="1"{% if f.mein %} checked{% endif %}><label class="form-check-label small" for="mein">nur meine</label></div>
+    <div class="form-check"><input class="form-check-input" type="checkbox" name="alle" id="alle" value="1"{% if f.alle %} checked{% endif %}><label class="form-check-label small" for="alle">mit erledigten</label></div></div>
+  <div class="col-12 col-md-2"><button class="btn btn-sm btn-primary w-100">Anzeigen</button></div>
+</form>
+{% if f.ansicht != 'faellig' %}<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <a class="btn btn-sm btn-outline-secondary" href="?monat={{ zurueck }}&typ={{ f.typ }}&mein={{ f.mein }}&alle={{ f.alle }}"><i class="bi bi-chevron-left"></i> früher</a>
+  <span class="fw-semibold">{{ start|date:"F Y" }} – {{ ende|date:"F Y" }}</span>
+  <a class="btn btn-sm btn-outline-secondary" href="?monat={{ weiter }}&typ={{ f.typ }}&mein={{ f.mein }}&alle={{ f.alle }}">später <i class="bi bi-chevron-right"></i></a>
+  <a class="btn btn-sm btn-link" href="{% url 'vertraege:kalender' %}">heute</a></div>{% endif %}
+{% if ueberfaellig %}<div class="card mb-3 border-danger"><div class="card-header small fw-semibold text-danger">Überfällige offene Fristen</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Datum</th><th>Frist</th><th>Vertrag</th><th>Verantwortlich</th><th>Status</th></tr></thead>
+<tbody>{% for f in ueberfaellig %}{% include "vertraege/_frist_zeile.html" %}{% endfor %}</tbody></table></div>{% endif %}
+{% for monat, fristen in monate %}<div class="card mb-3"><div class="card-header small fw-semibold">{% if f.ansicht == 'faellig' %}Fällig – {% endif %}{{ monat|date:"F Y" }}</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Datum</th><th>Frist</th><th>Vertrag</th><th>Verantwortlich</th><th>Status</th></tr></thead>
+<tbody>{% for f in fristen %}{% include "vertraege/_frist_zeile.html" %}{% endfor %}</tbody></table></div>
+{% empty %}<div class="alert alert-light border small">Keine Fristen im gewählten Zeitraum.</div>{% endfor %}
+{% endblock %}

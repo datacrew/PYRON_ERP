@@ -42,6 +42,7 @@ urlpatterns = [
     # Kunden-/Lieferantenportal (P5 E8): eigener Bereich mit eigener Sitzung (siehe apps/portale/sitzung.py)
     path("portal/", include("apps.portale.portal_urls")),
     path("portale/", include("apps.portale.urls")),
+    path("vertraege/", include("apps.vertraege.urls")),
     path("fibu/sepa/", include("apps.fibu_sepa.urls")),
     path("fibu/", include("apps.fibu.urls")),
     path("vertrieb/", include("apps.vertrieb.urls")),

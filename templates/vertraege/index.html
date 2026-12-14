@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Verträge{% endblock %}
+{% block content %}
+{% include "vertraege/_nav.html" %}
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><a class="text-reset text-decoration-none" href="{% url 'vertraege:liste' %}?status=AKTIV"><div class="card"><div class="card-body py-2"><div class="small text-muted">Aktiv / gekündigt</div><div class="fs-4">{{ k.aktiv }} / {{ k.gekuendigt }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><a class="text-reset text-decoration-none" href="{% url 'vertraege:kalender' %}?ansicht=faellig"><div class="card"><div class="card-body py-2"><div class="small text-muted">Fristen überfällig / stehen an</div><div class="fs-4"><span class="{% if k.fristen_ueberfaellig %}text-danger{% endif %}">{{ k.fristen_ueberfaellig }}</span> / <span class="{% if k.fristen_bald %}text-warning{% endif %}">{{ k.fristen_bald }}</span></div></div></div></a></div>
+  <div class="col-6 col-md-3"><a class="text-reset text-decoration-none" href="{% url 'vertraege:liste' %}?status=ENTWURF"><div class="card"><div class="card-body py-2"><div class="small text-muted">Entwürfe / enden in 90 Tagen</div><div class="fs-4">{{ k.entwurf }} / {{ k.endet_90 }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Jahreswert Kunden / Lieferanten (EUR)</div><div class="fs-6 fw-semibold">{{ k.jahreswert_kunden|floatformat:"0g" }} / {{ k.jahreswert_lieferanten|floatformat:"0g" }}</div></div></div></div>
+</div>
+{% if darf_aendern %}<form method="post" class="mb-3">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Fristen jetzt prüfen</button>
+  <span class="small text-muted ms-2">Läuft zusätzlich täglich als Job („Verträge: Fristenüberwachung“): verlängert automatisch, beendet abgelaufene Verträge und erinnert die Verantwortlichen.</span></form>{% endif %}
+<div class="row g-3">
+<div class="col-lg-7"><div class="card h-100"><div class="card-header small fw-semibold">Anstehende und überfällige Fristen</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Datum</th><th>Frist</th><th>Vertrag</th><th>Verantwortlich</th><th>Status</th></tr></thead>
+<tbody>{% for f in fristen %}<tr>
+  <td data-label="Datum">{{ f.datum|date:"d.m.Y" }}</td>
+  <td data-label="Frist" class="small">{{ f.bezeichnung }}</td>
+  <td data-label="Vertrag"><a href="{% url 'vertraege:detail' f.vertrag_id %}#fristen">{{ f.vertrag.nummer }}</a> <span class="small">{{ f.vertrag.titel|truncatechars:40 }} · {{ f.vertrag.partner_name }}</span></td>
+  <td data-label="Verantwortlich" class="small">{{ f.vertrag.verantwortlich|default:"–" }}</td>
+  <td data-label="Status">{% if f.datum < heute %}<span class="badge text-bg-danger">überfällig</span>{% else %}<span class="badge text-bg-warning">steht an</span>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine anstehenden Fristen.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-lg-5">
+<div class="card mb-3"><div class="card-header small fw-semibold">Laufzeitende in den nächsten 90 Tagen</div>
+<ul class="list-group list-group-flush">{% for v in enden %}<li class="list-group-item small"><a href="{% url 'vertraege:detail' v.pk %}">{{ v.nummer }}</a> {{ v.titel|truncatechars:45 }}<div class="text-muted">{{ v.partner_name }} · Ende {{ v.ende|date:"d.m.Y" }}{% if v.automatische_verlaengerung and v.status == 'AKTIV' %} · verlängert sich automatisch{% endif %}</div></li>{% empty %}<li class="list-group-item small text-muted">Keine Verträge mit Laufzeitende in den nächsten 90 Tagen.</li>{% endfor %}</ul></div>
+<div class="card"><div class="card-header small fw-semibold">Entwürfe (warten auf Freigabe)</div>
+<ul class="list-group list-group-flush">{% for v in entwuerfe %}<li class="list-group-item small"><a href="{% url 'vertraege:detail' v.pk %}">{{ v.nummer }}</a> {{ v.titel|truncatechars:45 }}<div class="text-muted">{{ v.art }} · {{ v.partner_name }}</div></li>{% empty %}<li class="list-group-item small text-muted">Keine Entwürfe.</li>{% endfor %}</ul></div>
+</div></div>
+{% endblock %}

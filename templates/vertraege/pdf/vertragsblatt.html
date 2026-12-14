@@ -1,0 +1,44 @@
+{% extends "vertraege/pdf/_basis.html" %}
+{% block kopfrechts %}Vertragsblatt <strong>{{ v.nummer }}</strong>{% endblock %}
+{% block fussinfo %}Vertragsblatt {{ v.nummer }} · Version {{ v.version }}{% endblock %}
+{% block inhalt %}
+<h1>Vertragsblatt {{ v.nummer }}</h1>
+<p><span class="stempel">{{ v.get_status_display }}</span> &nbsp; Version {{ v.version }}</p>
+<h2>Vertrag</h2>
+<table class="daten">
+  <tr><td class="l">Bezeichnung</td><td><strong>{{ v.titel }}</strong></td></tr>
+  <tr><td class="l">Typ / Art</td><td>{{ v.get_typ_display }} · {{ v.art }}</td></tr>
+  <tr><td class="l">Vertragspartner</td><td>{% if v.partner %}{{ v.partner.nummer }} {{ v.partner.name }}{% else %}{{ v.partner_text|default:"–" }}{% endif %}</td></tr>
+  <tr><td class="l">Vertragsnr. Partner</td><td>{{ v.referenz|default:"–" }}</td></tr>
+  <tr><td class="l">Verantwortlich</td><td>{% if v.verantwortlich %}{{ v.verantwortlich.get_full_name|default:v.verantwortlich.username }}{% else %}–{% endif %}</td></tr>
+</table>
+<h2>Laufzeit und Kündigung</h2>
+<table class="daten">
+  <tr><td class="l">Beginn</td><td>{{ v.beginn|date:"d.m.Y" }}</td></tr>
+  <tr><td class="l">Laufzeitende</td><td>{% if v.ende %}{{ v.ende|date:"d.m.Y" }}{% else %}unbefristet{% endif %}{% if v.laufzeit_monate %} (Erstlaufzeit {{ v.laufzeit_monate }} Monate){% endif %}</td></tr>
+  {% if v.mindestlaufzeit_monate %}<tr><td class="l">Mindestlaufzeit</td><td>{{ v.mindestlaufzeit_monate }} Monate</td></tr>{% endif %}
+  <tr><td class="l">Kündigungsfrist</td><td>{{ v.kuendigungsfrist_text }}</td></tr>
+  <tr><td class="l">Verlängerung</td><td>{% if v.automatische_verlaengerung %}automatisch um {{ v.verlaengerung_monate }} Monate{% else %}keine{% endif %}</td></tr>
+  {% if termin %}<tr><td class="l">Nächster Kündigungstermin</td><td><strong>zum {{ termin.0|date:"d.m.Y" }}</strong> (Zugang spätestens {{ termin.1|date:"d.m.Y" }})</td></tr>{% endif %}
+  {% if v.gekuendigt_am %}<tr><td class="l">Kündigung</td><td>{{ v.get_gekuendigt_durch_display }} am {{ v.gekuendigt_am|date:"d.m.Y" }}, wirksam zum {{ v.kuendigung_zum|date:"d.m.Y" }}{% if v.kuendigung_grund %} – {{ v.kuendigung_grund }}{% endif %}</td></tr>{% endif %}
+  {% if v.beendet_am %}<tr><td class="l">Beendet</td><td>{{ v.beendet_am|date:"d.m.Y" }}</td></tr>{% endif %}
+</table>
+<h2>Konditionen</h2>
+<table class="daten">
+  <tr><td class="l">Betrag (netto)</td><td>{{ v.wert|floatformat:"2g" }} {{ v.waehrung }} {{ v.get_zahlungsrhythmus_display }}</td></tr>
+  {% if v.zahlungsrhythmus != 'EINMALIG' %}<tr><td class="l">Jahreswert</td><td>{{ v.jahreswert|floatformat:"2g" }} {{ v.waehrung }}</td></tr>{% endif %}
+</table>
+{% if v.beschreibung %}<h2>Gegenstand</h2><div class="feld">{{ v.beschreibung }}</div>{% endif %}
+<h2>Offene Fristen</h2>
+<table class="liste"><tr><th>Datum</th><th>Art</th><th>Bezeichnung</th><th>Erinnern ab</th></tr>
+{% for f in fristen %}<tr><td>{{ f.datum|date:"d.m.Y" }}</td><td>{{ f.get_art_display }}</td><td>{{ f.bezeichnung }}</td><td>{{ f.erinnern_ab|date:"d.m.Y" }}</td></tr>
+{% empty %}<tr><td colspan="4">keine</td></tr>{% endfor %}</table>
+{% if dokumente %}<h2>Dokumente (DMS)</h2>
+<table class="liste"><tr><th>Nummer</th><th>Titel</th><th>Verknüpft</th></tr>
+{% for vd in dokumente %}<tr><td>{{ vd.dokument.nummer }}</td><td>{{ vd.dokument.titel }}</td><td>{{ vd.verknuepft_am|date:"d.m.Y" }}</td></tr>{% endfor %}</table>{% endif %}
+<h2>Versionshistorie</h2>
+<table class="liste"><tr><th>Version</th><th>Zeitpunkt</th><th>Anlass</th><th>Benutzer</th></tr>
+{% for ver in versionen %}<tr><td>v{{ ver.version }}</td><td>{{ ver.zeitpunkt|date:"d.m.Y H:i" }}</td><td>{{ ver.anlass }}</td><td>{% if ver.benutzer %}{{ ver.benutzer.get_full_name|default:ver.benutzer.username }}{% else %}System{% endif %}</td></tr>{% endfor %}</table>
+{% if v.freigegeben_am %}<h2>Freigabe</h2><div class="feld">{{ v.nachweis }}</div>{% endif %}
+{% endblock %}
+{% block pruefsumme %}<div class="pruefsumme">Hashkette der Versionen {% if kette_ok %}geprüft und in Ordnung{% else %}<span class="nio">FEHLERHAFT</span>{% endif %}{% if letzte %} · SHA-256 Version {{ letzte.version }}: {{ letzte.pruefsumme }}{% endif %}{% if v.nachweis_pruefsumme %}<br>Freigabe-Nachweis SHA-256 {{ v.nachweis_pruefsumme }}{% endif %}</div>{% endblock %}

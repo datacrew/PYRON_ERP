@@ -198,7 +198,7 @@ class Vertrag(models.Model):
 
     @property
     def jahreswert(self):
-        """Jährlicher Vertragswert (bei „einmalig“ der Gesamtwert) – Grundlage für Kennzahlen und Workflow-Betrag."""
+        """Jährlicher Vertragswert (bei „einmalig“ der Gesamtwert) – für Kennzahlen und Workflow-Betrag."""
         return (self.wert or Decimal("0")) * self.ZAHLUNGEN_JE_JAHR.get(self.zahlungsrhythmus, 1)
 
     @property

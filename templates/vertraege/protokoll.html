@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Vertragsprotokoll{% endblock %}
+{% block content %}
+{% include "vertraege/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-8 col-md-4"><label class="form-label small mb-1" for="aktion">Aktion</label><select class="form-select form-select-sm" name="aktion" id="aktion"><option value="">alle</option>{% for k, t in aktionen %}<option value="{{ k }}"{% if aktion == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Aktion</th><th>Vertrag</th><th>Text</th><th>Benutzer</th></tr></thead>
+<tbody>{% for p in page_obj %}<tr>
+  <td data-label="Zeitpunkt" class="small text-nowrap">{{ p.zeitpunkt|date:"d.m.Y H:i" }}</td>
+  <td data-label="Aktion" class="small">{{ p.get_aktion_display }}</td>
+  <td data-label="Vertrag">{% if p.vertrag_id %}<a href="{% url 'vertraege:detail' p.vertrag_id %}">{{ p.bezug }}</a>{% else %}–{% endif %}</td>
+  <td data-label="Text" class="small text-break">{{ p.text }}</td>
+  <td data-label="Benutzer" class="small">{{ p.benutzer|default:"System" }}</td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Einträge.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

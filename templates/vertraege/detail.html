@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Vertrag {{ v.nummer }}{% endblock %}
+{% block content %}
+{% include "vertraege/_nav.html" %}
+{% load workflows_tags %}{% workflow_status v %}
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h2 class="h5 m-0">{{ v.nummer }} · {{ v.titel }}</h2> {% include "vertraege/_status.html" %} <span class="badge text-bg-light border">Version {{ v.version }}</span>
+    <div class="ms-auto d-flex flex-wrap gap-2">
+    {% if darf_aendern and v.bearbeitbar %}<a class="btn btn-sm btn-outline-primary" href="{% url 'vertraege:bearbeiten' v.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'vertraege:pdf' v.pk %}"><i class="bi bi-file-earmark-pdf"></i> Vertragsblatt</a></div></div>
+  <dl class="row small mb-0">
+    <dt class="col-sm-3">Typ / Art</dt><dd class="col-sm-9">{{ v.get_typ_display }} · {{ v.art }}</dd>
+    <dt class="col-sm-3">Vertragspartner</dt><dd class="col-sm-9">{% if v.partner %}<a href="{% url 'stammdaten:partner_bearbeiten' v.partner.pk %}">{{ v.partner.name }}</a>{% else %}{{ v.partner_text|default:"–" }}{% endif %}{% if v.referenz %} · Partner-Nr. {{ v.referenz }}{% endif %}</dd>
+    <dt class="col-sm-3">Laufzeit</dt><dd class="col-sm-9">{{ v.beginn|date:"d.m.Y" }} – {% if v.ende %}{{ v.ende|date:"d.m.Y" }}{% else %}unbefristet{% endif %}{% if v.laufzeit_monate %} (Erstlaufzeit {{ v.laufzeit_monate }} Monate){% endif %}{% if v.mindestlaufzeit_monate %} · Mindestlaufzeit {{ v.mindestlaufzeit_monate }} Monate{% endif %}</dd>
+    <dt class="col-sm-3">Kündigungsfrist</dt><dd class="col-sm-9">{{ v.kuendigungsfrist_text }}</dd>
+    <dt class="col-sm-3">Verlängerung</dt><dd class="col-sm-9">{% if v.automatische_verlaengerung %}automatisch um {{ v.verlaengerung_monate }} Monate{% else %}keine automatische Verlängerung{% endif %}</dd>
+    {% if termin %}<dt class="col-sm-3">Nächster Kündigungstermin</dt><dd class="col-sm-9 fw-semibold">zum {{ termin.0|date:"d.m.Y" }} – Kündigung muss spätestens am {{ termin.1|date:"d.m.Y" }} zugehen{% if termin.1 < heute %} <span class="badge text-bg-danger">verstrichen</span>{% endif %}</dd>{% endif %}
+    <dt class="col-sm-3">Betrag</dt><dd class="col-sm-9">{{ v.wert|floatformat:"2g" }} {{ v.waehrung }} {{ v.get_zahlungsrhythmus_display }}{% if v.zahlungsrhythmus != 'EINMALIG' %} · Jahreswert {{ v.jahreswert|floatformat:"2g" }} {{ v.waehrung }}{% endif %}</dd>
+    <dt class="col-sm-3">Verantwortlich</dt><dd class="col-sm-9">{{ v.verantwortlich|default:"–" }} · Erinnerung {{ v.erinnerung_tage }} Tage vor Fristen</dd>
+    {% if v.wiedervorlage %}<dt class="col-sm-3">Wiedervorlage</dt><dd class="col-sm-9">{{ v.wiedervorlage|date:"d.m.Y" }} {{ v.wiedervorlage_text }}</dd>{% endif %}
+    {% if v.freigegeben_am %}<dt class="col-sm-3">Freigegeben</dt><dd class="col-sm-9">{{ v.freigegeben_am|date:"d.m.Y H:i" }} von {{ v.freigegeben_von|default:"System" }} · Nachweis {% if v.nachweis_ok %}<span class="badge text-bg-success">Prüfsumme gültig</span>{% else %}<span class="badge text-bg-danger">Prüfsumme ungültig</span>{% endif %}</dd>{% endif %}
+    {% if v.gekuendigt_am %}<dt class="col-sm-3">Kündigung</dt><dd class="col-sm-9 text-warning-emphasis">{{ v.get_gekuendigt_durch_display }} am {{ v.gekuendigt_am|date:"d.m.Y" }}, wirksam zum {{ v.kuendigung_zum|date:"d.m.Y" }}{% if v.kuendigung_grund %} – {{ v.kuendigung_grund }}{% endif %}</dd>{% endif %}
+    {% if v.beendet_am %}<dt class="col-sm-3">Beendet</dt><dd class="col-sm-9">{{ v.beendet_am|date:"d.m.Y" }}</dd>{% endif %}
+    {% if v.beschreibung %}<dt class="col-sm-3">Gegenstand</dt><dd class="col-sm-9">{{ v.beschreibung|linebreaksbr }}</dd>{% endif %}
+  </dl>
+</div></div>
+
+{% if v.bearbeitbar %}
+<div class="row g-3 mb-3">
+{% if v.status == 'ENTWURF' %}
+  {% if darf_freigeben %}<div class="col-md-6"><div class="card h-100 border-success"><div class="card-body"><h3 class="h6">Freigeben</h3>
+    <p class="small text-muted">Setzt den Vertrag aktiv, schreibt einen Freigabe-Nachweis mit SHA-256-Prüfsumme und startet die Fristenüberwachung. Ist eine Freigabekette „Vertragsfreigabe“ aktiv, ist vorher eine genehmigte Freigabe nötig.</p>
+    <form method="post">{% csrf_token %}<button class="btn btn-success" name="aktion" value="freigeben"><i class="bi bi-check2-circle"></i> Vertrag freigeben</button></form></div></div></div>{% endif %}
+  {% if darf_loeschen %}<div class="col-md-6"><div class="card h-100 border-danger"><div class="card-body"><h3 class="h6">Entwurf stornieren</h3>
+    <form method="post">{% csrf_token %}{% with form=grund_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-outline-danger mt-3" name="aktion" value="stornieren">Stornieren</button></form></div></div></div>{% endif %}
+{% elif darf_aendern %}
+  {% if v.status == 'AKTIV' %}<div class="col-lg-6"><div class="card h-100 border-warning"><div class="card-body"><h3 class="h6">Kündigung erfassen</h3>
+    <form method="post">{% csrf_token %}{% with form=kuendigung_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-outline-warning mt-3" name="aktion" value="kuendigen">Kündigung speichern</button></form></div></div></div>
+  {% if v.ende %}<div class="col-lg-3 col-md-6"><div class="card h-100"><div class="card-body"><h3 class="h6">Verlängern</h3>
+    <form method="post">{% csrf_token %}{% with form=verlaengerung_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-outline-primary mt-3" name="aktion" value="verlaengern">Verlängern</button></form></div></div></div>{% endif %}{% endif %}
+  <div class="col-lg-3 col-md-6"><div class="card h-100"><div class="card-body"><h3 class="h6">Beenden</h3>
+    <form method="post">{% csrf_token %}{% with form=beenden_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-outline-dark mt-3" name="aktion" value="beenden">Vertrag beenden</button></form></div></div></div>
+{% endif %}
+</div>
+{% endif %}
+
+<div class="card mb-3" id="fristen"><div class="card-header small fw-semibold">Fristen</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Datum</th><th>Art</th><th>Bezeichnung</th><th>Erinnern ab</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for f in fristen %}<tr>
+  <td data-label="Datum">{{ f.datum|date:"d.m.Y" }}</td>
+  <td data-label="Art" class="small">{{ f.get_art_display }}{% if not f.automatisch %} <span class="text-muted">(manuell)</span>{% endif %}</td>
+  <td data-label="Bezeichnung" class="small">{{ f.bezeichnung }}{% if f.bemerkung %}<div class="text-muted">{{ f.bemerkung }}</div>{% endif %}</td>
+  <td data-label="Erinnern ab" class="small">{{ f.erinnern_ab|date:"d.m.Y" }}{% if f.erinnert_am %}<div class="text-muted">erinnert {{ f.erinnert_am|date:"d.m.Y" }}</div>{% endif %}</td>
+  <td data-label="Status">{% with ampel=f.ampel_heute %}{% include "vertraege/_ampel.html" %}{% endwith %}{% if f.erledigt %}<div class="small text-muted">{{ f.erledigt_am|date:"d.m.Y" }} {{ f.erledigt_von|default:"" }}</div>{% endif %}</td>
+  <td data-label="Aktion">{% if darf_aendern and not f.erledigt and v.bearbeitbar %}<form method="post" class="d-flex gap-1 m-0">{% csrf_token %}<input type="hidden" name="frist" value="{{ f.pk }}"><input class="form-control form-control-sm" name="bemerkung" placeholder="Bemerkung" aria-label="Bemerkung"><button class="btn btn-sm btn-outline-success text-nowrap" name="aktion" value="frist_erledigen">Erledigt</button></form>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine Fristen.</td></tr>{% endfor %}</tbody></table>
+{% if darf_aendern and v.bearbeitbar %}<div class="card-body border-top"><h3 class="h6">Frist / Wiedervorlage ergänzen</h3>
+  <form method="post">{% csrf_token %}{% with form=frist_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+  <button class="btn btn-sm btn-outline-primary mt-3" name="aktion" value="frist_anlegen">Frist anlegen</button></form></div>{% endif %}
+</div>
+
+<div class="card mb-3" id="dokumente"><div class="card-header small fw-semibold">Dokumente (DMS)</div>
+<ul class="list-group list-group-flush">{% for vd in dokumente %}<li class="list-group-item small d-flex flex-wrap align-items-center gap-2">
+  <div class="me-auto"><a href="{% url 'dms:detail' vd.dokument.pk %}">{{ vd.dokument.nummer }}</a> {{ vd.dokument.titel }}<div class="text-muted">{{ vd.verknuepft_am|date:"d.m.Y" }} {{ vd.verknuepft_von|default:"" }}{% if vd.bemerkung %} · {{ vd.bemerkung }}{% endif %}</div></div>
+  {% if darf_aendern %}<form method="post" class="m-0">{% csrf_token %}<input type="hidden" name="verknuepfung" value="{{ vd.pk }}"><button class="btn btn-sm btn-outline-secondary" name="aktion" value="dokument_entfernen" title="Nur die Verknüpfung entfernen">Lösen</button></form>{% endif %}
+</li>{% empty %}<li class="list-group-item small text-muted">Noch keine Dokumente verknüpft.</li>{% endfor %}</ul>
+{% if darf_anlegen and v.status != 'STORNIERT' %}<div class="card-body border-top"><div class="row g-3">
+  <div class="col-lg-6"><h3 class="h6">Datei hochladen (DMS, Dokumentart „Vertrag“)</h3>
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}{% with form=upload_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-sm btn-outline-primary mt-3" name="aktion" value="dokument_hochladen">Hochladen</button></form></div>
+  <div class="col-lg-6"><h3 class="h6">Vorhandenes DMS-Dokument verknüpfen</h3>
+    <form method="post">{% csrf_token %}{% with form=verknuepfen_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+    <button class="btn btn-sm btn-outline-primary mt-3" name="aktion" value="dokument_verknuepfen">Verknüpfen</button></form></div>
+</div></div>{% endif %}
+</div>
+
+<div class="card mb-3"><div class="card-header small fw-semibold d-flex flex-wrap gap-2">Versionshistorie
+  {% if kette_fehler %}<span class="badge text-bg-danger">Hashkette fehlerhaft: Version {{ kette_fehler|join:", " }}</span>{% else %}<span class="badge text-bg-success">Hashkette in Ordnung</span>{% endif %}</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Version</th><th>Zeitpunkt</th><th>Anlass</th><th>Benutzer</th><th>Prüfsumme</th></tr></thead>
+<tbody>{% for ver in versionen %}<tr>
+  <td data-label="Version"><a href="{% url 'vertraege:version' v.pk ver.version %}">v{{ ver.version }}</a></td>
+  <td data-label="Zeitpunkt" class="small">{{ ver.zeitpunkt|date:"d.m.Y H:i" }}</td>
+  <td data-label="Anlass" class="small text-break">{{ ver.anlass }}</td>
+  <td data-label="Benutzer" class="small">{{ ver.benutzer|default:"System" }}</td>
+  <td data-label="Prüfsumme" class="small font-monospace">{{ ver.pruefsumme|truncatechars:13 }}</td>
+</tr>{% endfor %}</tbody></table></div>
+
+<div class="card"><div class="card-header small fw-semibold">Protokoll</div>
+<ul class="list-group list-group-flush">{% for p in protokoll %}<li class="list-group-item small">{{ p.zeitpunkt|date:"d.m.Y H:i" }} · {{ p.get_aktion_display }} · {{ p.benutzer|default:"System" }}<div class="text-muted text-break">{{ p.text }}</div></li>{% empty %}<li class="list-group-item small text-muted">Keine Einträge.</li>{% endfor %}</ul></div>
+{% endblock %}
