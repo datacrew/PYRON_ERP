@@ -454,7 +454,9 @@ def saetze_uebernehmen(periode, gueltig_ab=None, benutzer=None):
 # ---------------------------------------------------------------- Kalkulation
 
 def _arbeitsplan(artikel):
-    return artikel.arbeitsplaene.filter(aktiv=True).order_by("-version").first()
+    """Heute gültige Arbeitsplan-Revision (P5 E7: keine Entwürfe/Anträge des Änderungswesens)."""
+    from apps.stammdaten.models import gueltige_revision
+    return gueltige_revision(artikel.arbeitsplaene.all())
 
 
 def _materialien(k):
