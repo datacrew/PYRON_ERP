@@ -21083,6 +21083,353 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/sicherheit/benutzer/:
+    get:
+      operationId: sicherheit_benutzer_list
+      description: Sicherheitsstatus aller Benutzer; Verwaltungsaktionen nur mit Recht
+        „Verwaltung – ändern“.
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: gesperrt
+        required: false
+        in: query
+        description: Derzeit gesperrt.
+        schema:
+          type: boolean
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: username, first_name, last_name, email.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: username, last_login.'
+        schema:
+          type: string
+      - name: zwei_faktor
+        required: false
+        in: query
+        description: Zwei-Faktor eingerichtet.
+        schema:
+          type: boolean
+      tags:
+      - sicherheit
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSicherheitsstatusList'
+          description: ''
+  /api/v1/sicherheit/benutzer/{id}/:
+    get:
+      operationId: sicherheit_benutzer_retrieve
+      description: Sicherheitsstatus aller Benutzer; Verwaltungsaktionen nur mit Recht
+        „Verwaltung – ändern“.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Benutzer identifiziert.
+        required: true
+      tags:
+      - sicherheit
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sicherheitsstatus'
+          description: ''
+  /api/v1/sicherheit/benutzer/{id}/entsperren/:
+    post:
+      operationId: sicherheit_benutzer_entsperren_create
+      description: Sperre nach Fehlversuchen aufheben.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Benutzer identifiziert.
+        required: true
+      tags:
+      - sicherheit
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sicherheitsstatus'
+          description: ''
+  /api/v1/sicherheit/benutzer/{id}/passwort-erzwingen/:
+    post:
+      operationId: sicherheit_benutzer_passwort_erzwingen_create
+      description: Passwortwechsel bei der nächsten Anmeldung erzwingen (nur lokale
+        Konten, nicht LDAP).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Benutzer identifiziert.
+        required: true
+      tags:
+      - sicherheit
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sicherheitsstatus'
+          description: ''
+  /api/v1/sicherheit/benutzer/{id}/zuruecksetzen/:
+    post:
+      operationId: sicherheit_benutzer_zuruecksetzen_create
+      description: Zwei-Faktor-Anmeldung zurücksetzen (alle Geräte und Wiederherstellungscodes
+        löschen).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Benutzer identifiziert.
+        required: true
+      tags:
+      - sicherheit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AktionGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AktionGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AktionGrund'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sicherheitsstatus'
+          description: ''
+  /api/v1/sicherheit/mein-status/:
+    get:
+      operationId: sicherheit_mein_status_retrieve
+      description: Eigener Sicherheitsstatus (2FA, offene Wiederherstellungscodes,
+        Frist, Passwortwechsel).
+      tags:
+      - sicherheit
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeinSicherheitsstatus'
+          description: ''
+  /api/v1/sicherheit/protokoll/:
+    get:
+      operationId: sicherheit_protokoll_list
+      description: Unveränderliches Sicherheitsprotokoll (Anmeldungen, Fehlversuche,
+        Sperren, 2FA, Passwörter, Richtlinie).
+      parameters:
+      - name: benutzer
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: benutzername
+        required: false
+        in: query
+        description: ''
+        schema:
+          type: string
+      - name: datum_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: datum_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: ereignis
+        required: false
+        in: query
+        description: 'Zulässig: ANMELDUNG, ABMELDUNG, FEHLVERSUCH, BLOCKIERT, SPERRE,
+          ENTSPERRT, ZF_OK, ZF_FEHLER, ZF_EINGER, ZF_ENTF, ZF_RESET, CODE_BENUTZT,
+          CODES_NEU, PW_GEAENDERT, PW_GESETZT, PW_ERZWUNGEN, PW_ABGELAUF, ZF_FRIST,
+          API_ABGEL, TOKEN, RICHTLINIE. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: benutzername, ausgefuehrt_von_name, text,
+          ip.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt.'
+        schema:
+          type: string
+      tags:
+      - sicherheit
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSicherheitsprotokollList'
+          description: ''
+  /api/v1/sicherheit/protokoll/{id}/:
+    get:
+      operationId: sicherheit_protokoll_retrieve
+      description: Unveränderliches Sicherheitsprotokoll (Anmeldungen, Fehlversuche,
+        Sperren, 2FA, Passwörter, Richtlinie).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Sicherheitsprotokoll identifiziert.
+        required: true
+      tags:
+      - sicherheit
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sicherheitsprotokoll'
+          description: ''
+  /api/v1/sicherheit/richtlinie/:
+    get:
+      operationId: sicherheit_richtlinie_retrieve
+      description: |-
+        Sicherheitsrichtlinie lesen (Verwaltung – lesen) und ändern (Verwaltung – ändern); Änderungen werden
+        im Sicherheitsprotokoll vermerkt.
+      tags:
+      - sicherheit
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Richtlinie'
+          description: ''
+    patch:
+      operationId: sicherheit_richtlinie_partial_update
+      description: |-
+        Sicherheitsrichtlinie lesen (Verwaltung – lesen) und ändern (Verwaltung – ändern); Änderungen werden
+        im Sicherheitsprotokoll vermerkt.
+      tags:
+      - sicherheit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRichtlinie'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRichtlinie'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRichtlinie'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Richtlinie'
+          description: ''
   /api/v1/stempelungen/:
     get:
       operationId: stempelungen_list
@@ -21531,19 +21878,21 @@ paths:
   /api/v1/token/:
     post:
       operationId: token_create
+      description: API-Token abrufen (Benutzername, Passwort und – bei aktiver 2FA
+        – Code).
       tags:
       - token
       requestBody:
         content:
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/AuthToken'
+              $ref: '#/components/schemas/TokenAbruf'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/AuthToken'
+              $ref: '#/components/schemas/TokenAbruf'
           application/json:
             schema:
-              $ref: '#/components/schemas/AuthToken'
+              $ref: '#/components/schemas/TokenAbruf'
         required: true
       security:
       - cookieAuth: []
@@ -21554,7 +21903,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthToken'
+                $ref: '#/components/schemas/TokenAbruf'
           description: ''
   /api/v1/ustva/meldungen/:
     get:
@@ -26901,6 +27250,13 @@ components:
         * `ruesten` - ruesten
         * `start` - start
         * `unterbrechung` - unterbrechung
+    AktionGrund:
+      type: object
+      properties:
+        grund:
+          type: string
+          description: Begründung für das Sicherheitsprotokoll (z. B. „Handy verloren“).
+          maxLength: 200
     Anfordern:
       type: object
       properties:
@@ -28155,24 +28511,6 @@ components:
         * `EINRICHTEN` - Einrichteausschuss
         * `BESCHAEDIGUNG` - Beschädigung / Handling
         * `SONSTIGES` - Sonstiges
-    AuthToken:
-      type: object
-      properties:
-        username:
-          type: string
-          writeOnly: true
-          title: Benutzername
-        password:
-          type: string
-          writeOnly: true
-          title: Passwort
-        token:
-          type: string
-          readOnly: true
-      required:
-      - password
-      - token
-      - username
     Bankumsatz:
       type: object
       properties:
@@ -31620,6 +31958,52 @@ components:
       required:
       - entscheidung
       - position
+    EreignisEnum:
+      enum:
+      - ANMELDUNG
+      - ABMELDUNG
+      - FEHLVERSUCH
+      - BLOCKIERT
+      - SPERRE
+      - ENTSPERRT
+      - ZF_OK
+      - ZF_FEHLER
+      - ZF_EINGER
+      - ZF_ENTF
+      - ZF_RESET
+      - CODE_BENUTZT
+      - CODES_NEU
+      - PW_GEAENDERT
+      - PW_GESETZT
+      - PW_ERZWUNGEN
+      - PW_ABGELAUF
+      - ZF_FRIST
+      - API_ABGEL
+      - TOKEN
+      - RICHTLINIE
+      type: string
+      description: |-
+        * `ANMELDUNG` - Anmeldung
+        * `ABMELDUNG` - Abmeldung
+        * `FEHLVERSUCH` - Anmeldung fehlgeschlagen
+        * `BLOCKIERT` - Anmeldung blockiert (Konto gesperrt)
+        * `SPERRE` - Automatisch gesperrt (Fehlversuche)
+        * `ENTSPERRT` - Sperre aufgehoben
+        * `ZF_OK` - Zweiter Faktor bestätigt
+        * `ZF_FEHLER` - Zweiter Faktor falsch
+        * `ZF_EINGER` - 2FA-Gerät eingerichtet
+        * `ZF_ENTF` - 2FA-Gerät entfernt
+        * `ZF_RESET` - 2FA durch Verwaltung zurückgesetzt
+        * `CODE_BENUTZT` - Wiederherstellungscode verwendet
+        * `CODES_NEU` - Wiederherstellungscodes neu erzeugt
+        * `PW_GEAENDERT` - Passwort geändert
+        * `PW_GESETZT` - Passwort durch Verwaltung gesetzt
+        * `PW_ERZWUNGEN` - Passwortwechsel angeordnet
+        * `PW_ABGELAUF` - Passwort abgelaufen
+        * `ZF_FRIST` - 2FA-Übergangsfrist abgelaufen
+        * `API_ABGEL` - API-Anmeldung abgelehnt
+        * `TOKEN` - API-Token abgerufen
+        * `RICHTLINIE` - Sicherheitsrichtlinie geändert
     ErgebnisEnum:
       enum:
       - ABGESTIMMT
@@ -36395,6 +36779,39 @@ components:
           type: string
           format: date
           nullable: true
+    MeinSicherheitsstatus:
+      type: object
+      properties:
+        username:
+          type: string
+        zwei_faktor_aktiv:
+          type: boolean
+        zwei_faktor_pflicht:
+          type: boolean
+        geraete:
+          type: integer
+        codes_offen:
+          type: integer
+        frist_ende:
+          type: string
+          format: date-time
+          nullable: true
+        frist_abgelaufen:
+          type: boolean
+        passwortwechsel:
+          type: string
+        ldap:
+          type: boolean
+      required:
+      - codes_offen
+      - frist_abgelaufen
+      - frist_ende
+      - geraete
+      - ldap
+      - passwortwechsel
+      - username
+      - zwei_faktor_aktiv
+      - zwei_faktor_pflicht
     MeineZeiten:
       type: object
       properties:
@@ -40467,6 +40884,76 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ShopArtikel'
+    PaginatedSicherheitsprotokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sicherheitsprotokoll'
+    PaginatedSicherheitsstatusList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sicherheitsstatus'
     PaginatedStapelList:
       type: object
       required:
@@ -44632,6 +45119,74 @@ components:
         bemerkung:
           type: string
           maxLength: 300
+    PatchedRichtlinie:
+      type: object
+      properties:
+        passwort_min_laenge:
+          type: integer
+          maximum: 128
+          minimum: 8
+          title: Mindestlänge Passwort
+        passwort_zeichenklassen:
+          type: integer
+          maximum: 4
+          minimum: 1
+          title: Mindestanzahl Zeichenklassen
+          description: Aus Kleinbuchstaben, Großbuchstaben, Ziffern und Sonderzeichen.
+        passwort_historie:
+          type: integer
+          maximum: 24
+          minimum: 0
+          description: Die letzten N Passwörter dürfen nicht wiederverwendet werden
+            (0 = aus).
+        passwort_max_alter_tage:
+          type: integer
+          maximum: 3650
+          minimum: 0
+          title: Maximales Passwortalter (Tage)
+          description: 'Nach Ablauf muss das Passwort bei der Anmeldung geändert werden
+            (0 = kein Ablauf, Empfehlung von BSI und NIST: nur bei Verdacht auf Kompromittierung
+            wechseln).'
+        sperre_fehlversuche:
+          type: integer
+          maximum: 50
+          minimum: 3
+          title: Sperre nach Fehlversuchen
+          description: Fehlgeschlagene Anmeldungen in Folge (Passwort oder zweiter
+            Faktor) bis zur Sperre.
+        sperre_minuten:
+          type: integer
+          maximum: 1440
+          minimum: 1
+          title: Sperrdauer (Minuten)
+        zwei_faktor_superuser:
+          type: boolean
+          title: 2FA-Pflicht für Systemadministratoren
+        zwei_faktor_gruppen:
+          type: array
+          items:
+            type: integer
+            title: 2FA-Pflicht für Gruppen
+          title: 2FA-Pflicht für Gruppen
+          description: Mitglieder dieser Berechtigungsprofile müssen die Zwei-Faktor-Anmeldung
+            einrichten.
+        zwei_faktor_frist_tage:
+          type: integer
+          maximum: 365
+          minimum: 0
+          title: Übergangsfrist 2FA (Tage)
+          description: Ab der ersten Anmeldung mit Pflicht; danach ist nur noch die
+            Einrichtung möglich (0 = sofort).
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+        geaendert_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Geändert von
     PatchedSchichtmodell:
       type: object
       properties:
@@ -47810,6 +48365,77 @@ components:
         * `15` - 15 – Sachsen-Anhalt
         * `16` - 16 – Thüringen
         * `99` - 99 – Ausländischer Ursprung (nur Versendung)
+    Richtlinie:
+      type: object
+      properties:
+        passwort_min_laenge:
+          type: integer
+          maximum: 128
+          minimum: 8
+          title: Mindestlänge Passwort
+        passwort_zeichenklassen:
+          type: integer
+          maximum: 4
+          minimum: 1
+          title: Mindestanzahl Zeichenklassen
+          description: Aus Kleinbuchstaben, Großbuchstaben, Ziffern und Sonderzeichen.
+        passwort_historie:
+          type: integer
+          maximum: 24
+          minimum: 0
+          description: Die letzten N Passwörter dürfen nicht wiederverwendet werden
+            (0 = aus).
+        passwort_max_alter_tage:
+          type: integer
+          maximum: 3650
+          minimum: 0
+          title: Maximales Passwortalter (Tage)
+          description: 'Nach Ablauf muss das Passwort bei der Anmeldung geändert werden
+            (0 = kein Ablauf, Empfehlung von BSI und NIST: nur bei Verdacht auf Kompromittierung
+            wechseln).'
+        sperre_fehlversuche:
+          type: integer
+          maximum: 50
+          minimum: 3
+          title: Sperre nach Fehlversuchen
+          description: Fehlgeschlagene Anmeldungen in Folge (Passwort oder zweiter
+            Faktor) bis zur Sperre.
+        sperre_minuten:
+          type: integer
+          maximum: 1440
+          minimum: 1
+          title: Sperrdauer (Minuten)
+        zwei_faktor_superuser:
+          type: boolean
+          title: 2FA-Pflicht für Systemadministratoren
+        zwei_faktor_gruppen:
+          type: array
+          items:
+            type: integer
+            title: 2FA-Pflicht für Gruppen
+          title: 2FA-Pflicht für Gruppen
+          description: Mitglieder dieser Berechtigungsprofile müssen die Zwei-Faktor-Anmeldung
+            einrichten.
+        zwei_faktor_frist_tage:
+          type: integer
+          maximum: 365
+          minimum: 0
+          title: Übergangsfrist 2FA (Tage)
+          description: Ab der ersten Anmeldung mit Pflicht; danach ist nur noch die
+            Einrichtung möglich (0 = sofort).
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+        geaendert_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Geändert von
+      required:
+      - geaendert_am
+      - geaendert_von
     Richtung76bEnum:
       enum:
       - vorwaerts
@@ -49247,6 +49873,159 @@ components:
       - ort
       - plz
       - strasse
+    Sicherheitsprotokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+        ereignis:
+          allOf:
+          - $ref: '#/components/schemas/EreignisEnum'
+          readOnly: true
+        ereignis_text:
+          type: string
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        benutzername:
+          type: string
+          readOnly: true
+        ausgefuehrt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Ausgeführt von
+        ausgefuehrt_von_name:
+          type: string
+          readOnly: true
+          title: Ausgeführt von (Name)
+        anmeldeweg:
+          type: string
+          readOnly: true
+        ip:
+          type: string
+          readOnly: true
+          nullable: true
+          title: IP-Adresse
+        user_agent:
+          type: string
+          readOnly: true
+          title: Browser
+        text:
+          type: string
+          readOnly: true
+        vorgaenger_hash:
+          type: string
+          readOnly: true
+          title: Hash Vorgänger
+        hash:
+          type: string
+          readOnly: true
+          title: Hash (SHA-256)
+      required:
+      - anmeldeweg
+      - ausgefuehrt_von
+      - ausgefuehrt_von_name
+      - benutzer
+      - benutzername
+      - ereignis
+      - ereignis_text
+      - hash
+      - id
+      - ip
+      - text
+      - user_agent
+      - vorgaenger_hash
+      - zeitpunkt
+    Sicherheitsstatus:
+      type: object
+      description: Sicherheitsstatus eines Benutzers – ohne Geheimnisse, Hashes oder
+        Codes.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+          title: Benutzername
+          description: Erforderlich. 150 Zeichen oder weniger. Nur Buchstaben, Ziffern
+            und @/./+/-/_.
+        first_name:
+          type: string
+          readOnly: true
+          title: Vorname
+        last_name:
+          type: string
+          readOnly: true
+          title: Nachname
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Aktiv
+          description: Legt fest, ob dieser Benutzer aktiv ist. Kann deaktiviert werden,
+            anstatt Benutzer zu löschen.
+        is_superuser:
+          type: boolean
+          readOnly: true
+          title: Administrator-Status
+          description: Legt fest, dass der Benutzer alle Berechtigungen hat, ohne
+            diese einzeln zuweisen zu müssen.
+        last_login:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Letzte Anmeldung
+        zwei_faktor_aktiv:
+          type: boolean
+          readOnly: true
+        zwei_faktor_pflicht:
+          type: boolean
+          readOnly: true
+        gesperrt:
+          type: boolean
+          readOnly: true
+        gesperrt_bis:
+          type: string
+          nullable: true
+          readOnly: true
+        fehlversuche:
+          type: integer
+          readOnly: true
+        muss_passwort_aendern:
+          type: boolean
+          readOnly: true
+        passwort_geaendert_am:
+          type: string
+          nullable: true
+          readOnly: true
+        ldap:
+          type: boolean
+          readOnly: true
+      required:
+      - fehlversuche
+      - first_name
+      - gesperrt
+      - gesperrt_bis
+      - id
+      - is_active
+      - is_superuser
+      - last_login
+      - last_name
+      - ldap
+      - muss_passwort_aendern
+      - passwort_geaendert_am
+      - username
+      - zwei_faktor_aktiv
+      - zwei_faktor_pflicht
     Staffel:
       type: object
       properties:
@@ -49862,6 +50641,30 @@ components:
       - plan_ende
       - plan_start
       - richtung
+    TokenAbruf:
+      type: object
+      properties:
+        username:
+          type: string
+          writeOnly: true
+          title: Benutzername
+        password:
+          type: string
+          writeOnly: true
+          title: Passwort
+        token:
+          type: string
+          readOnly: true
+        code:
+          type: string
+          writeOnly: true
+          title: Zwei-Faktor-Code
+          description: Authenticator- oder Wiederherstellungscode (nur bei aktiver
+            2FA).
+      required:
+      - password
+      - token
+      - username
     Tour:
       type: object
       properties:

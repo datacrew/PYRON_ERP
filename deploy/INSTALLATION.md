@@ -2623,3 +2623,76 @@ Schritte:
    für die Gruppe Leitung).
 
 Hinweis: Abschnitt 45 (Portale, Feature E8) ist ggf. noch nicht im Hauptzweig enthalten.
+
+## 47. Zwei-Faktor-Anmeldung & Passwortrichtlinie (P5 / Feature E10)
+
+Erweiterung des Moduls Core: TOTP-Zwei-Faktor-Anmeldung mit Wiederherstellungscodes, Pflicht je Berechtigungsprofil
+mit Übergangsfrist, Passwortrichtlinie (Länge, Zeichenklassen, Historie, optionaler Ablauf, Sperre nach
+Fehlversuchen) und append-only Sicherheitsprotokoll. Bedienung: Hilfeartikel „Zwei-Faktor-Anmeldung und
+Passwortrichtlinie" (`hilfe/sicherheit.md`).
+
+**Neues Python-Paket:** `pyotp` (in `requirements.txt`); `segno` (QR-Code) und `cryptography` sind bereits vorhanden.
+
+Das Update bringt drei Migrationen:
+
+- `core 0008_sicherheit`: Tabellen `core_sicherheitsrichtlinie`, `core_benutzersicherheit`,
+  `core_passworthistorie`, `core_zweifaktorgeraet`, `core_wiederherstellungscode`, `core_sicherheitsprotokoll`.
+- `core 0009_sicherheit_trigger`: Trigger `core_sicherheitsprotokoll_unveraenderlich` (Protokoll unveränderbar und
+  nicht löschbar; nur das Leeren der Benutzerverweise beim Löschen eines Benutzers ist erlaubt).
+- `core 0010_sicherheitsrichtlinie_start`: legt die Sicherheitsrichtlinie mit den Startwerten aus der `.env` an.
+
+**Standardwerte** (Startwerte über `.env`, danach unter **Verwaltung → Sicherheit & 2FA → Richtlinie** änderbar):
+
+| Einstellung | Variable | Standard |
+|---|---|---|
+| Mindestlänge Passwort | `ERP_PASSWORT_MIN_LAENGE` | 12 |
+| Zeichenklassen (von 4) | `ERP_PASSWORT_ZEICHENKLASSEN` | 3 |
+| Passwort-Historie | `ERP_PASSWORT_HISTORIE` | 5 |
+| Maximales Passwortalter in Tagen | `ERP_PASSWORT_MAX_ALTER_TAGE` | 0 (kein Ablauf) |
+| Sperre nach Fehlversuchen | `ERP_ANMELDUNG_SPERRE_VERSUCHE` | 5 |
+| Sperrdauer in Minuten | `ERP_ANMELDUNG_SPERRE_MINUTEN` | 15 |
+| 2FA-Pflicht für Superuser | `ERP_2FA_SUPERUSER` | 1 |
+| 2FA-Pflicht für Profile | `ERP_2FA_GRUPPEN` | Administrator,Buchhaltung,Leitung |
+| Übergangsfrist in Tagen | `ERP_2FA_FRIST_TAGE` | 14 |
+| Name in der Authenticator-App | `ERP_2FA_AUSSTELLER` | PYRON ERP |
+| Schlüssel für TOTP-Geheimnisse | `ERP_2FA_SCHLUESSEL` (bzw. `_FILE`) | leer = aus `DJANGO_SECRET_KEY` abgeleitet |
+
+Schritte:
+
+1. Code aktualisieren: `git pull`.
+2. Pakete: `pip install -r requirements.txt` (neu: `pyotp`).
+3. Empfohlen: eigenen Schlüssel für die TOTP-Geheimnisse in die `.env` eintragen, **bevor** Benutzer Geräte
+   einrichten: `ERP_2FA_SCHLUESSEL=` mit der Ausgabe von
+   `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`. Ohne eigenen Schlüssel wird er aus
+   `DJANGO_SECRET_KEY` abgeleitet – dann darf dieser nie geändert werden, sonst sind alle Geräte unbrauchbar.
+4. Migrationen: `python manage.py migrate`.
+5. Grunddaten: `python manage.py erp_grunddaten` – ordnet bei einer Neuinstallation die Pflichtprofile aus
+   `ERP_2FA_GRUPPEN` der Richtlinie zu (eine bereits bearbeitete Richtlinie bleibt unverändert). Neue Rechte gibt
+   es nicht: Die Verwaltung der Sicherheit hängt am Modul `verwaltung` (lesen = Übersicht/Protokoll, ändern =
+   zurücksetzen/entsperren/Passwortwechsel/Richtlinie).
+6. `python manage.py collectstatic --noinput`, Dienste neu starten.
+7. Prüfung: `python manage.py erp_pruefen` (zusätzlicher Trigger `core_sicherheitsprotokoll_unveraenderlich`,
+   Zeile „Hash-Kette Sicherheitsprotokoll").
+8. Richtlinie kontrollieren und Benutzer informieren: Pflichtbenutzer sehen ab der nächsten Anmeldung einen
+   Hinweis und haben die Übergangsfrist Zeit für die Einrichtung (Authenticator-App auf dem Handy nötig).
+   Mindestens einen **Notfall-Administrator** mit hinterlegten Wiederherstellungscodes vorhalten.
+
+Hinweise:
+
+- **Bestehende Passwörter** bleiben gültig, auch wenn sie kürzer sind als die neue Mindestlänge; die Richtlinie
+  greift beim nächsten Wechsel. Mit **Passwortwechsel erzwingen** (je Benutzer) lässt sich der Wechsel anordnen.
+  Das Passwortalter zählt bei Bestandskonten ab der ersten Anmeldung nach dem Update.
+- **Schlüsselwechsel:** neuen Schlüssel vorne anfügen (`ERP_2FA_SCHLUESSEL=neu,alt`; war bisher nichts gesetzt,
+  ist „alt" der `DJANGO_SECRET_KEY`), Dienste neu starten, `python manage.py erp_2fa_schluessel` ausführen, danach
+  den alten Schlüssel entfernen.
+- **LDAP:** Die Sperre nach Fehlversuchen greift vor dem LDAP-Bind; Passwortregeln für LDAP-Konten verwaltet das
+  Verzeichnis. Lokale Notfall-Admins unterliegen der vollen Richtlinie.
+- **API:** API-Token bleiben gültig. Skripte, die **Basic-Auth** mit einem Konto mit 2FA (oder nach Fristablauf)
+  nutzen, auf Token umstellen: `POST /api/v1/token/` mit `username`, `password` und `code`.
+- **IP-Adressen:** Das Sicherheitsprotokoll übernimmt wie das bisherige Anmelde-Log `REMOTE_ADDR`. Hinter einem
+  Reverse-Proxy steht dort die Adresse des Proxys, solange der Applikationsserver die Client-Adresse nicht
+  durchreicht (`X-Forwarded-For` wird bewusst nicht ungeprüft übernommen, da fälschbar).
+- **Kunden-/Lieferantenportal** (`/portal/`, Abschnitt 45): eigene Anmeldung ohne Zwei-Faktor-Anmeldung.
+- Ausgesperrt (kein Gerät, keine Codes, einziger Administrator): `python manage.py shell -c "from django.contrib.auth
+  import get_user_model as g; from apps.core import sicherheit as s; s.zwei_faktor_zuruecksetzen(g().objects.get(
+  username='admin'), durch=None, grund='Notfall-Reset per Shell')"` – wird im Sicherheitsprotokoll vermerkt.

@@ -1247,6 +1247,45 @@ Neue App `apps/vertraege` unter `/vertraege/` (Menümodul **Verträge**, Rechte-
   Vertragsvorlagen/Textbausteine; Upload max. 50 MB; verknüpfte DMS-Dokumente folgen den DMS-Rechten.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 46.
 
+### Zwei-Faktor-Anmeldung & Passwortrichtlinie (P5 / Feature E10)
+
+Erweiterung des Moduls Core (keine neue App; Rechte-Modul `verwaltung`). Hilfeartikel: `hilfe/sicherheit.md`.
+- **Zwei-Faktor-Anmeldung (TOTP, RFC 6238)** mit Authenticator-App: Einrichtung unter **Mein Konto → Sicherheit**
+  (Klick auf den Benutzernamen) per QR-Code (`segno`, SVG inline) oder Einrichtungsschlüssel, Bestätigung mit
+  erstem Code; mehrere Geräte je Benutzer, Entfernen nur mit Passwort. Codes gelten ±30 Sekunden und **nur einmal**
+  (Replay-Schutz über den letzten Zeitschritt). Login-Zwischenschritt `/anmelden/zweiter-faktor/` (10 Minuten gültig,
+  Fehlversuche zählen zur Sperre).
+- **Wiederherstellungscodes:** 10 Codes `xxxx-xxxx`, nur einmal angezeigt, gespeichert als SHA-256 mit Salz,
+  einmalig einlösbar; neu erzeugen macht alte ungültig.
+- **Pflicht je Profil:** Standard Superuser + Profile Administrator, Buchhaltung, Leitung (`ERP_2FA_SUPERUSER`,
+  `ERP_2FA_GRUPPEN`), änderbar unter **Verwaltung → Sicherheit & 2FA → Richtlinie**. Übergangsfrist ab der ersten
+  Anmeldung (Standard 14 Tage, `ERP_2FA_FRIST_TAGE`), danach nur noch die Einrichtungsseite erreichbar.
+- **Admin-Reset:** Zwei-Faktor zurücksetzen (alle Geräte und Codes), Sperre aufheben, Passwortwechsel erzwingen –
+  nur mit Recht **Verwaltung – ändern**, jeweils mit Grund im Sicherheitsprotokoll.
+- **Passwortrichtlinie** (Django-Password-Validators, Werte aus der Richtlinie, Startwerte aus `.env`): Mindestlänge
+  **12** (`ERP_PASSWORT_MIN_LAENGE`), **3 von 4** Zeichenklassen (`ERP_PASSWORT_ZEICHENKLASSEN`), keine
+  Wiederverwendung der letzten **5** (`ERP_PASSWORT_HISTORIE`), maximales Alter **0 = kein Ablauf**
+  (`ERP_PASSWORT_MAX_ALTER_TAGE`, z. B. 90 → Zwangswechsel), dazu Ähnlichkeits- und Common-Password-Prüfung.
+  **Sperre** nach **5** Fehlversuchen für **15 Minuten** (`ERP_ANMELDUNG_SPERRE_VERSUCHE`/`_MINUTEN`); das
+  Sperr-Backend steht vor dem LDAP-Backend, gesperrte Konten erreichen das Verzeichnis nicht.
+- **Sicherheitsprotokoll** (`core_sicherheitsprotokoll`): Anmeldung, Abmeldung, Fehlversuch, Sperre, 2FA-Ereignisse,
+  Passwortänderungen, Token-Abrufe, abgelehnte API-Anmeldungen, Richtlinienänderungen – mit IP, Browser und
+  ausführender Person; append-only per Trigger `core_sicherheitsprotokoll_unveraenderlich`, SHA-256-Hashkette,
+  geprüft von `erp_pruefen`. Passwörter, Codes und Geheimnisse werden nie protokolliert (auch nicht im Audit-Log).
+- **Verschlüsselung:** TOTP-Geheimnisse mit Fernet (AES-128-CBC + HMAC), Schlüssel per HKDF aus `ERP_2FA_SCHLUESSEL`
+  bzw. – wenn leer – aus `SECRET_KEY` abgeleitet; mehrere Schlüssel kommagetrennt für den Schlüsselwechsel.
+- **LDAP:** 2FA gilt genauso; Passwortlänge/-historie/-ablauf regelt das Verzeichnis. **API:** Token-Auth bleibt,
+  `POST /api/v1/token/` verlangt bei aktiver 2FA das Feld `code`; Basic-Auth wird bei aktiver 2FA bzw. nach
+  Fristablauf abgelehnt.
+- REST-API unter `/api/v1/sicherheit/`: `benutzer` (Status, Filter `zwei_faktor`, `gesperrt`, `aktiv`; Aktionen
+  `zuruecksetzen`, `entsperren`, `passwort-erzwingen`), `protokoll` (Filter `ereignis`, `benutzer`, `benutzername`,
+  `datum_von`/`_bis`), `richtlinie` (GET/PATCH), `mein-status`; 38 Tests in `apps/core/tests_sicherheit.py`.
+- **Grenzen:** nur TOTP (keine SMS/E-Mail-Codes, kein WebAuthn/FIDO2, kein „Gerät merken"); Portal-Login
+  (`apps/portale`) ohne 2FA; Sitzungen ohne Anmeldemaske (`force_login`, künftige SSO-Erweiterungen) werden nicht
+  geprüft; Passwortregeln für LDAP-Konten nur im Verzeichnis; Wechsel des `SECRET_KEY` ohne `ERP_2FA_SCHLUESSEL`
+  macht eingerichtete Geräte unbrauchbar (Benutzer müssen per Reset neu einrichten).
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 47.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -1262,6 +1301,10 @@ Neue App `apps/vertraege` unter `/vertraege/` (Menümodul **Verträge**, Rechte-
 | `leitung`     | `Demo!2026`  | Leitung (liest alles, Freigaben, Reporting)|
 | `gast`        | `Demo!2026`  | Nur Lesen                                 |
 | `betriebsrat` | `Demo!2026`  | Betriebsrat (nur anonymisierte Zeitauswertung) |
+
+Hinweis (P5 E10): Die Demo-Passwörter sind kürzer als die Passwortrichtlinie (12 Zeichen) – sie gelten weiter, beim
+nächsten Passwortwechsel greift die Richtlinie. Für `admin`, `buchhaltung` und `leitung` ist die Zwei-Faktor-Anmeldung
+Pflicht; die Übergangsfrist (14 Tage) beginnt mit der ersten Anmeldung.
 
 Portal-Zugänge unter `/portal/` (nur nach `portale_demodaten`, Passwort `Portal!Demo2026`):
 `einkauf@mueller.example` (Kunde mit Buchhaltung, Müller Maschinenbau), `service@weber.example` (Kunde, Autoteile

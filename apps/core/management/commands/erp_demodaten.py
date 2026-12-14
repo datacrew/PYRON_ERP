@@ -79,6 +79,7 @@ class Command(BaseCommand):
         self._workflows()
         self._zeiterfassung()
         self._intercompany()
+        self._sicherheit()
         self.stdout.write(self.style.SUCCESS(
             f"Demodaten bereit. Logins: admin / {ADMIN_PASSWORT}; einkauf, vertrieb, produktion, meister, terminal, lager, "
             f"buchhaltung, leitung, gast, betriebsrat / {DEMO_PASSWORT}"))
@@ -93,6 +94,24 @@ class Command(BaseCommand):
                 user.set_password(ADMIN_PASSWORT if superuser else DEMO_PASSWORT)
                 user.save()
             Rolle.objects.get(name=rolle).benutzer.add(user)
+
+    def _sicherheit(self):
+        """P5 E10: Sicherheitsrichtlinie mit Standardwerten anlegen und einmalig im Sicherheitsprotokoll vermerken.
+
+        Demo-Benutzer bekommen bewusst kein Authenticator-Gerät (Anmeldung ohne Handy möglich). Für admin,
+        buchhaltung und leitung gilt die 2FA-Pflicht; die Übergangsfrist beginnt mit der ersten Anmeldung."""
+        from apps.core import sicherheit
+        from apps.core.models_sicherheit import Sicherheitsprotokoll
+
+        obj = sicherheit.richtlinie_objekt()
+        if not Sicherheitsprotokoll.objects.filter(ereignis=sicherheit.E.RICHTLINIE).exists():
+            gruppen = ", ".join(obj.zwei_faktor_gruppen.order_by("name").values_list("name", flat=True)) or "–"
+            sicherheit.protokollieren(sicherheit.E.RICHTLINIE, weg="Demodaten",
+                                      text=f"Standardrichtlinie: Passwort ≥ {obj.passwort_min_laenge} Zeichen, "
+                                           f"Sperre nach {obj.sperre_fehlversuche} Fehlversuchen, 2FA-Pflicht für "
+                                           f"{gruppen} (Frist {obj.zwei_faktor_frist_tage} Tage)")
+        self.stdout.write("Sicherheit: Richtlinie bereit; 2FA-Pflicht für admin, buchhaltung, leitung "
+                          f"(Frist {obj.zwei_faktor_frist_tage} Tage ab erster Anmeldung).")
 
     def _artikel(self):
         from apps.stammdaten.models import Artikel, Einheit, Steuersatz

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Passwort ändern{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3"><i class="bi bi-key"></i> Passwort ändern</h1>
+{% if ldap %}
+<div class="alert alert-info">Ihr Konto meldet sich über das Firmenverzeichnis (LDAP/Active Directory) an. Bitte ändern Sie Ihr Passwort dort.</div>
+{% else %}
+{% if erzwungen %}<div class="alert alert-warning">Bevor Sie weiterarbeiten können, muss das Passwort geändert werden.</div>{% endif %}
+<div class="card" style="max-width:40rem"><div class="card-body">
+  <p class="small text-muted">Richtlinie: mindestens {{ r.passwort_min_laenge }} Zeichen aus mindestens {{ r.passwort_zeichenklassen }} Zeichenklassen
+    (Klein-, Großbuchstaben, Ziffern, Sonderzeichen){% if r.passwort_historie %}, keines der letzten {{ r.passwort_historie }} Passwörter{% endif %}.</p>
+  <form method="post">{% csrf_token %}
+    {% include "generic/_formfelder.html" %}
+    <button class="btn btn-primary mt-3">Passwort ändern</button>
+  </form>
+</div></div>
+{% endif %}
+{% endblock %}

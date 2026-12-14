@@ -1791,3 +1791,14 @@ Belege, Aufträge, offene Posten und Bestellungen werden nur gelesen (archiviert
 | `Vertragsfrist` | Termin: `vertrag`, `art` (KUENDIGUNG/VERLAENGERUNG/ENDE/MINDESTLAUFZEIT/WIEDERVORLAGE/SONSTIG), `datum`, `bezeichnung`, `erinnern_ab`, `automatisch` (aus Vertragsdaten berechnet), `erinnert_am` (einmalige Erinnerung), `erledigt` + `erledigt_am`/`_von`, `bemerkung` |
 | `VertragDokument` | Verknüpfung `vertrag` ↔ `dms.Dokument` (versioniert mit SHA-256 im DMS), `bemerkung`, `verknuepft_von`/`_am` |
 | `VertragProtokoll` | Änderungsprotokoll: `aktion`, `vertrag`, `bezug`, `text`, `benutzer`, `zeitpunkt`; Trigger `vt_protokoll_unveraenderlich` |
+
+### Zwei-Faktor-Anmeldung & Passwortrichtlinie (P5 / Feature E10, `apps/core/models_sicherheit.py`)
+
+| Modell | Zweck / wichtige Felder |
+|---|---|
+| `Sicherheitsrichtlinie` | Einzeldatensatz (pk=1): `passwort_min_laenge` (12), `passwort_zeichenklassen` (3), `passwort_historie` (5), `passwort_max_alter_tage` (0 = kein Ablauf), `sperre_fehlversuche` (5), `sperre_minuten` (15), `zwei_faktor_superuser`, `zwei_faktor_gruppen` (→ `auth.Group`, Pflichtprofile), `zwei_faktor_frist_tage` (14), `geaendert_am`/`_von`; Startwerte aus `.env` (Migration `core 0010`), zwischengespeichert im Cache |
+| `Benutzersicherheit` | 1:1 zum Benutzer (`erp_sicherheit`): `passwort_geaendert_am`, `muss_passwort_aendern`, `fehlversuche`, `letzter_fehlversuch`, `gesperrt_bis`, `zwei_faktor_pflicht_seit` (Beginn der Übergangsfrist), `letzte_anmeldung_ip` |
+| `PasswortHistorie` | `benutzer`, `passwort_hash` (Django-Hash, nie Klartext), `erstellt_am`; es bleiben die letzten N Einträge |
+| `ZweiFaktorGeraet` | TOTP-Gerät: `benutzer`, `name`, `geheimnis` (Fernet-verschlüsselt, Präfix `zf1:`, Schlüssel per HKDF aus `ERP_2FA_SCHLUESSEL` bzw. `SECRET_KEY`), `erstellt_am`, `bestaetigt_am` (erst dann aktiv), `zuletzt_benutzt_am`, `letzter_zeitschritt` (Replay-Schutz) |
+| `Wiederherstellungscode` | `benutzer`, `salz`, `code_hash` (SHA-256), `erstellt_am`, `benutzt_am` (einmalig) |
+| `Sicherheitsprotokoll` | append-only: `zeitpunkt`, `ereignis` (ANMELDUNG, ABMELDUNG, FEHLVERSUCH, BLOCKIERT, SPERRE, ENTSPERRT, ZF_OK, ZF_FEHLER, ZF_EINGER, ZF_ENTF, ZF_RESET, CODE_BENUTZT, CODES_NEU, PW_GEAENDERT, PW_GESETZT, PW_ERZWUNGEN, PW_ABGELAUF, ZF_FRIST, API_ABGEL, TOKEN, RICHTLINIE), `benutzer` + `benutzername`, `ausgefuehrt_von` + `_name`, `anmeldeweg`, `ip`, `user_agent`, `text`, `vorgaenger_hash`, `hash` = SHA-256-Kette; Trigger `core_sicherheitsprotokoll_unveraenderlich` (nur das Leeren der Benutzerverweise beim Löschen eines Benutzers ist erlaubt) |

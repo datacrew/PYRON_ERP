@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_dashboard, views_hilfe, views_pwa
+from . import views, views_dashboard, views_hilfe, views_pwa, views_sicherheit
 from .generic import crud_urls
 from .models import Nummernkreis
 
@@ -38,6 +38,17 @@ urlpatterns = [
     path("verwaltung/dashboards/", views_dashboard.dashboard_standards, name="dashboard_standards"),
     path("verwaltung/dashboards/<int:pk>/", views_dashboard.dashboard_standard, name="dashboard_standard"),
     path("verwaltung/audit/", views.audit_log, name="audit"),
+    # Zwei-Faktor-Anmeldung & Passwortrichtlinie (P5 E10)
+    path("konto/sicherheit/", views_sicherheit.konto_sicherheit, name="konto_sicherheit"),
+    path("konto/sicherheit/einrichten/", views_sicherheit.geraet_einrichten, name="geraet_einrichten"),
+    path("konto/sicherheit/geraet/<int:pk>/entfernen/", views_sicherheit.geraet_entfernen, name="geraet_entfernen"),
+    path("konto/sicherheit/codes/", views_sicherheit.codes_neu, name="codes_neu"),
+    path("konto/passwort/", views_sicherheit.passwort_aendern, name="passwort_aendern"),
+    path("verwaltung/sicherheit/", views_sicherheit.sicherheit_uebersicht, name="sicherheit"),
+    path("verwaltung/sicherheit/richtlinie/", views_sicherheit.richtlinie_bearbeiten, name="sicherheit_richtlinie"),
+    path("verwaltung/sicherheit/protokoll/", views_sicherheit.sicherheitsprotokoll, name="sicherheit_protokoll"),
+    path("verwaltung/sicherheit/benutzer/<int:pk>/<slug:aktion>/", views_sicherheit.benutzer_aktion,
+         name="sicherheit_aktion"),
     path("verwaltung/ldap/", views.ldap_verwaltung, name="ldap"),
     path("verwaltung/ldap/neu/", views.ldap_zuordnung_bearbeiten, name="ldap_zuordnung_neu"),
     path("verwaltung/ldap/<int:pk>/", views.ldap_zuordnung_bearbeiten, name="ldap_zuordnung_bearbeiten"),

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Zwei-Faktor-Anmeldung einrichten{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3"><i class="bi bi-qr-code"></i> Zwei-Faktor-Anmeldung einrichten</h1>
+<div class="row g-3">
+  <div class="col-md-6 col-lg-5">
+    <div class="card"><div class="card-body">
+      <ol class="small ps-3">
+        <li>Authenticator-App öffnen (z. B. Microsoft/Google Authenticator, FreeOTP, Aegis, 2FAS).</li>
+        <li>QR-Code scannen – oder den Einrichtungsschlüssel manuell eingeben (zeitbasiert, 6 Ziffern, 30 Sekunden).</li>
+        <li>Den angezeigten Code unten eingeben.</li>
+      </ol>
+      <div class="text-center my-3 qr-code">{{ qr|safe }}</div>
+      <label class="form-label small mb-1">Einrichtungsschlüssel</label>
+      <div class="font-monospace border rounded p-2 bg-light small text-break" id="setup-key">{{ setup_key }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-6 col-lg-5">
+    <div class="card"><div class="card-body">
+      <p class="small text-muted">Gerät: <strong>{{ geraet.name }}</strong></p>
+      <form method="post">{% csrf_token %}
+        <label class="form-label" for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>{{ form.code }}
+        {% for e in form.code.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        <button class="btn btn-primary w-100 mt-3">Bestätigen und aktivieren</button>
+      </form>
+      <a class="btn btn-sm btn-link mt-2" href="{% url 'core:konto_sicherheit' %}">Abbrechen</a>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

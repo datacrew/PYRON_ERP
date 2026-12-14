@@ -51,7 +51,7 @@
   </form>
   <div class="ms-auto d-flex align-items-center gap-2 gap-md-3 text-white-50">
     <button class="btn btn-sm btn-outline-light" type="button" data-bs-toggle="offcanvas" data-bs-target="#hilfepanel" aria-controls="hilfepanel" title="Hilfe zu dieser Seite" aria-label="Hilfe zu dieser Seite"><i class="bi bi-question-lg"></i></button>
-    <span class="d-none d-sm-inline"><i class="bi bi-person-circle"></i> {{ user.get_full_name|default:user.username }}</span>
+    <a class="btn btn-sm btn-outline-light" href="{% url 'core:konto_sicherheit' %}" title="Mein Konto – Sicherheit" aria-label="Mein Konto – Sicherheit"><i class="bi bi-person-circle"></i><span class="d-none d-sm-inline ms-1">{{ user.get_full_name|default:user.username }}</span></a>
     <form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}
       <button class="btn btn-sm btn-outline-light">Abmelden</button></form>
   </div>

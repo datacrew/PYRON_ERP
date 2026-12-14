@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Sicherheit – Benutzer{% endblock %}
+{% block content %}
+{% include "core/sicherheit/_nav.html" with titel="Sicherheit" %}
+<p class="small text-muted">2FA-Pflicht: {% if r.zwei_faktor_superuser %}Systemadministratoren{% endif %}{% if r.gruppen_ids %}{% if r.zwei_faktor_superuser %} und {% endif %}{{ r.gruppen_ids|length }} Berechtigungsprofil(e){% endif %}{% if not r.zwei_faktor_superuser and not r.gruppen_ids %}keine{% endif %} · Frist {{ r.zwei_faktor_frist_tage }} Tage · Sperre nach {{ r.sperre_fehlversuche }} Fehlversuchen für {{ r.sperre_minuten }} Minuten</p>
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-12 col-md-4"><label class="form-label small mb-1" for="q">Benutzer</label><input class="form-control form-control-sm" id="q" name="q" value="{{ request.GET.q }}" placeholder="Name oder Benutzername"></div>
+  <div class="col-8 col-md-3"><label class="form-label small mb-1" for="filter">Filter</label><select class="form-select form-select-sm" id="filter" name="filter">
+    <option value="">alle</option><option value="ohne2fa"{% if request.GET.filter == "ohne2fa" %} selected{% endif %}>ohne 2FA</option>
+    <option value="gesperrt"{% if request.GET.filter == "gesperrt" %} selected{% endif %}>gesperrt</option></select></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr>
+  <th>Benutzer</th><th>Anmeldung</th><th>2FA</th><th>Status</th><th>Letzte Anmeldung</th><th class="text-end">Aktionen</th></tr></thead>
+<tbody>{% for u in seite %}<tr>
+  <td data-label="Benutzer"><a href="{% url 'core:benutzer_bearbeiten' u.pk %}">{{ u.username }}</a><div class="small text-muted">{{ u.get_full_name }}</div></td>
+  <td data-label="Anmeldung" class="small">{% if u.ldap_konto %}LDAP{% else %}lokal{% endif %}{% if u.is_superuser %} · <span class="badge bg-dark">Admin</span>{% endif %}</td>
+  <td data-label="2FA">{% if u.anzahl_geraete %}<span class="badge bg-success">aktiv ({{ u.anzahl_geraete }})</span>{% elif u.zf_pflicht %}<span class="badge bg-warning text-dark">Pflicht, fehlt</span>{% else %}<span class="badge bg-light text-dark border">aus</span>{% endif %}</td>
+  <td data-label="Status" class="small">{% if u.zustand.gesperrt %}<span class="badge bg-danger">gesperrt bis {{ u.zustand.gesperrt_bis|date:"H:i" }}</span>{% elif u.zustand.fehlversuche %}{{ u.zustand.fehlversuche }} Fehlversuch(e){% endif %}
+    {% if u.zustand.muss_passwort_aendern %}<span class="badge bg-info text-dark">Passwortwechsel offen</span>{% endif %}{% if not u.is_active %}<span class="badge bg-secondary">inaktiv</span>{% endif %}</td>
+  <td data-label="Letzte Anmeldung" class="small">{{ u.last_login|date:"d.m.Y H:i"|default:"–" }}{% if u.zustand.letzte_anmeldung_ip %}<div class="text-muted">{{ u.zustand.letzte_anmeldung_ip }}</div>{% endif %}</td>
+  <td class="text-end">{% if darf_aendern %}<details><summary class="btn btn-sm btn-outline-secondary">Aktionen</summary>
+    <div class="d-flex flex-column gap-2 mt-2 text-start">
+    {% if u.zustand.gesperrt %}<form method="post" action="{% url 'core:sicherheit_aktion' u.pk 'entsperren' %}">{% csrf_token %}<input type="hidden" name="zurueck" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-success w-100">Sperre aufheben</button></form>{% endif %}
+    {% if not u.ldap_konto %}<form method="post" action="{% url 'core:sicherheit_aktion' u.pk 'passwort' %}">{% csrf_token %}<input type="hidden" name="zurueck" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-primary w-100">Passwortwechsel erzwingen</button></form>{% endif %}
+    {% if u.anzahl_geraete %}<form method="post" action="{% url 'core:sicherheit_aktion' u.pk 'zuruecksetzen' %}" onsubmit="return confirm('Zwei-Faktor-Anmeldung von {{ u.username|escapejs }} wirklich zurücksetzen?')">{% csrf_token %}<input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
+      <input class="form-control form-control-sm mb-1" name="grund" maxlength="200" placeholder="Grund (z. B. Handy verloren)" aria-label="Grund"><button class="btn btn-sm btn-outline-danger w-100">2FA zurücksetzen</button></form>{% endif %}
+    </div></details>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine Benutzer.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

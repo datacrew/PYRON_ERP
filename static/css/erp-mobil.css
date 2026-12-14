@@ -19,6 +19,8 @@ main code { word-break: break-all; }
   main .form-check .form-check-input { float: none; margin-left: 0; }
   main .form-check-label { padding: .5rem 0; }
   .btn-close { width: 1.5em; height: 1.5em; }
+  /* Schließen-Knopf der Hinweismeldungen (z. B. nach Einrichtung der Zwei-Faktor-Anmeldung) als 44-px-Ziel */
+  main .alert-dismissible .btn-close { box-sizing: border-box; width: 44px; height: 44px; padding: 0; top: 0; right: 0; }
   main a.badge { padding: .6em .8em; }
   /* Eingaben mit 16 px verhindern das automatische Zoomen von iOS Safari */
   main input.form-control, main select.form-select, main textarea.form-control,

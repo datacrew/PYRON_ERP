@@ -15,9 +15,12 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   "shopapi.synclauf",
                   # Zeiterfassung: Zugriffs-, Korrektur- und Löschprotokoll sind selbst unveränderliche Protokolle
                   "zeiterfassung.zugriff", "zeiterfassung.zeitkorrektur", "zeiterfassung.loeschlauf",
-                  "portale.portalprotokoll"}  # Sync-Protokolle der Marktplatz-Anbindung sind selbst ein Protokoll
+                  "portale.portalprotokoll",
+                  # P5 E10: eigenes Sicherheitsprotokoll; Hashes, Geheimnisse und Zähler gehören nicht ins Audit-Log
+                  "core.sicherheitsprotokoll", "core.benutzersicherheit", "core.passworthistorie",
+                  "core.zweifaktorgeraet", "core.wiederherstellungscode"}  # Sync-Protokolle der Marktplatz-Anbindung sind selbst ein Protokoll
 IGNORIERTE_FELDER = {"last_login", "letzte_synchronisation", "letzte_anmeldung"}  # reine Zeitstempel je Anmeldung
-MASKIERTE_FELDER = {"password", "passwort", "token_hash"}  # Portalbenutzer (P5 E8)
+MASKIERTE_FELDER = {"password", "passwort", "token_hash", "geheimnis", "code_hash", "passwort_hash"}  # Portalbenutzer (P5 E8)
 
 
 def _verfolgt(sender):
@@ -191,15 +194,68 @@ def _ip(request):
 
 @receiver(user_logged_in, dispatch_uid="anmeldung_erfolgreich")
 def _angemeldet(sender, request, user, **kwargs):
-    _anmeldelog.info("Anmeldung: %s (%s, IP %s)", user.get_username(), _anmeldeweg(user), _ip(request))
+    from . import sicherheit
+
+    weg = _anmeldeweg(user)
+    _anmeldelog.info("Anmeldung: %s (%s, IP %s)", user.get_username(), weg, _ip(request))
+    sicherheit.erfolg(user, request)
+    zf = getattr(request, "erp_zweiter_faktor", "") if request is not None else ""
+    sicherheit.protokollieren(sicherheit.E.ANMELDUNG, benutzer=user, request=request, weg=weg,
+                              text={"totp": "mit Authenticator-Code", "code": "mit Wiederherstellungscode"}.get(zf, ""))
 
 
 @receiver(user_logged_out, dispatch_uid="anmeldung_abgemeldet")
 def _abgemeldet(sender, request, user, **kwargs):
     if user is not None:
+        from . import sicherheit
+
         _anmeldelog.info("Abmeldung: %s (IP %s)", user.get_username(), _ip(request))
+        sicherheit.protokollieren(sicherheit.E.ABMELDUNG, benutzer=user, request=request)
 
 
 @receiver(user_login_failed, dispatch_uid="anmeldung_fehlgeschlagen")
 def _fehlgeschlagen(sender, credentials, request=None, **kwargs):
-    _anmeldelog.warning("Fehlgeschlagene Anmeldung: %s (IP %s)", (credentials or {}).get("username", "–"), _ip(request))
+    from . import sicherheit
+
+    name = str((credentials or {}).get("username", "") or "")[:150]
+    _anmeldelog.warning("Fehlgeschlagene Anmeldung: %s (IP %s)", name or "–", _ip(request))
+    user = sicherheit.benutzer_zu_name(name)
+    if sicherheit.blockiert_abholen():
+        sicherheit.protokollieren(sicherheit.E.BLOCKIERT, benutzer=user, benutzername=name, request=request)
+    elif user is not None:
+        sicherheit.fehlversuch(user, request=request)
+    elif name:
+        sicherheit.protokollieren(sicherheit.E.FEHLVERSUCH, benutzername=name, request=request,
+                                  text="unbekannter Benutzername")
+
+
+# ------------------------------------------------------------------ Sicherheitsrichtlinie (P5 E10)
+def _richtlinie_geaendert(sender, **kwargs):
+    from .sicherheit import richtlinie_cache_leeren
+
+    richtlinie_cache_leeren()
+
+
+def _richtlinie_signale():
+    from .models_sicherheit import Sicherheitsrichtlinie
+
+    post_save.connect(_richtlinie_geaendert, sender=Sicherheitsrichtlinie, dispatch_uid="sicherheitsrichtlinie_save")
+    m2m_changed.connect(_richtlinie_geaendert, sender=Sicherheitsrichtlinie.zwei_faktor_gruppen.through,
+                        dispatch_uid="sicherheitsrichtlinie_gruppen")
+
+
+_richtlinie_signale()
+
+
+@receiver(post_save, sender=settings.AUTH_USER_MODEL, dispatch_uid="sicherheit_neuer_benutzer")
+def _neuer_benutzer(sender, instance, created, raw=False, **kwargs):
+    """create_user() setzt das Passwort ohne set_password(): Historie und Passwortalter hier nachziehen.
+
+    Bei set_password()+save() übernimmt Django das selbst (instance._password ist dann gesetzt)."""
+    if not created or raw or getattr(instance, "_password", None) is not None:
+        return
+    if not instance.has_usable_password():
+        return
+    from .passwort_validatoren import HistorieValidator
+
+    HistorieValidator().password_changed(None, instance)

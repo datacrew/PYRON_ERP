@@ -6,12 +6,14 @@
     <div class="card shadow-sm">
       <div class="card-body p-4">
         <h1 class="h4 mb-3"><i class="bi bi-shield-lock"></i> Anmeldung</h1>
-        {% if form.errors %}<div class="alert alert-danger py-2">Benutzername oder Passwort ist falsch.</div>{% endif %}
+        {% if form.errors %}<div class="alert alert-danger py-2">Benutzername oder Passwort ist falsch.
+          <div class="small mt-1">Nach mehreren Fehlversuchen wird das Konto vorübergehend gesperrt.</div></div>{% endif %}
+        {% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags|default:'info' }}{% endif %} py-2">{{ m }}</div>{% endfor %}
         <form method="post">{% csrf_token %}
           <div class="mb-3"><label class="form-label" for="id_username">Benutzername</label>
-            <input class="form-control" id="id_username" name="username" autofocus required></div>
+            <input class="form-control" id="id_username" name="username" autocomplete="username" autocapitalize="none" autofocus required></div>
           <div class="mb-3"><label class="form-label" for="id_password">Passwort</label>
-            <input class="form-control" type="password" id="id_password" name="password" required></div>
+            <input class="form-control" type="password" id="id_password" name="password" autocomplete="current-password" required></div>
           <input type="hidden" name="next" value="{{ next }}">
           <button class="btn btn-primary w-100">Anmelden</button>
         </form>

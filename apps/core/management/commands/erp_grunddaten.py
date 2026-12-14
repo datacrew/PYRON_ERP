@@ -103,6 +103,10 @@ class Command(BaseCommand):
         anlagen_grunddaten()
         # Standard-Berechtigungsprofile (Django-Gruppen) – siehe apps/core/profile.py
         profile_anlegen()
+        # P5 E10: 2FA-Pflichtgruppen (ERP_2FA_GRUPPEN) zuordnen, solange die Richtlinie unbearbeitet ist
+        from apps.core.sicherheit import pflichtgruppen_ergaenzen
+
+        pflichtgruppen_ergaenzen()
         # Mitgelieferte Zeitpläne der Hintergrundaufträge (Timer-Ersatz zunächst inaktiv) – apps/jobs/queue.py
         from apps.jobs.queue import standard_zeitplaene_anlegen
 
