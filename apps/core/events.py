@@ -47,6 +47,7 @@ EREIGNISSE = {
     "aenderungswesen.freigegeben": "Änderungsantrag freigegeben, neue Revisionen gültig; umgestellte FA-Entwürfe "
                                    "(antrag, umgestellt, benutzer) – P5 E7",
     "aenderungswesen.abgelehnt": "Änderungsantrag abgelehnt, Revisionsentwürfe verworfen (antrag, benutzer) – P5 E7",
+    "portale.bestaetigung": "Lieferantenbestätigung im Portal erfasst (bestaetigung, bestellung) – P5 E8",
     "charge.gesperrt": "Charge/Seriennummer gesperrt (Qualität) (charge, grund, benutzer)",
     "charge.entsperrt": "Sperre einer Charge/Seriennummer aufgehoben (charge, grund, benutzer)",
     "wareneingang.qs_entschieden": "QS-Entscheid zu einer WE-Position (position, entscheid, ruecksendung, benutzer)",
