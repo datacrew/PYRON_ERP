@@ -28,3 +28,12 @@ class ErpBasicAuthentication(BasicAuthentication):
             raise exceptions.AuthenticationFailed(f"{grund}: Basic-Auth ist nicht zulässig, bitte API-Token "
                                                   "verwenden (Abruf über /api/v1/token/ mit Code).")
         return user, auth
+
+
+try:  # OpenAPI: weiterhin als „basicAuth“ dokumentieren
+    from drf_spectacular.authentication import BasicScheme
+
+    class ErpBasicScheme(BasicScheme):
+        target_class = "apps.core.api_auth.ErpBasicAuthentication"
+except ImportError:  # pragma: no cover
+    pass
