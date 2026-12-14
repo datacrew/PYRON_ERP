@@ -114,6 +114,7 @@ ERP_APPS = [
     "apps.pruefmittel",
     "apps.aenderungswesen",
     "apps.portale",
+    "apps.vertraege",
 ]
 
 INSTALLED_APPS = [
