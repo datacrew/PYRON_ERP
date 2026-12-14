@@ -98,6 +98,20 @@ def richtlinie_objekt():
     return obj
 
 
+def pflichtgruppen_ergaenzen():
+    """Nach erp_grunddaten: Bei einer Neuinstallation existieren die Profile beim migrate noch nicht. Solange die
+    Richtlinie nie bearbeitet wurde (geaendert_von leer) und keine Gruppe hat, die Gruppen aus ERP_2FA_GRUPPEN
+    zuordnen. Bewusst geleerte Pflichtgruppen (über Oberfläche/API) bleiben unangetastet."""
+    from django.contrib.auth.models import Group
+
+    obj = richtlinie_objekt()
+    namen = list(getattr(settings, "ERP_2FA_GRUPPEN", []) or [])
+    if obj.geaendert_von_id is None and namen and not obj.zwei_faktor_gruppen.exists():
+        obj.zwei_faktor_gruppen.set(Group.objects.filter(name__in=namen))
+        richtlinie_cache_leeren()
+    return obj
+
+
 def richtlinie():
     r = cache.get(CACHE_RICHTLINIE)
     if r is None:
