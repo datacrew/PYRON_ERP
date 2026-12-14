@@ -206,6 +206,21 @@ def seiten(page, basis):
             if href.rstrip("/").split("/")[-1].isdigit() and href not in liste:
                 liste.append(href)
                 break
+    # Änderungswesen / ECO (E7): Übersicht, Anträge, Formular, Detail, Revisionen, Vergleich, Protokoll
+    liste += ["/aenderungswesen/", "/aenderungswesen/antraege/", "/aenderungswesen/antraege/neu/",
+              "/aenderungswesen/revisionen/", "/aenderungswesen/vergleich/", "/aenderungswesen/protokoll/"]
+    for start in ("/aenderungswesen/antraege/", "/aenderungswesen/revisionen/"):
+        page.goto(basis + start)
+        for href in page.locator(f'main a[href^="{start}"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+            href = href.split("?")[0]
+            if href.rstrip("/").split("/")[-1].isdigit() and href not in liste:
+                liste.append(href)
+                if start == "/aenderungswesen/revisionen/":
+                    page.goto(basis + href)  # Vergleich mit den vorbelegten Revisionen aus dem Vergleichsformular
+                    liste += page.locator('main form[action="/aenderungswesen/vergleich/"]').evaluate_all(
+                        "els => els.slice(0, 1).map(f => f.getAttribute('action') + '?' +"
+                        " new URLSearchParams(new FormData(f)).toString())")
+                break
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):
