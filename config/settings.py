@@ -114,6 +114,7 @@ ERP_APPS = [
     "apps.pruefmittel",
     "apps.aenderungswesen",
     "apps.portale",
+    "apps.vertraege",
 ]
 
 INSTALLED_APPS = [
@@ -410,6 +411,10 @@ ERP_WORKFLOW_FRIST_STUNDEN = int(os.environ.get("ERP_WORKFLOW_FRIST_STUNDEN") or
 ERP_WORKFLOW_MAIL = os.environ.get("ERP_WORKFLOW_MAIL", "1").lower() in ("1", "true", "ja", "yes")
 ERP_BASIS_URL = os.environ.get("ERP_BASIS_URL", "")
 
+# Verträge (P5 Feature E9): E-Mail-Erinnerung an den Verantwortlichen bei fälligen Vertragsfristen über das
+# Standard-Versandpostfach (0 = nur Dashboard-Hinweise und Fristenkalender).
+ERP_VERTRAEGE_MAIL = os.environ.get("ERP_VERTRAEGE_MAIL", "1").lower() in ("1", "true", "ja", "yes")
+
 # Zeiterfassungs-Compliance (P4 Feature 11): Mindestgruppengröße anonymisierter Auswertungen, solange keine
 # Betriebsvereinbarung in Kraft ist (die Vereinbarung überschreibt den Wert), und Rückschau des täglichen
 # ArbZG-Prüflaufs in Tagen (nachträgliche Korrekturen werden so erneut bewertet).
@@ -558,7 +563,14 @@ SPECTACULAR_SETTINGS = {
                             "PortalRolleEnum": "apps.portale.models.PortalBenutzer.Rolle",
                             "PortalBestaetigungArtEnum": "apps.portale.models.Lieferantenbestaetigung.Art",
                             "PortalBestaetigungStatusEnum": "apps.portale.models.Lieferantenbestaetigung.Status",
-                            "PortalProtokollAktionEnum": "apps.portale.models.PortalProtokoll.Aktion"},
+                            "PortalProtokollAktionEnum": "apps.portale.models.PortalProtokoll.Aktion",
+                            "VertragStatusEnum": "apps.vertraege.models.Vertrag.Status",
+                            "VertragstypEnum": "apps.vertraege.models.Vertragstyp",
+                            "VertragAusrichtungEnum": "apps.vertraege.models.Vertrag.Ausrichtung",
+                            "VertragRhythmusEnum": "apps.vertraege.models.Vertrag.Rhythmus",
+                            "VertragKuendigerEnum": "apps.vertraege.models.Vertrag.Kuendiger",
+                            "VertragsfristArtEnum": "apps.vertraege.models.Vertragsfrist.Art",
+                            "VertragProtokollAktionEnum": "apps.vertraege.models.VertragProtokoll.Aktion"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)

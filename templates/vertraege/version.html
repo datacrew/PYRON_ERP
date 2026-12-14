@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Vertrag {{ v.nummer }} – Version {{ ver.version }}{% endblock %}
+{% block content %}
+{% include "vertraege/_nav.html" %}
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h2 class="h5 m-0"><a href="{% url 'vertraege:detail' v.pk %}">{{ v.nummer }}</a> · Version {{ ver.version }}</h2>
+    {% if ver.pruefsumme_ok %}<span class="badge text-bg-success">Prüfsumme gültig</span>{% else %}<span class="badge text-bg-danger">Prüfsumme ungültig</span>{% endif %}</div>
+  <dl class="row small mb-0">
+    <dt class="col-sm-3">Anlass</dt><dd class="col-sm-9">{{ ver.anlass }}</dd>
+    <dt class="col-sm-3">Zeitpunkt / Benutzer</dt><dd class="col-sm-9">{{ ver.zeitpunkt|date:"d.m.Y H:i" }} · {{ ver.benutzer|default:"System" }}</dd>
+    <dt class="col-sm-3">SHA-256</dt><dd class="col-sm-9 font-monospace text-break">{{ ver.pruefsumme }}</dd>
+    <dt class="col-sm-3">Vorgänger</dt><dd class="col-sm-9 font-monospace text-break">{{ ver.vorgaenger_pruefsumme|default:"– (erste Version)" }}</dd>
+  </dl></div></div>
+{% if vorher %}<div class="card mb-3"><div class="card-header small fw-semibold">Änderungen gegenüber Version {{ vorher.version }}</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Feld</th><th>vorher</th><th>nachher</th></tr></thead>
+<tbody>{% for feld, alt, neu in unterschiede %}<tr><td data-label="Feld">{{ feld }}</td><td data-label="vorher" class="text-break">{{ alt|default_if_none:"–" }}</td><td data-label="nachher" class="text-break fw-semibold">{{ neu|default_if_none:"–" }}</td></tr>
+{% empty %}<tr><td colspan="3" class="text-center text-muted">Keine Feldänderungen.</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<div class="card"><div class="card-header small fw-semibold">Vollständiger Vertragsstand</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><tbody>{% for feld, wert in stand %}<tr><td data-label="Feld" class="text-muted small">{{ feld }}</td><td data-label="Wert" class="text-break">{{ wert|default_if_none:"–" }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

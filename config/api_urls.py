@@ -61,6 +61,8 @@ from apps.aenderungswesen.api import (AntragViewSet as ECOAntragViewSet, ECOProt
                                       VergleichView as ECOVergleichView)
 from apps.portale.api import (BestaetigungViewSet as PortalBestaetigungViewSet, KennzahlenView as PortalKennzahlenView,
                               PortalBenutzerViewSet, ProtokollViewSet as PortalProtokollViewSet)
+from apps.vertraege.api import (KennzahlenView as VTKennzahlenView, VertragProtokollViewSet, VertragsartViewSet,
+                                VertragsfristViewSet, VertragViewSet)
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -155,6 +157,10 @@ router.register("aenderungswesen/protokoll", ECOProtokollViewSet, basename="eco-
 router.register("portale/benutzer", PortalBenutzerViewSet, basename="portal-benutzer")
 router.register("portale/bestaetigungen", PortalBestaetigungViewSet, basename="portal-bestaetigung")
 router.register("portale/protokoll", PortalProtokollViewSet, basename="portal-protokoll")
+router.register("vertraege/vertraege", VertragViewSet, basename="vt-vertrag")
+router.register("vertraege/fristen", VertragsfristViewSet, basename="vt-frist")
+router.register("vertraege/arten", VertragsartViewSet, basename="vt-art")
+router.register("vertraege/protokoll", VertragProtokollViewSet, basename="vt-protokoll")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")
@@ -207,6 +213,7 @@ urlpatterns = [
     path("aenderungswesen/revisionen/", ECORevisionenView.as_view(), name="aenderungswesen-revisionen"),
     path("aenderungswesen/vergleich/", ECOVergleichView.as_view(), name="aenderungswesen-vergleich"),
     path("portale/kennzahlen/", PortalKennzahlenView.as_view(), name="portale-kennzahlen"),
+    path("vertraege/kennzahlen/", VTKennzahlenView.as_view(), name="vertraege-kennzahlen"),
     path("rma/statistik/", RMAStatistikView.as_view(), name="rma-statistik"),
     path("berichte/", BerichtListeView.as_view(), name="berichte"),
     path("berichte/<str:code>/", BerichtAbrufView.as_view(), name="bericht-abruf"),

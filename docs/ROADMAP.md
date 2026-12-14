@@ -829,6 +829,16 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E8. Neue
 - offen/Grenzen: keine Zwei-Faktor-Anmeldung, keine Selbstregistrierung, ein Partner je Portalbenutzer, keine
   Portal-REST-API für Externe, kein Dokument-Upload durch Lieferanten
 
+### P5 / E9 – Vertragsverwaltung mit Fristen (**umgesetzt** auf Branch `feature/vertraege`)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E9. Neue App `apps/vertraege`.
+- ✅ Kunden-, Lieferanten- und sonstige Verträge mit Laufzeit, Mindestlaufzeit, Kündigungsfrist, Verlängerungsautomatik
+- ✅ Fristenberechnung inkl. Monatsende, Fristenkalender, täglicher Job mit Verlängerung/Beendigung und Erinnerung
+- ✅ Freigabe mit SHA-256-Nachweis, optional über Workflow `vertraege.freigabe`
+- ✅ Dokumente im DMS (Upload/Verknüpfung, versioniert), Vertragsblatt-PDF
+- ✅ Rechte-Modul `vertraege`, Profil Vertragsverwaltung, vertrauliche Verträge nur für berechtigte Gruppen
+- ✅ GoBD: Versionshistorie mit Hashkette, Verträge nicht löschbar, Protokoll per Trigger unveränderbar
+- offen/Grenzen: keine Währungsumrechnung in Kennzahlen, kein iCal-Export, keine Vertragsvorlagen
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

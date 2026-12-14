@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Verträge{% endblock %}
+{% block content %}
+{% include "vertraege/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="status">Status</label><select class="form-select form-select-sm" name="status" id="status">
+    <option value="laufend"{% if f.status == 'laufend' %} selected{% endif %}>offen (ohne beendet/storniert)</option>
+    <option value="alle"{% if f.status == 'alle' %} selected{% endif %}>alle</option>
+    {% for k, t in stati %}<option value="{{ k }}"{% if f.status == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="typ">Typ</label><select class="form-select form-select-sm" name="typ" id="typ"><option value="">alle</option>{% for k, t in typen %}<option value="{{ k }}"{% if f.typ == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="art">Vertragsart</label><select class="form-select form-select-sm" name="art" id="art"><option value="">alle</option>{% for a in arten %}<option value="{{ a.pk }}"{% if f.art == a.pk|stringformat:"s" %} selected{% endif %}>{{ a.bezeichnung }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" name="q" id="q" value="{{ f.q }}" placeholder="Nummer, Bezeichnung, Partner, Referenz"></div>
+  <div class="col-6 col-md-1"><div class="form-check"><input class="form-check-input" type="checkbox" name="mein" id="mein" value="1"{% if f.mein %} checked{% endif %}><label class="form-check-label small" for="mein">nur meine</label></div></div>
+  <div class="col-6 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Bezeichnung</th><th>Partner</th><th>Art</th><th>Laufzeit</th><th>Kündigungsfrist</th><th class="text-end">Betrag</th><th>Verantwortlich</th><th>Status</th></tr></thead>
+<tbody>{% for v in page_obj %}<tr>
+  <td data-label="Nummer"><a href="{% url 'vertraege:detail' v.pk %}">{{ v.nummer }}</a></td>
+  <td data-label="Bezeichnung">{{ v.titel }}{% if v.vertraulich %} <i class="bi bi-lock" title="vertraulich" aria-label="vertraulich"></i>{% endif %}</td>
+  <td data-label="Partner">{{ v.partner_name }}<div class="small text-muted">{{ v.get_typ_display }}</div></td>
+  <td data-label="Art" class="small">{{ v.art }}</td>
+  <td data-label="Laufzeit" class="small">{{ v.beginn|date:"d.m.Y" }} – {% if v.ende %}{{ v.ende|date:"d.m.Y" }}{% else %}unbefristet{% endif %}{% if v.automatische_verlaengerung %} <i class="bi bi-arrow-repeat" title="verlängert sich automatisch"></i>{% endif %}</td>
+  <td data-label="Kündigungsfrist" class="small">{{ v.kuendigungsfrist_text }}</td>
+  <td data-label="Betrag" class="text-end">{{ v.wert|floatformat:"2g" }} {{ v.waehrung }}<div class="small text-muted">{{ v.get_zahlungsrhythmus_display }}</div></td>
+  <td data-label="Verantwortlich" class="small">{{ v.verantwortlich|default:"–" }}</td>
+  <td data-label="Status">{% include "vertraege/_status.html" %}</td>
+</tr>{% empty %}<tr><td colspan="9" class="text-center text-muted">Keine Verträge.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

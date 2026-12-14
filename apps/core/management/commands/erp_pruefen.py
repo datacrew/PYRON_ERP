@@ -76,6 +76,9 @@ PFLICHT_TRIGGER = {
     "portal_protokoll_unveraenderlich": "portale_portalprotokoll",
     "portal_lb_gobd": "portale_lieferantenbestaetigung",
     "portal_benutzer_kein_loeschen": "portale_portalbenutzer",
+    "vt_vertrag_gobd": "vertraege_vertrag",
+    "vt_version_gobd": "vertraege_vertragversion",
+    "vt_protokoll_unveraenderlich": "vertraege_vertragprotokoll",
 }
 
 

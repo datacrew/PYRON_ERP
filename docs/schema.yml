@@ -22338,6 +22338,1074 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedTourList'
           description: ''
+  /api/v1/vertraege/arten/:
+    get:
+      operationId: vertraege_arten_list
+      description: Vertragsarten (Stammdaten). Nicht löschbar – nicht mehr benötigte
+        Arten deaktivieren.
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: code, bezeichnung.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: sortierung, code, bezeichnung.'
+        schema:
+          type: string
+      - name: typ
+        required: false
+        in: query
+        description: 'Zulässig: KUNDE, LIEFERANT, SONSTIG. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - vertraege
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVertragsartList'
+          description: ''
+    post:
+      operationId: vertraege_arten_create
+      description: Vertragsarten (Stammdaten). Nicht löschbar – nicht mehr benötigte
+        Arten deaktivieren.
+      tags:
+      - vertraege
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Vertragsart'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Vertragsart'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Vertragsart'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertragsart'
+          description: ''
+  /api/v1/vertraege/arten/{id}/:
+    get:
+      operationId: vertraege_arten_retrieve
+      description: Vertragsarten (Stammdaten). Nicht löschbar – nicht mehr benötigte
+        Arten deaktivieren.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertragsart identifiziert.
+        required: true
+      tags:
+      - vertraege
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertragsart'
+          description: ''
+    put:
+      operationId: vertraege_arten_update
+      description: Vertragsarten (Stammdaten). Nicht löschbar – nicht mehr benötigte
+        Arten deaktivieren.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertragsart identifiziert.
+        required: true
+      tags:
+      - vertraege
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Vertragsart'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Vertragsart'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Vertragsart'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertragsart'
+          description: ''
+    patch:
+      operationId: vertraege_arten_partial_update
+      description: Vertragsarten (Stammdaten). Nicht löschbar – nicht mehr benötigte
+        Arten deaktivieren.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertragsart identifiziert.
+        required: true
+      tags:
+      - vertraege
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVertragsart'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVertragsart'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVertragsart'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertragsart'
+          description: ''
+  /api/v1/vertraege/fristen/:
+    get:
+      operationId: vertraege_fristen_list
+      description: |-
+        Fristen aller Verträge (Fristenkalender): Kündigungs-, Verlängerungs-, End-, Wiedervorlage- und sonstige
+        Termine. ``faellig=true`` liefert offene Fristen laufender Verträge im Erinnerungszeitraum oder überfällig.
+      parameters:
+      - name: art
+        required: false
+        in: query
+        description: 'Zulässig: KUENDIGUNG, VERLAENGERUNG, ENDE, MINDESTLAUFZEIT,
+          WIEDERVORLAGE, SONSTIG. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: automatisch
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: datum_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: datum_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: erledigt
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: faellig
+        required: false
+        in: query
+        description: Nur offene Fristen im Erinnerungszeitraum bzw. überfällig
+        schema:
+          type: boolean
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: bezeichnung, vertrag__nummer, vertrag__titel.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: datum, erinnern_ab.'
+        schema:
+          type: string
+      - name: verantwortlich
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: vertrag
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      tags:
+      - vertraege
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVertragsfristList'
+          description: ''
+  /api/v1/vertraege/fristen/{id}/:
+    get:
+      operationId: vertraege_fristen_retrieve
+      description: |-
+        Fristen aller Verträge (Fristenkalender): Kündigungs-, Verlängerungs-, End-, Wiedervorlage- und sonstige
+        Termine. ``faellig=true`` liefert offene Fristen laufender Verträge im Erinnerungszeitraum oder überfällig.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertragsfrist identifiziert.
+        required: true
+      tags:
+      - vertraege
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertragsfrist'
+          description: ''
+  /api/v1/vertraege/fristen/{id}/erledigen/:
+    post:
+      operationId: vertraege_fristen_erledigen_create
+      description: |-
+        Fristen aller Verträge (Fristenkalender): Kündigungs-, Verlängerungs-, End-, Wiedervorlage- und sonstige
+        Termine. ``faellig=true`` liefert offene Fristen laufender Verträge im Erinnerungszeitraum oder überfällig.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertragsfrist identifiziert.
+        required: true
+      tags:
+      - vertraege
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VertragsfristErledigen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VertragsfristErledigen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VertragsfristErledigen'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertragsfrist'
+          description: ''
+  /api/v1/vertraege/kennzahlen/:
+    get:
+      operationId: vertraege_kennzahlen_retrieve
+      description: Kennzahlen der Vertragsübersicht.
+      parameters:
+      - in: query
+        name: stichtag
+        schema:
+          type: string
+          format: date
+        description: 'Standard: heute'
+      tags:
+      - vertraege
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VertragKennzahlen'
+          description: ''
+  /api/v1/vertraege/protokoll/:
+    get:
+      operationId: vertraege_protokoll_list
+      description: Unveränderliches Änderungsprotokoll der Vertragsverwaltung.
+      parameters:
+      - name: aktion
+        required: false
+        in: query
+        description: 'Zulässig: ANGELEGT, GEAENDERT, FREIGEGEBEN, GEKUENDIGT, VERLAENGERT,
+          BEENDET, STORNIERT, FRIST, ERINNERT, DOKUMENT, PRUEFLAUF. Mehrere Werte
+          mit Komma.'
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: bezug, text.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt.'
+        schema:
+          type: string
+      - name: vertrag
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      tags:
+      - vertraege
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVertragProtokollList'
+          description: ''
+  /api/v1/vertraege/protokoll/{id}/:
+    get:
+      operationId: vertraege_protokoll_retrieve
+      description: Unveränderliches Änderungsprotokoll der Vertragsverwaltung.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertragsprotokoll identifiziert.
+        required: true
+      tags:
+      - vertraege
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VertragProtokoll'
+          description: ''
+  /api/v1/vertraege/vertraege/:
+    get:
+      operationId: vertraege_vertraege_list
+      description: |-
+        Verträge mit Status Entwurf → Aktiv → Gekündigt → Beendet (bzw. Storniert). Jede Änderung schreibt eine
+        unveränderliche Version (Hashkette); Verträge sind nicht löschbar.
+      parameters:
+      - name: art
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: automatische_verlaengerung
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: ende_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: ende_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: partner
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, titel, referenz, partner__name,
+          partner_text.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: nummer, beginn, ende, wert, erstellt_am, geaendert_am.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: ENTWURF, AKTIV, GEKUENDIGT, BEENDET, STORNIERT. Mehrere
+          Werte mit Komma.'
+        schema:
+          type: string
+      - name: typ
+        required: false
+        in: query
+        description: 'Zulässig: KUNDE, LIEFERANT, SONSTIG. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: verantwortlich
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      tags:
+      - vertraege
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVertragList'
+          description: ''
+    post:
+      operationId: vertraege_vertraege_create
+      description: Vertrag als Entwurf anlegen – die Nummer kommt aus dem Nummernkreis
+        „VERTRAG“.
+      tags:
+      - vertraege
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Vertrag'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Vertrag'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Vertrag'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertrag'
+          description: ''
+  /api/v1/vertraege/vertraege/{id}/:
+    get:
+      operationId: vertraege_vertraege_retrieve
+      description: |-
+        Verträge mit Status Entwurf → Aktiv → Gekündigt → Beendet (bzw. Storniert). Jede Änderung schreibt eine
+        unveränderliche Version (Hashkette); Verträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertrag identifiziert.
+        required: true
+      tags:
+      - vertraege
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertrag'
+          description: ''
+    put:
+      operationId: vertraege_vertraege_update
+      description: Stammdaten ändern (Entwurf, aktiv, gekündigt) – jede Änderung erzeugt
+        eine neue Version.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertrag identifiziert.
+        required: true
+      tags:
+      - vertraege
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VertragAenderung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VertragAenderung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VertragAenderung'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertrag'
+          description: ''
+    patch:
+      operationId: vertraege_vertraege_partial_update
+      description: |-
+        Verträge mit Status Entwurf → Aktiv → Gekündigt → Beendet (bzw. Storniert). Jede Änderung schreibt eine
+        unveränderliche Version (Hashkette); Verträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertrag identifiziert.
+        required: true
+      tags:
+      - vertraege
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVertragAenderung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVertragAenderung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVertragAenderung'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertrag'
+          description: ''
+  /api/v1/vertraege/vertraege/{id}/beenden/:
+    post:
+      operationId: vertraege_vertraege_beenden_create
+      description: |-
+        Verträge mit Status Entwurf → Aktiv → Gekündigt → Beendet (bzw. Storniert). Jede Änderung schreibt eine
+        unveränderliche Version (Hashkette); Verträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertrag identifiziert.
+        required: true
+      tags:
+      - vertraege
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VertragBeendigung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VertragBeendigung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VertragBeendigung'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertrag'
+          description: ''
+  /api/v1/vertraege/vertraege/{id}/dokumente/:
+    get:
+      operationId: vertraege_vertraege_dokumente_list
+      description: |-
+        Verträge mit Status Entwurf → Aktiv → Gekündigt → Beendet (bzw. Storniert). Jede Änderung schreibt eine
+        unveränderliche Version (Hashkette); Verträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertrag identifiziert.
+        required: true
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      tags:
+      - vertraege
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVertragDokumentList'
+          description: ''
+    post:
+      operationId: vertraege_vertraege_dokumente_create
+      description: Vorhandenes DMS-Dokument (ID) mit dem Vertrag verknüpfen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertrag identifiziert.
+        required: true
+      tags:
+      - vertraege
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VertragDokument'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VertragDokument'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VertragDokument'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VertragDokument'
+          description: ''
+  /api/v1/vertraege/vertraege/{id}/freigeben/:
+    post:
+      operationId: vertraege_vertraege_freigeben_create
+      description: |-
+        Entwurf → aktiv (Freigabe-Nachweis mit SHA-256). Mit aktiver Workflow-Definition „vertraege.freigabe“
+        nur nach genehmigter Freigabe.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertrag identifiziert.
+        required: true
+      tags:
+      - vertraege
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertrag'
+          description: ''
+  /api/v1/vertraege/vertraege/{id}/fristen/:
+    get:
+      operationId: vertraege_vertraege_fristen_list
+      description: |-
+        Verträge mit Status Entwurf → Aktiv → Gekündigt → Beendet (bzw. Storniert). Jede Änderung schreibt eine
+        unveränderliche Version (Hashkette); Verträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertrag identifiziert.
+        required: true
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      tags:
+      - vertraege
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVertragsfristList'
+          description: ''
+    post:
+      operationId: vertraege_vertraege_fristen_create
+      description: Sonstige Frist oder Wiedervorlage manuell anlegen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertrag identifiziert.
+        required: true
+      tags:
+      - vertraege
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VertragsfristNeu'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VertragsfristNeu'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VertragsfristNeu'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertragsfrist'
+          description: ''
+  /api/v1/vertraege/vertraege/{id}/kuendigen/:
+    post:
+      operationId: vertraege_vertraege_kuendigen_create
+      description: |-
+        Verträge mit Status Entwurf → Aktiv → Gekündigt → Beendet (bzw. Storniert). Jede Änderung schreibt eine
+        unveränderliche Version (Hashkette); Verträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertrag identifiziert.
+        required: true
+      tags:
+      - vertraege
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VertragKuendigung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VertragKuendigung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VertragKuendigung'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertrag'
+          description: ''
+  /api/v1/vertraege/vertraege/{id}/pdf/:
+    get:
+      operationId: vertraege_vertraege_pdf_retrieve
+      description: |-
+        Verträge mit Status Entwurf → Aktiv → Gekündigt → Beendet (bzw. Storniert). Jede Änderung schreibt eine
+        unveränderliche Version (Hashkette); Verträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertrag identifiziert.
+        required: true
+      tags:
+      - vertraege
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/vertraege/vertraege/{id}/stornieren/:
+    post:
+      operationId: vertraege_vertraege_stornieren_create
+      description: |-
+        Verträge mit Status Entwurf → Aktiv → Gekündigt → Beendet (bzw. Storniert). Jede Änderung schreibt eine
+        unveränderliche Version (Hashkette); Verträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertrag identifiziert.
+        required: true
+      tags:
+      - vertraege
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VertragGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VertragGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VertragGrund'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertrag'
+          description: ''
+  /api/v1/vertraege/vertraege/{id}/verlaengern/:
+    post:
+      operationId: vertraege_vertraege_verlaengern_create
+      description: |-
+        Verträge mit Status Entwurf → Aktiv → Gekündigt → Beendet (bzw. Storniert). Jede Änderung schreibt eine
+        unveränderliche Version (Hashkette); Verträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertrag identifiziert.
+        required: true
+      tags:
+      - vertraege
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VertragVerlaengerung'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VertragVerlaengerung'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VertragVerlaengerung'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vertrag'
+          description: ''
+  /api/v1/vertraege/vertraege/{id}/versionen/:
+    get:
+      operationId: vertraege_vertraege_versionen_list
+      description: Versionshistorie (neueste zuerst) mit vollständigem Vertragsstand
+        und Prüfsummen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Vertrag identifiziert.
+        required: true
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      tags:
+      - vertraege
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVertragVersionList'
+          description: ''
   /api/v1/vertrieb/auftraege/:
     get:
       operationId: vertrieb_auftraege_list
@@ -40029,6 +41097,216 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Verstoss'
+    PaginatedVertragDokumentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/VertragDokument'
+    PaginatedVertragList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vertrag'
+    PaginatedVertragProtokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/VertragProtokoll'
+    PaginatedVertragVersionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/VertragVersion'
+    PaginatedVertragsartList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vertragsart'
+    PaginatedVertragsfristList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vertragsfrist'
     PaginatedVertretungList:
       type: object
       required:
@@ -43846,6 +45124,268 @@ components:
           format: date-time
           readOnly: true
           title: Geändert am
+    PatchedVertragAenderung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+          title: Vertragsnummer
+        titel:
+          type: string
+          title: Bezeichnung
+          maxLength: 200
+        typ:
+          allOf:
+          - $ref: '#/components/schemas/VertragstypEnum'
+          title: Vertragstyp
+        art:
+          type: integer
+          title: Vertragsart
+        partner:
+          type: integer
+          nullable: true
+          title: Vertragspartner
+          description: Pflicht bei Kunden- und Lieferantenverträgen
+        partner_text:
+          type: string
+          title: Vertragspartner (Freitext)
+          description: Für sonstige Verträge ohne Geschäftspartner, z. B. Vermieter,
+            Versicherung, Behörde
+          maxLength: 200
+        referenz:
+          type: string
+          title: Vertragsnummer des Partners
+          maxLength: 100
+        beschreibung:
+          type: string
+          title: Gegenstand / Beschreibung
+        beginn:
+          type: string
+          format: date
+          title: Vertragsbeginn
+        laufzeit_monate:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Erstlaufzeit (Monate)
+          description: Leer und ohne Vertragsende = unbefristet. Ohne Vertragsende
+            wird das Ende aus Beginn + Erstlaufzeit berechnet.
+        ende:
+          type: string
+          format: date
+          nullable: true
+          title: Laufzeitende
+          description: Ende der aktuellen Laufzeit (bei Verlängerung wird es fortgeschrieben)
+        mindestlaufzeit_monate:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Mindestlaufzeit (Monate)
+          description: Bei unbefristeten Verträgen frühestens nach Ablauf kündbar
+        kuendigungsfrist_wert:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Kündigungsfrist
+        kuendigungsfrist_einheit:
+          allOf:
+          - $ref: '#/components/schemas/WartungsintervallEinheitEnum'
+          title: Einheit
+        kuendigung_ausrichtung:
+          allOf:
+          - $ref: '#/components/schemas/VertragAusrichtungEnum'
+          title: Kündbar (unbefristet)
+          description: |-
+            Termin, zu dem ein unbefristeter Vertrag gekündigt werden kann. Befristete Verträge sind zum Laufzeitende kündbar.
+
+            * `JEDERZEIT` - jederzeit
+            * `MONATSENDE` - zum Monatsende
+            * `QUARTALSENDE` - zum Quartalsende
+            * `HALBJAHRESENDE` - zum Halbjahresende
+            * `JAHRESENDE` - zum Jahresende
+        automatische_verlaengerung:
+          type: boolean
+          title: Verlängert sich automatisch
+          description: Ohne fristgerechte Kündigung verlängert sich die Laufzeit zum
+            Laufzeitende automatisch
+        verlaengerung_monate:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Verlängerung um (Monate)
+        wert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Betrag (netto)
+          description: Betrag je Zahlung gemäß Zahlungsrhythmus; bei „einmalig“ Gesamtwert
+        waehrung:
+          type: string
+          title: Währung
+          maxLength: 3
+        zahlungsrhythmus:
+          $ref: '#/components/schemas/VertragRhythmusEnum'
+        verantwortlich:
+          type: integer
+          nullable: true
+        erinnerung_tage:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Erinnerung (Tage vorher)
+          description: So viele Tage vor einer Frist erinnert die Fristenüberwachung
+            den Verantwortlichen
+        wiedervorlage:
+          type: string
+          format: date
+          nullable: true
+        wiedervorlage_text:
+          type: string
+          title: Wiedervorlage-Grund
+          maxLength: 200
+        vertraulich:
+          type: boolean
+          description: Nur für Verantwortliche, Ersteller, Mitglieder berechtigter
+            Gruppen und Administratoren sichtbar
+        gruppen:
+          type: array
+          items:
+            type: integer
+            title: Berechtigte Gruppen
+          title: Berechtigte Gruppen
+          description: Gruppen, die einen vertraulichen Vertrag sehen dürfen
+        partner_name:
+          type: string
+          readOnly: true
+        art_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/VertragStatusEnum'
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        kuendigungsfrist_text:
+          type: string
+          readOnly: true
+        jahreswert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          readOnly: true
+        naechster_kuendigungstermin:
+          type: string
+          nullable: true
+          readOnly: true
+        letzter_kuendigungstag:
+          type: string
+          nullable: true
+          readOnly: true
+        gekuendigt_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Kündigung zugegangen am
+        gekuendigt_durch:
+          allOf:
+          - $ref: '#/components/schemas/VertragKuendigerEnum'
+          readOnly: true
+          title: Gekündigt
+        kuendigung_zum:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Kündigung wirksam zum
+        kuendigung_grund:
+          type: string
+          readOnly: true
+          title: Kündigungsgrund
+        beendet_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        freigegeben_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        freigegeben_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        nachweis_pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme (SHA-256)
+        nachweis_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Angelegt von
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Angelegt am
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+        anlass:
+          type: string
+          writeOnly: true
+          description: Anlass der Änderung für die Versionshistorie (z. B. Nachtrag
+            Nr. 2)
+          maxLength: 200
+    PatchedVertragsart:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          title: Kürzel
+          maxLength: 20
+        bezeichnung:
+          type: string
+          maxLength: 100
+        typ:
+          title: Üblicher Vertragstyp
+          description: |-
+            Vorbelegung beim Anlegen (leer = beliebig)
+
+            * `KUNDE` - Kundenvertrag
+            * `LIEFERANT` - Lieferantenvertrag
+            * `SONSTIG` - Sonstiger Vertrag
+          oneOf:
+          - $ref: '#/components/schemas/VertragstypEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        beschreibung:
+          type: string
+          maxLength: 300
+        aktiv:
+          type: boolean
+        sortierung:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
     PatchedVorschlagAendern:
       type: object
       properties:
@@ -45731,6 +47271,7 @@ components:
       - dms.rechnung
       - fibu.eingangsrechnung
       - rma.genehmigung
+      - vertraege.freigabe
       type: string
       description: |-
         * `einkauf.bestellung` - Bestellfreigabe
@@ -45738,6 +47279,7 @@ components:
         * `dms.rechnung` - Rechnungsfreigabe (DMS)
         * `fibu.eingangsrechnung` - Rechnungsfreigabe (Fibu)
         * `rma.genehmigung` - Retourengenehmigung (RMA)
+        * `vertraege.freigabe` - Vertragsfreigabe
     Pruefmittel:
       type: object
       properties:
@@ -49652,6 +51194,966 @@ components:
       - stellungnahme
       - text
       - wert
+    Vertrag:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+          title: Vertragsnummer
+        titel:
+          type: string
+          title: Bezeichnung
+          maxLength: 200
+        typ:
+          allOf:
+          - $ref: '#/components/schemas/VertragstypEnum'
+          title: Vertragstyp
+        art:
+          type: integer
+          title: Vertragsart
+        partner:
+          type: integer
+          nullable: true
+          title: Vertragspartner
+          description: Pflicht bei Kunden- und Lieferantenverträgen
+        partner_text:
+          type: string
+          title: Vertragspartner (Freitext)
+          description: Für sonstige Verträge ohne Geschäftspartner, z. B. Vermieter,
+            Versicherung, Behörde
+          maxLength: 200
+        referenz:
+          type: string
+          title: Vertragsnummer des Partners
+          maxLength: 100
+        beschreibung:
+          type: string
+          title: Gegenstand / Beschreibung
+        beginn:
+          type: string
+          format: date
+          title: Vertragsbeginn
+        laufzeit_monate:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Erstlaufzeit (Monate)
+          description: Leer und ohne Vertragsende = unbefristet. Ohne Vertragsende
+            wird das Ende aus Beginn + Erstlaufzeit berechnet.
+        ende:
+          type: string
+          format: date
+          nullable: true
+          title: Laufzeitende
+          description: Ende der aktuellen Laufzeit (bei Verlängerung wird es fortgeschrieben)
+        mindestlaufzeit_monate:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Mindestlaufzeit (Monate)
+          description: Bei unbefristeten Verträgen frühestens nach Ablauf kündbar
+        kuendigungsfrist_wert:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Kündigungsfrist
+        kuendigungsfrist_einheit:
+          allOf:
+          - $ref: '#/components/schemas/WartungsintervallEinheitEnum'
+          title: Einheit
+        kuendigung_ausrichtung:
+          allOf:
+          - $ref: '#/components/schemas/VertragAusrichtungEnum'
+          title: Kündbar (unbefristet)
+          description: |-
+            Termin, zu dem ein unbefristeter Vertrag gekündigt werden kann. Befristete Verträge sind zum Laufzeitende kündbar.
+
+            * `JEDERZEIT` - jederzeit
+            * `MONATSENDE` - zum Monatsende
+            * `QUARTALSENDE` - zum Quartalsende
+            * `HALBJAHRESENDE` - zum Halbjahresende
+            * `JAHRESENDE` - zum Jahresende
+        automatische_verlaengerung:
+          type: boolean
+          title: Verlängert sich automatisch
+          description: Ohne fristgerechte Kündigung verlängert sich die Laufzeit zum
+            Laufzeitende automatisch
+        verlaengerung_monate:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Verlängerung um (Monate)
+        wert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Betrag (netto)
+          description: Betrag je Zahlung gemäß Zahlungsrhythmus; bei „einmalig“ Gesamtwert
+        waehrung:
+          type: string
+          title: Währung
+          maxLength: 3
+        zahlungsrhythmus:
+          $ref: '#/components/schemas/VertragRhythmusEnum'
+        verantwortlich:
+          type: integer
+          nullable: true
+        erinnerung_tage:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Erinnerung (Tage vorher)
+          description: So viele Tage vor einer Frist erinnert die Fristenüberwachung
+            den Verantwortlichen
+        wiedervorlage:
+          type: string
+          format: date
+          nullable: true
+        wiedervorlage_text:
+          type: string
+          title: Wiedervorlage-Grund
+          maxLength: 200
+        vertraulich:
+          type: boolean
+          description: Nur für Verantwortliche, Ersteller, Mitglieder berechtigter
+            Gruppen und Administratoren sichtbar
+        gruppen:
+          type: array
+          items:
+            type: integer
+            title: Berechtigte Gruppen
+          title: Berechtigte Gruppen
+          description: Gruppen, die einen vertraulichen Vertrag sehen dürfen
+        partner_name:
+          type: string
+          readOnly: true
+        art_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/VertragStatusEnum'
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        kuendigungsfrist_text:
+          type: string
+          readOnly: true
+        jahreswert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          readOnly: true
+        naechster_kuendigungstermin:
+          type: string
+          nullable: true
+          readOnly: true
+        letzter_kuendigungstag:
+          type: string
+          nullable: true
+          readOnly: true
+        gekuendigt_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Kündigung zugegangen am
+        gekuendigt_durch:
+          allOf:
+          - $ref: '#/components/schemas/VertragKuendigerEnum'
+          readOnly: true
+          title: Gekündigt
+        kuendigung_zum:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Kündigung wirksam zum
+        kuendigung_grund:
+          type: string
+          readOnly: true
+          title: Kündigungsgrund
+        beendet_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        freigegeben_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        freigegeben_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        nachweis_pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme (SHA-256)
+        nachweis_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Angelegt von
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Angelegt am
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+      required:
+      - art
+      - art_code
+      - beendet_am
+      - beginn
+      - erstellt_am
+      - erstellt_von
+      - freigegeben_am
+      - freigegeben_von
+      - geaendert_am
+      - gekuendigt_am
+      - gekuendigt_durch
+      - id
+      - jahreswert
+      - kuendigung_grund
+      - kuendigung_zum
+      - kuendigungsfrist_text
+      - letzter_kuendigungstag
+      - nachweis_ok
+      - nachweis_pruefsumme
+      - naechster_kuendigungstermin
+      - nummer
+      - partner_name
+      - status
+      - titel
+      - version
+    VertragAenderung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+          title: Vertragsnummer
+        titel:
+          type: string
+          title: Bezeichnung
+          maxLength: 200
+        typ:
+          allOf:
+          - $ref: '#/components/schemas/VertragstypEnum'
+          title: Vertragstyp
+        art:
+          type: integer
+          title: Vertragsart
+        partner:
+          type: integer
+          nullable: true
+          title: Vertragspartner
+          description: Pflicht bei Kunden- und Lieferantenverträgen
+        partner_text:
+          type: string
+          title: Vertragspartner (Freitext)
+          description: Für sonstige Verträge ohne Geschäftspartner, z. B. Vermieter,
+            Versicherung, Behörde
+          maxLength: 200
+        referenz:
+          type: string
+          title: Vertragsnummer des Partners
+          maxLength: 100
+        beschreibung:
+          type: string
+          title: Gegenstand / Beschreibung
+        beginn:
+          type: string
+          format: date
+          title: Vertragsbeginn
+        laufzeit_monate:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Erstlaufzeit (Monate)
+          description: Leer und ohne Vertragsende = unbefristet. Ohne Vertragsende
+            wird das Ende aus Beginn + Erstlaufzeit berechnet.
+        ende:
+          type: string
+          format: date
+          nullable: true
+          title: Laufzeitende
+          description: Ende der aktuellen Laufzeit (bei Verlängerung wird es fortgeschrieben)
+        mindestlaufzeit_monate:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Mindestlaufzeit (Monate)
+          description: Bei unbefristeten Verträgen frühestens nach Ablauf kündbar
+        kuendigungsfrist_wert:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Kündigungsfrist
+        kuendigungsfrist_einheit:
+          allOf:
+          - $ref: '#/components/schemas/WartungsintervallEinheitEnum'
+          title: Einheit
+        kuendigung_ausrichtung:
+          allOf:
+          - $ref: '#/components/schemas/VertragAusrichtungEnum'
+          title: Kündbar (unbefristet)
+          description: |-
+            Termin, zu dem ein unbefristeter Vertrag gekündigt werden kann. Befristete Verträge sind zum Laufzeitende kündbar.
+
+            * `JEDERZEIT` - jederzeit
+            * `MONATSENDE` - zum Monatsende
+            * `QUARTALSENDE` - zum Quartalsende
+            * `HALBJAHRESENDE` - zum Halbjahresende
+            * `JAHRESENDE` - zum Jahresende
+        automatische_verlaengerung:
+          type: boolean
+          title: Verlängert sich automatisch
+          description: Ohne fristgerechte Kündigung verlängert sich die Laufzeit zum
+            Laufzeitende automatisch
+        verlaengerung_monate:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Verlängerung um (Monate)
+        wert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Betrag (netto)
+          description: Betrag je Zahlung gemäß Zahlungsrhythmus; bei „einmalig“ Gesamtwert
+        waehrung:
+          type: string
+          title: Währung
+          maxLength: 3
+        zahlungsrhythmus:
+          $ref: '#/components/schemas/VertragRhythmusEnum'
+        verantwortlich:
+          type: integer
+          nullable: true
+        erinnerung_tage:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Erinnerung (Tage vorher)
+          description: So viele Tage vor einer Frist erinnert die Fristenüberwachung
+            den Verantwortlichen
+        wiedervorlage:
+          type: string
+          format: date
+          nullable: true
+        wiedervorlage_text:
+          type: string
+          title: Wiedervorlage-Grund
+          maxLength: 200
+        vertraulich:
+          type: boolean
+          description: Nur für Verantwortliche, Ersteller, Mitglieder berechtigter
+            Gruppen und Administratoren sichtbar
+        gruppen:
+          type: array
+          items:
+            type: integer
+            title: Berechtigte Gruppen
+          title: Berechtigte Gruppen
+          description: Gruppen, die einen vertraulichen Vertrag sehen dürfen
+        partner_name:
+          type: string
+          readOnly: true
+        art_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/VertragStatusEnum'
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        kuendigungsfrist_text:
+          type: string
+          readOnly: true
+        jahreswert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          readOnly: true
+        naechster_kuendigungstermin:
+          type: string
+          nullable: true
+          readOnly: true
+        letzter_kuendigungstag:
+          type: string
+          nullable: true
+          readOnly: true
+        gekuendigt_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Kündigung zugegangen am
+        gekuendigt_durch:
+          allOf:
+          - $ref: '#/components/schemas/VertragKuendigerEnum'
+          readOnly: true
+          title: Gekündigt
+        kuendigung_zum:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Kündigung wirksam zum
+        kuendigung_grund:
+          type: string
+          readOnly: true
+          title: Kündigungsgrund
+        beendet_am:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        freigegeben_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        freigegeben_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        nachweis_pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme (SHA-256)
+        nachweis_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Angelegt von
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Angelegt am
+        geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Geändert am
+        anlass:
+          type: string
+          writeOnly: true
+          description: Anlass der Änderung für die Versionshistorie (z. B. Nachtrag
+            Nr. 2)
+          maxLength: 200
+      required:
+      - art
+      - art_code
+      - beendet_am
+      - beginn
+      - erstellt_am
+      - erstellt_von
+      - freigegeben_am
+      - freigegeben_von
+      - geaendert_am
+      - gekuendigt_am
+      - gekuendigt_durch
+      - id
+      - jahreswert
+      - kuendigung_grund
+      - kuendigung_zum
+      - kuendigungsfrist_text
+      - letzter_kuendigungstag
+      - nachweis_ok
+      - nachweis_pruefsumme
+      - naechster_kuendigungstermin
+      - nummer
+      - partner_name
+      - status
+      - titel
+      - version
+    VertragAusrichtungEnum:
+      enum:
+      - JEDERZEIT
+      - MONATSENDE
+      - QUARTALSENDE
+      - HALBJAHRESENDE
+      - JAHRESENDE
+      type: string
+      description: |-
+        * `JEDERZEIT` - jederzeit
+        * `MONATSENDE` - zum Monatsende
+        * `QUARTALSENDE` - zum Quartalsende
+        * `HALBJAHRESENDE` - zum Halbjahresende
+        * `JAHRESENDE` - zum Jahresende
+    VertragBeendigung:
+      type: object
+      properties:
+        datum:
+          type: string
+          format: date
+          nullable: true
+        grund:
+          type: string
+          default: ''
+          maxLength: 300
+    VertragDokument:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        dokument:
+          type: integer
+          title: DMS-Dokument
+        dokument_nummer:
+          type: string
+          readOnly: true
+        dokument_titel:
+          type: string
+          readOnly: true
+        bemerkung:
+          type: string
+          maxLength: 200
+        verknuepft_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        verknuepft_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Verknüpft am
+      required:
+      - dokument
+      - dokument_nummer
+      - dokument_titel
+      - id
+      - verknuepft_am
+      - verknuepft_von
+    VertragGrund:
+      type: object
+      properties:
+        grund:
+          type: string
+          maxLength: 300
+      required:
+      - grund
+    VertragKennzahlen:
+      type: object
+      properties:
+        entwurf:
+          type: integer
+        aktiv:
+          type: integer
+        gekuendigt:
+          type: integer
+        endet_90:
+          type: integer
+          description: Laufende Verträge ohne Verlängerungsautomatik, die in 90 Tagen
+            enden
+        fristen_ueberfaellig:
+          type: integer
+        fristen_bald:
+          type: integer
+          description: Offene Fristen im Erinnerungszeitraum
+        jahreswert_kunden:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          description: Jahreswert laufender Kundenverträge (nur EUR)
+        jahreswert_lieferanten:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          description: Jahreswert laufender Lieferanten- und sonstiger Verträge (nur
+            EUR)
+      required:
+      - aktiv
+      - endet_90
+      - entwurf
+      - fristen_bald
+      - fristen_ueberfaellig
+      - gekuendigt
+      - jahreswert_kunden
+      - jahreswert_lieferanten
+    VertragKuendigerEnum:
+      enum:
+      - EIGEN
+      - PARTNER
+      - EINVERNEHMLICH
+      type: string
+      description: |-
+        * `EIGEN` - durch uns
+        * `PARTNER` - durch den Vertragspartner
+        * `EINVERNEHMLICH` - einvernehmlich (Aufhebung)
+    VertragKuendigung:
+      type: object
+      properties:
+        durch:
+          allOf:
+          - $ref: '#/components/schemas/VertragKuendigerEnum'
+          default: EIGEN
+        am:
+          type: string
+          format: date
+          nullable: true
+          description: 'Zugang der Kündigung (Standard: heute)'
+        zum:
+          type: string
+          format: date
+          nullable: true
+          description: 'Wirksam zum (Standard: nächstmöglicher fristgerechter Termin)'
+        grund:
+          type: string
+          default: ''
+          maxLength: 300
+    VertragProtokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/VertragProtokollAktionEnum'
+          readOnly: true
+        vertrag:
+          type: integer
+          readOnly: true
+          nullable: true
+        bezug:
+          type: string
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - aktion
+      - benutzer
+      - bezug
+      - id
+      - text
+      - vertrag
+      - zeitpunkt
+    VertragProtokollAktionEnum:
+      enum:
+      - ANGELEGT
+      - GEAENDERT
+      - FREIGEGEBEN
+      - GEKUENDIGT
+      - VERLAENGERT
+      - BEENDET
+      - STORNIERT
+      - FRIST
+      - ERINNERT
+      - DOKUMENT
+      - PRUEFLAUF
+      type: string
+      description: |-
+        * `ANGELEGT` - Vertrag angelegt
+        * `GEAENDERT` - Vertrag geändert
+        * `FREIGEGEBEN` - Freigegeben
+        * `GEKUENDIGT` - Gekündigt
+        * `VERLAENGERT` - Verlängert
+        * `BEENDET` - Beendet
+        * `STORNIERT` - Storniert
+        * `FRIST` - Frist angelegt/erledigt
+        * `ERINNERT` - Erinnerung versendet
+        * `DOKUMENT` - Dokument verknüpft/entfernt
+        * `PRUEFLAUF` - Fristenprüfung
+    VertragRhythmusEnum:
+      enum:
+      - EINMALIG
+      - MONATLICH
+      - QUARTAL
+      - HALBJAHR
+      - JAEHRLICH
+      type: string
+      description: |-
+        * `EINMALIG` - einmalig (Gesamtwert)
+        * `MONATLICH` - monatlich
+        * `QUARTAL` - vierteljährlich
+        * `HALBJAHR` - halbjährlich
+        * `JAEHRLICH` - jährlich
+    VertragStatusEnum:
+      enum:
+      - ENTWURF
+      - AKTIV
+      - GEKUENDIGT
+      - BEENDET
+      - STORNIERT
+      type: string
+      description: |-
+        * `ENTWURF` - Entwurf
+        * `AKTIV` - Aktiv
+        * `GEKUENDIGT` - Gekündigt (läuft aus)
+        * `BEENDET` - Beendet
+        * `STORNIERT` - Storniert
+    VertragVerlaengerung:
+      type: object
+      properties:
+        monate:
+          type: integer
+          maximum: 600
+          minimum: 1
+          nullable: true
+          description: 'Standard: Verlängerungsmonate des Vertrags'
+    VertragVersion:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        anlass:
+          type: string
+          readOnly: true
+        aenderungen:
+          readOnly: true
+          title: Geänderte Felder
+        stand:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        vorgaenger_pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme Vorgänger
+        pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme (SHA-256)
+        pruefsumme_ok:
+          type: boolean
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - aenderungen
+      - anlass
+      - benutzer
+      - id
+      - pruefsumme
+      - pruefsumme_ok
+      - stand
+      - version
+      - vorgaenger_pruefsumme
+      - zeitpunkt
+    Vertragsart:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          title: Kürzel
+          maxLength: 20
+        bezeichnung:
+          type: string
+          maxLength: 100
+        typ:
+          title: Üblicher Vertragstyp
+          description: |-
+            Vorbelegung beim Anlegen (leer = beliebig)
+
+            * `KUNDE` - Kundenvertrag
+            * `LIEFERANT` - Lieferantenvertrag
+            * `SONSTIG` - Sonstiger Vertrag
+          oneOf:
+          - $ref: '#/components/schemas/VertragstypEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        beschreibung:
+          type: string
+          maxLength: 300
+        aktiv:
+          type: boolean
+        sortierung:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - bezeichnung
+      - code
+      - id
+    Vertragsfrist:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        vertrag:
+          type: integer
+          readOnly: true
+        vertrag_nummer:
+          type: string
+          readOnly: true
+        art:
+          allOf:
+          - $ref: '#/components/schemas/VertragsfristArtEnum'
+          readOnly: true
+        datum:
+          type: string
+          format: date
+          readOnly: true
+          title: Fristdatum
+        bezeichnung:
+          type: string
+          readOnly: true
+        erinnern_ab:
+          type: string
+          format: date
+          readOnly: true
+        automatisch:
+          type: boolean
+          readOnly: true
+          title: Automatisch berechnet
+        erinnert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        erledigt:
+          type: boolean
+          readOnly: true
+        erledigt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        erledigt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        bemerkung:
+          type: string
+          readOnly: true
+        ampel:
+          type: string
+          readOnly: true
+      required:
+      - ampel
+      - art
+      - automatisch
+      - bemerkung
+      - bezeichnung
+      - datum
+      - erinnern_ab
+      - erinnert_am
+      - erledigt
+      - erledigt_am
+      - erledigt_von
+      - id
+      - vertrag
+      - vertrag_nummer
+    VertragsfristArtEnum:
+      enum:
+      - KUENDIGUNG
+      - VERLAENGERUNG
+      - ENDE
+      - MINDESTLAUFZEIT
+      - WIEDERVORLAGE
+      - SONSTIG
+      type: string
+      description: |-
+        * `KUENDIGUNG` - Kündigungsfrist
+        * `VERLAENGERUNG` - Automatische Verlängerung
+        * `ENDE` - Vertragsende
+        * `MINDESTLAUFZEIT` - Ende der Mindestlaufzeit
+        * `WIEDERVORLAGE` - Wiedervorlage
+        * `SONSTIG` - Sonstige Frist
+    VertragsfristErledigen:
+      type: object
+      properties:
+        bemerkung:
+          type: string
+          default: ''
+          maxLength: 300
+    VertragsfristNeu:
+      type: object
+      properties:
+        art:
+          allOf:
+          - $ref: '#/components/schemas/VertragsfristNeuArtEnum'
+          default: SONSTIG
+        datum:
+          type: string
+          format: date
+        bezeichnung:
+          type: string
+          maxLength: 200
+        erinnern_ab:
+          type: string
+          format: date
+          nullable: true
+        bemerkung:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - bezeichnung
+      - datum
+    VertragsfristNeuArtEnum:
+      enum:
+      - SONSTIG
+      - WIEDERVORLAGE
+      type: string
+      description: |-
+        * `SONSTIG` - Sonstige Frist
+        * `WIEDERVORLAGE` - Wiedervorlage
+    VertragstypEnum:
+      enum:
+      - KUNDE
+      - LIEFERANT
+      - SONSTIG
+      type: string
+      description: |-
+        * `KUNDE` - Kundenvertrag
+        * `LIEFERANT` - Lieferantenvertrag
+        * `SONSTIG` - Sonstiger Vertrag
     Vertretung:
       type: object
       properties:

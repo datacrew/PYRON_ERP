@@ -1,0 +1,7 @@
+<tr>
+  <td data-label="Datum" class="text-nowrap">{{ f.datum|date:"D d.m.Y" }}</td>
+  <td data-label="Frist" class="small">{{ f.get_art_display }}<div class="text-muted">{{ f.bezeichnung }}</div></td>
+  <td data-label="Vertrag"><a href="{% url 'vertraege:detail' f.vertrag_id %}#fristen">{{ f.vertrag.nummer }}</a> <span class="small">{{ f.vertrag.titel|truncatechars:40 }}</span><div class="small text-muted">{{ f.vertrag.partner_name }}</div></td>
+  <td data-label="Verantwortlich" class="small">{{ f.vertrag.verantwortlich|default:"–" }}</td>
+  <td data-label="Status">{% with ampel=f.ampel_heute %}{% include "vertraege/_ampel.html" %}{% endwith %}</td>
+</tr>

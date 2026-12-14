@@ -294,12 +294,12 @@ Ergänzt am 10.12.2026. Schätzungen in Personentagen (PT) als Spanne inkl. Test
 **Aufwand:** 5–8 PT
 
 **Abnahmekriterien:**
-- [ ] Verträge (Kunde/Lieferant/sonstige) mit Laufzeit, Kündigungsfrist, automatischer Verlängerung, Dokumenten im DMS
-- [ ] Fristenerinnerung über Workflows/Jobs
-- [ ] Tests: Fristberechnung inkl. Monatsende, Verlängerungslogik, Erinnerungsjob
-- [ ] Rechte: Vertragsrecht, vertrauliche Verträge nur für berechtigte Gruppen
-- [ ] GoBD: Vertragsdokumente versioniert im DMS
-- [ ] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
+- [x] Verträge (Kunde/Lieferant/sonstige) mit Laufzeit, Kündigungsfrist, automatischer Verlängerung, Dokumenten im DMS
+- [x] Fristenerinnerung über Workflows/Jobs
+- [x] Tests: Fristberechnung inkl. Monatsende, Verlängerungslogik, Erinnerungsjob
+- [x] Rechte: Vertragsrecht, vertrauliche Verträge nur für berechtigte Gruppen
+- [x] GoBD: Vertragsdokumente versioniert im DMS
+- [x] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
 
 ### E10 Zwei-Faktor-Anmeldung & Passwortrichtlinie
 **Aufwand:** 4–6 PT

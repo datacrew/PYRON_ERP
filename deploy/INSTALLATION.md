@@ -2587,3 +2587,39 @@ aufnehmen und `ERP_PORTAL_BASIS_URL=https://portal.firma.de` setzen. Beim native
 die Subdomain trennt zusätzlich die Cookies vollständig.
 
 Hinweis: Abschnitt 44 (Änderungswesen, Feature E7) ist bereits im Hauptzweig enthalten.
+
+## 46. Vertragsverwaltung mit Fristen (P5 / Feature E9)
+
+Die neue App **Verträge** verwaltet Kunden-, Lieferanten- und sonstige Verträge mit Laufzeit, Kündigungsfrist,
+Verlängerungsautomatik, Fristenkalender, Erinnerung, Freigabe (optional per Workflow), DMS-Dokumenten und
+Versionshistorie. Keine neuen Python-Pakete.
+
+Das Update bringt vier Migrationen:
+
+- `vertraege 0001_initial`: Tabellen `vertraege_vertragsart`, `vertraege_vertrag`, `vertraege_vertragversion`,
+  `vertraege_vertragsfrist`, `vertraege_vertragdokument` und `vertraege_vertragprotokoll`.
+- `vertraege 0002_gobd_trigger`: Trigger `vt_vertrag_gobd` (Verträge nicht löschbar, beendete/stornierte
+  unveränderbar, Freigabe-Nachweis festgeschrieben), `vt_version_gobd` (Hashkette, Versionen unveränderbar) und
+  `vt_protokoll_unveraenderlich`.
+- `vertraege 0003_grunddaten`: Nummernkreis `VERTRAG` (`V-JJJJ-nnnn`) und Standard-Vertragsarten.
+- `vertraege 0004_vertraulich`: Feld `vertraulich` und berechtigte Gruppen am Vertrag.
+
+Schritte:
+
+1. Code aktualisieren: `git pull`.
+2. Migrationen: `python manage.py migrate`.
+3. Grunddaten/Rechte: `python manage.py erp_grunddaten` (bzw. `erp_profile`): Modul `vertraege`, neues Profil
+   **Vertragsverwaltung**, erweiterte Profile Leitung, Einkauf, Vertrieb, Buchhaltung und Nur Lesen. Legt außerdem den
+   täglichen Zeitplan **„Verträge: Fristenüberwachung"** (Job `vertraege.fristen`) aktiv an; ohne Verträge bleibt er
+   wirkungslos.
+4. E-Mail-Erinnerungen gehen über das Standard-Versandpostfach; ohne aktives Versandpostfach erscheinen sie nur als
+   Dashboard-Hinweis. Abschalten mit `ERP_VERTRAEGE_MAIL=0` in `.env` (Standard `1`). Für Links in E-Mails
+   `ERP_BASIS_URL` setzen.
+5. Optional: unter **Workflows** eine Definition für den Prozess **„Vertragsfreigabe"** (`vertraege.freigabe`)
+   anlegen, z. B. ab einem Jahreswert – dann ist die Freigabe erst nach genehmigtem Workflow möglich.
+6. `python manage.py collectstatic --noinput`, Dienste (inkl. Job-Worker) neu starten.
+7. Prüfung: `python manage.py erp_pruefen` (drei zusätzliche `vt_`-Trigger).
+8. Optional für Test-/Vorführsysteme: `python manage.py vertraege_demodaten` (5 Verträge, davon einer vertraulich
+   für die Gruppe Leitung).
+
+Hinweis: Abschnitt 45 (Portale, Feature E8) ist ggf. noch nicht im Hauptzweig enthalten.

@@ -1,0 +1,11 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-file-earmark-text"></i> Verträge</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'core:hilfe_artikel' 'vertraege' %}"><i class="bi bi-question-circle"></i> Hilfe</a>
+  {% if darf_anlegen and aktiv == 'liste' or darf_anlegen and aktiv == 'index' %}<a class="btn btn-sm btn-primary" href="{% url 'vertraege:neu' %}"><i class="bi bi-plus"></i> Vertrag</a>{% endif %}
+  {% if darf_aendern and aktiv == 'arten' %}<a class="btn btn-sm btn-primary" href="{% url 'vertraege:art_neu' %}"><i class="bi bi-plus"></i> Vertragsart</a>{% endif %}</div></div>
+<ul class="nav nav-tabs small mb-3 flex-nowrap overflow-auto">
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'index' %}active{% endif %}" href="{% url 'vertraege:index' %}">Übersicht</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'liste' %}active{% endif %}" href="{% url 'vertraege:liste' %}">Verträge</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'kalender' %}active{% endif %}" href="{% url 'vertraege:kalender' %}">Fristenkalender</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'arten' %}active{% endif %}" href="{% url 'vertraege:arten' %}">Vertragsarten</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'protokoll' %}active{% endif %}" href="{% url 'vertraege:protokoll' %}">Protokoll</a></li>
+</ul>

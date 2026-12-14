@@ -1780,3 +1780,14 @@ editierbar, nicht Teil der Beleg-Prüfsumme).
 
 Die Portal-Sitzung nutzt das Django-Session-Backend mit eigenem Cookie (`ERP_PORTAL_COOKIE`, Pfad `/portal/`);
 Belege, Aufträge, offene Posten und Bestellungen werden nur gelesen (archivierte Beleg-PDFs mit Prüfsummenkontrolle).
+
+### Vertragsverwaltung mit Fristen (P5 / Feature E9, `apps/vertraege`)
+
+| Modell | Zweck / wichtige Felder |
+|---|---|
+| `Vertragsart` | Stammdaten: `code`, `bezeichnung`, `typ` (Vorschlag), `beschreibung`, `aktiv`, `sortierung` (Grunddaten u. a. RAHMEN, WARTUNG, MIETE, LIZENZ, VERSICHERUNG) |
+| `Vertrag` | Nummernkreis `VERTRAG` (`V-JJJJ-nnnn`): `titel`, `typ` (KUNDE/LIEFERANT/SONSTIG), `art`, `partner` (→ `stammdaten.Geschaeftspartner`) bzw. `partner_text`, `referenz`, `beschreibung`, `beginn`, `laufzeit_monate`, `ende`, `mindestlaufzeit_monate`, `kuendigungsfrist_wert` + `_einheit`, `kuendigung_ausrichtung`, `automatische_verlaengerung`, `verlaengerung_monate`, `wert`, `waehrung`, `zahlungsrhythmus`, `verantwortlich`, `vertraulich` + `gruppen` (→ `auth.Group`, berechtigte Gruppen), `erinnerung_tage`, `wiedervorlage`(+`_text`), `status` (ENTWURF/AKTIV/GEKUENDIGT/BEENDET/STORNIERT), Kündigungsfelder, `beendet_am`, `freigegeben_am`/`_von`, `nachweis` + `nachweis_pruefsumme` (SHA-256), `version`; Constraints `vt_ende_nach_beginn`, `vt_partner_noetig`; Trigger `vt_vertrag_gobd` (nicht löschbar, beendet/storniert unveränderbar, Freigabe-Nachweis festgeschrieben) |
+| `VertragVersion` | Versionshistorie: `vertrag`, `version` (lückenlos), `anlass`, `aenderungen` (JSON), `inhalt` (kanonisches JSON des Vertragsstands inkl. Gruppen), `vorgaenger_pruefsumme`, `pruefsumme` = SHA-256(Vorgänger + Inhalt), `benutzer`, `zeitpunkt`; Trigger `vt_version_gobd` (Hashkette, unveränderbar) |
+| `Vertragsfrist` | Termin: `vertrag`, `art` (KUENDIGUNG/VERLAENGERUNG/ENDE/MINDESTLAUFZEIT/WIEDERVORLAGE/SONSTIG), `datum`, `bezeichnung`, `erinnern_ab`, `automatisch` (aus Vertragsdaten berechnet), `erinnert_am` (einmalige Erinnerung), `erledigt` + `erledigt_am`/`_von`, `bemerkung` |
+| `VertragDokument` | Verknüpfung `vertrag` ↔ `dms.Dokument` (versioniert mit SHA-256 im DMS), `bemerkung`, `verknuepft_von`/`_am` |
+| `VertragProtokoll` | Änderungsprotokoll: `aktion`, `vertrag`, `bezug`, `text`, `benutzer`, `zeitpunkt`; Trigger `vt_protokoll_unveraenderlich` |
