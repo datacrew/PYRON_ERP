@@ -145,6 +145,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.core.middleware.AktuellerBenutzerMiddleware",
+    # P5 E10: erzwungener Passwortwechsel bzw. 2FA-Einrichtung nach Ablauf der Übergangsfrist
+    "apps.core.middleware.SicherheitMiddleware",
 ]
 
 # Entwicklung: django-debug-toolbar nur bei DEBUG=1 UND ERP_DEBUG_TOOLBAR=1 und nur, wenn das Paket aus
@@ -234,11 +236,30 @@ from config.ldap_konfig import ldap_einstellungen as _ldap_einstellungen  # noqa
 
 globals().update(_ldap_einstellungen(os.environ))
 
+# Sperre nach Fehlversuchen (P5 E10): das Sperr-Backend steht vor allen anderen und lehnt gesperrte Konten ab –
+# für Browser-Anmeldung, API-Basic-Auth und Token-Abruf, lokal wie LDAP. Es liefert selbst nie einen Benutzer.
+AUTHENTICATION_BACKENDS = ["apps.core.sicherheit_backend.SperrBackend", *AUTHENTICATION_BACKENDS]
+
+# Passwortrichtlinie (P5 E10): Mindestlänge, Zeichenklassen und Historie kommen aus der Sicherheitsrichtlinie
+# (Verwaltung → Sicherheit); die Startwerte unten gelten bis zur ersten Änderung in der Oberfläche.
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
+    {"NAME": "apps.core.passwort_validatoren.MindestlaengeValidator"},
+    {"NAME": "apps.core.passwort_validatoren.ZeichenklassenValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "apps.core.passwort_validatoren.HistorieValidator"},
 ]
+ERP_PASSWORT_MIN_LAENGE = int(os.environ.get("ERP_PASSWORT_MIN_LAENGE") or 12)
+ERP_PASSWORT_ZEICHENKLASSEN = int(os.environ.get("ERP_PASSWORT_ZEICHENKLASSEN") or 3)
+ERP_PASSWORT_HISTORIE = int(os.environ.get("ERP_PASSWORT_HISTORIE") or 5)
+ERP_PASSWORT_MAX_ALTER_TAGE = int(os.environ.get("ERP_PASSWORT_MAX_ALTER_TAGE") or 0)
+ERP_ANMELDUNG_SPERRE_VERSUCHE = int(os.environ.get("ERP_ANMELDUNG_SPERRE_VERSUCHE") or 5)
+ERP_ANMELDUNG_SPERRE_MINUTEN = int(os.environ.get("ERP_ANMELDUNG_SPERRE_MINUTEN") or 15)
+# Zwei-Faktor-Anmeldung (TOTP): Pflicht für Systemadministratoren und diese Berechtigungsprofile, Übergangsfrist
+ERP_2FA_SUPERUSER = _env_bool("ERP_2FA_SUPERUSER", True)
+ERP_2FA_GRUPPEN = _env_liste("ERP_2FA_GRUPPEN", "Administrator,Buchhaltung,Leitung")
+ERP_2FA_FRIST_TAGE = int(os.environ.get("ERP_2FA_FRIST_TAGE") or 14)
+ERP_2FA_AUSSTELLER = os.environ.get("ERP_2FA_AUSSTELLER", "PYRON ERP").strip() or "PYRON ERP"
 
 # Lokalisierung Deutschland
 # Gesetzlicher Mindestlohn (€/h) als Untergrenze der Akkord-/Zeitlohngarantie.
@@ -462,6 +483,10 @@ ERP_DMS_ABWEICHUNG_RECHTE = [tuple(r.split(".", 1)) for r in _env_liste(
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Schlüssel für die TOTP-Geheimnisse (P5 E10, beliebig lange Zufallszeichenkette, kommagetrennt für Rotation:
+# der erste verschlüsselt, alle entschlüsseln). Ohne Angabe wird er per HKDF aus SECRET_KEY abgeleitet.
+ERP_2FA_SCHLUESSEL = _env_oder_datei("ERP_2FA_SCHLUESSEL", "").strip()
+
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "core:dashboard"
 LOGOUT_REDIRECT_URL = "login"
@@ -470,7 +495,8 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.SessionAuthentication",
         "rest_framework.authentication.TokenAuthentication",
-        "rest_framework.authentication.BasicAuthentication",
+        # Basic-Auth mit Sperre/2FA-Regeln (P5 E10): Benutzer mit Zwei-Faktor-Anmeldung nutzen API-Token
+        "apps.core.api_auth.ErpBasicAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     # Standard für alle Listen: ?seite, ?seitengroesse (max. 500), Filter, ?q, ?sortierung – apps/core/api_standard.py

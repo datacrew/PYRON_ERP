@@ -1,8 +1,8 @@
 """REST-API v1 – alle Endpunkte mit Rechteprüfung pro Modul."""
 from django.urls import include, path
-from rest_framework.authtoken.views import obtain_auth_token
 from rest_framework.routers import DefaultRouter
 
+from apps.core.api_sicherheit import TokenAbrufView
 from apps.belege.api import BelegViewSet
 from apps.dms.api import DokumentViewSet, StapelViewSet, TagViewSet
 from apps.einkauf.api import (BestellungViewSet, BestellvorschlagViewSet, LieferantenartikelViewSet, PrognoselaufViewSet,
@@ -200,7 +200,8 @@ router.register("marktplaetze/klaerfaelle", KlaerfallViewSet, basename="mp-klaer
 router.register("marktplaetze/versandmeldungen", VersandmeldungViewSet, basename="mp-versandmeldung")
 
 urlpatterns = [
-    path("token/", obtain_auth_token, name="api-token"),
+    # P5 E10: Token-Abruf mit Sperre, Sicherheitsprotokoll und Zwei-Faktor-Code
+    path("token/", TokenAbrufView.as_view(), name="api-token"),
     path("shop/bestaende/", ShopBestaendeView.as_view(), name="shop-bestaende"),
     path("kapazitaet/auslastung/", KapazitaetAuslastungView.as_view(), name="kapazitaet-auslastung"),
     path("zeiterfassung/auswertung/", AuswertungView.as_view(), name="zeiterfassung-auswertung"),
