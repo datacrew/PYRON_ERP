@@ -411,6 +411,10 @@ ERP_WORKFLOW_FRIST_STUNDEN = int(os.environ.get("ERP_WORKFLOW_FRIST_STUNDEN") or
 ERP_WORKFLOW_MAIL = os.environ.get("ERP_WORKFLOW_MAIL", "1").lower() in ("1", "true", "ja", "yes")
 ERP_BASIS_URL = os.environ.get("ERP_BASIS_URL", "")
 
+# Verträge (P5 Feature E9): E-Mail-Erinnerung an den Verantwortlichen bei fälligen Vertragsfristen über das
+# Standard-Versandpostfach (0 = nur Dashboard-Hinweise und Fristenkalender).
+ERP_VERTRAEGE_MAIL = os.environ.get("ERP_VERTRAEGE_MAIL", "1").lower() in ("1", "true", "ja", "yes")
+
 # Zeiterfassungs-Compliance (P4 Feature 11): Mindestgruppengröße anonymisierter Auswertungen, solange keine
 # Betriebsvereinbarung in Kraft ist (die Vereinbarung überschreibt den Wert), und Rückschau des täglichen
 # ArbZG-Prüflaufs in Tagen (nachträgliche Korrekturen werden so erneut bewertet).
