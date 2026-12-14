@@ -105,7 +105,7 @@ Dieses Dokument ist die Übergabe an spätere Implementierungs-Chats. Im Brainst
 
 **Ziel:** Offene Punkte, Störungen und Besonderheiten strukturiert und nachvollziehbar von einer Schicht an die nächste übergeben.
 
-**Vorschlag Branch:** `feature/schichtuergabebuch`
+**Vorschlag Branch:** `feature/schichtuebergabebuch`
 
 **Umfang:**
 - Einträge je Produktionslinie, Arbeitsplatz oder Schicht.
