@@ -272,12 +272,12 @@ Ergänzt am 10.12.2026. Schätzungen in Personentagen (PT) als Spanne inkl. Test
 **Aufwand:** 8–12 PT
 
 **Abnahmekriterien:**
-- [ ] Revisionen für Stücklisten/Arbeitspläne, Änderungsantrag mit Freigabe-Workflow, Gültigkeit ab Datum/Charge
-- [ ] Fertigungsaufträge verwenden die gültige Revision; Vergleich zweier Revisionen
-- [ ] Tests: Revisionsauswahl, Freigabe, keine Änderung an laufenden FA
-- [ ] Rechte: Beantragen getrennt von Freigeben
-- [ ] GoBD: freigegebene Revisionen unveränderbar, Änderungshistorie vollständig
-- [ ] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
+- [x] Revisionen für Stücklisten/Arbeitspläne, Änderungsantrag mit Freigabe-Workflow, Gültigkeit ab Datum/Charge
+- [x] Fertigungsaufträge verwenden die gültige Revision; Vergleich zweier Revisionen
+- [x] Tests: Revisionsauswahl, Freigabe, keine Änderung an laufenden FA
+- [x] Rechte: Beantragen getrennt von Freigeben
+- [x] GoBD: freigegebene Revisionen unveränderbar, Änderungshistorie vollständig
+- [x] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
 
 ### E8 Kunden-/Lieferantenportal
 **Aufwand:** 12–18 PT

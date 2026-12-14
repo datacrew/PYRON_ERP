@@ -807,6 +807,16 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E6. Neue
 - ✅ GoBD: Kalibriernachweise sowie abgeschlossene 8D-Reports/EMPB per Trigger unveränderbar, QS-Protokoll
 - offen/Grenzen: keine MSA/GR&R, keine Prüfmittel-Ausleihe, kein PPAP-Paket, Anhänge nur über das DMS
 
+### P5 / E7 – Stücklistenrevisionen / Änderungswesen (ECO) (**umgesetzt** auf Branch `feature/aenderungswesen`)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E7. Neue App `apps/aenderungswesen`.
+- ✅ Revisionen für Stücklisten und Arbeitspläne mit Gültigkeit ab Datum oder Charge
+- ✅ Änderungsantrag mit Freigabe-Workflow und Vier-Augen-Prinzip, PDF mit Freigabenachweis
+- ✅ Fertigungsaufträge verwenden die gültige Revision; laufende FA bleiben unverändert
+- ✅ Vergleich zweier Revisionen (Oberfläche, API, PDF)
+- ✅ Rechte-Modul `aenderungswesen` (Beantragen getrennt von Freigeben), Profil Arbeitsvorbereitung
+- ✅ GoBD: freigegebene Revisionen und entschiedene Anträge per Trigger unveränderbar, Änderungsprotokoll
+- offen/Grenzen: keine mehrstufige Änderung über Baugruppen, ein offener Antrag je Erzeugnis
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

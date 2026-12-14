@@ -57,7 +57,7 @@ class FertigungsauftragSerializer(serializers.ModelSerializer):
     class Meta:
         model = Fertigungsauftrag
         fields = ["id", "nummer", "artikel", "stueckliste", "arbeitsplan", "menge", "starttermin", "termin", "status",
-                  "uebergeordnet", "ziel_lagerort", "bemerkung", "gut_menge", "ausschuss_menge", "freigegeben_am",
+                  "charge", "uebergeordnet", "ziel_lagerort", "bemerkung", "gut_menge", "ausschuss_menge", "freigegeben_am",
                   "abgeschlossen_am", "plan_start", "plan_ende", "terminiert_am", "terminierung",
                   "termin_gefaehrdet", "materialien", "arbeitsgaenge"]
         read_only_fields = ["nummer", "stueckliste", "arbeitsplan", "status", "uebergeordnet", "gut_menge",
@@ -70,14 +70,15 @@ class FertigungsauftragSerializer(serializers.ModelSerializer):
     def create(self, d):
         return services.fa_anlegen(d["artikel"], d["menge"], termin=d.get("termin"),
                                    starttermin=d.get("starttermin"), ziel_lagerort=d.get("ziel_lagerort"),
-                                   bemerkung=d.get("bemerkung", ""), benutzer=self.context["request"].user)
+                                   bemerkung=d.get("bemerkung", ""), charge=d.get("charge", ""),
+                                   benutzer=self.context["request"].user)
 
     def update(self, fa, d):
         if fa.status != Fertigungsauftrag.Status.ENTWURF:
             raise ProduktionFehler("Nur Entwürfe können geändert werden.")
         if "artikel" in d and d["artikel"] != fa.artikel:
             raise ProduktionFehler("Der Artikel eines Auftrags kann nicht geändert werden.")
-        for feld in ("menge", "starttermin", "termin", "ziel_lagerort", "bemerkung"):
+        for feld in ("menge", "starttermin", "termin", "ziel_lagerort", "bemerkung", "charge"):
             if feld in d:
                 setattr(fa, feld, d[feld])
         fa.save()

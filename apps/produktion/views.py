@@ -100,7 +100,8 @@ def neu(request):
         d = form.cleaned_data
         try:
             fa = services.fa_anlegen(d["artikel"], d["menge"], termin=d["termin"], starttermin=d["starttermin"],
-                                     ziel_lagerort=d["ziel_lagerort"], bemerkung=d["bemerkung"], benutzer=request.user)
+                                     ziel_lagerort=d["ziel_lagerort"], bemerkung=d["bemerkung"], charge=d["charge"],
+                                     benutzer=request.user)
             messages.success(request, f"Fertigungsauftrag {fa.nummer} angelegt (Entwurf).")
             return redirect("produktion:detail", fa.pk)
         except ProduktionFehler as exc:

@@ -1,0 +1,27 @@
+{# Vergleichstabelle; erwartet v (Ergebnis von services.vergleich) #}
+<div class="small mb-2"><span class="badge text-bg-success">{{ v.anzahl.neu }} neu</span> <span class="badge text-bg-danger">{{ v.anzahl.entfallen }} entfallen</span> <span class="badge text-bg-warning">{{ v.anzahl.geaendert }} geändert</span> <span class="badge text-bg-light border">{{ v.anzahl.gleich }} unverändert</span>
+{% for k in v.kopf %}<span class="ms-2">Kopf {{ k.feld }}: {{ k.alt|default:"–" }} → <strong>{{ k.neu|default:"–" }}</strong></span>{% endfor %}</div>
+<div class="table-responsive"><table class="table table-sm align-middle mb-0 tabelle-karten">
+{% if v.art == "stueckliste" %}
+<thead class="table-light"><tr><th>Änderung</th><th>Pos.</th><th>Komponente</th><th class="text-end">Menge alt</th><th class="text-end">Menge neu</th><th>Bemerkung</th></tr></thead>
+<tbody>{% for z in v.zeilen %}<tr class="{% if z.status == 'neu' %}table-success{% elif z.status == 'entfallen' %}table-danger{% elif z.status == 'geaendert' %}table-warning{% endif %}">
+  <td data-label="Änderung">{% if z.status == 'geaendert' %}geändert ({{ z.aenderungen|join:", " }}){% else %}{{ z.status }}{% endif %}</td>
+  <td data-label="Pos.">{{ z.position }}</td>
+  <td data-label="Komponente" class="text-break">{{ z.komponente.artikelnummer }} <span class="small text-muted">{{ z.komponente.bezeichnung|truncatechars:40 }}</span></td>
+  <td data-label="Menge alt" class="text-end">{{ z.alt.menge|default:"–" }}</td>
+  <td data-label="Menge neu" class="text-end">{{ z.neu.menge|default:"–" }}</td>
+  <td data-label="Bemerkung" class="small text-break">{% firstof z.neu.bemerkung z.alt.bemerkung "–" %}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine Komponenten.</td></tr>{% endfor %}</tbody>
+{% else %}
+<thead class="table-light"><tr><th>Änderung</th><th>AG</th><th>Arbeitsgang</th><th>Arbeitsplatz</th><th class="text-end">Rüstzeit alt / neu</th><th class="text-end">te alt / neu</th><th>Lohnart</th></tr></thead>
+<tbody>{% for z in v.zeilen %}<tr class="{% if z.status == 'neu' %}table-success{% elif z.status == 'entfallen' %}table-danger{% elif z.status == 'geaendert' %}table-warning{% endif %}">
+  <td data-label="Änderung">{% if z.status == 'geaendert' %}geändert ({{ z.aenderungen|join:", " }}){% else %}{{ z.status }}{% endif %}</td>
+  <td data-label="AG">{{ z.position }}</td>
+  <td data-label="Arbeitsgang" class="text-break">{% firstof z.neu.bezeichnung z.alt.bezeichnung %}</td>
+  <td data-label="Arbeitsplatz" class="small">{% firstof z.neu.arbeitsplatz z.alt.arbeitsplatz "–" %}</td>
+  <td data-label="Rüstzeit" class="text-end">{{ z.alt.ruestzeit_min|default:"–" }} / {{ z.neu.ruestzeit_min|default:"–" }}</td>
+  <td data-label="te" class="text-end">{{ z.alt.stueckzeit_min|default:"–" }} / {{ z.neu.stueckzeit_min|default:"–" }}</td>
+  <td data-label="Lohnart" class="small">{% firstof z.neu.lohnart z.alt.lohnart %}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Arbeitsgänge.</td></tr>{% endfor %}</tbody>
+{% endif %}
+</table></div>

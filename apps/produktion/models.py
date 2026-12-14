@@ -39,6 +39,9 @@ class Fertigungsauftrag(models.Model):
     starttermin = models.DateField("Starttermin", null=True, blank=True)
     termin = models.DateField("Endtermin", null=True, blank=True)
     status = models.CharField("Status", max_length=15, choices=Status.choices, default=Status.ENTWURF)
+    charge = models.CharField("Geplante Charge", max_length=60, blank=True,
+                              help_text="Optional: Charge des Erzeugnisses. Bestimmt bei Revisionen mit „gültig ab "
+                                        "Charge“ die Revision (P5 E7) und ist Vorgabe für die Fertigmeldung.")
     uebergeordnet = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT,
                                       related_name="unterauftraege", verbose_name="Übergeordneter Auftrag")
     ziel_lagerort = models.ForeignKey(Lagerort, null=True, blank=True, on_delete=models.PROTECT,

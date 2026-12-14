@@ -1146,6 +1146,36 @@ Neue App `apps/pruefmittel` (Menümodul **Prüfmittel & QS-Dokumentation**, Rech
   keine Anhänge direkt am Bericht (Dokumente über das DMS), 8D ohne Teamkalender/Aufgabenverfolgung.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 43.
 
+### Stücklistenrevisionen & Änderungswesen – ECO (P5 / Feature E7)
+
+Neue App `apps/aenderungswesen` (Menümodul **Änderungswesen**, Rechte-Modul `aenderungswesen`).
+- **Revisionen** für Stücklisten und Arbeitspläne: Revisionsstatus Frei (Altbestand) · Entwurf · Freigegeben ·
+  Verworfen, Gültigkeit **ab Datum** und/oder **ab Charge** des Erzeugnisses, Freigabezeitpunkt.
+- **Änderungsantrag** (`ECO-JJJJ-nnnn`): Titel, Erzeugnis, Grund, Priorität, Beschreibung, Referenz, Gültigkeit;
+  der Antrag legt Revisionsentwürfe als Kopie der gültigen Revision an, in denen Positionen und Arbeitsgänge
+  bearbeitet werden. Workflow Entwurf → Beantragt → Freigegeben/Abgelehnt (Zurückweisen in den Entwurf, Zurückziehen);
+  ein offener Antrag je Erzeugnis.
+- **Vier-Augen-Prinzip**: Freigeben darf nicht, wer beantragt hat (abschaltbar mit `ERP_ECO_VIER_AUGEN=0`).
+- **Fertigungsaufträge** verwenden die zum Starttermin bzw. zur FA-Charge (neues Feld `charge`) gültige Revision.
+  Laufende und freigegebene FA bleiben unverändert; FA-Entwürfe können bei der Freigabe optional umgestellt werden.
+- **Revisionsvergleich** zweier Stücklisten- oder Arbeitsplanrevisionen (neu/entfallen/geändert/gleich), auch im
+  Antrag und im **PDF** des Änderungsantrags (mit Freigabenachweis und Protokoll).
+- **GoBD:** freigegebene Revisionen samt Positionen/Arbeitsgängen und entschiedene Anträge sind per Trigger
+  unveränderbar (`eco_stueckliste_gobd`, `eco_arbeitsplan_gobd`, `eco_stklpos_gobd`, `eco_arbeitsgang_gobd`,
+  `eco_antrag_gobd`); Freigabe mit Nachweistext und SHA-256-Prüfsumme; lückenloses **Änderungsprotokoll**
+  (`eco_protokoll_unveraenderlich`).
+- **Rechte:** Modul `aenderungswesen` (lesen; anlegen = Antrag anlegen und beantragen; ändern = Revisionsentwürfe
+  bearbeiten; freigeben = freigeben/ablehnen/zurückweisen). Neues Profil **Arbeitsvorbereitung** (beantragen);
+  Fertigungsleitung und Leitung geben frei, Produktion und QS beantragen.
+- REST-API unter `/api/v1/aenderungswesen/` (`antraege` inkl. `position`/`position-entfernen`/`arbeitsgang`/
+  `arbeitsgang-entfernen`/`revision-ergaenzen`/`revision-entfernen`/`beantragen`/`zurueckweisen`/`freigeben`/
+  `ablehnen`/`zurueckziehen`/`vergleich`/`pdf`, `protokoll`, `revisionen?artikel=&stichtag=&charge=`, `vergleich`,
+  `kennzahlen`); Demodaten `aenderungswesen_demodaten`; 28 Tests in `apps/aenderungswesen/tests.py`.
+- **Grenzen:** Gültig-ab-Datum in der Vergangenheit gilt ab Freigabetag; ein offener Antrag je Erzeugnis;
+  Chargenvergleich mit natürlicher Sortierung; FA ohne Charge nutzen keine Revision mit Ab-Charge; keine
+  Mehrstufen-Änderung über Baugruppen hinweg.
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 44.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |

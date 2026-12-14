@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Revisionen{% endblock %}
+{% block content %}
+{% include "aenderungswesen/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-8 col-md-4"><label class="form-label small mb-1" for="q">Erzeugnis</label><input class="form-control form-control-sm" name="q" id="q" value="{{ q }}" placeholder="Artikelnummer oder Bezeichnung"></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-primary w-100">Suchen</button></div>
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Erzeugnis</th><th>Bezeichnung</th><th>Stücklisten (höchste V.)</th><th>Arbeitspläne (höchste V.)</th><th>Änderungswesen</th></tr></thead>
+<tbody>{% for art in page_obj %}<tr>
+  <td data-label="Erzeugnis"><a href="{% url 'aenderungswesen:artikel_revisionen' art.pk %}">{{ art.artikelnummer }}</a></td>
+  <td data-label="Bezeichnung" class="text-break">{{ art.bezeichnung }}</td>
+  <td data-label="Stücklisten">{{ art.n_stl }}{% if art.v_stl %} (V{{ art.v_stl }}){% endif %}</td>
+  <td data-label="Arbeitspläne">{{ art.n_ap }}{% if art.v_ap %} (V{{ art.v_ap }}){% endif %}</td>
+  <td data-label="Änderungswesen">{% if art.n_eco %}<span class="badge text-bg-success">aktiv</span>{% else %}<span class="badge text-bg-light border">ohne</span>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Erzeugnisse mit Stückliste oder Arbeitsplan.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

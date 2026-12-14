@@ -1,0 +1,1 @@
+<span class="badge {% if rev.status == 'FREIGEGEBEN' %}text-bg-success{% elif rev.status == 'ENTWURF' %}text-bg-secondary{% elif rev.status == 'VERWORFEN' %}text-bg-light border{% else %}text-bg-info{% endif %}">{{ rev.get_status_display }}</span>

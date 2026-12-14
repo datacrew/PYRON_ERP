@@ -29,6 +29,8 @@
     <dt class="col-4">Start / Termin</dt><dd class="col-8">{{ fa.starttermin|date:"d.m.Y"|default:"–" }} / <span class="{% if fa.ueberfaellig %}text-danger fw-bold{% endif %}">{{ fa.termin|date:"d.m.Y"|default:"–" }}</span></dd>
     <dt class="col-4">Stückliste</dt><dd class="col-8">{{ fa.stueckliste|default:"–" }}</dd>
     <dt class="col-4">Arbeitsplan</dt><dd class="col-8">{{ fa.arbeitsplan|default:"–" }}</dd>
+    {% if fa.charge %}<dt class="col-4">Charge</dt><dd class="col-8">{{ fa.charge }}</dd>{% endif %}
+    {% hat_recht "aenderungswesen" as eco_lesen %}{% if eco_lesen and fa.stueckliste_id or eco_lesen and fa.arbeitsplan_id %}<dt class="col-4">Revisionen</dt><dd class="col-8"><a href="{% url 'aenderungswesen:artikel_revisionen' fa.artikel_id %}">Revisionsstände &amp; Änderungsanträge</a></dd>{% endif %}
     <dt class="col-4">Ziel-Lager</dt><dd class="col-8">{{ fa.ziel_lagerort|default:"–" }}</dd>
     {% if fa.bemerkung %}<dt class="col-4">Bemerkung</dt><dd class="col-8">{{ fa.bemerkung }}</dd>{% endif %}
   </dl></div></div></div>

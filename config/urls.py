@@ -38,6 +38,7 @@ urlpatterns = [
     path("gefahrgut/", include("apps.gefahrgut.urls")),
     path("preise/", include("apps.preise.urls")),
     path("pruefmittel/", include("apps.pruefmittel.urls")),
+    path("aenderungswesen/", include("apps.aenderungswesen.urls")),
     path("fibu/sepa/", include("apps.fibu_sepa.urls")),
     path("fibu/", include("apps.fibu.urls")),
     path("vertrieb/", include("apps.vertrieb.urls")),

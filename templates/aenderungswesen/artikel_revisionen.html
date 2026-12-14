@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Revisionen {{ artikel.artikelnummer }}{% endblock %}
+{% block content %}
+{% include "aenderungswesen/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{{ artikel.artikelnummer }} {{ artikel.bezeichnung }}</h2>
+  <div class="ms-auto d-flex flex-wrap gap-2">{% if offen %}<a class="btn btn-sm btn-outline-warning" href="{% url 'aenderungswesen:detail' offen.pk %}">Offener Antrag {{ offen.nummer }}</a>{% elif darf_anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'aenderungswesen:neu' %}?artikel={{ artikel.pk }}"><i class="bi bi-plus"></i> Änderungsantrag</a>{% endif %}</div></div>
+<div class="row g-3">
+<div class="col-lg-6"><div class="card h-100"><div class="card-header small fw-semibold">Stücklistenrevisionen</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Version</th><th>Status</th><th>Gültig ab</th><th>Komp.</th><th>Antrag</th></tr></thead>
+<tbody>{% for rev in r.stuecklisten %}<tr{% if rev.heute_gueltig %} class="table-success"{% endif %}>
+  <td data-label="Version">V{{ rev.version }}{% if rev.heute_gueltig %} <span class="badge text-bg-success">heute gültig</span>{% endif %}{% if not rev.aktiv %} <span class="small text-muted">(inaktiv)</span>{% endif %}</td>
+  <td data-label="Status">{% include "aenderungswesen/_revstatus.html" %}</td>
+  <td data-label="Gültig ab">{{ rev.gueltig_ab|date:"d.m.Y"|default:"–" }}{% if rev.gueltig_ab_charge %} <span class="small">ab Charge {{ rev.gueltig_ab_charge }}</span>{% endif %}</td>
+  <td data-label="Komponenten">{{ rev.anzahl }}</td>
+  <td data-label="Antrag">{% if rev.antrag %}<a href="{% url 'aenderungswesen:detail' rev.antrag.pk %}">{{ rev.antrag.nummer }}</a>{% else %}–{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Stücklisten.</td></tr>{% endfor %}</tbody></table>
+{% if r.stuecklisten|length > 1 %}<form method="get" action="{% url 'aenderungswesen:vergleich' %}" class="row g-2 align-items-end p-2">
+  <div class="col-5"><label class="form-label small mb-1" for="sa">Revision A</label><select class="form-select form-select-sm" name="stueckliste_a" id="sa">{% for rev in r.stuecklisten %}<option value="{{ rev.pk }}"{% if forloop.counter == 2 %} selected{% endif %}>V{{ rev.version }}</option>{% endfor %}</select></div>
+  <div class="col-4"><label class="form-label small mb-1" for="sb">Revision B</label><select class="form-select form-select-sm" name="stueckliste_b" id="sb">{% for rev in r.stuecklisten %}<option value="{{ rev.pk }}">V{{ rev.version }}</option>{% endfor %}</select></div>
+  <div class="col-3"><button class="btn btn-sm btn-outline-primary w-100">Vergleichen</button></div></form>{% endif %}
+</div></div>
+<div class="col-lg-6"><div class="card h-100"><div class="card-header small fw-semibold">Arbeitsplanrevisionen</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Version</th><th>Status</th><th>Gültig ab</th><th>AG</th><th>Antrag</th></tr></thead>
+<tbody>{% for rev in r.arbeitsplaene %}<tr{% if rev.heute_gueltig %} class="table-success"{% endif %}>
+  <td data-label="Version">V{{ rev.version }}{% if rev.heute_gueltig %} <span class="badge text-bg-success">heute gültig</span>{% endif %}{% if not rev.aktiv %} <span class="small text-muted">(inaktiv)</span>{% endif %}</td>
+  <td data-label="Status">{% include "aenderungswesen/_revstatus.html" %}</td>
+  <td data-label="Gültig ab">{{ rev.gueltig_ab|date:"d.m.Y"|default:"–" }}{% if rev.gueltig_ab_charge %} <span class="small">ab Charge {{ rev.gueltig_ab_charge }}</span>{% endif %}</td>
+  <td data-label="Arbeitsgänge">{{ rev.anzahl }}</td>
+  <td data-label="Antrag">{% if rev.antrag %}<a href="{% url 'aenderungswesen:detail' rev.antrag.pk %}">{{ rev.antrag.nummer }}</a>{% else %}–{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine Arbeitspläne.</td></tr>{% endfor %}</tbody></table>
+{% if r.arbeitsplaene|length > 1 %}<form method="get" action="{% url 'aenderungswesen:vergleich' %}" class="row g-2 align-items-end p-2">
+  <div class="col-5"><label class="form-label small mb-1" for="aa">Revision A</label><select class="form-select form-select-sm" name="arbeitsplan_a" id="aa">{% for rev in r.arbeitsplaene %}<option value="{{ rev.pk }}"{% if forloop.counter == 2 %} selected{% endif %}>V{{ rev.version }}</option>{% endfor %}</select></div>
+  <div class="col-4"><label class="form-label small mb-1" for="ab">Revision B</label><select class="form-select form-select-sm" name="arbeitsplan_b" id="ab">{% for rev in r.arbeitsplaene %}<option value="{{ rev.pk }}">V{{ rev.version }}</option>{% endfor %}</select></div>
+  <div class="col-3"><button class="btn btn-sm btn-outline-primary w-100">Vergleichen</button></div></form>{% endif %}
+</div></div></div>
+<div class="card mt-3"><div class="card-header small fw-semibold">Änderungsanträge zu diesem Erzeugnis</div>
+<ul class="list-group list-group-flush">{% for a in antraege %}<li class="list-group-item small"><a href="{% url 'aenderungswesen:detail' a.pk %}">{{ a.nummer }}</a> {% include "aenderungswesen/_status.html" %} <span class="text-break">{{ a.titel }}</span></li>{% empty %}<li class="list-group-item small text-muted">Noch keine Änderungsanträge.</li>{% endfor %}</ul></div>
+{% endblock %}

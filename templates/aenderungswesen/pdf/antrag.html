@@ -1,0 +1,30 @@
+{% extends "pruefmittel/pdf/_basis.html" %}
+{% block kopfrechts %}Änderungsantrag <strong>{{ a.nummer }}</strong>{% endblock %}
+{% block fussinfo %}Änderungsantrag {{ a.nummer }} · {{ a.get_status_display }}{% endblock %}
+{% block inhalt %}
+<h1>Änderungsantrag {{ a.nummer }}: {{ a.titel }}</h1>
+<table class="daten">
+  <tr><td class="l">Erzeugnis</td><td>{{ a.artikel.artikelnummer }} {{ a.artikel.bezeichnung }}</td><td class="l">Status</td><td><strong>{{ a.get_status_display }}</strong></td></tr>
+  <tr><td class="l">Änderungsgrund</td><td>{{ a.get_grund_display }}</td><td class="l">Priorität</td><td>{{ a.get_prioritaet_display }}</td></tr>
+  <tr><td class="l">Referenz</td><td>{{ a.referenz|default:"–" }}</td><td class="l">Gültig ab</td><td>{{ a.gueltig_ab|date:"d.m.Y"|default:"ab Freigabe" }}{% if a.gueltig_ab_charge %} · ab Charge {{ a.gueltig_ab_charge }}{% endif %}</td></tr>
+  <tr><td class="l">Angelegt</td><td>{{ a.erstellt_am|date:"d.m.Y H:i" }}{% if a.erstellt_von %} von {{ a.erstellt_von.get_full_name|default:a.erstellt_von.username }}{% endif %}</td>
+      <td class="l">Beantragt</td><td>{% if a.beantragt_am %}{{ a.beantragt_am|date:"d.m.Y H:i" }}{% if a.beantragt_von %} von {{ a.beantragt_von.get_full_name|default:a.beantragt_von.username }}{% endif %}{% else %}–{% endif %}</td></tr>
+  {% if a.entschieden_am %}<tr><td class="l">Entschieden</td><td colspan="3">{{ a.entschieden_am|date:"d.m.Y H:i" }}{% if a.entschieden_von %} von {{ a.entschieden_von.get_full_name|default:a.entschieden_von.username }}{% endif %}{% if a.entscheidung_text %} – {{ a.entscheidung_text }}{% endif %}</td></tr>{% endif %}
+</table>
+<h2>Beschreibung der Änderung</h2><div class="feld">{{ a.beschreibung|default:"–" }}</div>
+{% for art, v in vergleiche.items %}
+<h2>{% if art == "stueckliste" %}Stückliste{% else %}Arbeitsplan{% endif %}: V{{ v.a.version|default:"–" }} → V{{ v.b.version }} ({{ v.anzahl.neu }} neu, {{ v.anzahl.entfallen }} entfallen, {{ v.anzahl.geaendert }} geändert)</h2>
+{% for k in v.kopf %}<div>Kopf {{ k.feld }}: {{ k.alt|default:"–" }} → {{ k.neu|default:"–" }}</div>{% endfor %}
+<table class="liste">
+{% if art == "stueckliste" %}
+<tr><th>Änderung</th><th>Pos.</th><th>Komponente</th><th class="r">Menge alt</th><th class="r">Menge neu</th><th>Bemerkung</th></tr>
+{% for z in v.zeilen %}<tr><td>{{ z.status }}</td><td>{{ z.position }}</td><td>{{ z.komponente.artikelnummer }} {{ z.komponente.bezeichnung }}</td><td class="r">{{ z.alt.menge|default:"–" }}</td><td class="r">{{ z.neu.menge|default:"–" }}</td><td>{% firstof z.neu.bemerkung z.alt.bemerkung %}</td></tr>{% endfor %}
+{% else %}
+<tr><th>Änderung</th><th>AG</th><th>Arbeitsgang</th><th>Arbeitsplatz</th><th class="r">Rüst alt/neu</th><th class="r">te alt/neu</th></tr>
+{% for z in v.zeilen %}<tr><td>{{ z.status }}</td><td>{{ z.position }}</td><td>{% firstof z.neu.bezeichnung z.alt.bezeichnung %}</td><td>{% firstof z.neu.arbeitsplatz z.alt.arbeitsplatz %}</td><td class="r">{{ z.alt.ruestzeit_min|default:"–" }} / {{ z.neu.ruestzeit_min|default:"–" }}</td><td class="r">{{ z.alt.stueckzeit_min|default:"–" }} / {{ z.neu.stueckzeit_min|default:"–" }}</td></tr>{% endfor %}
+{% endif %}
+</table>
+{% endfor %}
+<table class="unterschrift" style="width:100%; margin-top:12mm"><tr><td>Datum, Unterschrift Antragsteller</td><td style="border:0; width:10%"></td><td>Datum, Unterschrift Freigabe</td></tr></table>
+{% endblock %}
+{% block pruefsumme %}{% if a.nachweis_pruefsumme %}<div class="pruefsumme">Freigegeben und festgeschrieben (GoBD) · SHA-256 {{ a.nachweis_pruefsumme }}</div>{% else %}<div class="pruefsumme">Arbeitsstand – nicht freigegeben.</div>{% endif %}{% endblock %}

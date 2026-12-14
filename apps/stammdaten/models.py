@@ -168,7 +168,8 @@ class Artikel(models.Model):
 
     @property
     def aktive_stueckliste(self):
-        return self.stuecklisten.filter(aktiv=True).order_by("-version").first()
+        """Heute gültige Stücklisten-Revision (P5 E7: nur verwendbare Revisionen ohne Chargenbedingung)."""
+        return gueltige_revision(self.stuecklisten.all())
 
 
 USTID_MUSTER = re.compile(r"^[A-Z]{2}[A-Z0-9+*]{2,12}$")
@@ -288,7 +289,114 @@ class StuecklistenFehler(Exception):
     pass
 
 
-class Stueckliste(models.Model):
+class Revisionsstatus(models.TextChoices):
+    """Status einer Stücklisten- bzw. Arbeitsplan-Revision (P5 E7 Änderungswesen).
+
+    * FREI – ohne Änderungswesen (Bestand bzw. frei gepflegt), änderbar wie bisher.
+    * ENTWURF – Revision eines Änderungsantrags in Arbeit; wird von Fertigungsaufträgen nicht verwendet.
+    * FREIGEGEBEN – über einen Änderungsantrag freigegeben (bzw. beim ersten Änderungsantrag eingefroren);
+      per Datenbank-Trigger unveränderbar und nicht löschbar.
+    * VERWORFEN – Entwurf eines abgelehnten/zurückgezogenen Antrags; unveränderbar, nur Historie.
+    """
+    FREI = "FREI", "Ohne Änderungswesen"
+    ENTWURF = "ENTWURF", "Entwurf (Änderungsantrag)"
+    FREIGEGEBEN = "FREIGEGEBEN", "Freigegeben"
+    VERWORFEN = "VERWORFEN", "Verworfen"
+
+
+REVISION_VERWENDBAR = (Revisionsstatus.FREI, Revisionsstatus.FREIGEGEBEN)
+REVISION_GESCHUETZT = (Revisionsstatus.FREIGEGEBEN, Revisionsstatus.VERWORFEN)
+
+
+def _charge_schluessel(charge):
+    """Natürlicher Sortierschlüssel für Chargennummern („CH-2026-00010“ > „CH-2026-00009“)."""
+    return tuple((0, int(t), "") if t.isdigit() else (1, 0, t.upper())
+                 for t in re.findall(r"\d+|[^\d]+", charge or ""))
+
+
+def charge_erreicht(charge, ab_charge):
+    """True, wenn ``charge`` gleich oder nach ``ab_charge`` liegt (Gültigkeit ab Charge)."""
+    if not ab_charge:
+        return True
+    return bool(charge) and _charge_schluessel(charge) >= _charge_schluessel(ab_charge)
+
+
+def gueltige_revision(qs, stichtag=None, charge=""):
+    """Gültige Revision aus ``qs`` (Stücklisten oder Arbeitspläne eines Erzeugnisses) zum Stichtag:
+    die höchste aktive, verwendbare Revision (ohne Änderungswesen oder freigegeben), deren „gültig ab“-Datum
+    erreicht ist und – falls eine Ab-Charge gesetzt ist – deren Charge erreicht ist. Ohne Charge zählen nur
+    Revisionen ohne Chargenbedingung (eine Abfrage)."""
+    from django.utils import timezone
+
+    stichtag = stichtag or timezone.localdate()
+    qs = (qs.filter(aktiv=True, status__in=REVISION_VERWENDBAR)
+          .filter(models.Q(gueltig_ab__isnull=True) | models.Q(gueltig_ab__lte=stichtag)).order_by("-version"))
+    if not charge:
+        return qs.filter(gueltig_ab_charge="").first()
+    for rev in qs:
+        if charge_erreicht(charge, rev.gueltig_ab_charge):
+            return rev
+    return None
+
+
+class _Revision(models.Model):
+    """Gemeinsame Revisionsfelder von Stückliste und Arbeitsplan (P5 E7). „Version“ ist die Revisionsnummer."""
+    status = models.CharField("Revisionsstatus", max_length=12, choices=Revisionsstatus.choices,
+                              default=Revisionsstatus.FREI)
+    gueltig_ab = models.DateField("Gültig ab", null=True, blank=True,
+                                  help_text="Leer = sofort gültig. Gesetzt über den Änderungsantrag.")
+    gueltig_ab_charge = models.CharField("Gültig ab Charge", max_length=60, blank=True,
+                                         help_text="Leer = ohne Chargenbedingung. Sonst gilt die Revision nur für "
+                                                   "Fertigungsaufträge ab dieser Charge des Erzeugnisses.")
+    freigegeben_am = models.DateTimeField("Freigegeben am", null=True, blank=True)
+    freigegeben_von = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                        related_name="+", verbose_name="Freigegeben von")
+
+    class Meta:
+        abstract = True
+
+    @property
+    def geschuetzt(self):
+        return self.status in REVISION_GESCHUETZT
+
+    @property
+    def verwendbar(self):
+        return self.aktiv and self.status in REVISION_VERWENDBAR
+
+    def _gespeichert_geschuetzt(self):
+        if not self.pk:
+            return False
+        return type(self).objects.filter(pk=self.pk, status__in=REVISION_GESCHUETZT).exists()
+
+    def _revisionsschutz_pruefen(self):
+        """Code-Schutz vor dem Datenbank-Trigger: freigegebene/verworfene Revisionen sind unveränderbar; Entwürfe
+        werden nur im Änderungsantrag bearbeitet; für Erzeugnisse unter Änderungswesen entstehen neue Revisionen
+        nur über einen Änderungsantrag."""
+        if self._gespeichert_geschuetzt():
+            raise ValidationError(f"{self._meta.verbose_name} {self} ist freigegeben bzw. verworfen und "
+                                  f"unveränderbar (GoBD). Änderungen nur über einen Änderungsantrag (ECO).")
+        if self.pk and type(self).objects.filter(pk=self.pk, status=Revisionsstatus.ENTWURF).exists():
+            raise ValidationError(f"{self._meta.verbose_name} {self} ist der Entwurf eines Änderungsantrags – "
+                                  f"bitte im Änderungsantrag (ECO) bearbeiten.")
+        if not self.pk and self.status != Revisionsstatus.FREI:
+            raise ValidationError("Revisionen mit Änderungswesen entstehen nur über einen Änderungsantrag (ECO).")
+        if not self.pk and self.status == Revisionsstatus.FREI and self.artikel_id and type(self).objects.filter(
+                artikel_id=self.artikel_id, status=Revisionsstatus.FREIGEGEBEN).exists():
+            raise ValidationError(f"Für dieses Erzeugnis gilt das Änderungswesen – neue Revisionen "
+                                  f"({self._meta.verbose_name_plural}) nur über einen Änderungsantrag (ECO).")
+
+    def clean(self):
+        super().clean()
+        self._revisionsschutz_pruefen()
+
+    def delete(self, *args, **kwargs):
+        if self._gespeichert_geschuetzt():
+            from django.db.models import ProtectedError
+            raise ProtectedError(f"{self} ist freigegeben bzw. verworfen und nicht löschbar (GoBD).", {self})
+        return super().delete(*args, **kwargs)
+
+
+class Stueckliste(_Revision):
     artikel = models.ForeignKey(Artikel, on_delete=models.PROTECT, related_name="stuecklisten",
                                 verbose_name="Erzeugnis")
     version = models.PositiveIntegerField("Version", default=1)
@@ -349,9 +457,13 @@ class StuecklistenPosition(models.Model):
     def clean(self):
         if self.komponente_id and self.stueckliste_id and self.komponente_id == self.stueckliste.artikel_id:
             raise ValidationError("Ein Artikel kann nicht Bestandteil seiner eigenen Stückliste sein.")
+        if self.stueckliste_id and self.stueckliste.geschuetzt:
+            raise ValidationError("Die Stückliste ist freigegeben und unveränderbar (GoBD).")
+        if self.stueckliste_id and self.stueckliste.status == Revisionsstatus.ENTWURF:
+            raise ValidationError("Die Stückliste ist ein Entwurf – bitte im Änderungsantrag (ECO) bearbeiten.")
 
 
-class Arbeitsplan(models.Model):
+class Arbeitsplan(_Revision):
     artikel = models.ForeignKey(Artikel, on_delete=models.PROTECT, related_name="arbeitsplaene",
                                 verbose_name="Erzeugnis")
     version = models.PositiveIntegerField("Version", default=1)
@@ -511,3 +623,9 @@ class Arbeitsgang(models.Model):
 
     def __str__(self):
         return f"{self.position} {self.bezeichnung}"
+
+    def clean(self):
+        if self.arbeitsplan_id and self.arbeitsplan.geschuetzt:
+            raise ValidationError("Der Arbeitsplan ist freigegeben und unveränderbar (GoBD).")
+        if self.arbeitsplan_id and self.arbeitsplan.status == Revisionsstatus.ENTWURF:
+            raise ValidationError("Der Arbeitsplan ist ein Entwurf – bitte im Änderungsantrag (ECO) bearbeiten.")

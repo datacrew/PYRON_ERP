@@ -56,6 +56,9 @@ from apps.preise.api import (ArtikelgruppeViewSet, ArtikelzuordnungViewSet, Kund
                              PreisprotokollViewSet, RabattregelViewSet)
 from apps.pruefmittel.api import (AchtDViewSet, EmpbMerkmalViewSet, EmpbViewSet, KalibrierungViewSet,
                                   KennzahlenView as PMKennzahlenView, PMProtokollViewSet, PruefmittelViewSet)
+from apps.aenderungswesen.api import (AntragViewSet as ECOAntragViewSet, ECOProtokollViewSet,
+                                      KennzahlenView as ECOKennzahlenView, RevisionenView as ECORevisionenView,
+                                      VergleichView as ECOVergleichView)
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -145,6 +148,8 @@ router.register("pruefmittel/8d", AchtDViewSet, basename="pm-8d")
 router.register("pruefmittel/erstmuster", EmpbViewSet, basename="pm-empb")
 router.register("pruefmittel/merkmale", EmpbMerkmalViewSet, basename="pm-merkmal")
 router.register("pruefmittel/protokoll", PMProtokollViewSet, basename="pm-protokoll")
+router.register("aenderungswesen/antraege", ECOAntragViewSet, basename="eco-antrag")
+router.register("aenderungswesen/protokoll", ECOProtokollViewSet, basename="eco-protokoll")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")
@@ -193,6 +198,9 @@ urlpatterns = [
     path("intercompany/eliminierung/", EliminierungView.as_view(), name="intercompany-eliminierung"),
     path("preise/auskunft/", PreisauskunftView.as_view(), name="preise-auskunft"),
     path("pruefmittel/kennzahlen/", PMKennzahlenView.as_view(), name="pruefmittel-kennzahlen"),
+    path("aenderungswesen/kennzahlen/", ECOKennzahlenView.as_view(), name="aenderungswesen-kennzahlen"),
+    path("aenderungswesen/revisionen/", ECORevisionenView.as_view(), name="aenderungswesen-revisionen"),
+    path("aenderungswesen/vergleich/", ECOVergleichView.as_view(), name="aenderungswesen-vergleich"),
     path("rma/statistik/", RMAStatistikView.as_view(), name="rma-statistik"),
     path("berichte/", BerichtListeView.as_view(), name="berichte"),
     path("berichte/<str:code>/", BerichtAbrufView.as_view(), name="bericht-abruf"),

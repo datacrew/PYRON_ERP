@@ -1760,3 +1760,12 @@ editierbar, nicht Teil der Beleg-Prüfsumme).
 | `Erstmusterbericht` | EMPB (Nummernkreis `EMPB`, `EMPB-`): `artikel`, `richtung` (LIEFERANT/KUNDE), `partner`, `anlass`, `zeichnung`/`zeichnung_index`, `muster_menge`, `los`, `abweichung`, `pruefer`, `pruef_datum`, `status` (OFFEN/ABGESCHLOSSEN/STORNIERT), `entscheidung` (FREIGEGEBEN/BEDINGT/ABGELEHNT), `begruendung`, Nachweis + Prüfsumme; Trigger `pm_empb_gobd` |
 | `EmpbMerkmal` | Merkmal je Bericht: `position` (eindeutig je Bericht), `merkmal`, `art` (VARIABEL/ATTRIBUTIV), `sollwert`, `toleranz_unten`/`toleranz_oben`, `einheit`, `vorgabe`, `istwert`, `befund`, `pruefmittel`, `ergebnis` (OFFEN/IO/NIO); Trigger `pm_merkmal_gobd` (nur bei offenem Bericht änderbar) |
 | `PMProtokoll` | QS-Protokoll: `aktion`, `pruefmittel`/`achtd`/`empb`, `bezug`, `text`, `benutzer`, `zeitpunkt`; Trigger `pm_protokoll_unveraenderlich` |
+
+### Stücklistenrevisionen & Änderungswesen (P5 / Feature E7, `apps/aenderungswesen`)
+
+| Modell | Zweck / wichtige Felder |
+|---|---|
+| `stammdaten.Stueckliste` / `stammdaten.Arbeitsplan` (erweitert, Migration `stammdaten 0009_revisionen`) | Revisionsfelder `status` (FREI/ENTWURF/FREIGEGEBEN/VERWORFEN), `gueltig_ab`, `gueltig_ab_charge`, `freigegeben_am`; Trigger `eco_stueckliste_gobd`/`eco_arbeitsplan_gobd` (freigegebene Revisionen unveränderbar), `eco_stklpos_gobd`/`eco_arbeitsgang_gobd` (Positionen/Arbeitsgänge nur in Entwürfen änderbar) |
+| `produktion.Fertigungsauftrag` (erweitert, Migration `produktion 0003_fa_charge`) | `charge` – steuert die Revisionsauswahl nach Ab-Charge |
+| `Aenderungsantrag` | ECO (Nummernkreis `AENDERUNGSANTRAG`, `ECO-`): `titel`, `artikel`, `grund`, `prioritaet`, `beschreibung`, `referenz`, `status` (ENTWURF/BEANTRAGT/FREIGEGEBEN/ABGELEHNT/ZURUECKGEZOGEN), `gueltig_ab`, `gueltig_ab_charge`, `entwuerfe_umstellen`, `stueckliste_alt`/`_neu`, `arbeitsplan_alt`/`_neu`, Beantragt-/Entschieden-Felder, `entscheidung_text`, `nachweis` + `nachweis_pruefsumme` (SHA-256); Trigger `eco_antrag_gobd` |
+| `AenderungsProtokoll` | Änderungshistorie: `aktion`, `antrag`, `artikel`, `bezug`, `text`, `benutzer`, `zeitpunkt`; Trigger `eco_protokoll_unveraenderlich` |

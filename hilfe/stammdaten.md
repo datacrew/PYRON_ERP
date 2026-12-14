@@ -20,6 +20,7 @@ Stammdaten sind die Grundlage aller Belege. Änderungen wirken sich auf neue Bel
 ## Stücklisten und Arbeitspläne
 - Die **Stückliste** beschreibt, aus welchen Komponenten ein Artikel besteht. Die Auflösung zeigt alle Ebenen.
 - Der **Arbeitsplan** legt die Arbeitsgänge mit Arbeitsplatz und Vorgabezeiten fest; daraus entstehen Fertigungsaufträge und Akkordvorgaben.
+- Sobald für ein Erzeugnis ein Änderungsantrag angelegt wurde, sind seine Stücklisten und Arbeitspläne **Revisionen** und werden nur noch über das [Änderungswesen](hilfe:aenderungswesen) geändert.
 
 ## Weitere Stammdaten
 [Konten](url:stammdaten:konto_liste), [Steuersätze](url:stammdaten:steuersatz_liste), [Einheiten](url:stammdaten:einheit_liste) und [Zahlungsbedingungen](url:stammdaten:zahlungsbedingung_liste) pflegt in der Regel die Verwaltung oder Buchhaltung.

@@ -112,6 +112,7 @@ ERP_APPS = [
     "apps.gefahrgut",
     "apps.preise",
     "apps.pruefmittel",
+    "apps.aenderungswesen",
 ]
 
 INSTALLED_APPS = [
@@ -374,6 +375,8 @@ ERP_ANLAGEN_SAMMELPOSTEN_OBERGRENZE = float(os.environ.get("ERP_ANLAGEN_SAMMELPO
 ERP_ANLAGEN_ERINNERUNGSWERT = float(os.environ.get("ERP_ANLAGEN_ERINNERUNGSWERT") or 0)
 ERP_ANLAGEN_DEGRESSIV_FREI = os.environ.get("ERP_ANLAGEN_DEGRESSIV_FREI", "0").lower() in ("1", "true", "ja", "yes")
 ERP_ANLAGEN_VIER_AUGEN = os.environ.get("ERP_ANLAGEN_VIER_AUGEN", "1").lower() in ("1", "true", "ja", "yes")
+# Änderungswesen (P5 E7): Antragsteller/Ersteller dürfen den eigenen Änderungsantrag nicht freigeben
+ERP_ECO_VIER_AUGEN = os.environ.get("ERP_ECO_VIER_AUGEN", "1").lower() in ("1", "true", "ja", "yes")
 
 # Projektplanung (P3 Feature 3): Budgetverbrauch in Prozent, ab dem ein Projekt gelb markiert wird (ab 100 % rot),
 # und Standard-Stundensatz (netto) für manuell gebuchte Projektstunden, wenn am Projekt keiner hinterlegt ist.
@@ -462,6 +465,10 @@ SPECTACULAR_SETTINGS = {
     # Stabile Enum-Namen: der bestehende Name der Terminal-Stempelaktion bleibt erhalten, auch wenn weitere Module
     # (z. B. Projekte) Felder namens „aktion“ mit anderen Auswahlwerten mitbringen.
     "ENUM_NAME_OVERRIDES": {"AktionEnum": "apps.produktion.services.AKTIONEN",
+                            "GrundEnum": "apps.produktion.models.Ausfallzeit.Grund",
+                            "ECOGrundEnum": "apps.aenderungswesen.models.Aenderungsantrag.Grund",
+                            "ECOPrioritaetEnum": "apps.aenderungswesen.models.Aenderungsantrag.Prioritaet",
+                            "ECORevisionsartEnum": "apps.aenderungswesen.api.REVISIONSARTEN",
                             "InventurStatusEnum": "apps.lager.models.Inventur.Status",
                             "InventurArtEnum": "apps.lager.models.Inventur.Art",
                             "InventurVerfahrenEnum": "apps.lager.models.Inventur.Verfahren",
