@@ -1,0 +1,28 @@
+{% extends "portal/base.html" %}
+{% block title %}Passwort festlegen{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-3 mt-md-5">
+  <div class="col-sm-9 col-md-6 col-lg-5">
+    <div class="card shadow-sm"><div class="card-body p-4">
+      {% if ungueltig %}
+      <h1 class="h4 mb-3"><i class="bi bi-exclamation-triangle"></i> Link ungültig</h1>
+      <p>Der Link ist abgelaufen, wurde bereits verwendet oder der Zugang ist nicht aktiv. Fordern Sie bei Bedarf einen neuen Link an.</p>
+      <a class="btn btn-primary w-100" href="{% url 'portal:passwort_vergessen' %}">Neuen Link anfordern</a>
+      {% else %}
+      <h1 class="h4 mb-1"><i class="bi bi-key"></i> {% if einladung %}Willkommen – Passwort festlegen{% else %}Neues Passwort festlegen{% endif %}</h1>
+      <p class="text-muted">{{ ziel.name }} · {{ ziel.email }}</p>
+      {% for f in fehler %}<div class="alert alert-danger py-2">{{ f }}</div>{% endfor %}
+      {% for f in form.non_field_errors %}<div class="alert alert-danger py-2">{{ f }}</div>{% endfor %}
+      <form method="post">{% csrf_token %}
+        <div class="mb-3"><label class="form-label" for="id_passwort">Neues Passwort</label>
+          <input class="form-control" type="password" id="id_passwort" name="passwort" autocomplete="new-password" required minlength="10">
+          <div class="form-text">{{ form.passwort.help_text }}</div></div>
+        <div class="mb-3"><label class="form-label" for="id_wiederholung">Passwort wiederholen</label>
+          <input class="form-control" type="password" id="id_wiederholung" name="wiederholung" autocomplete="new-password" required></div>
+        <button class="btn btn-primary w-100">Passwort speichern</button>
+      </form>
+      {% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

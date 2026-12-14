@@ -1,0 +1,14 @@
+{% extends "portal/base.html" %}
+{% block title %}Bestätigungen{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Ihre Bestätigungen</h1>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Nummer</th><th>Bestellung</th><th>Rückmeldung</th><th>Termin</th><th>Eingang</th><th>Status</th></tr></thead>
+  <tbody>{% for lb in seite %}
+    <tr><td>{{ lb.nummer }}</td><td><a href="{% url 'portal:bestellung' lb.bestellung_id %}">{{ lb.bestellung.nummer }}</a></td>
+      <td>{{ lb.get_art_display }}</td><td>{{ lb.liefertermin|date:"d.m.Y"|default:"je Position" }}</td>
+      <td>{{ lb.erstellt_am|date:"d.m.Y H:i" }}</td><td>{{ lb.get_status_display }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">Noch keine Bestätigungen.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="mt-3">{% include "portal/_seiten.html" %}</div>
+{% endblock %}

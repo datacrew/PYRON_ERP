@@ -14,9 +14,10 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   "jobs.job", "jobs.worker",  # technische Statuswechsel der Job-Queue (Zeitpläne werden protokolliert)
                   "shopapi.synclauf",
                   # Zeiterfassung: Zugriffs-, Korrektur- und Löschprotokoll sind selbst unveränderliche Protokolle
-                  "zeiterfassung.zugriff", "zeiterfassung.zeitkorrektur", "zeiterfassung.loeschlauf"}  # Sync-Protokolle der Marktplatz-Anbindung sind selbst ein Protokoll
-IGNORIERTE_FELDER = {"last_login", "letzte_synchronisation"}  # reine Zeitstempel je Anmeldung
-MASKIERTE_FELDER = {"password"}
+                  "zeiterfassung.zugriff", "zeiterfassung.zeitkorrektur", "zeiterfassung.loeschlauf",
+                  "portale.portalprotokoll"}  # Sync-Protokolle der Marktplatz-Anbindung sind selbst ein Protokoll
+IGNORIERTE_FELDER = {"last_login", "letzte_synchronisation", "letzte_anmeldung"}  # reine Zeitstempel je Anmeldung
+MASKIERTE_FELDER = {"password", "passwort", "token_hash"}  # Portalbenutzer (P5 E8)
 
 
 def _verfolgt(sender):

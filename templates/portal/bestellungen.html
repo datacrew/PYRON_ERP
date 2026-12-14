@@ -1,0 +1,21 @@
+{% extends "portal/base.html" %}
+{% load humanize %}
+{% block title %}Bestellungen{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h1 class="h4 mb-0">Bestellungen</h1>
+  <div class="btn-group">
+    <a class="btn btn-outline-primary {% if status != 'offen' %}active{% endif %}" href="?">Alle</a>
+    <a class="btn btn-outline-primary {% if status == 'offen' %}active{% endif %}" href="?status=offen">Offen</a>
+  </div>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>Bestellung</th><th>Datum</th><th>Liefertermin</th><th class="text-end">Netto</th><th>Status</th><th>Bestätigt</th></tr></thead>
+  <tbody>{% for b in seite %}
+    <tr><td><a href="{% url 'portal:bestellung' b.pk %}">{{ b.nummer }}</a></td><td>{{ b.datum|date:"d.m.Y" }}</td>
+      <td>{{ b.liefertermin|date:"d.m.Y"|default:"–" }}</td><td class="text-end">{{ b.summe_netto|floatformat:2|intcomma }}</td>
+      <td>{{ b.get_status_display }}</td><td>{% if b.lb_anzahl %}<i class="bi bi-check2-circle text-success"></i> {{ b.lb_anzahl }}{% else %}–{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">Keine Bestellungen gefunden.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="mt-3">{% include "portal/_seiten.html" %}</div>
+{% endblock %}

@@ -73,6 +73,9 @@ PFLICHT_TRIGGER = {
     "gg_papier_gobd": "gefahrgut_befoerderungspapier",
     "gg_protokoll_unveraenderlich": "gefahrgut_ggprotokoll",
     "preise_protokoll_unveraenderlich": "preise_preisprotokoll",
+    "portal_protokoll_unveraenderlich": "portale_portalprotokoll",
+    "portal_lb_gobd": "portale_lieferantenbestaetigung",
+    "portal_benutzer_kein_loeschen": "portale_portalbenutzer",
 }
 
 

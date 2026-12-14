@@ -1,0 +1,21 @@
+{% extends "portal/base.html" %}
+{% block title %}Passwort vergessen{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-3 mt-md-5">
+  <div class="col-sm-9 col-md-6 col-lg-4">
+    <div class="card shadow-sm"><div class="card-body p-4">
+      <h1 class="h4 mb-3"><i class="bi bi-key"></i> Passwort vergessen</h1>
+      {% if gesendet %}
+      <div class="alert alert-success py-2">Falls zu dieser E-Mail ein aktiver Portalzugang besteht, haben wir Ihnen einen Link zum Festlegen eines neuen Passworts gesendet.</div>
+      {% else %}
+      <form method="post">{% csrf_token %}
+        <div class="mb-3"><label class="form-label" for="id_email">E-Mail</label>
+          <input class="form-control" type="email" id="id_email" name="email" autocomplete="username" required autofocus></div>
+        <button class="btn btn-primary w-100">Link anfordern</button>
+      </form>
+      {% endif %}
+      <div class="mt-3"><a class="btn btn-outline-secondary w-100" href="{% url 'portal:anmelden' %}">Zur Anmeldung</a></div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

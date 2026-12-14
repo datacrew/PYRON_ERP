@@ -1769,3 +1769,14 @@ editierbar, nicht Teil der Beleg-Prüfsumme).
 | `produktion.Fertigungsauftrag` (erweitert, Migration `produktion 0003_fa_charge`) | `charge` – steuert die Revisionsauswahl nach Ab-Charge |
 | `Aenderungsantrag` | ECO (Nummernkreis `AENDERUNGSANTRAG`, `ECO-`): `titel`, `artikel`, `grund`, `prioritaet`, `beschreibung`, `referenz`, `status` (ENTWURF/BEANTRAGT/FREIGEGEBEN/ABGELEHNT/ZURUECKGEZOGEN), `gueltig_ab`, `gueltig_ab_charge`, `entwuerfe_umstellen`, `stueckliste_alt`/`_neu`, `arbeitsplan_alt`/`_neu`, Beantragt-/Entschieden-Felder, `entscheidung_text`, `nachweis` + `nachweis_pruefsumme` (SHA-256); Trigger `eco_antrag_gobd` |
 | `AenderungsProtokoll` | Änderungshistorie: `aktion`, `antrag`, `artikel`, `bezug`, `text`, `benutzer`, `zeitpunkt`; Trigger `eco_protokoll_unveraenderlich` |
+
+### Kunden-/Lieferantenportal (P5 / Feature E8, `apps/portale`)
+
+| Modell | Zweck / wichtige Felder |
+|---|---|
+| `PortalBenutzer` | Externer Portalzugang, **kein** Django-Benutzer: `email` (Anmeldename, eindeutig ohne Groß-/Kleinschreibung), `name`, `rolle` (KUNDE/KUNDE_BH = Kunde mit Buchhaltung/LIEFERANT), `partner` (→ `stammdaten.Geschaeftspartner`, Datensatzgrenze aller Portalabfragen), `passwort` (Django-Hash), `aktiv`, `gesperrt` + `gesperrt_grund`, `fehlversuche`, `gesperrt_bis` (automatische Sperre), `token_hash` (SHA-256 des Einmal-Links) + `token_art` (EINLADUNG/RESET) + `token_ablauf`, `sitzungs_version` (Erhöhung beendet alle Sitzungen), `passwort_geaendert_am`, `letzte_anmeldung`, `erstellt_von`/`erstellt_am`; Trigger `portal_benutzer_kein_loeschen` (nur deaktivieren) |
+| `Lieferantenbestaetigung` | Rückmeldung eines Lieferanten zu einer Bestellung (Nummernkreis `LIEFERANTENBESTAETIGUNG`, `LB-`): `bestellung` (→ `einkauf.Bestellung`, wird nicht verändert), `portal_benutzer`, `art` (BESTAETIGT/TERMIN/ABGELEHNT), `liefertermin`, `auftragsnummer_lieferant`, `bemerkung`, `positionen` (JSON: Termin je Bestellposition), `status` (NEU/UEBERNOMMEN/VERWORFEN), `bearbeitet_von`/`bearbeitet_am`/`bearbeitung_text`, `erstellt_am`; Trigger `portal_lb_gobd` (Inhalt unveränderbar, nach Entscheidung eingefroren, nie löschbar) |
+| `PortalProtokoll` | Zugriffsprotokoll (append-only): `zeitpunkt`, `aktion` (Anmeldung, Fehlversuch, Blockiert, Auto-Sperre, Abmeldung, Abgelaufen, Ansicht, Download, Verweigert, Bestätigung, Passwort, Reset angefordert, Verwaltungsaktionen, LB übernommen/verworfen), `portal_benutzer`, `partner`, `email`, `objekt`, `pfad`, `ip`, `user_agent`, `text`, `benutzer` (interner Bearbeiter); Trigger `portal_protokoll_unveraenderlich` (nur Leeren des Benutzerverweises beim Löschen interner Benutzer erlaubt) |
+
+Die Portal-Sitzung nutzt das Django-Session-Backend mit eigenem Cookie (`ERP_PORTAL_COOKIE`, Pfad `/portal/`);
+Belege, Aufträge, offene Posten und Bestellungen werden nur gelesen (archivierte Beleg-PDFs mit Prüfsummenkontrolle).

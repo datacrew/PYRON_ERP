@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ titel }}{% endblock %}
+{% block content %}
+{% include "portale/_nav.html" %}
+<div class="card"><div class="card-body">
+<h2 class="h5">{{ titel }}</h2>
+{% for f in form.non_field_errors %}<div class="alert alert-danger py-2">{{ f }}</div>{% endfor %}
+<form method="post" class="row g-3">{% csrf_token %}
+  {% for feld in form %}
+  {% if feld.field.widget.input_type == 'checkbox' %}
+  <div class="col-12"><div class="form-check">{{ feld }} <label class="form-check-label" for="{{ feld.id_for_label }}">{{ feld.label }}</label></div></div>
+  {% else %}
+  <div class="col-md-6"><label class="form-label" for="{{ feld.id_for_label }}">{{ feld.label }}</label>
+    {{ feld }}
+    {% for e in feld.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+  {% endif %}
+  {% endfor %}
+  <div class="col-12 d-flex gap-2"><button class="btn btn-primary">Speichern</button>
+    <a class="btn btn-outline-secondary" href="{% if pb %}{% url 'portale:benutzer_detail' pb.pk %}{% else %}{% url 'portale:benutzer' %}{% endif %}">Abbrechen</a></div>
+</form>
+<p class="small text-muted mt-3 mb-0">Kundenrollen nur für Geschäftspartner mit Kennzeichen „Kunde“, die Lieferantenrolle nur für Lieferanten. Portalbenutzer sehen ausschließlich die Daten ihres Geschäftspartners.</p>
+</div></div>
+{% endblock %}

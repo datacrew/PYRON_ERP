@@ -1176,6 +1176,44 @@ Neue App `apps/aenderungswesen` (Menümodul **Änderungswesen**, Rechte-Modul `a
   Mehrstufen-Änderung über Baugruppen hinweg.
 - Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 44.
 
+### Kunden-/Lieferantenportal (P5 / Feature E8)
+
+Neue App `apps/portale`: ein vom internen ERP **getrenntes Portal unter `/portal/`** für Kunden und Lieferanten
+sowie die interne **Portalverwaltung** unter `/portale/` (Menümodul **Portalverwaltung**, Rechte-Modul `portale`).
+- **Eigene Portalbenutzer** (`PortalBenutzer`, keine Django-Benutzer, keine Gruppen/Rechte des ERP): Anmeldung mit
+  E-Mail und Passwort (Django-Passwort-Hash, Passwortrichtlinie), Verknüpfung mit genau einem Geschäftspartner,
+  Portalrollen **Kunde**, **Kunde mit Buchhaltung** (zusätzlich offene Posten) und **Lieferant**. Einladung und
+  Passwort-Reset per Einmal-Link (nur SHA-256 des Tokens gespeichert, befristet), Sperren/Entsperren/Deaktivieren.
+- **Eigene Sitzung:** eigenes Cookie (`pyron_portal`, nur Pfad `/portal/`, HttpOnly), Leerlauf-Timeout (30 min) und
+  Höchstdauer (8 h); Sperren, Deaktivieren oder Passwortwechsel beenden alle Sitzungen (Sitzungsversion). Interne
+  Anmeldungen gelten im Portal nicht, Portal-Sitzungen nicht im ERP.
+- **Rate-Limit/Lockout:** nach 5 Fehlversuchen wird das Konto 15 min gesperrt, nach 20 Fehlversuchen je IP-Adresse
+  in 15 min wird die Adresse blockiert; unbekannte E-Mails werden gleich behandelt (keine Kontenermittlung).
+- **Kundenportal:** eigene Angebote, Auftragsbestätigungen, Lieferscheine, Rechnungen und Gutschriften (nur
+  festgeschriebene/stornierte Belege) mit Download des **archivierten PDFs** (Prüfsummenkontrolle, keine
+  Neuerzeugung), Aufträge mit Status sowie bestellter/gelieferter/offener Menge je Position, offene Posten (nur Rolle Kunde mit Buchhaltung).
+- **Lieferantenportal:** eigene Bestellungen (bestellt/teilgeliefert/geliefert/storniert) und
+  **Lieferantenbestätigungen** (`LB-JJJJ-nnnn`): Bestätigung, Terminmeldung (Gesamt- oder Positionstermine) oder
+  Ablehnung. Die Bestellung bleibt unverändert; der Einkauf übernimmt die Termine intern (Bestellpositionen,
+  Lieferanten-Auftragsnummer als Referenz) oder verwirft die Rückmeldung.
+- **Datensatztrennung:** alle Abfragen laufen über den Partner des angemeldeten Portalbenutzers; fremde Belege,
+  Aufträge und Bestellungen sowie Seiten einer anderen Portalrolle liefern **404** (protokolliert als „Zugriff
+  verweigert“); interne Seiten leiten Portalbesucher zur internen Anmeldung um, Portalseiten interne Benutzer zur
+  Portalanmeldung.
+- **GoBD:** Zugriffsprotokoll (Anmeldung, Fehlversuch, Sperre, Ansicht, Download, Bestätigung, Verwaltung)
+  append-only per Trigger `portal_protokoll_unveraenderlich`; Lieferantenbestätigungen inhaltlich unveränderbar und
+  nach Entscheidung eingefroren (`portal_lb_gobd`); Portalbenutzer nicht löschbar (`portal_benutzer_kein_loeschen`).
+- **Rechte:** Modul `portale` (lesen; anlegen = Portalbenutzer anlegen; ändern = bearbeiten, einladen, sperren,
+  entsperren; löschen = deaktivieren; freigeben = Lieferantenbestätigungen übernehmen/verwerfen). Neues Profil **Portalverwaltung**;
+  Einkauf (inkl. Übernahme), Vertrieb, Buchhaltung und Leitung erhalten passende Rechte.
+- REST-API unter `/api/v1/portale/` (nur interne Verwaltung): `benutzer` (inkl. `einladen`/`sperren`/`entsperren`/
+  `deaktivieren`, kein Löschen), `bestaetigungen` (inkl. `uebernehmen`/`verwerfen`), `protokoll`, `kennzahlen`;
+  Demodaten `portale_demodaten`; 45 Tests in `apps/portale/tests.py`.
+- **Grenzen:** keine Zwei-Faktor-Anmeldung, keine Selbstregistrierung, ein Partner je Portalbenutzer, keine
+  Portal-REST-API für Kunden/Lieferanten, kein Upload von Dokumenten durch Lieferanten, Rate-Limit über die
+  Datenbank (kein Redis). Betrieb über eigene Subdomain per Reverse-Proxy möglich (INSTALLATION, Abschnitt 45).
+- Server-Schritte: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 45.
+
 ### Demo-Zugänge (nur nach `erp_demodaten`)
 
 | Benutzer      | Passwort     | Gruppe (Profil)                           |
@@ -1191,6 +1229,10 @@ Neue App `apps/aenderungswesen` (Menümodul **Änderungswesen**, Rechte-Modul `a
 | `leitung`     | `Demo!2026`  | Leitung (liest alles, Freigaben, Reporting)|
 | `gast`        | `Demo!2026`  | Nur Lesen                                 |
 | `betriebsrat` | `Demo!2026`  | Betriebsrat (nur anonymisierte Zeitauswertung) |
+
+Portal-Zugänge unter `/portal/` (nur nach `portale_demodaten`, Passwort `Portal!Demo2026`):
+`einkauf@mueller.example` (Kunde mit Buchhaltung, Müller Maschinenbau), `service@weber.example` (Kunde, Autoteile
+Weber), `vertrieb@schmidt.example` (Lieferant, Stahlhandel Schmidt); `verkauf@becker.example` ist nur eingeladen.
 
 **Passwörter vor jedem echten Einsatz ändern** (Verwaltung → Benutzer oder Django-Admin).
 

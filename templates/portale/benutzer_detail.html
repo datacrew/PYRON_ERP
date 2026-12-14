@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Portalbenutzer {{ pb.email }}{% endblock %}
+{% block content %}
+{% include "portale/_nav.html" %}
+<div class="d-flex flex-wrap align-items-start gap-2 mb-3">
+  <div><h2 class="h5 mb-0">{{ pb.name }} <span class="badge bg-{{ pb.status_farbe }}">{{ pb.status_text }}</span></h2>
+    <div class="text-muted">{{ pb.email }} · {{ pb.get_rolle_display }}</div></div>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    {% if pb.aktiv and darf_aendern %}
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'portale:benutzer_bearbeiten' pb.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>
+    {% if not pb.gesperrt %}<form method="post" action="{% url 'portale:benutzer_aktion' pb.pk 'einladen' %}" class="m-0">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-envelope"></i> {% if pb.hat_passwort %}Passwort-Link senden{% else %}Einladung senden{% endif %}</button></form>{% endif %}
+    {% if pb.gesperrt or pb.automatisch_gesperrt %}<form method="post" action="{% url 'portale:benutzer_aktion' pb.pk 'entsperren' %}" class="m-0">{% csrf_token %}<button class="btn btn-sm btn-outline-success"><i class="bi bi-unlock"></i> Entsperren</button></form>{% endif %}
+    {% endif %}
+    {% if pb.aktiv and darf_loeschen %}<form method="post" action="{% url 'portale:benutzer_aktion' pb.pk 'deaktivieren' %}" class="m-0" onsubmit="return confirm('Portalbenutzer endgültig deaktivieren?');">{% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-person-x"></i> Deaktivieren</button></form>{% endif %}
+  </div>
+</div>
+<div class="row g-3">
+<div class="col-lg-5">
+  <div class="card mb-3"><div class="card-body small">
+    <dl class="row mb-0">
+      <dt class="col-5">Geschäftspartner</dt><dd class="col-7">{{ pb.partner.nummer }} {{ pb.partner.name }}</dd>
+      <dt class="col-5">Passwort gesetzt</dt><dd class="col-7">{{ pb.passwort_geaendert_am|date:"d.m.Y H:i"|default:"noch nicht" }}</dd>
+      <dt class="col-5">Link gültig bis</dt><dd class="col-7">{% if pb.token_ablauf %}{{ pb.token_ablauf|date:"d.m.Y H:i" }} ({{ pb.get_token_art_display }}){% else %}–{% endif %}</dd>
+      <dt class="col-5">Letzte Anmeldung</dt><dd class="col-7">{{ pb.letzte_anmeldung|date:"d.m.Y H:i"|default:"–" }}</dd>
+      <dt class="col-5">Fehlversuche</dt><dd class="col-7">{{ pb.fehlversuche }}{% if pb.automatisch_gesperrt %} · gesperrt bis {{ pb.gesperrt_bis|date:"H:i" }}{% endif %}</dd>
+      {% if pb.gesperrt %}<dt class="col-5">Sperrgrund</dt><dd class="col-7">{{ pb.gesperrt_grund }}</dd>{% endif %}
+      <dt class="col-5">Anmeldungen / Downloads</dt><dd class="col-7">{{ zugriffe.anmeldungen }} / {{ zugriffe.downloads }}{% if zugriffe.verweigert %} · <span class="text-danger">{{ zugriffe.verweigert }} verweigert</span>{% endif %}</dd>
+      <dt class="col-5">Angelegt</dt><dd class="col-7">{{ pb.erstellt_am|date:"d.m.Y" }} von {{ pb.erstellt_von|default:"System" }}</dd>
+    </dl></div></div>
+  {% if pb.aktiv and darf_aendern and not pb.gesperrt %}
+  <div class="card mb-3"><div class="card-header small fw-semibold">Zugang sperren</div><div class="card-body">
+    <form method="post" action="{% url 'portale:benutzer_aktion' pb.pk 'sperren' %}" class="d-flex flex-wrap gap-2">{% csrf_token %}
+      <input class="form-control form-control-sm flex-grow-1" name="grund" maxlength="200" placeholder="Sperrgrund" required aria-label="Sperrgrund" style="max-width:100%">
+      <button class="btn btn-sm btn-danger"><i class="bi bi-lock"></i> Sperren</button></form>
+    <div class="form-text">Beendet sofort alle laufenden Portalsitzungen.</div></div></div>
+  {% endif %}
+  {% if pb.ist_lieferant %}
+  <div class="card"><div class="card-header small fw-semibold">Letzte Bestätigungen</div><ul class="list-group list-group-flush">
+    {% for lb in bestaetigungen %}<li class="list-group-item small"><a href="{% url 'portale:bestaetigung_detail' lb.pk %}">{{ lb.nummer }}</a> · {{ lb.bestellung.nummer }} · {{ lb.get_status_display }}</li>{% empty %}<li class="list-group-item small text-muted">Keine.</li>{% endfor %}
+  </ul></div>
+  {% endif %}
+</div>
+<div class="col-lg-7"><div class="card"><div class="card-header small fw-semibold d-flex justify-content-between">Zugriffsprotokoll (letzte 30)
+  <a href="{% url 'portale:protokoll' %}?benutzer={{ pb.pk }}">alle</a></div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Aktion</th><th>Objekt</th><th>Text</th><th>IP</th><th>Intern</th></tr></thead>
+<tbody>{% include "portale/_protokoll_zeilen.html" with eintraege=protokoll ohne_benutzer=True %}</tbody></table></div></div>
+</div>
+{% endblock %}

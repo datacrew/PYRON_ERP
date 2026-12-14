@@ -113,6 +113,7 @@ ERP_APPS = [
     "apps.preise",
     "apps.pruefmittel",
     "apps.aenderungswesen",
+    "apps.portale",
 ]
 
 INSTALLED_APPS = [
@@ -138,6 +139,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Portal (P5 E8): eigene Sitzung unter /portal/, request.user dort immer anonym
+    "apps.portale.sitzung.PortalSitzungMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.core.middleware.AktuellerBenutzerMiddleware",
@@ -378,6 +381,23 @@ ERP_ANLAGEN_VIER_AUGEN = os.environ.get("ERP_ANLAGEN_VIER_AUGEN", "1").lower() i
 # Änderungswesen (P5 E7): Antragsteller/Ersteller dürfen den eigenen Änderungsantrag nicht freigeben
 ERP_ECO_VIER_AUGEN = os.environ.get("ERP_ECO_VIER_AUGEN", "1").lower() in ("1", "true", "ja", "yes")
 
+# Kunden-/Lieferantenportal (P5 E8): eigener Pfad, eigenes Sitzungscookie, Leerlauf-Timeout und Höchstdauer der
+# Portalsitzung, Kontosperre nach Fehlversuchen, Rate-Limit je IP-Adresse, Gültigkeit von Einladungs- und
+# Rücksetz-Links, Basis-URL für Links in E-Mails (z. B. eigene Portal-Subdomain) und ob die Client-IP aus
+# X-Forwarded-For (Reverse Proxy) gelesen wird.
+ERP_PORTAL_PFAD = "/portal/"
+ERP_PORTAL_COOKIE = os.environ.get("ERP_PORTAL_COOKIE", "pyron_portal")
+ERP_PORTAL_SITZUNG_MINUTEN = int(os.environ.get("ERP_PORTAL_SITZUNG_MINUTEN") or 30)
+ERP_PORTAL_SITZUNG_MAX_STUNDEN = float(os.environ.get("ERP_PORTAL_SITZUNG_MAX_STUNDEN") or 8)
+ERP_PORTAL_MAX_FEHLVERSUCHE = int(os.environ.get("ERP_PORTAL_MAX_FEHLVERSUCHE") or 5)
+ERP_PORTAL_SPERRE_MINUTEN = int(os.environ.get("ERP_PORTAL_SPERRE_MINUTEN") or 15)
+ERP_PORTAL_MAX_FEHLVERSUCHE_IP = int(os.environ.get("ERP_PORTAL_MAX_FEHLVERSUCHE_IP") or 20)
+ERP_PORTAL_IP_FENSTER_MINUTEN = int(os.environ.get("ERP_PORTAL_IP_FENSTER_MINUTEN") or 15)
+ERP_PORTAL_EINLADUNG_TAGE = int(os.environ.get("ERP_PORTAL_EINLADUNG_TAGE") or 7)
+ERP_PORTAL_RESET_STUNDEN = int(os.environ.get("ERP_PORTAL_RESET_STUNDEN") or 2)
+ERP_PORTAL_BASIS_URL = os.environ.get("ERP_PORTAL_BASIS_URL", "")
+ERP_PORTAL_PROXY_IP = _env_bool("ERP_PORTAL_PROXY_IP", ERP_HTTPS)
+
 # Projektplanung (P3 Feature 3): Budgetverbrauch in Prozent, ab dem ein Projekt gelb markiert wird (ab 100 % rot),
 # und Standard-Stundensatz (netto) für manuell gebuchte Projektstunden, wenn am Projekt keiner hinterlegt ist.
 ERP_PROJEKTE_BUDGET_WARNUNG_PROZENT = float(os.environ.get("ERP_PROJEKTE_BUDGET_WARNUNG_PROZENT") or 90)
@@ -534,7 +554,11 @@ SPECTACULAR_SETTINGS = {
                             "EmpbEntscheidungEnum": "apps.pruefmittel.models.Erstmusterbericht.Entscheidung",
                             "EmpbMerkmalArtEnum": "apps.pruefmittel.models.EmpbMerkmal.Art",
                             "EmpbMerkmalErgebnisEnum": "apps.pruefmittel.models.EmpbMerkmal.Ergebnis",
-                            "PMProtokollAktionEnum": "apps.pruefmittel.models.PMProtokoll.Aktion"},
+                            "PMProtokollAktionEnum": "apps.pruefmittel.models.PMProtokoll.Aktion",
+                            "PortalRolleEnum": "apps.portale.models.PortalBenutzer.Rolle",
+                            "PortalBestaetigungArtEnum": "apps.portale.models.Lieferantenbestaetigung.Art",
+                            "PortalBestaetigungStatusEnum": "apps.portale.models.Lieferantenbestaetigung.Status",
+                            "PortalProtokollAktionEnum": "apps.portale.models.PortalProtokoll.Aktion"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)

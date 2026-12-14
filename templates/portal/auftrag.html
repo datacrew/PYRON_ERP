@@ -1,0 +1,38 @@
+{% extends "portal/base.html" %}
+{% block title %}Auftrag {{ auftrag.nummer }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+  <div><h1 class="h4 mb-0">Auftrag {{ auftrag.nummer }}</h1>
+    <div class="text-muted">vom {{ auftrag.bestelldatum|date:"d.m.Y" }}{% if auftrag.ihre_referenz %} · Ihre Bestellnummer {{ auftrag.ihre_referenz }}{% endif %}</div></div>
+  <span class="badge fs-6 bg-{% if auftrag.status == 'STORNIERT' %}danger{% elif auftrag.status == 'GELIEFERT' or auftrag.status == 'ABGESCHLOSSEN' %}success{% else %}primary{% endif %}">{{ auftrag.get_status_display }}</span>
+</div>
+{% if auftrag.ab_beleg_id and auftrag.ab_beleg_id in sichtbar_ids %}
+<p><a class="btn btn-outline-secondary" href="{% url 'portal:beleg_pdf' auftrag.ab_beleg_id %}"><i class="bi bi-download"></i> Auftragsbestätigung {{ auftrag.ab_beleg.nummer }}</a></p>{% endif %}
+<div class="card mb-3"><div class="card-header">Positionen und Lieferstatus</div><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Pos.</th><th>Artikel</th><th class="text-end">Bestellt</th><th class="text-end">Geliefert</th><th class="text-end">Offen</th><th>Liefertermin</th></tr></thead>
+  <tbody>{% for p in auftrag.positionen.all %}
+    <tr><td>{{ p.position }}</td><td>{{ p.bezeichnung|default:p.artikel.bezeichnung }}{% if p.kundenartikelnummer %} <span class="text-muted small">({{ p.kundenartikelnummer }})</span>{% endif %}</td>
+      <td class="text-end">{{ p.menge|floatformat:"-3" }} {{ p.einheit }}</td><td class="text-end">{{ p.menge_geliefert|floatformat:"-3" }}</td>
+      <td class="text-end">{{ p.offen_liefern|floatformat:"-3" }}</td>
+      <td>{{ p.liefertermin|date:"d.m.Y"|default:"–" }}{% if p.rueckstand %} <span class="badge bg-warning text-dark">überfällig</span>{% endif %}</td></tr>
+  {% endfor %}</tbody></table></div></div>
+<div class="card mb-3"><div class="card-header">Lieferungen</div>
+  <div class="list-group list-group-flush">
+  {% for li in auftrag.lieferungen.all %}
+    <div class="list-group-item">
+      <div class="d-flex justify-content-between flex-wrap gap-2">
+        <span>Lieferschein <strong>{{ li.nummer }}</strong> vom {{ li.lieferdatum|date:"d.m.Y" }} · {{ li.get_status_display }}</span>
+        <span class="d-flex gap-2 flex-wrap">
+          {% if li.beleg_id in sichtbar_ids %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'portal:beleg_pdf' li.beleg_id %}"><i class="bi bi-download"></i> Lieferschein</a>{% endif %}
+          {% if li.rechnung_id and li.rechnung_id in sichtbar_ids %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'portal:beleg_pdf' li.rechnung_id %}"><i class="bi bi-download"></i> Rechnung {{ li.rechnung.nummer }}</a>{% endif %}
+        </span>
+      </div>
+      {% for s in li.sendungen.all %}{% if s.sendungsnummer and s.status != 'STORNIERT' %}
+      <div class="small text-muted mt-1">Sendung {{ s.sendungsnummer }}{% if s.tracking_status %} – {{ s.tracking_status }}{% endif %}
+        {% if s.tracking_link %}· <a href="{{ s.tracking_link }}" target="_blank" rel="noopener noreferrer">Sendungsverfolgung</a>{% endif %}</div>
+      {% endif %}{% endfor %}
+    </div>
+  {% empty %}<div class="list-group-item text-muted">Noch keine Lieferungen.</div>{% endfor %}
+  </div></div>
+<a class="btn btn-outline-secondary" href="{% url 'portal:auftraege' %}"><i class="bi bi-arrow-left"></i> Zur Auftragsliste</a>
+{% endblock %}

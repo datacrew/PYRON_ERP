@@ -283,12 +283,12 @@ Ergänzt am 10.12.2026. Schätzungen in Personentagen (PT) als Spanne inkl. Test
 **Aufwand:** 12–18 PT
 
 **Abnahmekriterien:**
-- [ ] Getrennter Portalzugang (eigene Benutzer, nur eigene Daten), Belegeinsicht/-download, Auftragsstatus, Lieferantenbestätigungen
-- [ ] Mandanten-/Datensatztrennung durch Tests nachgewiesen
-- [ ] Tests: Zugriffsschutz (fremde Daten → 404/403), Sitzungen, Rate-Limit
-- [ ] Rechte: eigene Portalrollen ohne Zugriff auf das interne ERP
-- [ ] GoBD: Portal liest nur archivierte PDFs, keine Änderung an Belegen; Zugriffe protokolliert
-- [ ] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
+- [x] Getrennter Portalzugang (eigene Benutzer, nur eigene Daten), Belegeinsicht/-download, Auftragsstatus, Lieferantenbestätigungen
+- [x] Mandanten-/Datensatztrennung durch Tests nachgewiesen
+- [x] Tests: Zugriffsschutz (fremde Daten → 404/403), Sitzungen, Rate-Limit
+- [x] Rechte: eigene Portalrollen ohne Zugriff auf das interne ERP
+- [x] GoBD: Portal liest nur archivierte PDFs, keine Änderung an Belegen; Zugriffe protokolliert
+- [x] Gemeinsame Abnahmekriterien erfüllt (Tests, Query-Budget ≤ 15, Mobile ≥ 44 px, API/Schema, Doku)
 
 ### E9 Vertragsverwaltung mit Fristen
 **Aufwand:** 5–8 PT

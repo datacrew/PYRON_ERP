@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Lieferantenbestätigungen{% endblock %}
+{% block content %}
+{% include "portale/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="status">Status</label><select class="form-select form-select-sm" name="status" id="status">{% for k, v in stati %}<option value="{{ k }}"{% if status == k %} selected{% endif %}>{{ v }}</option>{% endfor %}<option value="alle"{% if status == 'alle' %} selected{% endif %}>alle</option></select></div>
+  <div class="col-6 col-md-5"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" name="q" id="q" value="{{ q }}" placeholder="Nummer, Bestellung, Lieferant"></div>
+  <div class="col-12 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Bestellung</th><th>Lieferant</th><th>Rückmeldung</th><th>Termin</th><th>Eingang</th><th>Status</th></tr></thead>
+<tbody>{% for lb in page_obj %}<tr>
+  <td data-label="Nummer"><a href="{% url 'portale:bestaetigung_detail' lb.pk %}">{{ lb.nummer }}</a></td>
+  <td data-label="Bestellung"><a href="{% url 'einkauf:detail' lb.bestellung_id %}">{{ lb.bestellung.nummer }}</a></td>
+  <td data-label="Lieferant" class="text-break">{{ lb.portal_benutzer.partner.name }}</td>
+  <td data-label="Rückmeldung">{{ lb.get_art_display }}</td>
+  <td data-label="Termin">{{ lb.liefertermin|date:"d.m.Y"|default:"je Position" }}</td>
+  <td data-label="Eingang">{{ lb.erstellt_am|date:"d.m.Y H:i" }}</td>
+  <td data-label="Status">{{ lb.get_status_display }}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Bestätigungen.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

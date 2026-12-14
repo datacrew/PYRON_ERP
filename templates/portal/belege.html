@@ -1,0 +1,23 @@
+{% extends "portal/base.html" %}
+{% load humanize %}
+{% block title %}Belege{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Belege</h1>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-sm-4"><select class="form-select" name="art" aria-label="Belegart"><option value="">Alle Belegarten</option>
+    {% for wert, text in arten %}<option value="{{ wert }}" {% if wert == art %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div class="col-sm-5"><input class="form-control" name="q" value="{{ q }}" placeholder="Belegnummer oder Ihre Referenz" aria-label="Suche"></div>
+  <div class="col-sm-3"><button class="btn btn-outline-primary w-100"><i class="bi bi-search"></i> Filtern</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>Beleg</th><th>Datum</th><th>Ihre Referenz</th><th class="text-end">Brutto</th><th></th></tr></thead>
+  <tbody>
+  {% for b in seite %}
+    <tr><td><a href="{% url 'portal:beleg' b.pk %}">{{ b.get_belegart_display }} {{ b.nummer }}</a>{% if b.status == 'STORNIERT' %} <span class="badge bg-danger">storniert</span>{% endif %}</td>
+      <td>{{ b.belegdatum|date:"d.m.Y" }}</td><td>{{ b.ihre_referenz }}</td>
+      <td class="text-end">{{ b.summe_brutto|floatformat:2|intcomma }} {{ b.waehrung }}</td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'portal:beleg_pdf' b.pk %}" title="Archiviertes PDF herunterladen"><i class="bi bi-download"></i> PDF</a></td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">Keine Belege gefunden.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+<div class="mt-3">{% include "portal/_seiten.html" %}</div>
+{% endblock %}

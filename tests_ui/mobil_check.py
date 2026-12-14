@@ -221,6 +221,34 @@ def seiten(page, basis):
                         "els => els.slice(0, 1).map(f => f.getAttribute('action') + '?' +"
                         " new URLSearchParams(new FormData(f)).toString())")
                 break
+    # Kunden-/Lieferantenportal (E8): interne Verwaltung …
+    liste += ["/portale/", "/portale/benutzer/", "/portale/benutzer/neu/", "/portale/bestaetigungen/?status=",
+              "/portale/protokoll/"]
+    for start in ("/portale/benutzer/", "/portale/bestaetigungen/"):
+        page.goto(basis + start + ("?status=" if start.endswith("bestaetigungen/") else ""))
+        for href in page.locator(f'main a[href^="{start}"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+            href = href.split("?")[0]
+            if href.rstrip("/").split("/")[-1].isdigit() and href not in liste:
+                liste += [href, href + "bearbeiten/"] if start == "/portale/benutzer/" else [href]
+                break
+    # … und das Portal selbst (eigene Sitzung, Cookie nur für /portal/): Anmeldeseiten ohne Anmeldung, danach als
+    # Demo-Kunde aus portale_demodaten (Rolle „Kunde mit Buchhaltung“) die Kundenseiten
+    liste += ["/portal/passwort-vergessen/"]
+    page.goto(basis + "/portal/anmelden/")
+    liste.append("/portal/anmelden/")
+    page.fill("#id_email", "einkauf@mueller.example")
+    page.fill("#id_passwort", "Portal!Demo2026")
+    page.click("main form button.btn-primary")
+    page.wait_for_load_state("load")
+    if page.url.rstrip("/").endswith("/portal"):
+        liste += ["/portal/", "/portal/belege/", "/portal/auftraege/", "/portal/offene-posten/"]
+        for start in ("/portal/belege/", "/portal/auftraege/"):
+            page.goto(basis + start)
+            for href in page.locator(f'main a[href^="{start}"]').evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+                href = href.split("?")[0]
+                if href.rstrip("/").split("/")[-1].isdigit() and href not in liste:
+                    liste.append(href)
+                    break
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):

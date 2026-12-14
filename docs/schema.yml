@@ -14819,6 +14819,604 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/portale/benutzer/:
+    get:
+      operationId: portale_benutzer_list
+      description: Portalbenutzer (Kunden- und Lieferantenzugänge). Nicht löschbar
+        – stattdessen deaktivieren.
+      parameters:
+      - name: aktiv
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: gesperrt
+        required: false
+        in: query
+        description: ja/nein.
+        schema:
+          type: boolean
+      - name: partner
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: email, name, partner__name, partner__nummer.'
+        schema:
+          type: string
+      - name: rolle
+        required: false
+        in: query
+        description: 'Zulässig: KUNDE, KUNDE_BH, LIEFERANT. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: email, name, erstellt_am, letzte_anmeldung.'
+        schema:
+          type: string
+      tags:
+      - portale
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPortalBenutzerList'
+          description: ''
+    post:
+      operationId: portale_benutzer_create
+      description: Portalbenutzer anlegen und optional einladen (Einmal-Link, Gültigkeit
+        ``ERP_PORTAL_TOKEN_STUNDEN``).
+      tags:
+      - portale
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PortalBenutzerNeu'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PortalBenutzerNeu'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PortalBenutzerNeu'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalLinkErgebnis'
+          description: ''
+  /api/v1/portale/benutzer/{id}/:
+    get:
+      operationId: portale_benutzer_retrieve
+      description: Portalbenutzer (Kunden- und Lieferantenzugänge). Nicht löschbar
+        – stattdessen deaktivieren.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Portalbenutzer identifiziert.
+        required: true
+      tags:
+      - portale
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalBenutzer'
+          description: ''
+    put:
+      operationId: portale_benutzer_update
+      description: Portalbenutzer (Kunden- und Lieferantenzugänge). Nicht löschbar
+        – stattdessen deaktivieren.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Portalbenutzer identifiziert.
+        required: true
+      tags:
+      - portale
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PortalBenutzerAendern'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PortalBenutzerAendern'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PortalBenutzerAendern'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalBenutzer'
+          description: ''
+    patch:
+      operationId: portale_benutzer_partial_update
+      description: Portalbenutzer (Kunden- und Lieferantenzugänge). Nicht löschbar
+        – stattdessen deaktivieren.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Portalbenutzer identifiziert.
+        required: true
+      tags:
+      - portale
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPortalBenutzerAendern'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPortalBenutzerAendern'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPortalBenutzerAendern'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalBenutzer'
+          description: ''
+  /api/v1/portale/benutzer/{id}/deaktivieren/:
+    post:
+      operationId: portale_benutzer_deaktivieren_create
+      description: Endgültig deaktivieren (statt Löschen; Protokoll bleibt erhalten).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Portalbenutzer identifiziert.
+        required: true
+      tags:
+      - portale
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalBenutzer'
+          description: ''
+  /api/v1/portale/benutzer/{id}/einladen/:
+    post:
+      operationId: portale_benutzer_einladen_create
+      description: Einladung (ohne Passwort) bzw. Passwort-Rücksetzung (mit Passwort)
+        erneut senden.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Portalbenutzer identifiziert.
+        required: true
+      tags:
+      - portale
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalLinkErgebnis'
+          description: ''
+  /api/v1/portale/benutzer/{id}/entsperren/:
+    post:
+      operationId: portale_benutzer_entsperren_create
+      description: Manuelle bzw. automatische Sperre aufheben und Fehlversuche zurücksetzen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Portalbenutzer identifiziert.
+        required: true
+      tags:
+      - portale
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalBenutzer'
+          description: ''
+  /api/v1/portale/benutzer/{id}/sperren/:
+    post:
+      operationId: portale_benutzer_sperren_create
+      description: Sperren; laufende Portalsitzungen werden sofort ungültig.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Portalbenutzer identifiziert.
+        required: true
+      tags:
+      - portale
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PortalGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PortalGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PortalGrund'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalBenutzer'
+          description: ''
+  /api/v1/portale/bestaetigungen/:
+    get:
+      operationId: portale_bestaetigungen_list
+      description: |-
+        Lieferantenbestätigungen aus dem Portal. Die Bestellung bleibt unverändert, bis ein interner Benutzer die
+        Bestätigung übernimmt (Recht „freigeben“): dann werden die Liefertermine der Positionen gesetzt.
+      parameters:
+      - name: art
+        required: false
+        in: query
+        description: 'Zulässig: BESTAETIGT, TERMIN, ABGELEHNT. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: bestellung
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: portal_benutzer
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, bestellung__nummer, auftragsnummer_lieferant.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: nummer, erstellt_am, liefertermin.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: NEU, UEBERNOMMEN, VERWORFEN. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - portale
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPortalBestaetigungList'
+          description: ''
+  /api/v1/portale/bestaetigungen/{id}/:
+    get:
+      operationId: portale_bestaetigungen_retrieve
+      description: |-
+        Lieferantenbestätigungen aus dem Portal. Die Bestellung bleibt unverändert, bis ein interner Benutzer die
+        Bestätigung übernimmt (Recht „freigeben“): dann werden die Liefertermine der Positionen gesetzt.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Lieferantenbestätigung identifiziert.
+        required: true
+      tags:
+      - portale
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalBestaetigung'
+          description: ''
+  /api/v1/portale/bestaetigungen/{id}/uebernehmen/:
+    post:
+      operationId: portale_bestaetigungen_uebernehmen_create
+      description: |-
+        Lieferantenbestätigungen aus dem Portal. Die Bestellung bleibt unverändert, bis ein interner Benutzer die
+        Bestätigung übernimmt (Recht „freigeben“): dann werden die Liefertermine der Positionen gesetzt.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Lieferantenbestätigung identifiziert.
+        required: true
+      tags:
+      - portale
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PortalGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PortalGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PortalGrund'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalUebernahmeErgebnis'
+          description: ''
+  /api/v1/portale/bestaetigungen/{id}/verwerfen/:
+    post:
+      operationId: portale_bestaetigungen_verwerfen_create
+      description: |-
+        Lieferantenbestätigungen aus dem Portal. Die Bestellung bleibt unverändert, bis ein interner Benutzer die
+        Bestätigung übernimmt (Recht „freigeben“): dann werden die Liefertermine der Positionen gesetzt.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Lieferantenbestätigung identifiziert.
+        required: true
+      tags:
+      - portale
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PortalGrund'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PortalGrund'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PortalGrund'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalBestaetigung'
+          description: ''
+  /api/v1/portale/kennzahlen/:
+    get:
+      operationId: portale_kennzahlen_retrieve
+      description: Kennzahlen der Portalübersicht.
+      tags:
+      - portale
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalKennzahlen'
+          description: ''
+  /api/v1/portale/protokoll/:
+    get:
+      operationId: portale_protokoll_list
+      description: |-
+        Unveränderliches Zugriffsprotokoll des Portals (Anmeldungen, Fehlversuche, Ansichten, Downloads,
+        verweigerte Zugriffe, Verwaltungsaktionen).
+      parameters:
+      - name: aktion
+        required: false
+        in: query
+        description: 'Zulässig: ANMELDUNG, FEHLVERSUCH, BLOCKIERT, AUTO_SPERRE, ABMELDUNG,
+          ABGELAUFEN, ANSICHT, DOWNLOAD, VERWEIGERT, BESTAETIGUNG, PASSWORT, RESET_ANF,
+          ANGELEGT, EINGELADEN, GEAENDERT, GESPERRT, ENTSPERRT, DEAKTIVIERT, LB_UEBERN,
+          LB_VERWORF. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: bis
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: partner
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: portal_benutzer
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: email, objekt, text, pfad.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt.'
+        schema:
+          type: string
+      - name: von
+        required: false
+        in: query
+        description: Datum (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      tags:
+      - portale
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPortalProtokollList'
+          description: ''
+  /api/v1/portale/protokoll/{id}/:
+    get:
+      operationId: portale_protokoll_retrieve
+      description: |-
+        Unveränderliches Zugriffsprotokoll des Portals (Anmeldungen, Fehlversuche, Ansichten, Downloads,
+        verweigerte Zugriffe, Verwaltungsaktionen).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Portal-Zugriffsprotokoll identifiziert.
+        required: true
+      tags:
+      - portale
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalProtokoll'
+          description: ''
   /api/v1/preise/artikelgruppen/:
     get:
       operationId: preise_artikelgruppen_list
@@ -37821,6 +38419,111 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PlanZeile'
+    PaginatedPortalBenutzerList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortalBenutzer'
+    PaginatedPortalBestaetigungList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortalBestaetigung'
+    PaginatedPortalProtokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortalProtokoll'
     PaginatedPreislisteList:
       type: object
       required:
@@ -42337,6 +43040,18 @@ components:
         beschreibung:
           type: string
           title: Beschreibung / Abnahmekriterium
+    PatchedPortalBenutzerAendern:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 200
+        name:
+          type: string
+          maxLength: 200
+        rolle:
+          $ref: '#/components/schemas/PortalRolleEnum'
     PatchedPreisliste:
       type: object
       description: Ruft ``full_clean`` des Modells auf (Gültigkeit, Kunde-oder-Gruppe
@@ -43526,6 +44241,430 @@ components:
       - gebucht
       - jahr
       - monate
+    PortalBenutzer:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: E-Mail (Anmeldename)
+        name:
+          type: string
+          readOnly: true
+        rolle:
+          allOf:
+          - $ref: '#/components/schemas/PortalRolleEnum'
+          readOnly: true
+          title: Portalrolle
+        partner:
+          type: integer
+          readOnly: true
+          title: Geschäftspartner
+        partner_nummer:
+          type: string
+          readOnly: true
+        partner_name:
+          type: string
+          readOnly: true
+        aktiv:
+          type: boolean
+          readOnly: true
+          description: Deaktivierte Portalbenutzer können sich nicht mehr anmelden.
+        gesperrt:
+          type: boolean
+          readOnly: true
+        gesperrt_grund:
+          type: string
+          readOnly: true
+          title: Sperrgrund
+        gesperrt_bis:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Automatisch gesperrt bis
+        automatisch_gesperrt:
+          type: boolean
+          readOnly: true
+        fehlversuche:
+          type: integer
+          readOnly: true
+          title: Fehlversuche in Folge
+        hat_passwort:
+          type: boolean
+          readOnly: true
+        status_text:
+          type: string
+          readOnly: true
+        letzte_anmeldung:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        passwort_geaendert_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Passwort gesetzt am
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Angelegt von
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Angelegt am
+      required:
+      - aktiv
+      - automatisch_gesperrt
+      - email
+      - erstellt_am
+      - erstellt_von
+      - fehlversuche
+      - gesperrt
+      - gesperrt_bis
+      - gesperrt_grund
+      - hat_passwort
+      - id
+      - letzte_anmeldung
+      - name
+      - partner
+      - partner_name
+      - partner_nummer
+      - passwort_geaendert_am
+      - rolle
+      - status_text
+    PortalBenutzerAendern:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 200
+        name:
+          type: string
+          maxLength: 200
+        rolle:
+          $ref: '#/components/schemas/PortalRolleEnum'
+    PortalBenutzerNeu:
+      type: object
+      properties:
+        partner:
+          type: integer
+          description: Kunde bzw. Lieferant (passend zur Rolle)
+        email:
+          type: string
+          format: email
+          maxLength: 200
+        name:
+          type: string
+          maxLength: 200
+        rolle:
+          $ref: '#/components/schemas/PortalRolleEnum'
+        einladen:
+          type: boolean
+          default: true
+          description: Einladungs-Link sofort per E-Mail senden
+      required:
+      - email
+      - name
+      - partner
+      - rolle
+    PortalBestaetigung:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+        bestellung:
+          type: integer
+          readOnly: true
+        bestellung_nummer:
+          type: string
+          readOnly: true
+        lieferant:
+          type: integer
+          readOnly: true
+        portal_benutzer:
+          type: integer
+          readOnly: true
+          title: Portalbenutzer
+        portal_benutzer_email:
+          type: string
+          readOnly: true
+        art:
+          allOf:
+          - $ref: '#/components/schemas/PortalBestaetigungArtEnum'
+          readOnly: true
+          title: Rückmeldung
+        liefertermin:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Bestätigter Liefertermin
+        auftragsnummer_lieferant:
+          type: string
+          readOnly: true
+          title: Auftragsnummer des Lieferanten
+        bemerkung:
+          type: string
+          readOnly: true
+        positionen:
+          readOnly: true
+          title: Termine je Position
+          description: '[{position_id, position, artikel, menge, liefertermin}, …]'
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PortalBestaetigungStatusEnum'
+          readOnly: true
+        bearbeitet_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        bearbeitet_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        bearbeitung_text:
+          type: string
+          readOnly: true
+          title: Vermerk
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Eingegangen am
+      required:
+      - art
+      - auftragsnummer_lieferant
+      - bearbeitet_am
+      - bearbeitet_von
+      - bearbeitung_text
+      - bemerkung
+      - bestellung
+      - bestellung_nummer
+      - erstellt_am
+      - id
+      - lieferant
+      - liefertermin
+      - nummer
+      - portal_benutzer
+      - portal_benutzer_email
+      - positionen
+      - status
+    PortalBestaetigungArtEnum:
+      enum:
+      - BESTAETIGT
+      - TERMIN
+      - ABGELEHNT
+      type: string
+      description: |-
+        * `BESTAETIGT` - Bestellung bestätigt (Termin wie bestellt)
+        * `TERMIN` - Bestätigt mit abweichendem Liefertermin
+        * `ABGELEHNT` - Nicht lieferbar / abgelehnt
+    PortalBestaetigungStatusEnum:
+      enum:
+      - NEU
+      - UEBERNOMMEN
+      - VERWORFEN
+      type: string
+      description: |-
+        * `NEU` - Neu (ungeprüft)
+        * `UEBERNOMMEN` - Übernommen
+        * `VERWORFEN` - Nicht übernommen
+    PortalGrund:
+      type: object
+      properties:
+        grund:
+          type: string
+          default: ''
+          description: Begründung bzw. Vermerk
+          maxLength: 200
+    PortalKennzahlen:
+      type: object
+      properties:
+        gesamt:
+          type: integer
+          description: Aktive Portalbenutzer
+        kunden:
+          type: integer
+        lieferanten:
+          type: integer
+        gesperrt:
+          type: integer
+        eingeladen:
+          type: integer
+          description: Eingeladen, Passwort noch nicht gesetzt
+        bestaetigungen_neu:
+          type: integer
+        fehlversuche_24h:
+          type: integer
+      required:
+      - bestaetigungen_neu
+      - eingeladen
+      - fehlversuche_24h
+      - gesamt
+      - gesperrt
+      - kunden
+      - lieferanten
+    PortalLinkErgebnis:
+      type: object
+      properties:
+        benutzer:
+          $ref: '#/components/schemas/PortalBenutzer'
+        versendet:
+          type: boolean
+          description: E-Mail erfolgreich versendet
+        link:
+          type: string
+          nullable: true
+          description: Einmal-Link – nur ausgegeben, wenn der E-Mail-Versand fehlschlug
+            (sicher übermitteln)
+      required:
+      - benutzer
+      - link
+      - versendet
+    PortalProtokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/PortalProtokollAktionEnum'
+          readOnly: true
+        portal_benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Portalbenutzer
+        partner:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Geschäftspartner
+        email:
+          type: string
+          readOnly: true
+          title: Angegebene E-Mail
+        objekt:
+          type: string
+          readOnly: true
+        pfad:
+          type: string
+          readOnly: true
+        ip:
+          type: string
+          readOnly: true
+          nullable: true
+          title: IP-Adresse
+        user_agent:
+          type: string
+          readOnly: true
+          title: Browser
+        text:
+          type: string
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Interner Benutzer
+      required:
+      - aktion
+      - benutzer
+      - email
+      - id
+      - ip
+      - objekt
+      - partner
+      - pfad
+      - portal_benutzer
+      - text
+      - user_agent
+      - zeitpunkt
+    PortalProtokollAktionEnum:
+      enum:
+      - ANMELDUNG
+      - FEHLVERSUCH
+      - BLOCKIERT
+      - AUTO_SPERRE
+      - ABMELDUNG
+      - ABGELAUFEN
+      - ANSICHT
+      - DOWNLOAD
+      - VERWEIGERT
+      - BESTAETIGUNG
+      - PASSWORT
+      - RESET_ANF
+      - ANGELEGT
+      - EINGELADEN
+      - GEAENDERT
+      - GESPERRT
+      - ENTSPERRT
+      - DEAKTIVIERT
+      - LB_UEBERN
+      - LB_VERWORF
+      type: string
+      description: |-
+        * `ANMELDUNG` - Anmeldung
+        * `FEHLVERSUCH` - Anmeldung fehlgeschlagen
+        * `BLOCKIERT` - Anmeldung blockiert (Rate-Limit/Sperre)
+        * `AUTO_SPERRE` - Automatisch gesperrt (Fehlversuche)
+        * `ABMELDUNG` - Abmeldung
+        * `ABGELAUFEN` - Sitzung abgelaufen
+        * `ANSICHT` - Ansicht
+        * `DOWNLOAD` - PDF-Download
+        * `VERWEIGERT` - Zugriff verweigert
+        * `BESTAETIGUNG` - Lieferantenbestätigung erfasst
+        * `PASSWORT` - Passwort gesetzt
+        * `RESET_ANF` - Passwort-Rücksetzung angefordert
+        * `ANGELEGT` - Portalbenutzer angelegt
+        * `EINGELADEN` - Einladung erstellt
+        * `GEAENDERT` - Portalbenutzer geändert
+        * `GESPERRT` - Gesperrt
+        * `ENTSPERRT` - Entsperrt
+        * `DEAKTIVIERT` - Deaktiviert
+        * `LB_UEBERN` - Bestätigung übernommen
+        * `LB_VERWORF` - Bestätigung nicht übernommen
+    PortalRolleEnum:
+      enum:
+      - KUNDE
+      - KUNDE_BH
+      - LIEFERANT
+      type: string
+      description: |-
+        * `KUNDE` - Kunde – Belege, Auftrags- und Lieferstatus
+        * `KUNDE_BH` - Kunde – zusätzlich offene Posten
+        * `LIEFERANT` - Lieferant – Bestellungen und Bestätigungen
+    PortalUebernahmeErgebnis:
+      type: object
+      properties:
+        bestaetigung:
+          $ref: '#/components/schemas/PortalBestaetigung'
+        geaenderte_positionen:
+          type: integer
+          description: Anzahl aktualisierter Positionstermine
+      required:
+      - bestaetigung
+      - geaenderte_positionen
     PosEingabe:
       type: object
       properties:

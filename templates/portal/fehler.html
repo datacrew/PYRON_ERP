@@ -1,0 +1,6 @@
+{% extends "portal/base.html" %}
+{% block title %}Hinweis{% endblock %}
+{% block content %}
+<div class="alert alert-warning">{{ meldung }}</div>
+<a class="btn btn-outline-secondary" href="javascript:history.back()"><i class="bi bi-arrow-left"></i> Zurück</a>
+{% endblock %}
