@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Wiederherstellungscodes{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3"><i class="bi bi-life-preserver"></i> Wiederherstellungscodes</h1>
+<div class="alert alert-warning">Diese Codes werden <strong>nur jetzt</strong> angezeigt. Bewahren Sie sie sicher auf (ausdrucken oder im
+  Passwortmanager). Jeder Code funktioniert genau einmal, falls die Authenticator-App nicht verfügbar ist.</div>
+<div class="card mb-3" style="max-width:28rem"><div class="card-body">
+  <div class="row row-cols-2 g-2 font-monospace fs-5" id="codes">{% for c in codes %}<div class="col">{{ c }}</div>{% endfor %}</div>
+</div></div>
+<div class="d-flex flex-wrap gap-2">
+  <button class="btn btn-outline-secondary" type="button" onclick="window.print()"><i class="bi bi-printer"></i> Drucken</button>
+  <a class="btn btn-primary" href="{{ ziel }}">Codes gesichert – weiter</a>
+</div>
+{% endblock %}

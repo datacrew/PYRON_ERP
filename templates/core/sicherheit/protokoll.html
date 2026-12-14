@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Sicherheitsprotokoll{% endblock %}
+{% block content %}
+{% include "core/sicherheit/_nav.html" with titel="Sicherheitsprotokoll" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-12 col-md-4"><label class="form-label small mb-1" for="ereignis">Ereignis</label><select class="form-select form-select-sm" name="ereignis" id="ereignis"><option value="">alle</option>{% for k, t in ereignisse %}<option value="{{ k }}"{% if request.GET.ereignis == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-8 col-md-3"><label class="form-label small mb-1" for="benutzername">Benutzer</label><input class="form-control form-control-sm" id="benutzername" name="benutzername" value="{{ request.GET.benutzername }}"></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Ereignis</th><th>Benutzer</th><th>Ausgeführt von</th><th>Weg / IP</th><th>Text</th></tr></thead>
+<tbody>{% for e in page_obj %}<tr>
+  <td data-label="Zeitpunkt" class="small text-nowrap">{{ e.zeitpunkt|date:"d.m.Y H:i:s" }}</td>
+  <td data-label="Ereignis" class="small">{{ e.get_ereignis_display }}</td>
+  <td data-label="Benutzer">{{ e.benutzername|default:"–" }}</td>
+  <td data-label="Ausgeführt von" class="small">{{ e.ausgefuehrt_von_name|default:"–" }}</td>
+  <td data-label="Weg / IP" class="small">{{ e.anmeldeweg|default:"" }}{% if e.anmeldeweg and e.ip %} · {% endif %}{{ e.ip|default:"" }}</td>
+  <td data-label="Text" class="small text-break">{{ e.text }}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine Einträge.</td></tr>{% endfor %}</tbody></table></div>
+<p class="small text-muted mt-2">Das Protokoll ist unveränderlich (Datenbank-Trigger) und per SHA-256 verkettet; <code>manage.py erp_pruefen</code> prüft die Kette.</p>
+{% include "generic/_seiten.html" %}
+{% endblock %}

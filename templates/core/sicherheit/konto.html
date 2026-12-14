@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Mein Konto – Sicherheit{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3"><i class="bi bi-person-lock"></i> Mein Konto – Sicherheit</h1>
+{% if pflichtschritt %}<div class="alert alert-warning">Die Übergangsfrist ist abgelaufen. Bitte richten Sie jetzt die Zwei-Faktor-Anmeldung ein – erst danach sind die übrigen Seiten wieder erreichbar.</div>{% endif %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-header fw-semibold"><i class="bi bi-phone"></i> Zwei-Faktor-Anmeldung (TOTP)</div>
+      <div class="card-body">
+        {% if fs.eingerichtet %}
+          <p class="mb-2"><span class="badge bg-success">aktiv</span> Bei jeder Anmeldung wird zusätzlich ein Code aus der Authenticator-App abgefragt.</p>
+        {% elif fs.pflicht %}
+          <p class="mb-2"><span class="badge bg-warning text-dark">vorgeschrieben</span> Für Ihr Konto ist die Zwei-Faktor-Anmeldung Pflicht{% if fs.frist_ende %} – Frist bis {{ fs.frist_ende|date:"d.m.Y" }}{% endif %}.</p>
+        {% else %}
+          <p class="mb-2"><span class="badge bg-secondary">nicht eingerichtet</span> Empfohlen: schützt Ihr Konto, auch wenn das Passwort bekannt wird.</p>
+        {% endif %}
+        {% if geraete %}
+        <div class="table-responsive"><table class="table table-sm align-middle tabelle-karten"><thead class="table-light"><tr><th>Gerät</th><th>Eingerichtet</th><th>Zuletzt benutzt</th><th></th></tr></thead><tbody>
+        {% for g in geraete %}<tr>
+          <td data-label="Gerät">{{ g.name }}</td><td data-label="Eingerichtet" class="small">{{ g.bestaetigt_am|date:"d.m.Y H:i" }}</td>
+          <td data-label="Zuletzt benutzt" class="small">{{ g.zuletzt_benutzt_am|date:"d.m.Y H:i"|default:"–" }}</td>
+          <td><details><summary class="btn btn-sm btn-outline-danger">Entfernen</summary>
+            <form method="post" action="{% url 'core:geraet_entfernen' g.pk %}" class="mt-2">{% csrf_token %}
+              <input class="form-control form-control-sm mb-2" type="password" name="passwort" placeholder="Aktuelles Passwort" autocomplete="current-password" required aria-label="Aktuelles Passwort">
+              <button class="btn btn-sm btn-danger">Gerät entfernen</button></form></details></td>
+        </tr>{% endfor %}</tbody></table></div>
+        <p class="small mb-2">Wiederherstellungscodes: <strong>{{ codes_offen }}</strong> von 10 unbenutzt.</p>
+        <details class="mb-3"><summary class="btn btn-sm btn-outline-secondary">Neue Wiederherstellungscodes erzeugen</summary>
+          <form method="post" action="{% url 'core:codes_neu' %}" class="mt-2">{% csrf_token %}
+            <input class="form-control form-control-sm mb-2" type="password" name="passwort" placeholder="Aktuelles Passwort" autocomplete="current-password" required aria-label="Aktuelles Passwort">
+            <button class="btn btn-sm btn-secondary">Codes erzeugen (alte werden ungültig)</button></form></details>
+        {% endif %}
+        <form method="post" action="{% url 'core:geraet_einrichten' %}" class="row g-2 align-items-end">{% csrf_token %}
+          <div class="col-sm-8"><label class="form-label small mb-1" for="{{ neu_form.name.id_for_label }}">{{ neu_form.name.label }}</label>{{ neu_form.name }}</div>
+          <div class="col-sm-4"><button class="btn btn-sm btn-primary w-100"><i class="bi bi-qr-code"></i> {% if geraete %}Weiteres Gerät{% else %}Einrichten{% endif %}</button></div>
+        </form>
+      </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-header fw-semibold"><i class="bi bi-key"></i> Passwort</div>
+      <div class="card-body small">
+        {% if lokal %}
+          <p class="mb-2">Zuletzt geändert: {{ zustand.passwort_geaendert_am|date:"d.m.Y"|default:"unbekannt" }}{% if r.passwort_max_alter_tage %} · gültig {{ r.passwort_max_alter_tage }} Tage{% endif %}</p>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'core:passwort_aendern' %}">Passwort ändern</a>
+        {% else %}<p class="mb-0">Ihr Passwort wird im Firmenverzeichnis (LDAP/Active Directory) verwaltet.</p>{% endif %}
+      </div></div>
+    <div class="card"><div class="card-header fw-semibold"><i class="bi bi-clock-history"></i> Letzte Sicherheitsereignisse</div>
+      <ul class="list-group list-group-flush small">{% for e in letzte %}
+        <li class="list-group-item d-flex justify-content-between gap-2"><span>{{ e.get_ereignis_display }}{% if e.ip %} · {{ e.ip }}{% endif %}</span><span class="text-muted text-nowrap">{{ e.zeitpunkt|date:"d.m.Y H:i" }}</span></li>
+      {% empty %}<li class="list-group-item text-muted">Keine Einträge.</li>{% endfor %}</ul></div>
+  </div>
+</div>
+{% endblock %}

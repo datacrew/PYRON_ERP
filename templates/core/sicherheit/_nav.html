@@ -1,0 +1,6 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0 me-auto"><i class="bi bi-shield-lock"></i> {{ titel|default:"Sicherheit" }}</h1>
+  <a class="btn btn-sm {% if request.resolver_match.url_name == 'sicherheit' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="{% url 'core:sicherheit' %}"><i class="bi bi-people"></i> Benutzer</a>
+  <a class="btn btn-sm {% if request.resolver_match.url_name == 'sicherheit_richtlinie' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="{% url 'core:sicherheit_richtlinie' %}"><i class="bi bi-sliders"></i> Richtlinie</a>
+  <a class="btn btn-sm {% if request.resolver_match.url_name == 'sicherheit_protokoll' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="{% url 'core:sicherheit_protokoll' %}"><i class="bi bi-journal-lock"></i> Sicherheitsprotokoll</a>
+</div>

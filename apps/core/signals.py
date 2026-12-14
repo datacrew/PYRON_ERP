@@ -245,3 +245,17 @@ def _richtlinie_signale():
 
 
 _richtlinie_signale()
+
+
+@receiver(post_save, sender=settings.AUTH_USER_MODEL, dispatch_uid="sicherheit_neuer_benutzer")
+def _neuer_benutzer(sender, instance, created, raw=False, **kwargs):
+    """create_user() setzt das Passwort ohne set_password(): Historie und Passwortalter hier nachziehen.
+
+    Bei set_password()+save() übernimmt Django das selbst (instance._password ist dann gesetzt)."""
+    if not created or raw or getattr(instance, "_password", None) is not None:
+        return
+    if not instance.has_usable_password():
+        return
+    from .passwort_validatoren import HistorieValidator
+
+    HistorieValidator().password_changed(None, instance)

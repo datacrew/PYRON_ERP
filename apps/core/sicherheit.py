@@ -506,9 +506,9 @@ def passwortwechsel_erzwingen(user, *, durch, request=None):
 
 def passwort_geaendert(user, *, durch=None, request=None):
     """Nach einer Passwortänderung: Zwang aufheben und protokollieren (Historie schreibt der Validator)."""
+    selbst = durch is None or durch.pk == user.pk
     z = zustand(user)
-    if z.muss_passwort_aendern:
+    if selbst and z.muss_passwort_aendern:  # von der Verwaltung gesetzte Passwörter heben einen Zwang nicht auf
         z.muss_passwort_aendern = False
         z.save(update_fields=["muss_passwort_aendern"])
-    selbst = durch is None or durch.pk == user.pk
     protokollieren(E.PW_GEAENDERT if selbst else E.PW_GESETZT, benutzer=user, durch=durch or user, request=request)

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Zweiter Faktor{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+  <div class="col-sm-8 col-md-5 col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-2"><i class="bi bi-phone"></i> Bestätigung</h1>
+        <p class="small text-muted mb-3">Angemeldet als <strong>{{ benutzer_name }}</strong>. Bitte geben Sie den 6-stelligen Code aus Ihrer
+          Authenticator-App ein – oder einen Ihrer Wiederherstellungscodes.</p>
+        {% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags|default:'info' }}{% endif %} py-2">{{ m }}</div>{% endfor %}
+        <form method="post">{% csrf_token %}
+          <div class="mb-3"><label class="form-label" for="{{ form.code.id_for_label }}">Code</label>{{ form.code }}
+            {% for e in form.code.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}</div>
+          <button class="btn btn-primary w-100">Bestätigen</button>
+        </form>
+        <div class="mt-3 small"><a href="{% url 'login' %}">Abbrechen und neu anmelden</a></div>
+        <details class="mt-2 small text-muted"><summary>Kein Zugriff auf die App?</summary>
+          Verwenden Sie einen Wiederherstellungscode (Format <code>abcd-efgh</code>). Ohne Codes kann die Verwaltung die
+          Zwei-Faktor-Anmeldung Ihres Kontos zurücksetzen.</details>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -171,6 +171,10 @@ def benutzer_bearbeiten(request, pk=None):
             with transaction.atomic():
                 gespeichert = form.save()
                 modulrechte_setzen(gespeichert, matrix_aus_post(request.POST, module, "d"))
+                if not form.ist_ldap and form.cleaned_data.get("passwort"):
+                    from . import sicherheit
+
+                    sicherheit.passwort_geaendert(gespeichert, durch=request.user, request=request)
             rechte_cache_leeren(request.user)
             messages.success(request, f"Benutzer „{gespeichert.username}“ gespeichert.")
             return redirect("core:benutzer_liste")

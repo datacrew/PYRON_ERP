@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Sicherheitsrichtlinie{% endblock %}
+{% block content %}
+{% include "core/sicherheit/_nav.html" with titel="Sicherheitsrichtlinie" %}
+<form method="post">{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  <p class="small text-muted">Zuletzt geändert {{ obj.geaendert_am|date:"d.m.Y H:i" }}{% if obj.geaendert_von %} von {{ obj.geaendert_von }}{% endif %}. Änderungen gelten sofort für neue Passwörter und Anmeldungen;
+    bestehende Passwörter bleiben gültig, bis sie ablaufen oder ein Wechsel erzwungen wird.</p>
+  {% if darf_aendern %}<button class="btn btn-primary">Speichern</button>{% endif %}
+</form>
+{% endblock %}

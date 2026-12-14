@@ -8,10 +8,13 @@ admin.site.site_title = "ERP Admin"
 admin.site.index_title = "Systemverwaltung"
 
 from apps.core.views import gesundheit
+from apps.core.views_sicherheit import AnmeldenView, zweiter_faktor
 
 urlpatterns = [
     path("gesundheit/", gesundheit, name="gesundheit"),
-    path("anmelden/", auth_views.LoginView.as_view(), name="login"),
+    # Anmeldung mit Sperre, Passwortrichtlinie und Zwei-Faktor-Schritt (P5 E10)
+    path("anmelden/", AnmeldenView.as_view(), name="login"),
+    path("anmelden/zweiter-faktor/", zweiter_faktor, name="login_zweiter_faktor"),
     path("abmelden/", auth_views.LogoutView.as_view(), name="logout"),
     path("admin/", admin.site.urls),
     path("api/v1/", include("config.api_urls")),
