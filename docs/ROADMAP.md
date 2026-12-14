@@ -817,6 +817,18 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E7. Neue
 - ✅ GoBD: freigegebene Revisionen und entschiedene Anträge per Trigger unveränderbar, Änderungsprotokoll
 - offen/Grenzen: keine mehrstufige Änderung über Baugruppen, ein offener Antrag je Erzeugnis
 
+### P5 / E8 – Kunden-/Lieferantenportal (**umgesetzt** auf Branch `feature/portale`)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E8. Neue App `apps/portale`.
+- ✅ Getrenntes Portal `/portal/` mit eigenen Portalbenutzern (kein Django-Benutzer), eigener Sitzung und Cookie,
+  Einladung/Passwort-Reset per Einmal-Link, Sperren/Deaktivieren
+- ✅ Kundenportal: Belege mit Download des archivierten PDFs, Auftragsstatus, offene Posten (Rolle Kunde mit Buchhaltung)
+- ✅ Lieferantenportal: eigene Bestellungen, Lieferantenbestätigungen (Bestätigung/Termin/Ablehnung), interne Übernahme
+- ✅ Datensatztrennung, Sitzungs-Timeout und Rate-Limit/Lockout durch Tests nachgewiesen
+- ✅ Rechte-Modul `portale`, Profil Portalverwaltung; Portalrollen ohne Zugriff auf das interne ERP
+- ✅ GoBD: nur archivierte PDFs, keine Belegänderung, Zugriffsprotokoll und Bestätigungen per Trigger unveränderbar
+- offen/Grenzen: keine Zwei-Faktor-Anmeldung, keine Selbstregistrierung, ein Partner je Portalbenutzer, keine
+  Portal-REST-API für Externe, kein Dokument-Upload durch Lieferanten
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

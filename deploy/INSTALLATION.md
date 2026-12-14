@@ -2519,3 +2519,71 @@ Schritte:
    freigegeben mit künftiger Gültigkeit, beantragt, Entwurf).
 
 Hinweis: Abschnitt 43 (Prüfmittel, Feature E6) ist bereits im Hauptzweig enthalten.
+
+## 45. Kunden-/Lieferantenportal (P5 / Feature E8)
+
+Die neue App **Portale** stellt Kunden und Lieferanten ein vom internen ERP getrenntes Portal unter `/portal/` bereit
+(eigene Portalbenutzer, eigene Sitzung, Rate-Limit, Zugriffsprotokoll) und ergänzt die interne **Portalverwaltung**
+unter `/portale/`. Keine neuen Python-Pakete.
+
+Das Update bringt drei Migrationen:
+
+- `portale 0001_initial`: Tabellen `portale_portalbenutzer`, `portale_lieferantenbestaetigung` und
+  `portale_portalprotokoll`.
+- `portale 0002_gobd_trigger`: Trigger `portal_protokoll_unveraenderlich` (Zugriffsprotokoll append-only),
+  `portal_lb_gobd` (Lieferantenbestätigungen inhaltlich unveränderbar, nach Übernahme/Verwerfen eingefroren, nie
+  löschbar) und `portal_benutzer_kein_loeschen` (Portalbenutzer nur deaktivieren).
+- `portale 0003_grunddaten`: Nummernkreis `LIEFERANTENBESTAETIGUNG` (`LB-JJJJ-nnnn`).
+
+Schritte:
+
+1. Code aktualisieren: `git pull`.
+2. Migrationen: `python manage.py migrate`.
+3. Profile/Rechte: `python manage.py erp_profile` (bzw. `erp_grunddaten`): Modul `portale`, neues Profil
+   **Portalverwaltung**, erweiterte Profile Einkauf (inkl. Übernahme von Lieferantenbestätigungen), Vertrieb,
+   Buchhaltung und Leitung.
+4. E-Mail-Versand prüfen (Einladungen und „Passwort vergessen" werden per E-Mail verschickt). Ohne funktionierenden
+   Versand zeigt die Portalverwaltung den Einladungslink an, der dann manuell weitergegeben werden kann.
+5. Optional in `.env` (Standardwerte in Klammern):
+   - `ERP_PORTAL_SITZUNG_MINUTEN` (30) – Abmeldung nach Inaktivität;
+     `ERP_PORTAL_SITZUNG_MAX_STUNDEN` (8) – Höchstdauer einer Sitzung.
+   - `ERP_PORTAL_MAX_FEHLVERSUCHE` (5) und `ERP_PORTAL_SPERRE_MINUTEN` (15) – automatische Kontosperre.
+   - `ERP_PORTAL_MAX_FEHLVERSUCHE_IP` (20) und `ERP_PORTAL_IP_FENSTER_MINUTEN` (15) – Sperre je IP-Adresse.
+   - `ERP_PORTAL_EINLADUNG_TAGE` (7) und `ERP_PORTAL_RESET_STUNDEN` (2) – Gültigkeit der Einmal-Links.
+   - `ERP_PORTAL_BASIS_URL` (leer = Adresse der aktuellen Anfrage) – Basis für Links in E-Mails, z. B.
+     `https://portal.firma.de`.
+   - `ERP_PORTAL_PROXY_IP` (Standard = `ERP_HTTPS`) – Client-IP aus dem letzten Eintrag von `X-Forwarded-For`
+     lesen. Nur aktivieren, wenn die Anwendung ausschließlich hinter dem Reverse Proxy erreichbar ist.
+   - `ERP_PORTAL_COOKIE` (`pyron_portal`) – Name des Portal-Sitzungscookies (Pfad `/portal/`).
+6. `python manage.py collectstatic --noinput`, Dienste neu starten.
+7. Prüfung: `python manage.py erp_pruefen` (drei zusätzliche `portal_`-Trigger).
+8. Optional für Test-/Vorführsysteme: `python manage.py portale_demodaten` (drei Portalbenutzer mit Passwort
+   `Portal!Demo2026`, eine offene Einladung, eine Lieferantenbestätigung).
+
+**Betrieb über eine eigene Subdomain (optional):** Das Portal läuft standardmäßig unter `https://erp.firma.de/portal/`.
+Soll es für Externe unter einer eigenen Adresse erreichbar sein, ohne die internen Seiten freizugeben, genügt ein
+zusätzlicher Block im Caddyfile, der nur `/portal/*` und `/static/*` durchreicht (Caddy setzt `X-Forwarded-For`
+automatisch):
+
+```
+portal.firma.de {
+	encode zstd gzip
+	handle_path /static/* {
+		root * /srv/static
+		file_server
+	}
+	handle /portal/* {
+		reverse_proxy app:8000
+	}
+	handle {
+		redir * /portal/ 302
+	}
+}
+```
+
+Dazu `portal.firma.de` in `DJANGO_ALLOWED_HOSTS` und `DJANGO_CSRF_TRUSTED_ORIGINS` (`https://portal.firma.de`)
+aufnehmen und `ERP_PORTAL_BASIS_URL=https://portal.firma.de` setzen. Beim nativen Weg statt `app:8000` bzw.
+`/srv/static` die Werte aus `/etc/caddy/Caddyfile` verwenden. Interne Sitzungen gelten im Portal ohnehin nicht;
+die Subdomain trennt zusätzlich die Cookies vollständig.
+
+Hinweis: Abschnitt 44 (Änderungswesen, Feature E7) ist bereits im Hauptzweig enthalten.
