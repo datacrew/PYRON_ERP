@@ -1,7 +1,7 @@
 """Integritätsprüfung nach Wiederherstellung oder Update.
 
-Prüft: GoBD-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
-Archiv-PDFs) und der Fibu-Buchungen sowie die SHA-256-Siegel aller DMS-Dateiversionen. Exit-Code 1 bei Fehlern.
+Prüft: GoBD-/Sicherheitsprotokoll-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
+Archiv-PDFs), der Fibu-Buchungen und des Sicherheitsprotokolls sowie die SHA-256-Siegel aller DMS-Dateiversionen. Exit-Code 1 bei Fehlern.
 
     python manage.py erp_pruefen [--ohne-pdf]
 """
@@ -79,6 +79,7 @@ PFLICHT_TRIGGER = {
     "vt_vertrag_gobd": "vertraege_vertrag",
     "vt_version_gobd": "vertraege_vertragversion",
     "vt_protokoll_unveraenderlich": "vertraege_vertragprotokoll",
+    "core_sicherheitsprotokoll_unveraenderlich": "core_sicherheitsprotokoll",
 }
 
 
@@ -126,7 +127,10 @@ class Command(BaseCommand):
         from apps.zeiterfassung.services import kette_pruefen as zeit_kette
 
         anzahl_z, fz = zeit_kette()
-        fehler += fb + ff + fz
+        from apps.core.sicherheit import kette_pruefen as sicherheit_kette
+
+        anzahl_s, fs = sicherheit_kette()
+        fehler += fb + ff + fz + fs
         if not opt["ohne_pdf"]:
             from apps.dms.services import integritaet_pruefen
 
@@ -136,6 +140,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Hash-Kette Belege: {anzahl_b} geprüft, {len(fb)} Fehler")
         self.stdout.write(f"Hash-Kette Fibu-Buchungen: {anzahl_f} geprüft, {len(ff)} Fehler")
         self.stdout.write(f"Hash-Kette Korrekturprotokoll Zeiterfassung: {anzahl_z} geprüft, {len(fz)} Fehler")
+        self.stdout.write(f"Hash-Kette Sicherheitsprotokoll: {anzahl_s} geprüft, {len(fs)} Fehler")
         if fehler:
             for f in fehler[:50]:
                 self.stderr.write(f"  FEHLER: {f}")
