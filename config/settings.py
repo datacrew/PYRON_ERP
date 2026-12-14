@@ -115,6 +115,7 @@ ERP_APPS = [
     "apps.aenderungswesen",
     "apps.portale",
     "apps.vertraege",
+    "apps.kalkulation",
 ]
 
 INSTALLED_APPS = [
@@ -596,7 +597,16 @@ SPECTACULAR_SETTINGS = {
                             "VertragRhythmusEnum": "apps.vertraege.models.Vertrag.Rhythmus",
                             "VertragKuendigerEnum": "apps.vertraege.models.Vertrag.Kuendiger",
                             "VertragsfristArtEnum": "apps.vertraege.models.Vertragsfrist.Art",
-                            "VertragProtokollAktionEnum": "apps.vertraege.models.VertragProtokoll.Aktion"},
+                            "VertragProtokollAktionEnum": "apps.vertraege.models.VertragProtokoll.Aktion",
+                            "KostenstelleBereichEnum": "apps.kalkulation.models.Bereich",
+                            "KostenartArtEnum": "apps.kalkulation.models.Kostenart.Art",
+                            "SatzartEnum": "apps.kalkulation.models.Satzart",
+                            "BABPeriodeVerfahrenEnum": "apps.kalkulation.models.BABPeriode.Verfahren",
+                            # gleiche Auswahl wie Intrastatmeldung.Status -> bestehenden Namen behalten
+                            "IntrastatmeldungStatusEnum": "apps.intrastat.models.Intrastatmeldung.Status",
+                            "BereichEnum": "apps.zeiterfassung.models.Zugriff.Bereich",
+                            "KalkulationArtEnum": "apps.kalkulation.models.Kalkulation.Art",
+                            "KalkulationStatusEnum": "apps.kalkulation.models.Kalkulation.Status"},
 }
 
 # EDI/EDIFACT: eigene GLN/ILN (Absender in UNB/NAD SU)

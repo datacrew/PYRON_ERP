@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Kalkulation {{ k.nummer }}{% endblock %}
+{% block content %}
+{% include "kalkulation/_nav.html" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h2 class="h5 m-0">{{ k.nummer }} – {{ k.get_art_display }}</h2> {% include "kalkulation/_status.html" with s=k %}
+  <div class="ms-auto d-flex flex-wrap gap-2">
+  {% if k.ist_entwurf %}
+    {% if darf_anlegen %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'kalkulation:kalkulation_bearbeiten' k.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>
+      <form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="berechnen"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Neu berechnen</button></form>{% endif %}
+    {% if darf_freigeben %}<form method="post" onsubmit="return confirm('Kalkulation festschreiben? Danach unveränderbar.')">{% csrf_token %}<input type="hidden" name="aktion" value="festschreiben"><button class="btn btn-sm btn-success"><i class="bi bi-lock"></i> Festschreiben</button></form>{% endif %}
+    {% if darf_loeschen %}<form method="post" onsubmit="return confirm('Entwurf löschen?')">{% csrf_token %}<input type="hidden" name="aktion" value="loeschen"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Löschen</button></form>{% endif %}
+  {% endif %}
+  {% if darf_anlegen %}<form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="kopieren"><button class="btn btn-sm btn-outline-secondary"><i class="bi bi-copy"></i> Kopieren (aktuelle Sätze)</button></form>{% endif %}
+  </div>
+</div>
+<div class="card mb-3"><div class="card-body small row g-2">
+  <div class="col-sm-6 col-lg-3"><span class="text-muted">Artikel</span><div>{{ k.artikel.artikelnummer }} {{ k.artikel.bezeichnung }}</div></div>
+  <div class="col-sm-6 col-lg-3"><span class="text-muted">Menge / Stichtag der Sätze</span><div>{{ k.menge|menge }} · {{ k.stichtag|date:"d.m.Y" }}</div></div>
+  {% if k.fertigungsauftrag %}<div class="col-sm-6 col-lg-3"><span class="text-muted">Fertigungsauftrag</span><div><a href="{% url 'produktion:detail' k.fertigungsauftrag.pk %}">{{ k.fertigungsauftrag.nummer }}</a> ({{ k.fertigungsauftrag.get_status_display }})</div></div>{% endif %}
+  {% if k.kunde %}<div class="col-sm-6 col-lg-3"><span class="text-muted">Kunde</span><div>{{ k.kunde.name }}</div></div>{% endif %}
+  {% if k.bezeichnung %}<div class="col-sm-6 col-lg-3"><span class="text-muted">Bezeichnung</span><div>{{ k.bezeichnung }}</div></div>{% endif %}
+  <div class="col-sm-6 col-lg-3"><span class="text-muted">Erstellt</span><div>{{ k.erstellt_am|date:"d.m.Y H:i" }}{% if k.erstellt_von %} – {{ k.erstellt_von }}{% endif %}</div></div>
+  {% if k.festgeschrieben_am %}<div class="col-sm-6 col-lg-3"><span class="text-muted">Festgeschrieben</span><div>{{ k.festgeschrieben_am|date:"d.m.Y H:i" }}{% if k.festgeschrieben_von %} – {{ k.festgeschrieben_von }}{% endif %}</div></div>
+  <div class="col-12"><span class="text-muted">Prüfsumme SHA-256</span> <code class="text-break">{{ k.pruefsumme }}</code> {% if k.pruefsumme_ok %}<span class="badge text-bg-success">gültig</span>{% else %}<span class="badge text-bg-danger">ungültig</span>{% endif %}</div>{% endif %}
+  {% if k.bemerkung %}<div class="col-12">{{ k.bemerkung|linebreaksbr }}</div>{% endif %}
+</div></div>
+{% for h in erg.hinweise %}<div class="alert alert-warning py-1 small mb-2">{{ h }}</div>{% endfor %}
+<div class="row g-3">
+<div class="col-lg-6"><div class="card"><div class="card-header">Kalkulationsschema</div>
+<table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Position</th><th class="text-end">Satz</th><th class="text-end">Gesamt</th><th class="text-end">je Stück</th></tr></thead><tbody>
+{% for z in erg.zeilen %}<tr class="{% if z.name|slice:':1' == '=' %}fw-semibold table-light{% endif %}"><td data-label="Position">{{ z.name }}</td><td data-label="Satz" class="text-end">{% if z.satz is not None %}{{ z.satz|zahl:2 }} %{% endif %}</td><td data-label="Gesamt" class="text-end">{{ z.betrag|euro }}</td><td data-label="je Stück" class="text-end">{{ z.stueck|zahl:2 }} €</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="col-lg-6">
+{% if soll_ist %}<div class="card mb-3"><div class="card-header">Soll/Ist-Vergleich mit der Nachkalkulation</div>
+<div class="card-body small text-muted pb-0">Basis: {{ soll_ist.basis }} = {{ soll_ist.vergleichsmenge|menge }}. Ist-Gemeinkosten zu den Sätzen dieser Kalkulation.</div>
+<table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Position</th><th class="text-end">Soll</th><th class="text-end">Ist</th><th class="text-end">Abweichung</th></tr></thead><tbody>
+{% for z in soll_ist.zeilen %}<tr{% if z.code == 'HK' or z.code == 'SK' %} class="fw-semibold"{% endif %}><td data-label="Position">{{ z.name }}</td><td data-label="Soll" class="text-end">{{ z.soll|euro }}</td><td data-label="Ist" class="text-end">{{ z.ist|euro }}</td><td data-label="Abweichung" class="text-end {% if z.abweichung > 0 %}text-danger{% elif z.abweichung < 0 %}text-success{% endif %}">{{ z.abweichung|euro }}{% if z.prozent is not None %} ({{ z.prozent|zahl:1 }} %){% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+<div class="card mb-3"><div class="card-header">Verwendete Zuschlagssätze (Momentaufnahme)</div><table class="table table-sm mb-0"><tbody>
+{% for art, s in erg.saetze.items %}<tr><td>{{ art }}</td><td class="text-end">{{ s.satz|zahl:2 }} %</td><td class="small text-muted">gültig ab {{ s.gueltig_ab }}</td></tr>{% empty %}<tr><td class="text-muted">Keine Zuschlagssätze zum Stichtag.</td></tr>{% endfor %}
+</tbody></table></div>
+</div>
+<div class="col-lg-6"><div class="card"><div class="card-header">Material</div>
+<table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>Artikel</th><th class="text-end">Menge</th><th class="text-end">Preis</th><th class="text-end">Betrag</th></tr></thead><tbody>
+{% for m in erg.material %}<tr><td data-label="Artikel">{{ m.artikel }} <span class="small text-muted">{{ m.bezeichnung }}</span></td><td data-label="Menge" class="text-end">{{ m.menge|menge }}</td><td data-label="Preis" class="text-end">{{ m.preis|zahl:4 }}</td><td data-label="Betrag" class="text-end">{{ m.betrag|euro }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted text-center">Kein Material.</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header">Arbeitsgänge</div>
+<table class="table table-sm mb-0 tabelle-karten"><thead class="table-light"><tr><th>AG</th><th>Platz</th><th class="text-end">Stunden</th><th class="text-end">Lohn</th><th class="text-end">Maschine</th></tr></thead><tbody>
+{% for a in erg.arbeitsgaenge %}<tr><td data-label="AG">{{ a.ag }} {{ a.bezeichnung }}</td><td data-label="Platz">{{ a.arbeitsplatz|default:"–" }}</td><td data-label="Stunden" class="text-end">{{ a.stunden|zahl:2 }}</td><td data-label="Lohn" class="text-end">{{ a.lohn|euro }}<div class="small text-muted">{{ a.lohnsatz|zahl:2 }} €/h</div></td><td data-label="Maschine" class="text-end">{{ a.maschine|euro }}<div class="small text-muted">{{ a.maschinensatz|zahl:2 }} €/h</div></td></tr>{% empty %}<tr><td colspan="5" class="text-muted text-center">Keine Arbeitsgänge.</td></tr>{% endfor %}
+</tbody></table></div></div>
+</div>
+{% endblock %}

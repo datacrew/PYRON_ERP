@@ -851,6 +851,30 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E10. Erw
 - ✅ Verträglich mit LDAP (Sperre ohne Bind, 2FA auch für LDAP) und API-Token (Code beim Token-Abruf,
   Basic-Auth bei 2FA abgelehnt); REST-API `/api/v1/sicherheit/...`
 - offen/Grenzen: kein WebAuthn/FIDO2, keine SMS-/E-Mail-Codes, kein „Gerät merken", Portal-Login ohne 2FA
+### P5 / D1 – Kalkulation: BAB, Zuschlagssätze, Vor-/Angebotskalkulation (**umgesetzt** auf Branch `feature/kalkulation-bab`, PR #31)
+> Hinweis: PR #31 wurde versehentlich in `feature/intrastat` statt in `main` gemergt. Nachgeholt über Branch
+> `feature/kalkulation-bab-main` (Commits per Cherry-Pick, Konflikte mit E1–E10 aufgelöst, Arbeitsplan über die
+> gültige ECO-Revision aus E7).
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt D1. Neue App `apps/kalkulation`.
+- ✅ Grundlagen: Kostenstellen (Vorkosten-, Material-, Fertigungs-, Verwaltungs-, Vertriebsstellen), Kostenarten mit
+  Kontenbereich aus der Fibu, Verteilungsschlüssel, innerbetriebliche Leistungsbeziehungen
+- ✅ BAB je Monat (Kostenarten × Kostenstellen) aus Fibu-Salden plus manuellen Kostenzeilen; Umlage nach
+  Stufenleiter- oder Gleichungsverfahren; Zuschlagsbasen (Material-/Lohneinzelkosten, Herstellkosten des Umsatzes)
+- ✅ Zuschlagssätze (MGK, FGK, VwGK, VtGK) und Stundensätze je Arbeitsplatz mit Gültigkeitszeitraum; Übernahme aus
+  abgeschlossenem BAB; neuer Satz beendet den Vorgänger am Vortag
+- ✅ Vorkalkulation für Artikel (Stückliste erste Ebene + Arbeitsplan) und Fertigungsauftrag, Angebotskalkulation mit
+  Gewinnaufschlag, Kundenskonto und -rabatt (bis Listenverkaufspreis), Soll/Ist-Vergleich mit Nachkalkulation des FA
+- ✅ Rechte-Modul `kalkulation`: *lesen* getrennt von *aendern* (Sätze/Grundlagen pflegen) und *freigeben*
+  (BAB abschließen, Sätze übernehmen, festschreiben); Profile Buchhaltung, Leitung, Vertrieb, Einkauf, Produktion
+- ✅ GoBD: abgeschlossene BAB-Perioden und festgeschriebene Kalkulationen mit SHA-256 unveränderbar (drei Trigger in
+  `erp_pruefen`); Kalkulationen speichern eine Momentaufnahme, verwendete Sätze sind gesperrt (keine Rückwirkung)
+- ✅ Hilfeseite `hilfe/kalkulation.md`, REST-API `kalkulation/*` (8 Endpunkte, Aktionen `berechnen`, `abschliessen`,
+  `uebernehmen`, `festschreiben`, `kopieren`, `soll-ist`); `docs/schema.yml` neu erzeugt
+- ✅ 24 Tests `apps/kalkulation/tests.py` (Lehrbuchbeispiele Stufenleiter/Gleichung, Zuschlagsrechnung,
+  Periodenabgrenzung, GoBD-Trigger, Rechte, API, Query-Budget ≤ 15), Kalkulations-Seiten im Mobil-Check
+- offen/Grenzen: Kostenstellenstruktur und Umlageverfahren mit Steuerberater/Controlling abstimmen; Stücklisten nur
+  erste Ebene; Ist-Platzkosten im Soll/Ist mit dem Platzkostensatz aus dem Stamm; keine Deckungsbeitrags- oder
+  Prozesskostenrechnung; keine automatische Übernahme des Angebotspreises in Angebote
 
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger

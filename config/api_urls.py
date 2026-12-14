@@ -64,6 +64,8 @@ from apps.portale.api import (BestaetigungViewSet as PortalBestaetigungViewSet, 
                               PortalBenutzerViewSet, ProtokollViewSet as PortalProtokollViewSet)
 from apps.vertraege.api import (KennzahlenView as VTKennzahlenView, VertragProtokollViewSet, VertragsartViewSet,
                                 VertragsfristViewSet, VertragViewSet)
+from apps.kalkulation.api import (BABPeriodeViewSet, KalkulationViewSet, KostenartViewSet, KostenstelleViewSet,
+                                  LeistungViewSet, SchluesselViewSet, StundensatzViewSet, ZuschlagssatzViewSet)
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -162,6 +164,14 @@ router.register("vertraege/vertraege", VertragViewSet, basename="vt-vertrag")
 router.register("vertraege/fristen", VertragsfristViewSet, basename="vt-frist")
 router.register("vertraege/arten", VertragsartViewSet, basename="vt-art")
 router.register("vertraege/protokoll", VertragProtokollViewSet, basename="vt-protokoll")
+router.register("kalkulation/kostenstellen", KostenstelleViewSet, basename="kalkulation-kostenstelle")
+router.register("kalkulation/kostenarten", KostenartViewSet, basename="kalkulation-kostenart")
+router.register("kalkulation/schluessel", SchluesselViewSet, basename="kalkulation-schluessel")
+router.register("kalkulation/leistungen", LeistungViewSet, basename="kalkulation-leistung")
+router.register("kalkulation/bab", BABPeriodeViewSet, basename="kalkulation-bab")
+router.register("kalkulation/zuschlagssaetze", ZuschlagssatzViewSet, basename="kalkulation-zuschlagssatz")
+router.register("kalkulation/stundensaetze", StundensatzViewSet, basename="kalkulation-stundensatz")
+router.register("kalkulation/kalkulationen", KalkulationViewSet, basename="kalkulation-kalkulation")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")

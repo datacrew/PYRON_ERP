@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}BAB-Perioden{% endblock %}
+{% block content %}
+{% include "kalkulation/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2"><label class="form-label small mb-1" for="jahr">Jahr</label><input class="form-control form-control-sm" type="number" name="jahr" id="jahr" value="{{ f.jahr }}"></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="status">Status</label><select class="form-select form-select-sm" name="status" id="status"><option value="">alle</option>{% for k, v in stati %}<option value="{{ k }}"{% if f.status == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+  {% if darf_anlegen %}<div class="col-6 col-md-2 ms-auto"><a class="btn btn-sm btn-outline-primary w-100" href="{% url 'kalkulation:periode_neu' %}"><i class="bi bi-plus"></i> BAB anlegen</a></div>{% endif %}
+</form>
+<div class="card"><table class="table table-sm table-hover align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Monat</th><th>Verfahren</th><th>Status</th><th>Berechnet</th><th>Abgeschlossen</th></tr></thead>
+<tbody>{% for p in page_obj %}<tr>
+  <td data-label="Monat"><a href="{% url 'kalkulation:periode_detail' p.pk %}">{{ p.bezeichnung }}</a></td>
+  <td data-label="Verfahren">{{ p.get_verfahren_display }}</td>
+  <td data-label="Status">{% include "kalkulation/_status.html" with s=p %}</td>
+  <td data-label="Berechnet">{{ p.berechnet_am|date:"d.m.Y H:i"|default:"–" }}</td>
+  <td data-label="Abgeschlossen">{% if p.abgeschlossen_am %}{{ p.abgeschlossen_am|date:"d.m.Y H:i" }}{% if p.abgeschlossen_von %} – {{ p.abgeschlossen_von }}{% endif %}{% else %}–{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">Keine BAB-Perioden.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}

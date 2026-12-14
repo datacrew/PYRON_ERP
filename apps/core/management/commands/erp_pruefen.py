@@ -80,6 +80,9 @@ PFLICHT_TRIGGER = {
     "vt_version_gobd": "vertraege_vertragversion",
     "vt_protokoll_unveraenderlich": "vertraege_vertragprotokoll",
     "core_sicherheitsprotokoll_unveraenderlich": "core_sicherheitsprotokoll",
+    "kalkulation_bab_gobd": "kalkulation_babperiode",
+    "kalkulation_babzeile_gobd": "kalkulation_babkostenzeile",
+    "kalkulation_kalkulation_gobd": "kalkulation_kalkulation",
 }
 
 
