@@ -1,0 +1,9 @@
+{% for p in eintraege %}<tr>
+  <td data-label="Zeitpunkt" class="text-nowrap">{{ p.zeitpunkt|date:"d.m.Y H:i:s" }}</td>
+  <td data-label="Aktion"><span class="badge bg-{% if p.aktion == 'FEHLVERSUCH' or p.aktion == 'BLOCKIERT' or p.aktion == 'AUTO_SPERRE' or p.aktion == 'VERWEIGERT' %}danger{% elif p.aktion == 'DOWNLOAD' or p.aktion == 'ANMELDUNG' %}success{% else %}secondary{% endif %}">{{ p.get_aktion_display }}</span></td>
+  {% if not ohne_benutzer %}<td data-label="Portalbenutzer">{% if p.portal_benutzer_id %}<a href="{% url 'portale:benutzer_detail' p.portal_benutzer_id %}">{{ p.portal_benutzer.email }}</a>{% else %}{{ p.email|default:"–" }}{% endif %}{% if p.partner %}<div class="small text-muted">{{ p.partner.name }}</div>{% endif %}</td>{% endif %}
+  <td data-label="Objekt" class="text-break">{{ p.objekt|default:"–" }}</td>
+  <td data-label="Text" class="small text-break">{{ p.text }}</td>
+  <td data-label="IP" class="small">{{ p.ip|default:"–" }}</td>
+  <td data-label="Intern">{{ p.benutzer|default:"–" }}</td>
+</tr>{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Einträge.</td></tr>{% endfor %}

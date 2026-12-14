@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ lb.nummer }}{% endblock %}
+{% block content %}
+{% include "portale/_nav.html" %}
+<div class="d-flex flex-wrap align-items-start gap-2 mb-3">
+  <div><h2 class="h5 mb-0">{{ lb.nummer }} · {{ lb.get_art_display }}</h2>
+    <div class="text-muted">Bestellung <a href="{% url 'einkauf:detail' lb.bestellung_id %}">{{ lb.bestellung.nummer }}</a> · {{ lb.bestellung.lieferant.name }} · eingegangen {{ lb.erstellt_am|date:"d.m.Y H:i" }} von <a href="{% url 'portale:benutzer_detail' lb.portal_benutzer_id %}">{{ lb.portal_benutzer.email }}</a></div></div>
+  <span class="ms-auto badge fs-6 bg-{% if lb.status == 'NEU' %}primary{% elif lb.status == 'UEBERNOMMEN' %}success{% else %}secondary{% endif %}">{{ lb.get_status_display }}</span>
+</div>
+<div class="card mb-3"><div class="card-body small"><dl class="row mb-0">
+  <dt class="col-sm-4">Bestätigter Liefertermin</dt><dd class="col-sm-8">{{ lb.liefertermin|date:"d.m.Y"|default:"je Position bzw. keiner" }}</dd>
+  <dt class="col-sm-4">Auftragsnummer des Lieferanten</dt><dd class="col-sm-8">{{ lb.auftragsnummer_lieferant|default:"–" }}</dd>
+  <dt class="col-sm-4">Bemerkung</dt><dd class="col-sm-8 text-break">{{ lb.bemerkung|default:"–"|linebreaksbr }}</dd>
+  {% if lb.status != 'NEU' %}<dt class="col-sm-4">Bearbeitet</dt><dd class="col-sm-8">{{ lb.bearbeitet_am|date:"d.m.Y H:i" }} von {{ lb.bearbeitet_von|default:"–" }}: {{ lb.bearbeitung_text }}</dd>{% endif %}
+</dl></div></div>
+<div class="card mb-3"><div class="card-header small fw-semibold">Positionen: bestellt vs. gemeldet</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Pos.</th><th>Artikel</th><th class="text-end">Offen</th><th>Termin Bestellung</th><th>Termin Lieferant</th></tr></thead>
+<tbody>{% for p, termin in zeilen %}<tr>
+  <td data-label="Pos.">{{ p.position }}</td><td data-label="Artikel">{{ p.artikel.artikelnummer }} {{ p.bezeichnung|default:p.artikel.bezeichnung }}</td>
+  <td data-label="Offen" class="text-end">{{ p.offen_menge|floatformat:"-3" }}</td>
+  <td data-label="Termin Bestellung">{{ p.liefertermin|date:"d.m.Y"|default:"–" }}</td>
+  <td data-label="Termin Lieferant">{{ termin|default:"–" }}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% if lb.status == 'NEU' and darf_freigeben %}
+<div class="card"><div class="card-body">
+  <form method="post" class="d-flex flex-wrap gap-2 align-items-end">{% csrf_token %}
+    <div class="flex-grow-1"><label class="form-label small mb-1" for="grund">Vermerk (beim Nicht-Übernehmen Pflicht)</label><input class="form-control form-control-sm" name="grund" id="grund" maxlength="300"></div>
+    {% if lb.art != 'ABGELEHNT' %}<button class="btn btn-sm btn-success" name="aktion" value="uebernehmen"><i class="bi bi-check2"></i> Termine übernehmen</button>{% endif %}
+    <button class="btn btn-sm btn-outline-secondary" name="aktion" value="verwerfen"><i class="bi bi-x"></i> Nicht übernehmen</button>
+  </form>
+  <div class="form-text">Übernehmen schreibt die gemeldeten Termine in die offenen Bestellpositionen (und die Auftragsnummer des Lieferanten in „Ihr Angebot / Referenz“, falls leer). Die Rückmeldung selbst bleibt unverändert archiviert.</div>
+</div></div>
+{% endif %}
+{% endblock %}

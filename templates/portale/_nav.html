@@ -1,0 +1,10 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 m-0"><i class="bi bi-door-open"></i> Kunden-/Lieferantenportal</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'core:hilfe_artikel' 'portale' %}"><i class="bi bi-question-circle"></i> Hilfe</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'portal:anmelden' %}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Portal öffnen</a>
+  {% if darf_anlegen and aktiv == 'benutzer' or darf_anlegen and aktiv == 'index' %}<a class="btn btn-sm btn-primary" href="{% url 'portale:benutzer_neu' %}"><i class="bi bi-plus"></i> Portalbenutzer</a>{% endif %}</div></div>
+<ul class="nav nav-tabs small mb-3 flex-nowrap overflow-auto">
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'index' %}active{% endif %}" href="{% url 'portale:index' %}">Übersicht</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'benutzer' %}active{% endif %}" href="{% url 'portale:benutzer' %}">Portalbenutzer</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'bestaetigungen' %}active{% endif %}" href="{% url 'portale:bestaetigungen' %}">Lieferantenbestätigungen</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if aktiv == 'protokoll' %}active{% endif %}" href="{% url 'portale:protokoll' %}">Zugriffsprotokoll</a></li>
+</ul>

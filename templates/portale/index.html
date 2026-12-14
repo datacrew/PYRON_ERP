@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Kunden-/Lieferantenportal{% endblock %}
+{% block content %}
+{% include "portale/_nav.html" %}
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><a class="text-reset text-decoration-none" href="{% url 'portale:benutzer' %}?rolle=kunde"><div class="card"><div class="card-body py-2"><div class="small text-muted">Kunden-Zugänge</div><div class="fs-4">{{ k.kunden }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><a class="text-reset text-decoration-none" href="{% url 'portale:benutzer' %}?rolle=lieferant"><div class="card"><div class="card-body py-2"><div class="small text-muted">Lieferanten-Zugänge</div><div class="fs-4">{{ k.lieferanten }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><a class="text-reset text-decoration-none" href="{% url 'portale:bestaetigungen' %}?status=NEU"><div class="card"><div class="card-body py-2"><div class="small text-muted">Bestätigungen offen</div><div class="fs-4 {% if k.bestaetigungen_neu %}text-primary{% endif %}">{{ k.bestaetigungen_neu }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><a class="text-reset text-decoration-none" href="{% url 'portale:benutzer' %}?status=gesperrt"><div class="card"><div class="card-body py-2"><div class="small text-muted">Gesperrt / Fehlversuche 24 h</div><div class="fs-4 {% if k.gesperrt %}text-danger{% endif %}">{{ k.gesperrt }} / {{ k.fehlversuche_24h }}</div></div></div></a></div>
+</div>
+<div class="row g-3">
+<div class="col-lg-6"><div class="card h-100"><div class="card-header small fw-semibold">Neue Lieferantenbestätigungen</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Nummer</th><th>Bestellung</th><th>Lieferant</th><th>Rückmeldung</th></tr></thead>
+<tbody>{% for lb in neu %}<tr>
+  <td data-label="Nummer"><a href="{% url 'portale:bestaetigung_detail' lb.pk %}">{{ lb.nummer }}</a></td>
+  <td data-label="Bestellung">{{ lb.bestellung.nummer }}</td>
+  <td data-label="Lieferant" class="text-break">{{ lb.portal_benutzer.partner.name }}</td>
+  <td data-label="Rückmeldung">{{ lb.get_art_display }}{% if lb.liefertermin %} · {{ lb.liefertermin|date:"d.m.Y" }}{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="4" class="text-center text-muted">Keine offenen Bestätigungen.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-lg-6"><div class="card h-100"><div class="card-header small fw-semibold">Letzte Portalzugriffe</div>
+<table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Aktion</th><th>Portalbenutzer</th><th>Objekt</th><th>Text</th><th>IP</th><th>Intern</th></tr></thead>
+<tbody>{% include "portale/_protokoll_zeilen.html" with eintraege=letzte %}</tbody></table></div></div>
+</div>
+{% endblock %}

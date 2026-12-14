@@ -57,7 +57,19 @@ class BestaetigungForm(forms.Form):
         return [(p, self[name]) for p, name in self.positionsfelder]
 
 
-class PortalBenutzerForm(forms.Form):
+class _BootstrapMixin:
+    def _klassen(self):
+        for feld in self.fields.values():
+            w = feld.widget
+            if isinstance(w, forms.CheckboxInput):
+                w.attrs.setdefault("class", "form-check-input")
+            elif isinstance(w, forms.Select):
+                w.attrs.setdefault("class", "form-select")
+            else:
+                w.attrs.setdefault("class", "form-control")
+
+
+class PortalBenutzerForm(_BootstrapMixin, forms.Form):
     partner = forms.ModelChoiceField(label="Geschäftspartner", queryset=Geschaeftspartner.objects.none())
     rolle = forms.ChoiceField(label="Portalrolle", choices=PortalBenutzer.Rolle.choices)
     name = forms.CharField(label="Name", max_length=200)
@@ -69,12 +81,17 @@ class PortalBenutzerForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.fields["partner"].queryset = (Geschaeftspartner.objects.filter(aktiv=True)
                                            .exclude(ist_kunde=False, ist_lieferant=False).order_by("name"))
+        self._klassen()
 
 
-class PortalBenutzerAendernForm(forms.Form):
+class PortalBenutzerAendernForm(_BootstrapMixin, forms.Form):
     rolle = forms.ChoiceField(label="Portalrolle", choices=PortalBenutzer.Rolle.choices)
     name = forms.CharField(label="Name", max_length=200)
     email = forms.EmailField(label="E-Mail (Anmeldename)", max_length=200)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._klassen()
 
 
 class GrundForm(forms.Form):

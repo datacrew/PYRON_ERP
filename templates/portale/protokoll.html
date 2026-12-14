@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Portal-Zugriffsprotokoll{% endblock %}
+{% block content %}
+{% include "portale/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-4"><label class="form-label small mb-1" for="aktion">Aktion</label><select class="form-select form-select-sm" name="aktion" id="aktion"><option value="">alle</option>{% for k, v in aktionen %}<option value="{{ k }}"{% if aktion == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-4"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" name="q" id="q" value="{{ q }}" placeholder="E-Mail, Objekt, IP, Partner"></div>
+  {% if request.GET.benutzer %}<input type="hidden" name="benutzer" value="{{ request.GET.benutzer }}">{% endif %}
+  <div class="col-12 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Zeitpunkt</th><th>Aktion</th><th>Portalbenutzer</th><th>Objekt</th><th>Text</th><th>IP</th><th>Intern</th></tr></thead>
+<tbody>{% include "portale/_protokoll_zeilen.html" with eintraege=page_obj %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+<p class="small text-muted mt-2">Das Protokoll ist append-only (Datenbank-Trigger verhindern Änderungen und Löschungen).</p>
+{% endblock %}

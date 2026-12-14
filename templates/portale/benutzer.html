@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Portalbenutzer{% endblock %}
+{% block content %}
+{% include "portale/_nav.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="rolle">Rolle</label><select class="form-select form-select-sm" name="rolle" id="rolle"><option value="">alle</option><option value="kunde"{% if rolle == 'kunde' %} selected{% endif %}>Kunden</option><option value="lieferant"{% if rolle == 'lieferant' %} selected{% endif %}>Lieferanten</option></select></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="status">Status</label><select class="form-select form-select-sm" name="status" id="status"><option value="">aktiv</option><option value="gesperrt"{% if status == 'gesperrt' %} selected{% endif %}>gesperrt</option><option value="deaktiviert"{% if status == 'deaktiviert' %} selected{% endif %}>deaktiviert</option><option value="alle"{% if status == 'alle' %} selected{% endif %}>alle</option></select></div>
+  <div class="col-8 col-md-4"><label class="form-label small mb-1" for="q">Suche</label><input class="form-control form-control-sm" name="q" id="q" value="{{ q }}" placeholder="Name, E-Mail, Partner"></div>
+  <div class="col-4 col-md-2"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
+</form>
+<div class="card"><table class="table table-sm align-middle mb-0 tabelle-karten"><thead class="table-light"><tr><th>Name</th><th>E-Mail</th><th>Geschäftspartner</th><th>Rolle</th><th>Status</th><th>Letzte Anmeldung</th></tr></thead>
+<tbody>{% for pb in page_obj %}<tr>
+  <td data-label="Name"><a href="{% url 'portale:benutzer_detail' pb.pk %}">{{ pb.name }}</a></td>
+  <td data-label="E-Mail" class="text-break">{{ pb.email }}</td>
+  <td data-label="Partner" class="text-break">{{ pb.partner.nummer }} {{ pb.partner.name }}</td>
+  <td data-label="Rolle">{{ pb.get_rolle_display }}</td>
+  <td data-label="Status"><span class="badge bg-{{ pb.status_farbe }}">{{ pb.status_text }}</span></td>
+  <td data-label="Letzte Anmeldung">{{ pb.letzte_anmeldung|date:"d.m.Y H:i"|default:"–" }}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">Keine Portalbenutzer.</td></tr>{% endfor %}</tbody></table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}
