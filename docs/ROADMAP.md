@@ -839,6 +839,19 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E9. Neue
 - ✅ GoBD: Versionshistorie mit Hashkette, Verträge nicht löschbar, Protokoll per Trigger unveränderbar
 - offen/Grenzen: keine Währungsumrechnung in Kennzahlen, kein iCal-Export, keine Vertragsvorlagen
 
+### P5 / E10 – Zwei-Faktor-Anmeldung & Passwortrichtlinie (**umgesetzt** auf Branch `feature/2fa`)
+Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E10. Erweiterung des Moduls Core.
+- ✅ TOTP-2FA (pyotp, QR-Code per segno + Einrichtungsschlüssel), Replay-Schutz, mehrere Geräte je Benutzer
+- ✅ Wiederherstellungscodes (10, gehasht, einmalig), Login-Zwischenschritt, Kontoseite „Mein Konto → Sicherheit"
+- ✅ Pflicht je Profil/Superuser (Standard Administrator, Buchhaltung, Leitung) mit Übergangsfrist (14 Tage)
+- ✅ Passwortrichtlinie: Länge 12, 3 Zeichenklassen, Historie 5, optionaler Ablauf mit Zwangswechsel, Sperre nach
+  5 Fehlversuchen (15 Minuten) – als Django-Password-Validators und Sperr-Backend vor LDAP
+- ✅ Admin: 2FA zurücksetzen, entsperren, Passwortwechsel erzwingen – nur mit Recht Verwaltung „ändern"
+- ✅ Sicherheitsprotokoll append-only (Trigger + SHA-256-Kette, `erp_pruefen`), TOTP-Geheimnisse Fernet-verschlüsselt
+- ✅ Verträglich mit LDAP (Sperre ohne Bind, 2FA auch für LDAP) und API-Token (Code beim Token-Abruf,
+  Basic-Auth bei 2FA abgelehnt); REST-API `/api/v1/sicherheit/...`
+- offen/Grenzen: kein WebAuthn/FIDO2, keine SMS-/E-Mail-Codes, kein „Gerät merken", Portal-Login ohne 2FA
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.
@@ -851,7 +864,8 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt E9. Neue
    Monitoring, Hintergrundjobs).
 
 ## Weitere Härtung (optional)
-- Mehrmandantenfähigkeit (falls benötigt), Feld-/Datensatzrechte, Zwei-Faktor-Anmeldung, Passwortrichtlinie
+- Mehrmandantenfähigkeit (falls benötigt), Feld-/Datensatzrechte, Hardware-Schlüssel (WebAuthn/FIDO2) als
+  zweiter Faktor (TOTP-2FA und Passwortrichtlinie: erledigt, P5 E10)
 - Betrieb: Produktiv-Setup (Gunicorn + Nginx, HTTPS), Backups mit Wiederherstellungstest, Monitoring/Logging,
   Hintergrundjobs (z. B. Celery/RQ für Importe, E-Mails, PDF-Massendruck)
 - Lasttests, Sicherheitsprüfung (OWASP), Revisionsfestigkeit der Archivablage (WORM-Speicher o. Ä.)

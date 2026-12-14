@@ -292,6 +292,22 @@ def geheimnis_verschluesseln(klartext):
     return PRAEFIX + _fernet().encrypt(klartext.encode()).decode()
 
 
+def geheimnisse_neu_verschluesseln():
+    """Schlüsselwechsel: alle TOTP-Geheimnisse mit dem ersten Schlüssel aus ERP_2FA_SCHLUESSEL neu verschlüsseln.
+
+    → (neu verschlüsselt, nicht lesbar). Nicht lesbare Geräte bleiben unverändert (Verwaltung: 2FA zurücksetzen)."""
+    f, ok, kaputt = _fernet(), 0, 0
+    for g in ZweiFaktorGeraet.objects.only("pk", "geheimnis").iterator():
+        try:
+            neu = PRAEFIX + f.rotate(g.geheimnis[len(PRAEFIX):].encode()).decode()
+        except (InvalidToken, ValueError):
+            kaputt += 1
+            continue
+        ZweiFaktorGeraet.objects.filter(pk=g.pk).update(geheimnis=neu)
+        ok += 1
+    return ok, kaputt
+
+
 def geheimnis_entschluesseln(wert):
     """→ Klartext oder "" (falscher Schlüssel: Gerät unbrauchbar, Verwaltung muss 2FA zurücksetzen)."""
     if not wert or not wert.startswith(PRAEFIX):
