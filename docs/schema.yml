@@ -5,6 +5,870 @@ info:
   description: 'Interne API (Token/Session, Rechte je Modul) und Onlineshop-API (/api/v1/shop/,
     Header „Authorization: Shop <token>“).'
 paths:
+  /api/v1/aenderungswesen/antraege/:
+    get:
+      operationId: aenderungswesen_antraege_list
+      description: |-
+        Änderungsanträge (ECO) mit Revisionsentwürfen und Freigabe-Workflow Entwurf → Beantragt → Freigegeben
+        (bzw. Abgelehnt / Zurückgezogen). Anträge sind nicht löschbar.
+      parameters:
+      - name: artikel
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: grund
+        required: false
+        in: query
+        description: 'Zulässig: KONSTRUKTION, KUNDE, LIEFERANT, QUALITAET, KOSTEN,
+          FERTIGUNG, NORM, SONSTIG. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: gueltig_ab_bis
+        required: false
+        in: query
+        description: Datum bis (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: gueltig_ab_von
+        required: false
+        in: query
+        description: Datum ab (JJJJ-MM-TT).
+        schema:
+          type: string
+          format: date
+      - name: prioritaet
+        required: false
+        in: query
+        description: 'Zulässig: NIEDRIG, NORMAL, HOCH, SOFORT. Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: nummer, titel, referenz, artikel__artikelnummer.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: nummer, erstellt_am, gueltig_ab, entschieden_am.'
+        schema:
+          type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: ENTWURF, BEANTRAGT, FREIGEGEBEN, ABGELEHNT, ZURUECKGEZOGEN.
+          Mehrere Werte mit Komma.'
+        schema:
+          type: string
+      tags:
+      - aenderungswesen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedECOAntragList'
+          description: ''
+    post:
+      operationId: aenderungswesen_antraege_create
+      description: 'Antrag anlegen: kopiert die heute gültige Revision als neuen Revisionsentwurf
+        (Version + 1).'
+      tags:
+      - aenderungswesen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ECOAntragNeu'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ECOAntragNeu'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ECOAntragNeu'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOAntrag'
+          description: ''
+  /api/v1/aenderungswesen/antraege/{id}/:
+    get:
+      operationId: aenderungswesen_antraege_retrieve
+      description: |-
+        Änderungsanträge (ECO) mit Revisionsentwürfen und Freigabe-Workflow Entwurf → Beantragt → Freigegeben
+        (bzw. Abgelehnt / Zurückgezogen). Anträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOAntrag'
+          description: ''
+    put:
+      operationId: aenderungswesen_antraege_update
+      description: Kopfdaten bzw. Basismenge/Bezeichnung der Entwürfe ändern (nur
+        im Status „Entwurf“).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ECOAntragKopf'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ECOAntragKopf'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ECOAntragKopf'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOAntrag'
+          description: ''
+    patch:
+      operationId: aenderungswesen_antraege_partial_update
+      description: |-
+        Änderungsanträge (ECO) mit Revisionsentwürfen und Freigabe-Workflow Entwurf → Beantragt → Freigegeben
+        (bzw. Abgelehnt / Zurückgezogen). Anträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedECOAntragKopf'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedECOAntragKopf'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedECOAntragKopf'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOAntrag'
+          description: ''
+  /api/v1/aenderungswesen/antraege/{id}/ablehnen/:
+    post:
+      operationId: aenderungswesen_antraege_ablehnen_create
+      description: |-
+        Änderungsanträge (ECO) mit Revisionsentwürfen und Freigabe-Workflow Entwurf → Beantragt → Freigegeben
+        (bzw. Abgelehnt / Zurückgezogen). Anträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ECOText'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ECOText'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ECOText'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOAntrag'
+          description: ''
+  /api/v1/aenderungswesen/antraege/{id}/arbeitsgang/:
+    post:
+      operationId: aenderungswesen_antraege_arbeitsgang_create
+      description: Arbeitsgang im Arbeitsplanentwurf anlegen (ohne ``ag_id``) oder
+        ändern.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ECOArbeitsgang'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ECOArbeitsgang'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ECOArbeitsgang'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOAntrag'
+          description: ''
+  /api/v1/aenderungswesen/antraege/{id}/arbeitsgang-entfernen/:
+    post:
+      operationId: aenderungswesen_antraege_arbeitsgang_entfernen_create
+      description: |-
+        Änderungsanträge (ECO) mit Revisionsentwürfen und Freigabe-Workflow Entwurf → Beantragt → Freigegeben
+        (bzw. Abgelehnt / Zurückgezogen). Anträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ECOEintragEntfernen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ECOEintragEntfernen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ECOEintragEntfernen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOAntrag'
+          description: ''
+  /api/v1/aenderungswesen/antraege/{id}/beantragen/:
+    post:
+      operationId: aenderungswesen_antraege_beantragen_create
+      description: Entwurf zur Freigabe beantragen (jede Revision muss sich von der
+        Ausgangsrevision unterscheiden).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ECOText'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ECOText'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ECOText'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOAntrag'
+          description: ''
+  /api/v1/aenderungswesen/antraege/{id}/freigeben/:
+    post:
+      operationId: aenderungswesen_antraege_freigeben_create
+      description: |-
+        Freigabe (Recht „freigeben“, Vier-Augen-Prinzip): Revisionen werden unveränderbar und gelten ab
+        „gültig ab“ bzw. Charge; FA-Entwürfe werden optional umgestellt, laufende Aufträge nie.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ECOText'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ECOText'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ECOText'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOFreigabeErgebnis'
+          description: ''
+  /api/v1/aenderungswesen/antraege/{id}/pdf/:
+    get:
+      operationId: aenderungswesen_antraege_pdf_retrieve
+      description: |-
+        Änderungsanträge (ECO) mit Revisionsentwürfen und Freigabe-Workflow Entwurf → Beantragt → Freigegeben
+        (bzw. Abgelehnt / Zurückgezogen). Anträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/aenderungswesen/antraege/{id}/position/:
+    post:
+      operationId: aenderungswesen_antraege_position_create
+      description: Komponente im Stücklistenentwurf anlegen (ohne ``pos_id``) oder
+        ändern.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ECOPosition'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ECOPosition'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ECOPosition'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOAntrag'
+          description: ''
+  /api/v1/aenderungswesen/antraege/{id}/position-entfernen/:
+    post:
+      operationId: aenderungswesen_antraege_position_entfernen_create
+      description: |-
+        Änderungsanträge (ECO) mit Revisionsentwürfen und Freigabe-Workflow Entwurf → Beantragt → Freigegeben
+        (bzw. Abgelehnt / Zurückgezogen). Anträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ECOEintragEntfernen'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ECOEintragEntfernen'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ECOEintragEntfernen'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOAntrag'
+          description: ''
+  /api/v1/aenderungswesen/antraege/{id}/revision-entfernen/:
+    post:
+      operationId: aenderungswesen_antraege_revision_entfernen_create
+      description: |-
+        Änderungsanträge (ECO) mit Revisionsentwürfen und Freigabe-Workflow Entwurf → Beantragt → Freigegeben
+        (bzw. Abgelehnt / Zurückgezogen). Anträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ECORevisionsart'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ECORevisionsart'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ECORevisionsart'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOAntrag'
+          description: ''
+  /api/v1/aenderungswesen/antraege/{id}/revision-ergaenzen/:
+    post:
+      operationId: aenderungswesen_antraege_revision_ergaenzen_create
+      description: Stückliste bzw. Arbeitsplan nachträglich in den Entwurf aufnehmen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ECORevisionsart'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ECORevisionsart'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ECORevisionsart'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOAntrag'
+          description: ''
+  /api/v1/aenderungswesen/antraege/{id}/vergleich/:
+    get:
+      operationId: aenderungswesen_antraege_vergleich_list
+      description: Vergleich Ausgangsrevision ↔ neue Revision je Revisionsart.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      tags:
+      - aenderungswesen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedECOVergleichList'
+          description: ''
+  /api/v1/aenderungswesen/antraege/{id}/zurueckweisen/:
+    post:
+      operationId: aenderungswesen_antraege_zurueckweisen_create
+      description: Zur Überarbeitung zurück in den Entwurf.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ECOText'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ECOText'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ECOText'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOAntrag'
+          description: ''
+  /api/v1/aenderungswesen/antraege/{id}/zurueckziehen/:
+    post:
+      operationId: aenderungswesen_antraege_zurueckziehen_create
+      description: |-
+        Änderungsanträge (ECO) mit Revisionsentwürfen und Freigabe-Workflow Entwurf → Beantragt → Freigegeben
+        (bzw. Abgelehnt / Zurückgezogen). Anträge sind nicht löschbar.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsantrag (ECO) identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ECOText'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ECOText'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ECOText'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOAntrag'
+          description: ''
+  /api/v1/aenderungswesen/kennzahlen/:
+    get:
+      operationId: aenderungswesen_kennzahlen_retrieve
+      description: Kennzahlen der Übersicht des Änderungswesens.
+      tags:
+      - aenderungswesen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOKennzahlen'
+          description: ''
+  /api/v1/aenderungswesen/protokoll/:
+    get:
+      operationId: aenderungswesen_protokoll_list
+      description: Unveränderliche Änderungshistorie (Anträge, Entwürfe, Statuswechsel,
+        Freigaben, FA-Umstellungen).
+      parameters:
+      - name: aktion
+        required: false
+        in: query
+        description: 'Zulässig: ANGELEGT, GEAENDERT, POSITION, BEANTRAGT, ZURUECKGEW,
+          FREIGEGEBEN, ABGELEHNT, ZURUECKGEZ, EINGEFROREN, FA_UMGEST. Mehrere Werte
+          mit Komma.'
+        schema:
+          type: string
+      - name: antrag
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: artikel
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
+      - name: q
+        required: false
+        in: query
+        description: 'Suche (enthält) in: bezug, text.'
+        schema:
+          type: string
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - name: sortierung
+        required: false
+        in: query
+        description: 'Sortierung, Komma-getrennt, „-“ für absteigend (Alias: ordering).
+          Zulässig: zeitpunkt.'
+        schema:
+          type: string
+      tags:
+      - aenderungswesen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedECOProtokollList'
+          description: ''
+  /api/v1/aenderungswesen/protokoll/{id}/:
+    get:
+      operationId: aenderungswesen_protokoll_retrieve
+      description: Unveränderliche Änderungshistorie (Anträge, Entwürfe, Statuswechsel,
+        Freigaben, FA-Umstellungen).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der Änderungsprotokoll identifiziert.
+        required: true
+      tags:
+      - aenderungswesen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOProtokoll'
+          description: ''
+  /api/v1/aenderungswesen/revisionen/:
+    get:
+      operationId: aenderungswesen_revisionen_retrieve
+      description: |-
+        Revisionen (Stücklisten und Arbeitspläne) eines Erzeugnisses und die zu Stichtag/Charge gültige Revision –
+        dieselbe Auswahl, die ein neuer Fertigungsauftrag verwendet.
+      parameters:
+      - in: query
+        name: artikel
+        schema:
+          type: integer
+        description: Erzeugnis (Artikel-ID)
+        required: true
+      - in: query
+        name: charge
+        schema:
+          type: string
+        description: Charge des Erzeugnisses (für „gültig ab Charge“)
+      - in: query
+        name: stichtag
+        schema:
+          type: string
+          format: date
+        description: 'Stichtag (Standard: heute)'
+      tags:
+      - aenderungswesen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECORevisionen'
+          description: ''
+  /api/v1/aenderungswesen/vergleich/:
+    get:
+      operationId: aenderungswesen_vergleich_retrieve
+      description: 'Vergleich zweier Revisionen: ``?stueckliste_a=&stueckliste_b=``
+        oder ``?arbeitsplan_a=&arbeitsplan_b=``.'
+      parameters:
+      - in: query
+        name: arbeitsplan_a
+        schema:
+          type: integer
+      - in: query
+        name: arbeitsplan_b
+        schema:
+          type: integer
+      - in: query
+        name: stueckliste_a
+        schema:
+          type: integer
+      - in: query
+        name: stueckliste_b
+        schema:
+          type: integer
+      tags:
+      - aenderungswesen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ECOVergleich'
+          description: ''
   /api/v1/anlagen/afa-laeufe/:
     get:
       operationId: anlagen_afa_laeufe_list
@@ -19911,6 +20775,13 @@ paths:
           Zulässig: artikel, version.'
         schema:
           type: string
+      - name: status
+        required: false
+        in: query
+        description: 'Zulässig: FREI, ENTWURF, FREIGEGEBEN, VERWORFEN. Mehrere Werte
+          mit Komma.'
+        schema:
+          type: string
       tags:
       - stuecklisten
       security:
@@ -27603,6 +28474,668 @@ components:
       - drucker
       - drucker_name
       - id
+    ECOAntrag:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nummer:
+          type: string
+          readOnly: true
+          title: ECO-Nummer
+        titel:
+          type: string
+          maxLength: 200
+        artikel:
+          type: integer
+          title: Erzeugnis
+        artikel_nummer:
+          type: string
+          readOnly: true
+        grund:
+          allOf:
+          - $ref: '#/components/schemas/ECOGrundEnum'
+          title: Änderungsgrund
+        prioritaet:
+          allOf:
+          - $ref: '#/components/schemas/ECOPrioritaetEnum'
+          title: Priorität
+        beschreibung:
+          type: string
+          title: Beschreibung der Änderung
+        referenz:
+          type: string
+          description: z. B. Zeichnungsindex, Kundenanfrage, Reklamations- oder 8D-Nummer
+          maxLength: 100
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ECOAntragStatusEnum'
+          readOnly: true
+        gueltig_ab:
+          type: string
+          format: date
+          nullable: true
+          title: Gültig ab
+          description: Ab diesem Datum verwenden neue Fertigungsaufträge die neue
+            Revision (leer = ab Freigabe).
+        gueltig_ab_charge:
+          type: string
+          title: Gültig ab Charge
+          description: 'Optional: neue Revision nur für Fertigungsaufträge ab dieser
+            Charge des Erzeugnisses.'
+          maxLength: 60
+        entwuerfe_umstellen:
+          type: boolean
+          title: FA-Entwürfe umstellen
+          description: Bei Freigabe Fertigungsaufträge im Status „Entwurf“ auf die
+            neue Revision umstellen, sofern sie zum Starttermin gilt. Freigegebene
+            und laufende Aufträge bleiben immer unverändert.
+        stueckliste_alt:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Stückliste (Ausgang)
+        stueckliste_alt_version:
+          type: integer
+          readOnly: true
+        stueckliste_neu:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Stückliste (neue Revision)
+        stueckliste_neu_version:
+          type: integer
+          readOnly: true
+        arbeitsplan_alt:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Arbeitsplan (Ausgang)
+        arbeitsplan_alt_version:
+          type: integer
+          readOnly: true
+        arbeitsplan_neu:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Arbeitsplan (neue Revision)
+        arbeitsplan_neu_version:
+          type: integer
+          readOnly: true
+        beantragt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        beantragt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        entschieden_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        entschieden_von:
+          type: integer
+          readOnly: true
+          nullable: true
+        entscheidung_text:
+          type: string
+          readOnly: true
+          title: Begründung / Entscheidung
+        nachweis_pruefsumme:
+          type: string
+          readOnly: true
+          title: Prüfsumme (SHA-256)
+        nachweis_ok:
+          type: boolean
+          readOnly: true
+          nullable: true
+        erstellt_von:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Angelegt von
+        erstellt_am:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Angelegt am
+      required:
+      - arbeitsplan_alt
+      - arbeitsplan_alt_version
+      - arbeitsplan_neu
+      - arbeitsplan_neu_version
+      - artikel
+      - artikel_nummer
+      - beantragt_am
+      - beantragt_von
+      - entscheidung_text
+      - entschieden_am
+      - entschieden_von
+      - erstellt_am
+      - erstellt_von
+      - id
+      - nachweis_ok
+      - nachweis_pruefsumme
+      - nummer
+      - status
+      - stueckliste_alt
+      - stueckliste_alt_version
+      - stueckliste_neu
+      - stueckliste_neu_version
+      - titel
+    ECOAntragKopf:
+      type: object
+      properties:
+        titel:
+          type: string
+          maxLength: 200
+        grund:
+          $ref: '#/components/schemas/ECOGrundEnum'
+        prioritaet:
+          $ref: '#/components/schemas/ECOPrioritaetEnum'
+        beschreibung:
+          type: string
+        referenz:
+          type: string
+          maxLength: 100
+        gueltig_ab:
+          type: string
+          format: date
+          nullable: true
+        gueltig_ab_charge:
+          type: string
+          maxLength: 60
+        entwuerfe_umstellen:
+          type: boolean
+        basismenge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          description: Basismenge des Stücklistenentwurfs
+        stueckliste_bezeichnung:
+          type: string
+          maxLength: 200
+        arbeitsplan_bezeichnung:
+          type: string
+          maxLength: 200
+    ECOAntragNeu:
+      type: object
+      properties:
+        artikel:
+          type: integer
+        titel:
+          type: string
+          maxLength: 200
+        stueckliste:
+          type: boolean
+          default: true
+          description: Neue Stücklistenrevision anlegen
+        arbeitsplan:
+          type: boolean
+          default: false
+          description: Neue Arbeitsplanrevision anlegen
+        grund:
+          $ref: '#/components/schemas/ECOGrundEnum'
+        prioritaet:
+          $ref: '#/components/schemas/ECOPrioritaetEnum'
+        beschreibung:
+          type: string
+        referenz:
+          type: string
+          maxLength: 100
+        gueltig_ab:
+          type: string
+          format: date
+          nullable: true
+        gueltig_ab_charge:
+          type: string
+          maxLength: 60
+        entwuerfe_umstellen:
+          type: boolean
+      required:
+      - artikel
+      - titel
+    ECOAntragStatusEnum:
+      enum:
+      - ENTWURF
+      - BEANTRAGT
+      - FREIGEGEBEN
+      - ABGELEHNT
+      - ZURUECKGEZOGEN
+      type: string
+      description: |-
+        * `ENTWURF` - Entwurf
+        * `BEANTRAGT` - Beantragt (zur Freigabe)
+        * `FREIGEGEBEN` - Freigegeben
+        * `ABGELEHNT` - Abgelehnt
+        * `ZURUECKGEZOGEN` - Zurückgezogen
+    ECOArbeitsgang:
+      type: object
+      properties:
+        ag_id:
+          type: integer
+          nullable: true
+          description: Leer = neuer Arbeitsgang
+        position:
+          type: integer
+          minimum: 1
+          nullable: true
+        bezeichnung:
+          type: string
+          maxLength: 200
+        arbeitsplatz:
+          type: integer
+          nullable: true
+        ruestzeit_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          default: '0.00'
+        stueckzeit_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,3})?$
+          default: '0.000'
+        lohngruppe:
+          type: string
+          default: ''
+          maxLength: 20
+        lohnart:
+          allOf:
+          - $ref: '#/components/schemas/LohnartEnum'
+          default: AKKORD
+      required:
+      - bezeichnung
+    ECOEintragEntfernen:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID der Komponente bzw. des Arbeitsgangs im Entwurf
+      required:
+      - id
+    ECOFreigabeErgebnis:
+      type: object
+      properties:
+        antrag:
+          $ref: '#/components/schemas/ECOAntrag'
+        umgestellte_fertigungsauftraege:
+          type: array
+          items:
+            type: string
+      required:
+      - antrag
+      - umgestellte_fertigungsauftraege
+    ECOGrundEnum:
+      enum:
+      - KONSTRUKTION
+      - KUNDE
+      - LIEFERANT
+      - QUALITAET
+      - KOSTEN
+      - FERTIGUNG
+      - NORM
+      - SONSTIG
+      type: string
+      description: |-
+        * `KONSTRUKTION` - Konstruktionsänderung
+        * `KUNDE` - Kundenwunsch
+        * `LIEFERANT` - Lieferant / Material
+        * `QUALITAET` - Qualität / Reklamation
+        * `KOSTEN` - Kostensenkung
+        * `FERTIGUNG` - Fertigung / Verfahren
+        * `NORM` - Norm / Gesetz
+        * `SONSTIG` - Sonstiges
+    ECOKennzahlen:
+      type: object
+      properties:
+        entwurf:
+          type: integer
+        beantragt:
+          type: integer
+        freigegeben_30:
+          type: integer
+          description: Freigaben der letzten 30 Tage
+        gesamt:
+          type: integer
+        erzeugnisse:
+          type: integer
+          description: Erzeugnisse unter Änderungswesen
+        kuenftig_gueltig:
+          type: integer
+          description: Freigegebene Revisionen mit späterem Gültigkeitsbeginn
+      required:
+      - beantragt
+      - entwurf
+      - erzeugnisse
+      - freigegeben_30
+      - gesamt
+      - kuenftig_gueltig
+    ECOPosition:
+      type: object
+      properties:
+        pos_id:
+          type: integer
+          nullable: true
+          description: Leer = neue Komponente
+        position:
+          type: integer
+          minimum: 1
+          nullable: true
+        komponente:
+          type: integer
+        menge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        bemerkung:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - komponente
+      - menge
+    ECOPrioritaetEnum:
+      enum:
+      - NIEDRIG
+      - NORMAL
+      - HOCH
+      - SOFORT
+      type: string
+      description: |-
+        * `NIEDRIG` - Niedrig
+        * `NORMAL` - Normal
+        * `HOCH` - Hoch
+        * `SOFORT` - Sofort
+    ECOProtokoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        aktion:
+          allOf:
+          - $ref: '#/components/schemas/ECOProtokollAktionEnum'
+          readOnly: true
+        antrag:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Änderungsantrag
+        artikel:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Erzeugnis
+        bezug:
+          type: string
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        benutzer:
+          type: integer
+          readOnly: true
+          nullable: true
+        zeitpunkt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - aktion
+      - antrag
+      - artikel
+      - benutzer
+      - bezug
+      - id
+      - text
+      - zeitpunkt
+    ECOProtokollAktionEnum:
+      enum:
+      - ANGELEGT
+      - GEAENDERT
+      - POSITION
+      - BEANTRAGT
+      - ZURUECKGEW
+      - FREIGEGEBEN
+      - ABGELEHNT
+      - ZURUECKGEZ
+      - EINGEFROREN
+      - FA_UMGEST
+      type: string
+      description: |-
+        * `ANGELEGT` - Änderungsantrag angelegt
+        * `GEAENDERT` - Antrag bearbeitet
+        * `POSITION` - Revisionsentwurf geändert
+        * `BEANTRAGT` - Zur Freigabe beantragt
+        * `ZURUECKGEW` - Zur Überarbeitung zurückgegeben
+        * `FREIGEGEBEN` - Freigegeben
+        * `ABGELEHNT` - Abgelehnt
+        * `ZURUECKGEZ` - Zurückgezogen
+        * `EINGEFROREN` - Bestandsrevision eingefroren
+        * `FA_UMGEST` - FA-Entwurf umgestellt
+    ECORevision:
+      type: object
+      properties:
+        id:
+          type: integer
+        version:
+          type: integer
+        bezeichnung:
+          type: string
+        status:
+          type: string
+        gueltig_ab:
+          type: string
+          format: date
+          nullable: true
+        gueltig_ab_charge:
+          type: string
+        aktiv:
+          type: boolean
+        freigegeben_am:
+          type: string
+          format: date-time
+          nullable: true
+        anzahl:
+          type: integer
+          description: Komponenten bzw. Arbeitsgänge
+        heute_gueltig:
+          type: boolean
+        antrag:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - aktiv
+      - antrag
+      - anzahl
+      - bezeichnung
+      - freigegeben_am
+      - gueltig_ab
+      - gueltig_ab_charge
+      - heute_gueltig
+      - id
+      - status
+      - version
+    ECORevisionKurz:
+      type: object
+      properties:
+        id:
+          type: integer
+        version:
+          type: integer
+        bezeichnung:
+          type: string
+        status:
+          type: string
+        gueltig_ab:
+          type: string
+          format: date
+          nullable: true
+        gueltig_ab_charge:
+          type: string
+      required:
+      - bezeichnung
+      - gueltig_ab
+      - gueltig_ab_charge
+      - id
+      - status
+      - version
+    ECORevisionen:
+      type: object
+      properties:
+        artikel:
+          type: integer
+        stichtag:
+          type: string
+          format: date
+        charge:
+          type: string
+        stueckliste_gueltig:
+          type: integer
+          nullable: true
+          description: Gültige Stücklistenrevision zu Stichtag/Charge
+        arbeitsplan_gueltig:
+          type: integer
+          nullable: true
+          description: Gültige Arbeitsplanrevision zu Stichtag/Charge
+        stuecklisten:
+          type: array
+          items:
+            $ref: '#/components/schemas/ECORevision'
+        arbeitsplaene:
+          type: array
+          items:
+            $ref: '#/components/schemas/ECORevision'
+      required:
+      - arbeitsplaene
+      - arbeitsplan_gueltig
+      - artikel
+      - charge
+      - stichtag
+      - stueckliste_gueltig
+      - stuecklisten
+    ECORevisionsart:
+      type: object
+      properties:
+        art:
+          $ref: '#/components/schemas/ECORevisionsartEnum'
+      required:
+      - art
+    ECORevisionsartEnum:
+      enum:
+      - stueckliste
+      - arbeitsplan
+      type: string
+      description: |-
+        * `stueckliste` - Stückliste
+        * `arbeitsplan` - Arbeitsplan
+    ECOText:
+      type: object
+      properties:
+        text:
+          type: string
+          default: ''
+          description: Bemerkung bzw. Begründung (bei Ablehnen/Zurückweisen Pflicht)
+          maxLength: 500
+    ECOVergleich:
+      type: object
+      properties:
+        art:
+          $ref: '#/components/schemas/ECORevisionsartEnum'
+        a:
+          allOf:
+          - $ref: '#/components/schemas/ECORevisionKurz'
+          nullable: true
+        b:
+          allOf:
+          - $ref: '#/components/schemas/ECORevisionKurz'
+          nullable: true
+        kopf:
+          type: array
+          items:
+            $ref: '#/components/schemas/ECOVergleichKopf'
+        zeilen:
+          type: array
+          items:
+            $ref: '#/components/schemas/ECOVergleichZeile'
+        anzahl:
+          type: object
+          additionalProperties:
+            type: integer
+        unterschiede:
+          type: integer
+      required:
+      - a
+      - anzahl
+      - art
+      - b
+      - kopf
+      - unterschiede
+      - zeilen
+    ECOVergleichKopf:
+      type: object
+      properties:
+        feld:
+          type: string
+        alt:
+          type: string
+          nullable: true
+        neu:
+          type: string
+          nullable: true
+      required:
+      - alt
+      - feld
+      - neu
+    ECOVergleichZeile:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ECOVergleichZeileStatusEnum'
+        position:
+          type: integer
+        komponente:
+          type: integer
+          nullable: true
+        aenderungen:
+          type: array
+          items:
+            type: string
+        alt:
+          type: object
+          additionalProperties:
+            type: string
+            nullable: true
+        neu:
+          type: object
+          additionalProperties:
+            type: string
+            nullable: true
+      required:
+      - aenderungen
+      - alt
+      - komponente
+      - neu
+      - position
+      - status
+    ECOVergleichZeileStatusEnum:
+      enum:
+      - neu
+      - entfallen
+      - geaendert
+      - gleich
+      type: string
+      description: |-
+        * `neu` - neu
+        * `entfallen` - entfallen
+        * `geaendert` - geaendert
+        * `gleich` - gleich
     EdiNachricht:
       type: object
       properties:
@@ -29049,6 +30582,12 @@ components:
           allOf:
           - $ref: '#/components/schemas/FertigungsauftragStatusEnum'
           readOnly: true
+        charge:
+          type: string
+          title: Geplante Charge
+          description: 'Optional: Charge des Erzeugnisses. Bestimmt bei Revisionen
+            mit „gültig ab Charge“ die Revision (P5 E7) und ist Vorgabe für die Fertigmeldung.'
+          maxLength: 60
         uebergeordnet:
           type: integer
           readOnly: true
@@ -34637,6 +36176,111 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Druckregel'
+    PaginatedECOAntragList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ECOAntrag'
+    PaginatedECOProtokollList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ECOProtokoll'
+    PaginatedECOVergleichList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ECOVergleich'
     PaginatedEdiNachrichtList:
       type: object
       required:
@@ -39467,6 +41111,41 @@ components:
           description: Überschreibt den Schacht des Druckers, z. B. Briefpapier aus
             „Tray1“.
           maxLength: 40
+    PatchedECOAntragKopf:
+      type: object
+      properties:
+        titel:
+          type: string
+          maxLength: 200
+        grund:
+          $ref: '#/components/schemas/ECOGrundEnum'
+        prioritaet:
+          $ref: '#/components/schemas/ECOPrioritaetEnum'
+        beschreibung:
+          type: string
+        referenz:
+          type: string
+          maxLength: 100
+        gueltig_ab:
+          type: string
+          format: date
+          nullable: true
+        gueltig_ab_charge:
+          type: string
+          maxLength: 60
+        entwuerfe_umstellen:
+          type: boolean
+        basismenge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          description: Basismenge des Stücklistenentwurfs
+        stueckliste_bezeichnung:
+          type: string
+          maxLength: 200
+        arbeitsplan_bezeichnung:
+          type: string
+          maxLength: 200
     PatchedEmpb:
       type: object
       properties:
@@ -39830,6 +41509,12 @@ components:
           allOf:
           - $ref: '#/components/schemas/FertigungsauftragStatusEnum'
           readOnly: true
+        charge:
+          type: string
+          title: Geplante Charge
+          description: 'Optional: Charge des Erzeugnisses. Bestimmt bei Revisionen
+            mit „gültig ab Charge“ die Revision (P5 E7) und ist Vorgabe für die Fertigmeldung.'
+          maxLength: 60
         uebergeordnet:
           type: integer
           readOnly: true
@@ -41094,6 +42779,29 @@ components:
           pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
         aktiv:
           type: boolean
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StuecklisteStatusEnum'
+          readOnly: true
+          title: Revisionsstatus
+        gueltig_ab:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Gültig ab
+          description: Leer = sofort gültig. Gesetzt über den Änderungsantrag.
+        gueltig_ab_charge:
+          type: string
+          readOnly: true
+          title: Gültig ab Charge
+          description: Leer = ohne Chargenbedingung. Sonst gilt die Revision nur für
+            Fertigungsaufträge ab dieser Charge des Erzeugnisses.
+        freigegeben_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
         positionen:
           type: array
           items:
@@ -45183,6 +46891,29 @@ components:
           pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
         aktiv:
           type: boolean
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StuecklisteStatusEnum'
+          readOnly: true
+          title: Revisionsstatus
+        gueltig_ab:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Gültig ab
+          description: Leer = sofort gültig. Gesetzt über den Änderungsantrag.
+        gueltig_ab_charge:
+          type: string
+          readOnly: true
+          title: Gültig ab Charge
+          description: Leer = ohne Chargenbedingung. Sonst gilt die Revision nur für
+            Fertigungsaufträge ab dieser Charge des Erzeugnisses.
+        freigegeben_am:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
         positionen:
           type: array
           items:
@@ -45190,8 +46921,24 @@ components:
           readOnly: true
       required:
       - artikel
+      - freigegeben_am
+      - gueltig_ab
+      - gueltig_ab_charge
       - id
       - positionen
+      - status
+    StuecklisteStatusEnum:
+      enum:
+      - FREI
+      - ENTWURF
+      - FREIGEGEBEN
+      - VERWORFEN
+      type: string
+      description: |-
+        * `FREI` - Ohne Änderungswesen
+        * `ENTWURF` - Entwurf (Änderungsantrag)
+        * `FREIGEGEBEN` - Freigegeben
+        * `VERWORFEN` - Verworfen
     StuecklistenPosition:
       type: object
       properties:

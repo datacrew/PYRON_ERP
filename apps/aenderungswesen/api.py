@@ -32,6 +32,9 @@ MODUL = "aenderungswesen"
 PDF_SCHEMA = {(200, "application/pdf"): OpenApiTypes.BINARY}
 
 
+# Revisionsarten für Vergleich/Revisionsauswahl (auch für stabile Enum-Namen im OpenAPI-Schema)
+REVISIONSARTEN = [("stueckliste", "Stückliste"), ("arbeitsplan", "Arbeitsplan")]
+
 class ECORecht(ModulRecht):
     """Wie ``ModulRecht``; die Pseudo-Aktion „bearbeiten“ ist mit dem Recht „anlegen“ oder „aendern“ erlaubt."""
 
@@ -140,7 +143,7 @@ class EntfernenSerializer(serializers.Serializer):
 
 @extend_schema_serializer(component_name="ECORevisionsart")
 class RevisionsartSerializer(serializers.Serializer):
-    art = serializers.ChoiceField(choices=[("stueckliste", "Stückliste"), ("arbeitsplan", "Arbeitsplan")])
+    art = serializers.ChoiceField(choices=REVISIONSARTEN)
 
 
 @extend_schema_serializer(component_name="ECOText")
@@ -209,7 +212,7 @@ class _VergleichKopfSerializer(serializers.Serializer):
 
 @extend_schema_serializer(component_name="ECOVergleich")
 class VergleichSerializer(serializers.Serializer):
-    art = serializers.ChoiceField(choices=[("stueckliste", "Stückliste"), ("arbeitsplan", "Arbeitsplan")])
+    art = serializers.ChoiceField(choices=REVISIONSARTEN)
     a = _RevisionKurzSerializer(allow_null=True)
     b = _RevisionKurzSerializer(allow_null=True)
     kopf = _VergleichKopfSerializer(many=True)
