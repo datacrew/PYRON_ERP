@@ -228,6 +228,9 @@ def _pruefen(v):
         if not v.verlaengerung_monate:
             raise VertragFehler("Bitte angeben, um wie viele Monate sich der Vertrag verlängert.")
     v.wert = _d(v.wert)
+    if abs(v.wert) >= Decimal("1e12"):
+        raise VertragFehler("Der Betrag ist zu groß.")
+    v.wert = v.wert.quantize(Decimal("0.01"))
     if v.wert < 0:
         raise VertragFehler("Der Betrag darf nicht negativ sein.")
     v.waehrung = (v.waehrung or "EUR").strip().upper()
