@@ -612,6 +612,17 @@ class OberflaecheTests(Basis):
         inhalt = pdf.antrag_pdf(a)
         self.assertTrue(inhalt.startswith(b"%PDF"))
 
+    def test_hilfe_artikel_zuordnung_und_rechtefilter(self):
+        from apps.core import hilfe
+        hilfe.neu_laden()
+        for seite in ("aenderungswesen:index", "aenderungswesen:liste", "aenderungswesen:protokoll"):
+            self.assertEqual(hilfe.fuer_seite(self.prod, seite).slug, "aenderungswesen")
+        self.assertIn("aenderungswesen", {x.slug for x in hilfe.sichtbare(self.prod)})
+        self.assertNotIn("aenderungswesen", {x.slug for x in hilfe.sichtbare(self.gast)})
+        self.client.force_login(self.prod)
+        antwort = self.client.get(reverse("core:hilfe_artikel", args=["aenderungswesen"]))
+        self.assertContains(antwort, "Revision")
+
     def test_dashboard_hinweis(self):
         from django.test import RequestFactory
         from apps.aenderungswesen.views import dashboard_hinweise
