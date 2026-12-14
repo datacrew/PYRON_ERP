@@ -39,6 +39,8 @@ urlpatterns = [
     path("preise/", include("apps.preise.urls")),
     path("pruefmittel/", include("apps.pruefmittel.urls")),
     path("aenderungswesen/", include("apps.aenderungswesen.urls")),
+    # Kunden-/Lieferantenportal (P5 E8): eigener Bereich mit eigener Sitzung (siehe apps/portale/sitzung.py)
+    path("portal/", include("apps.portale.portal_urls")),
     path("fibu/sepa/", include("apps.fibu_sepa.urls")),
     path("fibu/", include("apps.fibu.urls")),
     path("vertrieb/", include("apps.vertrieb.urls")),

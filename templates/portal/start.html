@@ -1,0 +1,41 @@
+{% extends "portal/base.html" %}
+{% load humanize %}
+{% block title %}Start{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Guten Tag, {{ pb.name }}</h1>
+{% if pb.ist_kunde %}
+<div class="row g-3 mb-3">
+  <div class="col-sm-6 col-lg-4"><a class="card text-decoration-none h-100" href="{% url 'portal:auftraege' %}?status=offen"><div class="card-body">
+    <div class="text-muted small">Offene Aufträge</div><div class="fs-3 fw-semibold">{{ auftraege_offen }}</div></div></a></div>
+  {% if pb.darf_offene_posten %}
+  <div class="col-sm-6 col-lg-4"><a class="card text-decoration-none h-100" href="{% url 'portal:offene_posten' %}"><div class="card-body">
+    <div class="text-muted small">Offene Posten ({{ op.anzahl }})</div><div class="fs-3 fw-semibold">{{ op.summe|default:0|floatformat:2|intcomma }} €</div></div></a></div>
+  {% endif %}
+</div>
+<div class="card"><div class="card-header d-flex justify-content-between align-items-center">Neueste Belege
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'portal:belege' %}">Alle Belege</a></div>
+  <div class="list-group list-group-flush">
+  {% for b in belege %}
+    <a class="list-group-item list-group-item-action d-flex justify-content-between flex-wrap" style="min-height:44px" href="{% url 'portal:beleg' b.pk %}">
+      <span>{{ b.get_belegart_display }} <strong>{{ b.nummer }}</strong>{% if b.status == 'STORNIERT' %} <span class="badge bg-danger">storniert</span>{% endif %}</span>
+      <span class="text-muted">{{ b.belegdatum|date:"d.m.Y" }} · {{ b.summe_brutto|floatformat:2|intcomma }} {{ b.waehrung }}</span></a>
+  {% empty %}<div class="list-group-item text-muted">Noch keine Belege vorhanden.</div>{% endfor %}
+  </div></div>
+{% else %}
+<div class="row g-3 mb-3">
+  <div class="col-sm-6 col-lg-4"><a class="card text-decoration-none h-100" href="{% url 'portal:bestellungen' %}?status=offen"><div class="card-body">
+    <div class="text-muted small">Offene Bestellungen</div><div class="fs-3 fw-semibold">{{ bestellungen_offen }}</div></div></a></div>
+  <div class="col-sm-6 col-lg-4"><a class="card text-decoration-none h-100" href="{% url 'portal:bestaetigungen' %}"><div class="card-body">
+    <div class="text-muted small">Bestätigungen in Prüfung</div><div class="fs-3 fw-semibold">{{ bestaetigungen_neu }}</div></div></a></div>
+</div>
+<div class="card"><div class="card-header d-flex justify-content-between align-items-center">Offene Bestellungen nach Termin
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'portal:bestellungen' %}">Alle Bestellungen</a></div>
+  <div class="list-group list-group-flush">
+  {% for b in bestellungen %}
+    <a class="list-group-item list-group-item-action d-flex justify-content-between flex-wrap" style="min-height:44px" href="{% url 'portal:bestellung' b.pk %}">
+      <span><strong>{{ b.nummer }}</strong> vom {{ b.datum|date:"d.m.Y" }}</span>
+      <span class="text-muted">Termin {{ b.liefertermin|date:"d.m.Y"|default:"–" }} · {{ b.get_status_display }}</span></a>
+  {% empty %}<div class="list-group-item text-muted">Keine offenen Bestellungen.</div>{% endfor %}
+  </div></div>
+{% endif %}
+{% endblock %}

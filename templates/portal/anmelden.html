@@ -1,0 +1,25 @@
+{% extends "portal/base.html" %}
+{% block title %}Anmelden{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-3 mt-md-5">
+  <div class="col-sm-9 col-md-6 col-lg-4">
+    <div class="card shadow-sm"><div class="card-body p-4">
+      <h1 class="h4 mb-3"><i class="bi bi-shield-lock"></i> Portal-Anmeldung</h1>
+      {% if abgelaufen %}<div class="alert alert-warning py-2">Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.</div>{% endif %}
+      {% if gesetzt %}<div class="alert alert-success py-2">Ihr Passwort wurde gespeichert. Sie können sich jetzt anmelden.</div>{% endif %}
+      {% if abgemeldet %}<div class="alert alert-info py-2">Sie wurden abgemeldet.</div>{% endif %}
+      {% if fehler %}<div class="alert alert-danger py-2" role="alert">{{ fehler }}</div>{% endif %}
+      <form method="post" novalidate>{% csrf_token %}
+        <div class="mb-3"><label class="form-label" for="id_email">E-Mail</label>
+          <input class="form-control" type="email" id="id_email" name="email" value="{{ form.email.value|default:'' }}" autocomplete="username" required autofocus></div>
+        <div class="mb-3"><label class="form-label" for="id_passwort">Passwort</label>
+          <input class="form-control" type="password" id="id_passwort" name="passwort" autocomplete="current-password" required></div>
+        <input type="hidden" name="weiter" value="{{ weiter }}">
+        <button class="btn btn-primary w-100">Anmelden</button>
+      </form>
+      <div class="mt-3"><a class="btn btn-link px-0" href="{% url 'portal:passwort_vergessen' %}">Passwort vergessen?</a></div>
+    </div></div>
+    <p class="small text-muted mt-3">Zugang nur für eingeladene Kunden und Lieferanten. Den Zugang erhalten Sie von Ihrem Ansprechpartner.</p>
+  </div>
+</div>
+{% endblock %}
