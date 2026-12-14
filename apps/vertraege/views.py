@@ -45,7 +45,7 @@ def dashboard_hinweise(request):
     """Hinweise für die Startseite (über ``erp_modul['dashboard']``)."""
     if not hat_recht(request.user, MODUL):
         return []
-    k = services.kennzahlen()
+    k = services.kennzahlen(benutzer=request.user)
     h = []
     if k["fristen_ueberfaellig"]:
         h.append({"stufe": "danger", "text": f"{k['fristen_ueberfaellig']} Vertragsfrist(en) überfällig.",
@@ -68,14 +68,15 @@ def index(request):
         messages.success(request, erg.meldung)
         return redirect("vertraege:index")
     heute = timezone.localdate()
-    fristen = services.offene_fristen(heute).select_related("vertrag__verantwortlich")[:25]
-    enden = (Vertrag.objects.filter(status__in=Vertrag.LAUFENDE_STATI, ende__gte=heute,
-                                    ende__lte=heute + timedelta(days=90))
+    fristen = services.offene_fristen(heute, benutzer=request.user).select_related("vertrag__verantwortlich")[:25]
+    sichtbar = services.sichtbare_vertraege(request.user)
+    enden = (sichtbar.filter(status__in=Vertrag.LAUFENDE_STATI, ende__gte=heute,
+                             ende__lte=heute + timedelta(days=90))
              .select_related("partner").order_by("ende", "pk")[:10])
-    entwuerfe = Vertrag.objects.filter(status=Vertrag.Status.ENTWURF).select_related("partner", "art")[:10]
+    entwuerfe = sichtbar.filter(status=Vertrag.Status.ENTWURF).select_related("partner", "art")[:10]
     return render(request, "vertraege/index.html", {
-        **_nav(request, "index"), "k": services.kennzahlen(heute), "fristen": fristen, "enden": enden,
-        "entwuerfe": entwuerfe, "heute": heute})
+        **_nav(request, "index"), "k": services.kennzahlen(heute, benutzer=request.user), "fristen": fristen,
+        "enden": enden, "entwuerfe": entwuerfe, "heute": heute})
 
 
 # ------------------------------------------------------------------ Verträge
@@ -83,7 +84,7 @@ def index(request):
 @recht_erforderlich(MODUL)
 def liste(request):
     f = {k: request.GET.get(k, "").strip() for k in ("status", "typ", "art", "q", "mein")}
-    qs = Vertrag.objects.select_related("art", "partner", "verantwortlich")
+    qs = services.sichtbare_vertraege(request.user).select_related("art", "partner", "verantwortlich")
     if f["status"] in ("", "laufend"):
         f["status"] = "laufend"
         qs = qs.exclude(status__in=Vertrag.ENDSTATI)
@@ -106,7 +107,7 @@ def liste(request):
 
 @recht_erforderlich(MODUL)
 def bearbeiten(request, pk=None):
-    v = get_object_or_404(Vertrag, pk=pk) if pk else None
+    v = get_object_or_404(services.sichtbare_vertraege(request.user), pk=pk) if pk else None
     _pruefe(request, "aendern" if v else "anlegen")
     if v and not v.bearbeitbar:
         messages.error(request, f"Vertrag ist {v.get_status_display().lower()} und kann nicht mehr geändert werden.")
@@ -126,7 +127,8 @@ def bearbeiten(request, pk=None):
                 v = services.vertrag_anlegen(benutzer=request.user, **form.cleaned_data)
                 messages.success(request, f"Vertrag {v.nummer} als Entwurf angelegt.")
             else:
-                daten = {k: form.cleaned_data[k] for k in form.changed_data if k in services.STAMMFELDER}
+                daten = {k: form.cleaned_data[k] for k in form.changed_data
+                         if k in services.STAMMFELDER or k == "gruppen"}
                 alt = v.version
                 v = services.vertrag_aendern(v, daten, benutzer=request.user, anlass=anlass)
                 messages.success(request, f"Vertrag {v.nummer} gespeichert (Version {v.version})."
@@ -203,7 +205,7 @@ def _aktion(request, v, aktion):
 
 @recht_erforderlich(MODUL)
 def detail(request, pk):
-    v = get_object_or_404(Vertrag.objects.select_related(
+    v = get_object_or_404(services.sichtbare_vertraege(request.user).select_related(
         "art", "partner", "verantwortlich", "freigegeben_von", "erstellt_von"), pk=pk)
     if request.method == "POST":
         aktion = request.POST.get("aktion")
@@ -235,7 +237,7 @@ def detail(request, pk):
 
 @recht_erforderlich(MODUL)
 def version(request, pk, nr):
-    v = get_object_or_404(Vertrag, pk=pk)
+    v = get_object_or_404(services.sichtbare_vertraege(request.user), pk=pk)
     ver = get_object_or_404(v.versionen.select_related("benutzer"), version=nr)
     vorher = v.versionen.filter(version__lt=nr).order_by("-version").first()
     namen = {f.name: str(f.verbose_name) for f in Vertrag._meta.get_fields() if hasattr(f, "verbose_name")}
@@ -248,7 +250,7 @@ def version(request, pk, nr):
 
 @recht_erforderlich(MODUL)
 def vertrag_pdf(request, pk):
-    v = get_object_or_404(Vertrag, pk=pk)
+    v = get_object_or_404(services.sichtbare_vertraege(request.user), pk=pk)
     antwort = HttpResponse(pdf.vertragsblatt_pdf(v), content_type="application/pdf")
     antwort["Content-Disposition"] = f'inline; filename="vertragsblatt-{v.nummer}.pdf"'
     return antwort
@@ -274,16 +276,17 @@ def kalender(request):
     start = _monat(f["monat"], heute)
     ende = services.monate_addieren(start, 3) - timedelta(days=1)
     if f["ansicht"] == "faellig":
-        qs = services.offene_fristen(heute).select_related("vertrag__verantwortlich")
+        qs = services.offene_fristen(heute, benutzer=request.user).select_related("vertrag__verantwortlich")
         if verantwortlich is not None:
             qs = qs.filter(vertrag__verantwortlich=verantwortlich)
         if typ:
             qs = qs.filter(vertrag__typ=typ)
         ueberfaellig = []
     else:
-        qs = services.kalender(start, ende, nur_offen=nur_offen, verantwortlich=verantwortlich, typ=typ)
+        qs = services.kalender(start, ende, nur_offen=nur_offen, verantwortlich=verantwortlich, typ=typ,
+                               benutzer=request.user)
         ueberfaellig = list(services.kalender(date(2000, 1, 1), heute - timedelta(days=1), nur_offen=True,
-                                              verantwortlich=verantwortlich, typ=typ)
+                                              verantwortlich=verantwortlich, typ=typ, benutzer=request.user)
                             .filter(vertrag__status__in=Vertrag.LAUFENDE_STATI)[:50]) \
             if start <= heute.replace(day=1) else []
     monate = {}
@@ -325,7 +328,8 @@ def art_bearbeiten(request, pk=None):
 
 @recht_erforderlich(MODUL)
 def protokoll(request):
-    qs = VertragProtokoll.objects.select_related("benutzer", "vertrag")
+    qs = VertragProtokoll.objects.select_related("benutzer", "vertrag").filter(
+        Q(vertrag__isnull=True) | services.sichtbar_q(request.user, "vertrag__"))
     aktion = request.GET.get("aktion", "")
     if aktion in VertragProtokoll.Aktion.values:
         qs = qs.filter(aktion=aktion)

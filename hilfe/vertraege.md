@@ -20,6 +20,10 @@ Unter **Verträge** verwalten Sie Kunden-, Lieferanten- und sonstige Verträge (
 
 Verträge werden **nie gelöscht** – Entwürfe werden storniert, laufende Verträge gekündigt bzw. beendet.
 
+### Vertrauliche Verträge
+
+Mit dem Häkchen **Vertraulich** ist ein Vertrag – samt Fristen, Versionen, PDF, Protokoll und Kennzahlen – nur noch für den **Verantwortlichen**, den **Ersteller**, Mitglieder der ausgewählten **berechtigten Gruppen** und Administratoren sichtbar. Alle anderen sehen ihn weder in Listen noch im Fristenkalender oder in der REST-API (Detailaufrufe liefern „nicht gefunden“). Berechtigte Gruppen lassen sich nur bei vertraulichen Verträgen wählen; jede Änderung der Gruppen wird als neue Version festgeschrieben. Das Leserecht im Modul bleibt Voraussetzung. Mit dem Vertrag verknüpfte DMS-Dokumente unterliegen zusätzlich den Rechten des DMS.
+
 ## Vertrag erfassen
 
 Über [Neuer Vertrag](url:vertraege:neu) legen Sie einen Vertrag an; er erhält die Nummer `V-JJJJ-nnnn` und beginnt als **Entwurf**:

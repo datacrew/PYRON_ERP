@@ -45249,6 +45249,17 @@ components:
           type: string
           title: Wiedervorlage-Grund
           maxLength: 200
+        vertraulich:
+          type: boolean
+          description: Nur für Verantwortliche, Ersteller, Mitglieder berechtigter
+            Gruppen und Administratoren sichtbar
+        gruppen:
+          type: array
+          items:
+            type: integer
+            title: Berechtigte Gruppen
+          title: Berechtigte Gruppen
+          description: Gruppen, die einen vertraulichen Vertrag sehen dürfen
         partner_name:
           type: string
           readOnly: true
@@ -51308,6 +51319,17 @@ components:
           type: string
           title: Wiedervorlage-Grund
           maxLength: 200
+        vertraulich:
+          type: boolean
+          description: Nur für Verantwortliche, Ersteller, Mitglieder berechtigter
+            Gruppen und Administratoren sichtbar
+        gruppen:
+          type: array
+          items:
+            type: integer
+            title: Berechtigte Gruppen
+          title: Berechtigte Gruppen
+          description: Gruppen, die einen vertraulichen Vertrag sehen dürfen
         partner_name:
           type: string
           readOnly: true
@@ -51546,6 +51568,17 @@ components:
           type: string
           title: Wiedervorlage-Grund
           maxLength: 200
+        vertraulich:
+          type: boolean
+          description: Nur für Verantwortliche, Ersteller, Mitglieder berechtigter
+            Gruppen und Administratoren sichtbar
+        gruppen:
+          type: array
+          items:
+            type: integer
+            title: Berechtigte Gruppen
+          title: Berechtigte Gruppen
+          description: Gruppen, die einen vertraulichen Vertrag sehen dürfen
         partner_name:
           type: string
           readOnly: true

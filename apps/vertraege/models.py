@@ -4,6 +4,7 @@
 * ``Vertrag`` – Kunden-, Lieferanten- oder sonstiger Vertrag mit Laufzeit (Beginn/Ende bzw. Erstlaufzeit),
   Mindestlaufzeit, Kündigungsfrist, Verlängerungsautomatik, Wert, Verantwortlichem und Status
   Entwurf → Aktiv (Freigabe, optional über Workflow) → Gekündigt → Beendet (bzw. Storniert aus dem Entwurf).
+  Vertrauliche Verträge sehen nur Verantwortliche, Ersteller, Mitglieder der berechtigten Gruppen und Administratoren.
   Verträge sind nicht löschbar; beendete und stornierte Verträge sind per Trigger unveränderbar, die Freigabe
   verlangt einen Nachweis mit passender SHA-256-Prüfsumme.
 * ``VertragVersion`` – unveränderliche Versionshistorie: jede Änderung (Anlage, Bearbeitung, Freigabe, Kündigung,
@@ -136,6 +137,11 @@ class Vertrag(models.Model):
                                         default=Rhythmus.MONATLICH)
     verantwortlich = models.ForeignKey(BENUTZER, null=True, blank=True, on_delete=models.SET_NULL,
                                        related_name="vertraege_verantwortlich", verbose_name="Verantwortlich")
+    vertraulich = models.BooleanField(
+        "Vertraulich", default=False,
+        help_text="Nur für Verantwortliche, Ersteller, Mitglieder berechtigter Gruppen und Administratoren sichtbar")
+    gruppen = models.ManyToManyField("auth.Group", blank=True, related_name="+", verbose_name="Berechtigte Gruppen",
+                                     help_text="Gruppen, die einen vertraulichen Vertrag sehen dürfen")
     erinnerung_tage = models.PositiveIntegerField(
         "Erinnerung (Tage vorher)", default=30,
         help_text="So viele Tage vor einer Frist erinnert die Fristenüberwachung den Verantwortlichen")

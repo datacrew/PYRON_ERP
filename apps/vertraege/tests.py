@@ -576,6 +576,65 @@ class ApiTests(Basis):
         self.assertEqual(api.get(f"{B}vertraege/").status_code, 403)
 
 
+class VertraulichkeitTests(Basis):
+    """Vertrauliche Verträge nur für Verantwortliche, Ersteller, berechtigte Gruppen und Superuser."""
+
+    def setUp(self):
+        self.v = self.vertrag(freigeben=True, titel="Geheimer Vertrag", vertraulich=True,
+                              gruppen=[Rolle.objects.get(name="Leitung")])
+        S.frist_anlegen(self.v, datum=self.heute, bezeichnung="Geheime Frist")
+        self.offen = self.vertrag(titel="Offener Vertrag")
+
+    def test_sichtbarkeit_services(self):
+        def sichtbar(u):
+            return set(S.sichtbare_vertraege(u).values_list("titel", flat=True))
+        self.assertEqual(sichtbar(self.leser), {"Offener Vertrag"})
+        self.assertEqual(sichtbar(self.einkauf), {"Offener Vertrag"})
+        self.assertEqual(sichtbar(self.leitung), {"Offener Vertrag", "Geheimer Vertrag"})   # Gruppe
+        self.assertEqual(sichtbar(self.vv), {"Offener Vertrag", "Geheimer Vertrag"})        # Ersteller/Verantw.
+        admin = get_user_model().objects.create_superuser("vt_admin", "a@pyron.test", "x")
+        self.assertTrue(S.darf_sehen(admin, self.v))
+        self.assertFalse(S.offene_fristen(self.heute, benutzer=self.leser).filter(vertrag=self.v).exists())
+        self.assertTrue(S.offene_fristen(self.heute, benutzer=self.leitung).filter(vertrag=self.v).exists())
+        self.assertEqual(S.kennzahlen(self.heute, benutzer=self.leser)["aktiv"], 0)
+        self.assertEqual(S.kennzahlen(self.heute, benutzer=self.leitung)["aktiv"], 1)
+
+    def test_gruppen_aendern_versioniert(self):
+        alt = self.v.version
+        v = S.vertrag_aendern(self.v, {"gruppen": []}, benutzer=self.vv)
+        self.assertEqual(v.version, alt + 1)
+        ver = v.versionen.get(version=v.version)
+        self.assertEqual(ver.aenderungen[0]["feld"], "gruppen")
+        self.assertEqual(S.versionen_pruefen(v), [])
+        self.assertFalse(S.darf_sehen(self.leitung, v))
+        with self.assertRaises(VertragFehler):
+            S.vertrag_aendern(self.offen, {"gruppen": [Rolle.objects.get(name="Leitung")]}, benutzer=self.vv)
+
+    def test_ui_und_api_404_fuer_unberechtigte(self):
+        c = self.client
+        c.force_login(self.leser)
+        for url in (reverse("vertraege:detail", args=[self.v.pk]), reverse("vertraege:pdf", args=[self.v.pk]),
+                    reverse("vertraege:version", args=[self.v.pk, 1])):
+            self.assertEqual(c.get(url).status_code, 404, url)
+        self.assertNotContains(c.get(reverse("vertraege:liste")), "Geheimer Vertrag")
+        self.assertNotContains(c.get(reverse("vertraege:kalender") + "?ansicht=faellig"), "Geheime Frist")
+        self.assertNotContains(c.get(reverse("vertraege:protokoll")), self.v.nummer)
+        c.force_login(self.leitung)
+        r = c.get(reverse("vertraege:detail", args=[self.v.pk]))
+        self.assertContains(r, "vertraulich")
+        self.assertContains(c.get(reverse("vertraege:liste")), "Geheimer Vertrag")
+        api = APIClient()
+        B = "/api/v1/vertraege/"
+        api.force_authenticate(self.leser)
+        self.assertEqual(api.get(f"{B}vertraege/{self.v.pk}/").status_code, 404)
+        self.assertEqual(api.get(f"{B}vertraege/").json()["count"], 1)
+        self.assertEqual(api.get(f"{B}fristen/?vertrag={self.v.pk}").json()["count"], 0)
+        self.assertEqual(api.get(f"{B}protokoll/?vertrag={self.v.pk}").json()["count"], 0)
+        api.force_authenticate(self.leitung)
+        r = api.get(f"{B}vertraege/{self.v.pk}/")
+        self.assertEqual((r.status_code, r.json()["vertraulich"], len(r.json()["gruppen"])), (200, True, 1))
+
+
 class DemodatenTests(Basis):
     def test_demodaten_idempotent(self):
         call_command("vertraege_demodaten", verbosity=0, stdout=mock.Mock())

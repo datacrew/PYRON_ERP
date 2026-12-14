@@ -8,6 +8,7 @@ Workflow „vertraege.freigabe“); loeschen = Entwurf stornieren. Verträge, Ve
 """
 import json
 
+from django.db.models import Q
 from django.http import HttpResponse
 from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
@@ -57,12 +58,13 @@ class VertragSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Vertrag
-        fields = ["id", "nummer", *services.STAMMFELDER, "partner_name", "art_code", "status", "version",
+        fields = ["id", "nummer", *services.STAMMFELDER, "gruppen", "partner_name", "art_code", "status", "version",
                   "kuendigungsfrist_text", "jahreswert", "naechster_kuendigungstermin", "letzter_kuendigungstag",
                   "gekuendigt_am", "gekuendigt_durch", "kuendigung_zum", "kuendigung_grund", "beendet_am",
                   "freigegeben_am", "freigegeben_von", "nachweis_pruefsumme", "nachweis_ok", "erstellt_von",
                   "erstellt_am", "geaendert_am"]
-        read_only_fields = [f for f in fields if f not in services.STAMMFELDER]
+        read_only_fields = [f for f in fields if f not in (*services.STAMMFELDER, "gruppen")]
+        extra_kwargs = {"gruppen": {"required": False}}
 
     def _termin(self, obj):
         if obj.status != Vertrag.Status.AKTIV:
@@ -219,7 +221,7 @@ class VertragViewSet(_FachfehlerMixin, mixins.CreateModelMixin, mixins.UpdateMod
         "fristen": "lesen", "frist_anlegen": "aendern", "versionen": "lesen", "dokumente": "lesen",
         "dokument_verknuepfen": "anlegen", "pdf": "lesen"}
     serializer_class = VertragSerializer
-    queryset = Vertrag.objects.select_related("art", "partner")
+    queryset = Vertrag.objects.select_related("art", "partner").prefetch_related("gruppen")
     filter_felder = {"status": Filter("status", "auswahl"), "typ": Filter("typ", "auswahl"),
                      "art": Filter("art", "ganzzahl"), "partner": Filter("partner", "ganzzahl"),
                      "verantwortlich": Filter("verantwortlich", "ganzzahl"),
@@ -227,6 +229,9 @@ class VertragViewSet(_FachfehlerMixin, mixins.CreateModelMixin, mixins.UpdateMod
                      "ende_von": Filter("ende", "datum", "gte"), "ende_bis": Filter("ende", "datum", "lte")}
     suche_felder = ("nummer", "titel", "referenz", "partner__name", "partner_text")
     sortier_felder = ("nummer", "beginn", "ende", "wert", "erstellt_am", "geaendert_am")
+
+    def get_queryset(self):
+        return services.sichtbare_vertraege(self.request.user, super().get_queryset())
 
     def _antwort(self, v, code=status.HTTP_200_OK):
         return Response(VertragSerializer(self.get_queryset().get(pk=v.pk)).data, status=code)
@@ -241,7 +246,7 @@ class VertragViewSet(_FachfehlerMixin, mixins.CreateModelMixin, mixins.UpdateMod
         """Vertrag als Entwurf anlegen – die Nummer kommt aus dem Nummernkreis „VERTRAG“."""
         ser = VertragSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
-        felder = {k: v for k, v in ser.validated_data.items() if k in services.STAMMFELDER}
+        felder = {k: v for k, v in ser.validated_data.items() if k in services.STAMMFELDER or k == "gruppen"}
         return self._antwort(services.vertrag_anlegen(benutzer=request.user, **felder), status.HTTP_201_CREATED)
 
     @extend_schema(request=VertragAenderungSerializer, responses={200: VertragSerializer})
@@ -353,6 +358,9 @@ class VertragsfristViewSet(_FachfehlerMixin, viewsets.ReadOnlyModelViewSet):
     suche_felder = ("bezeichnung", "vertrag__nummer", "vertrag__titel")
     sortier_felder = ("datum", "erinnern_ab")
 
+    def get_queryset(self):
+        return super().get_queryset().filter(services.sichtbar_q(self.request.user, "vertrag__"))
+
     @staticmethod
     def _faellig(queryset, wert):
         if not wert:
@@ -388,6 +396,10 @@ class VertragProtokollViewSet(viewsets.ReadOnlyModelViewSet):
     modul_code = MODUL
     serializer_class = ProtokollSerializer
     queryset = VertragProtokoll.objects.all()
+
+    def get_queryset(self):
+        return super().get_queryset().filter(
+            Q(vertrag__isnull=True) | services.sichtbar_q(self.request.user, "vertrag__"))
     filter_felder = {"aktion": Filter("aktion", "auswahl"), "vertrag": Filter("vertrag", "ganzzahl")}
     suche_felder = ("bezug", "text")
     sortier_felder = ("zeitpunkt",)
@@ -409,4 +421,4 @@ class KennzahlenView(APIView):
                 stichtag = serializers.DateField().run_validation(request.query_params["stichtag"])
             except serializers.ValidationError:
                 raise ValidationError({"stichtag": "Datum im Format JJJJ-MM-TT erwartet."})
-        return Response(KennzahlenSerializer(services.kennzahlen(stichtag)).data)
+        return Response(KennzahlenSerializer(services.kennzahlen(stichtag, benutzer=request.user)).data)

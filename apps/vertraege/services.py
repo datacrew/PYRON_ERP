@@ -16,6 +16,9 @@ Laufzeit und Fristen:
   Verantwortlichen (Dashboard, Ereignis ``vertraege.frist_faellig`` und – falls eingerichtet – E-Mail) genau einmal
   je Frist.
 
+Vertraulichkeit: vertrauliche Verträge (samt Fristen, Versionen, Dokumenten und Protokoll) sehen nur Superuser,
+der Verantwortliche, der Ersteller und Mitglieder der berechtigten Gruppen (``sichtbare_vertraege``).
+
 Versionen: jede Änderung schreibt einen vollständigen Vertragsstand (kanonisches JSON) mit Hashkette
 (SHA-256 über Vorgänger-Prüfsumme + Inhalt) – per Datenbank-Trigger geprüft und unveränderbar.
 """
@@ -50,9 +53,12 @@ STAMMFELDER = ("titel", "typ", "art", "partner", "partner_text", "referenz", "be
                "laufzeit_monate", "ende", "mindestlaufzeit_monate", "kuendigungsfrist_wert",
                "kuendigungsfrist_einheit", "kuendigung_ausrichtung", "automatische_verlaengerung",
                "verlaengerung_monate", "wert", "waehrung", "zahlungsrhythmus", "verantwortlich", "erinnerung_tage",
-               "wiedervorlage", "wiedervorlage_text")
+               "wiedervorlage", "wiedervorlage_text", "vertraulich")
 STATUSFELDER = ("status", "gekuendigt_am", "gekuendigt_durch", "kuendigung_zum", "kuendigung_grund", "beendet_am",
                 "freigegeben_am", "freigegeben_von", "nachweis_pruefsumme")
+
+
+GRUPPEN_FEHLER = "Berechtigte Gruppen nur bei vertraulichen Verträgen angeben."
 
 
 def _benutzer(benutzer):
@@ -62,6 +68,30 @@ def _benutzer(benutzer):
 def _name(benutzer):
     b = _benutzer(benutzer)
     return (b.get_full_name() or b.username) if b else "System"
+
+
+def sichtbar_q(benutzer, praefix=""):
+    """Q-Filter für Verträge, die der Benutzer sehen darf (``praefix`` z. B. ``"vertrag__"`` für Fristen)."""
+    if getattr(benutzer, "is_superuser", False):
+        return Q()
+    if not getattr(benutzer, "pk", None):
+        return Q(**{f"{praefix}vertraulich": False})
+    gruppen = Vertrag.gruppen.through.objects.filter(group__user=benutzer).values("vertrag_id")
+    return (Q(**{f"{praefix}vertraulich": False}) | Q(**{f"{praefix}verantwortlich": benutzer})
+            | Q(**{f"{praefix}erstellt_von": benutzer}) | Q(**{f"{praefix}pk__in": gruppen}))
+
+
+def sichtbare_vertraege(benutzer, qs=None):
+    qs = Vertrag.objects.all() if qs is None else qs
+    return qs.filter(sichtbar_q(benutzer))
+
+
+def darf_sehen(benutzer, v):
+    return sichtbare_vertraege(benutzer, Vertrag.objects.filter(pk=v.pk)).exists()
+
+
+def _gruppen_ids(v):
+    return sorted(v.gruppen.values_list("pk", flat=True)) if v.pk else []
 
 
 def protokollieren(aktion, text="", *, vertrag=None, benutzer=None):
@@ -155,6 +185,7 @@ def vertragsstand(v):
     """Vollständiger Vertragsstand als Dict (Grundlage der Versionen und des PDF-Nachweises)."""
     stand = {f: _wert(v, f) for f in STAMMFELDER + STATUSFELDER}
     stand.update(nummer=v.nummer, version=v.version, art_text=str(v.art), partner_text_anzeige=v.partner_name,
+                 gruppen=_gruppen_ids(v),
                  verantwortlich_text=_name(v.verantwortlich) if v.verantwortlich_id else "")
     return stand
 
@@ -240,14 +271,18 @@ def _pruefen(v):
         raise VertragFehler("Bitte eine Vertragsart wählen.")
 
 
-def vertrag_anlegen(benutzer=None, **felder):
+def vertrag_anlegen(benutzer=None, gruppen=None, **felder):
     with transaction.atomic():
         v = Vertrag(**felder)
         v.erstellt_von = _benutzer(benutzer)
         _pruefen(v)
         v.nummer = naechste_nummer("VERTRAG", timezone.localdate())
         v.version = 0
+        if gruppen and not v.vertraulich:
+            raise VertragFehler(GRUPPEN_FEHLER)
         v.save()
+        if gruppen:
+            v.gruppen.set(gruppen)
         _speichern(v, [], "Vertrag angelegt", benutzer)
         protokollieren(Aktion.ANGELEGT, f"{v.titel} – {v.partner_name}", vertrag=v, benutzer=benutzer)
         fristen_berechnen(v)
@@ -266,6 +301,10 @@ def vertrag_aendern(v, daten, benutzer=None, anlass=""):
         if not v.bearbeitbar:
             raise VertragFehler(f"Vertrag ist {v.get_status_display().lower()} und kann nicht mehr geändert werden.")
         alt = {f: _wert(v, f) for f in STAMMFELDER}
+        daten = dict(daten)
+        gruppen_alt = _gruppen_ids(v)
+        gruppen_neu = sorted(g.pk if hasattr(g, "pk") else int(g) for g in daten.pop("gruppen")) \
+            if "gruppen" in daten else gruppen_alt
         for feld, wert in daten.items():
             if feld not in STAMMFELDER:
                 raise VertragFehler(f"Feld „{feld}“ ist nicht änderbar.")
@@ -274,14 +313,21 @@ def vertrag_aendern(v, daten, benutzer=None, anlass=""):
                 and _wert(v, "ende") == alt["ende"]):
             v.ende = None   # Erstlaufzeit geändert, Ende nicht → Ende neu aus der Erstlaufzeit berechnen
         _pruefen(v)
+        if gruppen_neu and not v.vertraulich:
+            raise VertragFehler(GRUPPEN_FEHLER)
         geaendert = [f for f in STAMMFELDER if _wert(v, f) != alt[f]]
-        if not geaendert:
+        if not geaendert and gruppen_neu == gruppen_alt:
             return v
         if v.status != Status.ENTWURF and "typ" in geaendert:
             raise VertragFehler("Der Vertragstyp eines freigegebenen Vertrags kann nicht geändert werden.")
         namen = [str(Vertrag._meta.get_field(f).verbose_name) for f in geaendert]
+        aenderungen = [{"feld": f, "alt": alt[f], "neu": _wert(v, f)} for f in geaendert]
+        if gruppen_neu != gruppen_alt:
+            v.gruppen.set(gruppen_neu)
+            namen.append("Berechtigte Gruppen")
+            aenderungen.append({"feld": "gruppen", "alt": gruppen_alt, "neu": gruppen_neu})
         _speichern(v, geaendert, anlass or ("Nachtrag/Änderung: " + ", ".join(namen)), benutzer,
-                   aenderungen=[{"feld": f, "alt": alt[f], "neu": _wert(v, f)} for f in geaendert])
+                   aenderungen=aenderungen)
         protokollieren(Aktion.GEAENDERT, ", ".join(namen), vertrag=v, benutzer=benutzer)
         fristen_berechnen(v)
     return v
@@ -499,15 +545,17 @@ def frist_erledigen(f, benutzer=None, bemerkung=""):
     return f
 
 
-def offene_fristen(heute=None):
-    """Offene Fristen laufender Verträge im Erinnerungszeitraum oder überfällig."""
+def offene_fristen(heute=None, benutzer=None):
+    """Offene Fristen laufender Verträge im Erinnerungszeitraum oder überfällig (mit ``benutzer``: nur sichtbare)."""
     heute = heute or timezone.localdate()
-    return (Vertragsfrist.objects.filter(erledigt=False, erinnern_ab__lte=heute,
-                                         vertrag__status__in=Vertrag.LAUFENDE_STATI)
-            .select_related("vertrag", "vertrag__partner").order_by("datum", "pk"))
+    qs = Vertragsfrist.objects.filter(erledigt=False, erinnern_ab__lte=heute,
+                                      vertrag__status__in=Vertrag.LAUFENDE_STATI)
+    if benutzer is not None:
+        qs = qs.filter(sichtbar_q(benutzer, "vertrag__"))
+    return qs.select_related("vertrag", "vertrag__partner").order_by("datum", "pk")
 
 
-def kalender(von, bis, *, nur_offen=True, verantwortlich=None, typ=""):
+def kalender(von, bis, *, nur_offen=True, verantwortlich=None, typ="", benutzer=None):
     qs = (Vertragsfrist.objects.filter(datum__gte=von, datum__lte=bis)
           .exclude(vertrag__status__in=Vertrag.ENDSTATI)
           .select_related("vertrag", "vertrag__partner", "vertrag__verantwortlich").order_by("datum", "pk"))
@@ -517,6 +565,8 @@ def kalender(von, bis, *, nur_offen=True, verantwortlich=None, typ=""):
         qs = qs.filter(vertrag__verantwortlich=verantwortlich)
     if typ:
         qs = qs.filter(vertrag__typ=typ)
+    if benutzer is not None:
+        qs = qs.filter(sichtbar_q(benutzer, "vertrag__"))
     return qs
 
 
@@ -675,20 +725,24 @@ def dokument_entfernen(vd, benutzer=None):
 
 # ------------------------------------------------------------------ Kennzahlen
 
-def kennzahlen(heute=None):
+def kennzahlen(heute=None, benutzer=None):
+    """Kennzahlen der Übersicht (mit ``benutzer``: nur über die für ihn sichtbaren Verträge)."""
     heute = heute or timezone.localdate()
-    k = Vertrag.objects.aggregate(
+    vertraege = Vertrag.objects.all() if benutzer is None else sichtbare_vertraege(benutzer)
+    k = vertraege.aggregate(
         entwurf=Count("pk", filter=Q(status=Status.ENTWURF)),
         aktiv=Count("pk", filter=Q(status=Status.AKTIV)),
         gekuendigt=Count("pk", filter=Q(status=Status.GEKUENDIGT)),
         endet_90=Count("pk", filter=Q(status__in=Vertrag.LAUFENDE_STATI, automatische_verlaengerung=False,
                                       ende__gte=heute, ende__lte=heute + timedelta(days=90))))
     offen = Vertragsfrist.objects.filter(erledigt=False, vertrag__status__in=Vertrag.LAUFENDE_STATI)
+    if benutzer is not None:
+        offen = offen.filter(sichtbar_q(benutzer, "vertrag__"))
     k.update(offen.aggregate(fristen_ueberfaellig=Count("pk", filter=Q(datum__lt=heute)),
                              fristen_bald=Count("pk", filter=Q(datum__gte=heute, erinnern_ab__lte=heute))))
     werte = {Vertragstyp.KUNDE: Decimal("0.00"), Vertragstyp.LIEFERANT: Decimal("0.00"),
              Vertragstyp.SONSTIG: Decimal("0.00")}
-    for typ, wert, rhythmus in Vertrag.objects.filter(status__in=Vertrag.LAUFENDE_STATI, waehrung="EUR") \
+    for typ, wert, rhythmus in vertraege.filter(status__in=Vertrag.LAUFENDE_STATI, waehrung="EUR") \
             .exclude(zahlungsrhythmus=Vertrag.Rhythmus.EINMALIG).values_list("typ", "wert", "zahlungsrhythmus"):
         werte[typ] += wert * Vertrag.ZAHLUNGEN_JE_JAHR.get(rhythmus, 1)
     k["jahreswert_kunden"] = werte[Vertragstyp.KUNDE]

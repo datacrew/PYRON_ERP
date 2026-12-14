@@ -10,6 +10,7 @@ from datetime import timedelta
 from decimal import Decimal as D
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
@@ -78,13 +79,15 @@ class Command(BaseCommand):
             if v:
                 services.freigeben(v, benutzer)
 
-            # 3) Mietvertrag: unbefristet, Mindestlaufzeit 60 Monate, Kündigung 6 Monate zum Quartalsende
+            # 3) Mietvertrag (vertraulich, Gruppe „Leitung“): unbefristet, Mindestlaufzeit 60 Monate,
+            #    Kündigung 6 Monate zum Quartalsende
             v = neu("Miete Außenlager Halle 3", typ="SONSTIG", art=art("MIETE"), partner_text="Gewerbepark Süd GmbH",
                     beginn=services.monate_addieren(heute, -52).replace(day=1), mindestlaufzeit_monate=60,
                     kuendigungsfrist_wert=6, kuendigungsfrist_einheit="MONATE",
                     kuendigung_ausrichtung="QUARTALSENDE", wert=D("3200.00"), zahlungsrhythmus="MONATLICH",
                     wiedervorlage=heute + timedelta(days=10), wiedervorlage_text="Indexanpassung Miete prüfen",
-                    erinnerung_tage=60)
+                    erinnerung_tage=60, vertraulich=True,
+                    gruppen=list(Group.objects.filter(name="Leitung")))
             if v:
                 services.freigeben(v, benutzer)
 

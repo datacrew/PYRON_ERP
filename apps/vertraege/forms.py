@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.utils import timezone
 
 from apps.core.forms import ErpForm, ErpModelForm
@@ -14,12 +15,21 @@ class VertragForm(ErpModelForm):
         "partner": "Pflicht bei Kunden- und Lieferantenverträgen (Kennzeichen Kunde bzw. Lieferant am Partner).",
         "laufzeit_monate": "Leer und ohne Laufzeitende = unbefristet.",
         "wiedervorlage": "Optionaler Termin zur Wiedervorlage – erscheint im Fristenkalender.",
+        "vertraulich": "Vertraulich: nur Verantwortlicher, Ersteller, berechtigte Gruppen und Administratoren sehen "
+                       "den Vertrag.",
     }
 
     class Meta:
         model = Vertrag
-        fields = list(STAMMFELDER)
-        widgets = {"beschreibung": forms.Textarea(attrs={"rows": 3})}
+        fields = [*STAMMFELDER, "gruppen"]
+        widgets = {"beschreibung": forms.Textarea(attrs={"rows": 3}),
+                   "gruppen": forms.SelectMultiple(attrs={"size": 5})}
+
+    def clean(self):
+        daten = super().clean()
+        if daten.get("gruppen") and not daten.get("vertraulich"):
+            self.add_error("gruppen", "Berechtigte Gruppen nur bei vertraulichen Verträgen angeben.")
+        return daten
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -30,6 +40,7 @@ class VertragForm(ErpModelForm):
         if self.instance.pk and self.instance.art_id:
             arten = Vertragsart.objects.filter(pk=self.instance.art_id) | arten
         f["art"].queryset = arten.order_by("sortierung", "bezeichnung")
+        f["gruppen"].queryset = Group.objects.order_by("name")
         if self.instance.pk and self.instance.status != Vertrag.Status.ENTWURF:
             f["typ"].disabled = True
 
