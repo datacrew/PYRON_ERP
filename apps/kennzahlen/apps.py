@@ -25,3 +25,6 @@ class KennzahlenConfig(AppConfig):
         "url_name": "kennzahlen:index",
         "geplant": [],
     }
+
+    def ready(self):
+        from . import signals  # noqa: F401

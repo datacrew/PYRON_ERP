@@ -117,6 +117,7 @@ WEITERE_LISTEN = [
     "/zeiterfassung/meine-zeiten/", "/api/v1/zeiterfassung/vereinbarungen/",
     "/api/v1/zeiterfassung/befunde/?zweck=ARBZG", "/api/v1/zeiterfassung/korrekturen/?zweck=KLAERUNG",
     "/api/v1/zeiterfassung/zugriffe/", "/api/v1/zeiterfassung/pruefungslaeufe/",
+    "/kennzahlen/", "/api/v1/kennzahlen/",
 ]
 
 

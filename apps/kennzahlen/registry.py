@@ -2,8 +2,8 @@
 
 Jede Kennzahl wird mit dem Decorator ``@kennzahl(...)`` im Code registriert (Muster wie die Berichts-Registry
 ``apps/reporting/registry.py``) – es gibt keine Datenbanktabellen. Die registrierte Funktion bekommt einen
-``KennzahlFilter`` und liefert ein ``Roh``-Objekt (ungerundeter Wert, Datenbasis, Datenstand). Status, Rundung und
-Fehlerbehandlung sind hier zentral geregelt, damit alle Kennzahlen gleich behandelt werden:
+``KennzahlFilter`` und liefert ein ``Roh``-Objekt (ungerundeter Wert, Datenbasis, Datenstand). Status, Rundung,
+Fehlerbehandlung und optionaler Cache sind hier zentral geregelt, damit alle Kennzahlen gleich behandelt werden:
 
 * **zu wenig Daten** – Datenbasis unter der Mindestdatenbasis oder kein Wert berechenbar → ``wert = None``
 * **veraltet**       – jüngster Datensatz älter als ``veraltet_nach_tagen`` vor dem Bezugstag → Wert markiert
@@ -147,11 +147,25 @@ def _rechnen(k, f):
                     timezone.now())
 
 
-def berechnen(schluessel, f):
-    """Berechnet eine Kennzahl live → ``Ergebnis``."""
-    return _rechnen(holen(schluessel), f)
+def berechnen(schluessel, f, cache=False, neu=False):
+    """Berechnet eine Kennzahl → ``Ergebnis``.
+
+    ``cache=True`` legt das Ergebnis über den zentralen Kennzahlen-Cache (``apps.core.cache.kennzahl``) ab;
+    der Schlüssel enthält einen Versionszähler, der bei jeder Änderung an Produktionsdaten erhöht wird
+    (``apps/kennzahlen/signals.py``). Standard ist die Live-Berechnung (Kennzahlenseite, REST-API).
+    """
+    k = holen(schluessel)
+    if not cache:
+        return _rechnen(k, f)
+    from apps.core.cache import kennzahl as cache_kennzahl
+
+    from .signals import cache_version
+
+    wert, _ = cache_kennzahl(f"kennzahlen:v{cache_version()}:{k.schluessel}:{f.schluessel()}",
+                             lambda: _rechnen(k, f), neu=neu)
+    return wert
 
 
-def berechnen_alle(f):
+def berechnen_alle(f, cache=False):
     """Alle Kennzahlen mit demselben Filter (Reihenfolge wie ``alle()``)."""
-    return [berechnen(k.schluessel, f) for k in alle()]
+    return [berechnen(k.schluessel, f, cache=cache) for k in alle()]
