@@ -39,3 +39,152 @@ es noch nicht. Es gibt keine Datenbankmodelle für Kennzahlen; Berichte sind Cod
   **nie** ausgewertet).
 - Es gibt keine eigene „Produktionslinie“; der Filter „Produktionslinie/Arbeitsplatz“ verwendet den Arbeitsplatz
   (`stammdaten.Arbeitsplatz`) der Arbeitsgänge.
+
+---
+
+## 2. Definitionen
+
+Alle Kennzahlen liegen in der Registry `apps/kennzahlen/registry.py`; die Funktionen der Produktionskennzahlen in
+`apps/kennzahlen/produktion.py`, die reinen Formeln in `apps/kennzahlen/formeln.py`. Dieselben Definitionen zeigen
+die Seite **Kennzahlen** (`/kennzahlen/`) und die REST-API (`/api/v1/kennzahlen/`, Feld der Definition je Eintrag).
+
+| Schlüssel | Name | Formel | Datenquelle | Einheit | Filter | Mindestdatenbasis | Aktualität / veraltet |
+|---|---|---|---|---|---|---|---|
+| `auftragsfortschritt` | Auftragsfortschritt | Mittelwert über die Aufträge von `min(Gutmenge ÷ Auftragsmenge × 100; 100)` (Formel wie `Fertigungsauftrag.fortschritt_prozent`); Aufträge mit Menge 0 zählen nicht | `Fertigungsauftrag` mit Status freigegeben / in Arbeit / teilgefertigt (mit Auftragsfilter: genau dieser Auftrag, auch abgeschlossen); Datenstand = jüngste Fertigmeldung bzw. Freigabe | % | Arbeitsplatz, Artikel, Auftrag | 1 Auftrag | Live-Momentaufnahme; Zeitraum und Stichtag wirken nicht; nie „veraltet“ |
+| `ausschussquote` | Ausschussquote | `Σ Ausschuss ÷ (Σ Gut + Σ Ausschuss) × 100`; Nacharbeit zählt nicht | `Rueckmeldung` mit `zeitpunkt` im Zeitraum, alle Arbeitsgänge (wie Bericht `produktion.ausschuss` und Cockpit) | % | Zeitraum, Arbeitsplatz, Artikel, Auftrag | 1 Rückmeldung mit Menge | veraltet, wenn die jüngste Rückmeldung > 7 Tage vor dem Zeitraumende liegt |
+| `termintreue` | Termintreue | `Anzahl (abgeschlossen_am ≤ termin) ÷ Anzahl abgeschlossener Aufträge mit Endtermin × 100` | `Fertigungsauftrag` Status abgeschlossen, `abgeschlossen_am` im Zeitraum, `termin` gesetzt | % | Zeitraum, Arbeitsplatz, Artikel, Auftrag | 3 Aufträge | veraltet, wenn der jüngste Abschluss > 30 Tage vor dem Zeitraumende liegt |
+| `durchlaufzeit` | Durchlaufzeit | Mittelwert `(abgeschlossen_am − freigegeben_am)` in Kalendertagen | `Fertigungsauftrag` Status abgeschlossen, `abgeschlossen_am` im Zeitraum, mit Freigabedatum | Tage | Zeitraum, Arbeitsplatz, Artikel, Auftrag | 3 Aufträge | veraltet, wenn der jüngste Abschluss > 30 Tage vor dem Zeitraumende liegt |
+
+### Ergebnis und Status
+
+Jede Berechnung liefert ein `Ergebnis` (`apps/kennzahlen/ergebnis.py`) mit Wert, Status, Datenstand (Zeitpunkt des
+jüngsten einbezogenen Datensatzes), Datenbasis (Anzahl Datensätze), Mindestdatenbasis, verwendeten Filtern,
+Hinweisen, Details und Berechnungszeitpunkt.
+
+| Status | Regel (zentral in `registry._status`) | Wert |
+|---|---|---|
+| `GUELTIG` – gültig | Datenbasis ≥ Mindestdatenbasis und Datenstand aktuell genug | gerundet auf 1 Nachkommastelle (`Decimal.quantize` wie die bestehenden Berichte) |
+| `ZU_WENIG_DATEN` – zu wenig Daten | Datenbasis < Mindestdatenbasis oder kein Wert berechenbar | `None` / „–“ – **nie 0** |
+| `VERALTET` – veraltet | jüngster Datensatz älter als `veraltet_nach_tagen` vor dem Bezugstag (Zeitraumende = `min(bis, stichtag)`) | Wert wird angezeigt, aber markiert |
+| `FEHLER` – Fehler | Ausnahme in der Kennzahlfunktion; wird protokolliert (`logger.exception`) | `None` / „–“ |
+
+Setzt der Benutzer einen Filter, den eine Kennzahl nicht unterstützt, erscheint ein Hinweis; der Filter wird für
+diese Kennzahl nicht angewendet.
+
+### Gewählte Defaults
+
+- Zeitraum ohne Angabe: die letzten 30 Tage bis zum Stichtag (beide einschließlich); Stichtag ohne Angabe: heute.
+  Höchstens 731 Tage je Abfrage.
+- „Produktionslinie“ = Arbeitsplatz der Arbeitsgänge (`stammdaten.Arbeitsplatz`), da es kein eigenes
+  Linienmodell gibt.
+- Alle zeitabhängigen Regeln verwenden den Stichtag, nie die aktuelle Uhrzeit ⇒ **gleiche Filter + gleicher
+  Datenstand = identisches Ergebnis** (Test `test_gleiche_filter_gleiches_ergebnis`). Reihenfolgen sind fest
+  sortiert, Summen werden als `Decimal` gerechnet.
+- Seite und API rechnen live (kein Cache). Ein optionaler Cache steht über `berechnen(..., cache=True)` bereit
+  (siehe 3.4); das Management-Cockpit behält seinen bestehenden 10-Minuten-Cache.
+
+### Performance (gemessen mit den Demodaten)
+
+| Ansicht | Abfragen | p95 |
+|---|---|---|
+| `/kennzahlen/` (Seite mit Probeberechnung aller Kennzahlen) | 10 | ≈ 12 ms |
+| `GET /api/v1/kennzahlen/` | 7 | ≈ 9 ms |
+
+Die Abfragezahl ist konstant zur Datenmenge (Aggregate in der Datenbank; Test `tests_performance.py` mit
+`assertNumQueries` vor und nach dem Anlegen weiterer Aufträge/Rückmeldungen). Berichte liegen weit unter 2 s; eine
+Job-Queue ist nicht nötig.
+
+### Datenschutz
+
+Keine Kennzahl wertet einzelne Personen aus. Die Bibliothek liest weder `Rueckmeldung.mitarbeiter` noch
+Stempelungen (Test `test_keine_personenbezogenen_kennzahlen` prüft das erzeugte SQL). Leistungsgrad und
+Akkordauswertungen bleiben bei Akkord/Zeiterfassungs-Compliance.
+
+---
+
+## 3. Entwickleranleitung
+
+### 3.1 Neue Kennzahl registrieren
+
+Kennzahlen sind Code-Registrierungen. Eine neue Kennzahl wird in `apps/kennzahlen/produktion.py` ergänzt oder in
+einem neuen Modul (z. B. `apps/kennzahlen/lager.py`), das in `registry._laden()` importiert wird:
+
+```python
+from apps.kennzahlen import formeln
+from apps.kennzahlen.registry import Roh, kennzahl
+
+
+@kennzahl(
+    "nacharbeitsquote", "Nacharbeitsquote",
+    beschreibung="Anteil der Nacharbeit an der rückgemeldeten Menge im Zeitraum.",
+    formel="Σ Nacharbeit ÷ (Σ Gut + Σ Ausschuss + Σ Nacharbeit) × 100",
+    datenquelle="Rueckmeldung (zeitpunkt im Zeitraum; gut_menge, ausschuss_menge, nacharbeit_menge)",
+    einheit="%",
+    filter=("zeitraum", "arbeitsplatz", "artikel", "auftrag"),   # Namen aus filter.FILTERARTEN
+    mindestdatenbasis=5, basis_einheit="Rückmeldungen",
+    aktualitaet="Live; veraltet, wenn die jüngste Rückmeldung mehr als 7 Tage vor dem Zeitraumende liegt.",
+    veraltet_nach_tagen=7,          # None = nie veraltet
+    # bezug=BEZUG_STICHTAG,         # „veraltet“ ab Stichtag statt ab Zeitraumende
+    # nachkommastellen=1, modul="kennzahlen", bereich="Produktion"
+)
+def nacharbeitsquote(f):            # f = KennzahlFilter (unveränderlich, Defaults gesetzt)
+    a = ...                         # EIN Aggregat in der Datenbank, keine Schleife über Datensätze
+    return Roh(wert=formeln.quote(a["nacharbeit"], a["summe"]),  # None, wenn nicht berechenbar – nie 0
+               basis=a["anzahl"], datenstand=a["stand"])
+```
+
+Regeln:
+
+- Die Funktion liefert den **ungerundeten** Wert; Rundung, Status, Fehlerbehandlung macht die Registry.
+- Fehlt die Grundlage, `wert=None` zurückgeben – die Registry setzt dann „zu wenig Daten“. Niemals 0 als Ersatz.
+- `datenstand` = Zeitpunkt (aware `datetime`) des jüngsten einbezogenen Datensatzes, per `Max(...)` im selben
+  Aggregat ermittelt. Ohne Datenstand wird eine Kennzahl mit `veraltet_nach_tagen` als „veraltet“ markiert.
+- Nur über `f` filtern, nie über `timezone.now()`/`date.today()` (Determinismus).
+- Vorhandene Logik wiederverwenden (z. B. `rueckmeldungen(f)`, `abgeschlossene_auftraege(f)` in
+  `produktion.py`), reine Formeln in `formeln.py` ablegen und von Modellen/Berichten aus aufrufen statt sie zu
+  kopieren.
+- Keine personenbezogenen Kennzahlen (keine Auswertung je Mitarbeiter, keine Stempelungen).
+- GoBD-relevante Daten (festgeschriebene Belege, Kalkulations-Momentaufnahmen, Fibu) werden nicht gecacht.
+- Neue Filterart: in `filter.FILTERARTEN` und `KennzahlFilter` ergänzen, in `views.py`/Template und
+  `api.FILTER_PARAMETER` aufnehmen.
+
+Seite, REST-API und Definitionstabelle zeigen die neue Kennzahl ohne weiteren Code.
+
+### 3.2 Testen
+
+Tests nach dem Muster von `apps/kennzahlen/tests.py` (Basisklasse `Basis` mit Demodaten und Hilfen `_fa`,
+`_abgeschlossen`, `_rm`, feste Daten ab `TAG = 2020-03-31`, damit keine echten Demodaten in den Zeitraum fallen):
+
+1. **Wert und Formel** an einem kleinen, von Hand nachgerechneten Beispiel (Status `GUELTIG`, Datenstand, Basis).
+2. **Zu wenig Daten**: unter der Mindestdatenbasis ist `wert is None` und Status `ZU_WENIG_DATEN`.
+3. **Veraltet**: Stichtag weit nach dem jüngsten Datensatz ⇒ Status `VERALTET`.
+4. **Determinismus**: zweimal mit demselben `KennzahlFilter` rechnen und `Ergebnis.vergleichswert()` vergleichen
+   (alles außer dem Berechnungszeitpunkt).
+5. **Filter**: jeder unterstützte Filter verändert die Datenbasis wie erwartet.
+6. **Abfragen**: in `apps/kennzahlen/tests_performance.py` greift `assertNumQueries` für Seite und API – die Zahl
+   darf mit der Datenmenge nicht wachsen; ≤ 15 Abfragen je Ansicht.
+
+`test_registry_vollstaendig_dokumentiert` prüft automatisch, dass jede registrierte Kennzahl Name, Beschreibung,
+Formel, Datenquelle, Einheit und Aktualität hat. Tests immer seriell: `python manage.py test apps.kennzahlen
+--noinput`.
+
+### 3.3 Rechte und Menü
+
+- Seite und API verlangen das Recht **Kennzahlen – lesen** (Modul `kennzahlen`, registriert über `erp_modul` in
+  `apps/kennzahlen/apps.py`, Menüeintrag **Kennzahlen**). Das Modul legt der bestehende Modulabgleich beim
+  `migrate` (Signal `post_migrate` in `apps/core/apps.py`) an; Profilrechte setzt `erp_grunddaten`.
+- Standardprofile mit Leserecht: `apps/core/profile.py` (Leitung, Produktion, Fertigungsleitung,
+  Qualitätsbeauftragter, Arbeitsvorbereitung, Buchhaltung, Nur Lesen; Administrator hat alle Rechte). Weitere
+  Profile über **Verwaltung → Benutzer & Rechte**.
+- Braucht eine neue Kennzahl zusätzlich das Leserecht eines anderen Moduls (z. B. `fibu`), wird es über
+  `modul="fibu"` angegeben: Seite und API zeigen die Kennzahl nur Benutzern mit diesem Leserecht
+  (`registry.sichtbar(user)`); ohne Recht liefert `GET /api/v1/kennzahlen/<schluessel>/` 404.
+
+### 3.4 Cache
+
+Standard ist die Live-Berechnung. Wer eine Kennzahl häufig mit denselben Filtern abruft (Dashboards, A2), nutzt
+`berechnen(schluessel, f, cache=True)`. Das läuft ausschließlich über den bestehenden Mechanismus
+`apps.core.cache.kennzahl`; der Schlüssel enthält einen Versionszähler (`erp:kz:kennzahlen:version`), den
+`apps/kennzahlen/signals.py` bei jedem Speichern/Löschen eines Modells der Apps in `QUELL_APPS` (derzeit
+`produktion`) nach dem Commit erhöht. Liest eine neue Kennzahl aus einer weiteren App, diese App in `QUELL_APPS`
+eintragen. Massen-Updates ohne Signale: `apps.kennzahlen.signals.invalidieren()` aufrufen.

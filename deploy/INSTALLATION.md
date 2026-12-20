@@ -2633,17 +2633,17 @@ automatisch):
 
 ```
 portal.firma.de {
-	encode zstd gzip
-	handle_path /static/* {
-		root * /srv/static
-		file_server
-	}
-	handle /portal/* {
-		reverse_proxy app:8000
-	}
-	handle {
-		redir * /portal/ 302
-	}
+        encode zstd gzip
+        handle_path /static/* {
+                root * /srv/static
+                file_server
+        }
+        handle /portal/* {
+                reverse_proxy app:8000
+        }
+        handle {
+                redir * /portal/ 302
+        }
 }
 ```
 
@@ -2762,3 +2762,47 @@ Hinweise:
 - Ausgesperrt (kein Gerät, keine Codes, einziger Administrator): `python manage.py shell -c "from django.contrib.auth
   import get_user_model as g; from apps.core import sicherheit as s; s.zwei_faktor_zuruecksetzen(g().objects.get(
   username='admin'), durch=None, grund='Notfall-Reset per Shell')"` – wird im Sicherheitsprotokoll vermerkt.
+
+## 48. Kennzahlenbibliothek (P6 / Feature A1)
+
+Die neue App **Kennzahlen** berechnet Produktionskennzahlen zentral und nachvollziehbar: Auftragsfortschritt,
+Ausschussquote, Termintreue und Durchlaufzeit, jeweils mit Wert, Datenstand und Status (gültig / zu wenig Daten /
+veraltet / Fehler). Management-Cockpit und Bericht „Ausschussquote“ rechnen jetzt über die Bibliothek – die Zahlen
+bleiben gleich, bei fehlenden Daten zeigt die Cockpit-Kachel „–“ statt 0. Definitionen: `docs/Kennzahlen.md`.
+
+**Keine Migrationen, keine neuen Tabellen, keine neuen `.env`-Variablen.** Die Kennzahlen sind im Code registriert.
+Das Rechte-Modul **Kennzahlen** legt der Modulabgleich beim `migrate` an; `erp_grunddaten` ergänzt das Leserecht in
+den Standardprofilen Leitung, Produktion, Fertigungsleitung, Qualitätsbeauftragter, Arbeitsvorbereitung,
+Buchhaltung und Nur Lesen (bereits bearbeitete Profile ggf. unter **Verwaltung → Benutzer & Rechte** ergänzen).
+
+Hinweis Pakete (vorbestehend, nicht durch A1): `apps/rma/services.py` importiert `python-dateutil`, das nicht in
+`requirements.txt` steht; in einer frischen virtuellen Umgebung fehlte das Paket. Falls
+`ModuleNotFoundError: No module named 'dateutil'` auftritt: `pip install python-dateutil`.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+```
+
+Hinweise:
+
+- **Oberfläche:** Menüeintrag **Kennzahlen** (`/kennzahlen/`) mit Definitionen und Probeberechnung (Filter Zeitraum,
+  Stichtag, Arbeitsplatz, Artikel, Fertigungsauftrag). Ohne Angabe: letzte 30 Tage bis heute.
+- **API:** `GET /api/v1/kennzahlen/` (paginiert, `?seite`, `?seitengroesse`, Filter `von`, `bis`, `stichtag`,
+  `arbeitsplatz`, `artikel`, `auftrag`, `schluessel`) und `GET /api/v1/kennzahlen/<schluessel>/`; Recht
+  *Kennzahlen – lesen*. Bestehende Endpunkte bleiben unverändert; `docs/schema.yml` ist neu erzeugt.
+- **Cache:** Seite und API rechnen live. Optionaler Cache nur über den bestehenden Kennzahlen-Cache
+  (`apps.core.cache.kennzahl`); jede Änderung an Produktionsdaten macht ihn ungültig. GoBD-relevante Daten werden
+  nicht gecacht.
+- **Datenschutz:** Keine Kennzahlen je Mitarbeiter; der Leistungsgrad bleibt bei Akkord/Zeiterfassung.
+- **Grenzen:** Durchlaufzeit in Kalendertagen; Termintreue nur für Aufträge mit Endtermin; Auftragsfortschritt ist
+  eine Momentaufnahme.

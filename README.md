@@ -2205,6 +2205,22 @@ Neue Filtertypen werden in `FILTER` (`apps/reporting/filter.py`) ergänzt. Summe
 Spalten mit `summe=True`; abgeleitete Summen (Quoten) liefert die Funktion über `summen_extra`.
 Export, Web-Ansicht, Varianten und API funktionieren dann ohne weiteren Code.
 
+### Kennzahlenbibliothek (P6 / Feature A1, `apps/kennzahlen`, Menü **Kennzahlen**)
+Zentrale, nachvollziehbare Produktionskennzahlen als gemeinsame Grundlage für Cockpit, Berichte und Dashboards:
+**Auftragsfortschritt**, **Ausschussquote**, **Termintreue**, **Durchlaufzeit**. Jede Kennzahl ist mit Formel,
+Datenquelle, Einheit, unterstützten Filtern (Zeitraum, Arbeitsplatz/Produktionslinie, Artikel, Auftrag),
+Mindestdatenbasis und Aktualität registriert. Jedes Ergebnis trägt Wert, Datenstand und Status
+(gültig / zu wenig Daten / veraltet / Fehler) – fehlende Daten werden nie als 0 ausgegeben; gleiche Filter und
+gleicher Datenstand liefern identische Ergebnisse. Management-Cockpit (Ausschussquote) und Bericht
+`produktion.ausschuss` rechnen über die Bibliothek.
+
+- Seite `/kennzahlen/`: Definitionen und Probeberechnung mit Filtern (Recht `kennzahlen` *lesen*).
+- REST: `GET /api/v1/kennzahlen/?von=2026-11-01&bis=2026-11-30&arbeitsplatz=<id>` (paginiert) und
+  `GET /api/v1/kennzahlen/<schluessel>/`.
+- Keine personenbezogenen Kennzahlen (Leistungsgrad bleibt bei Akkord).
+- Bestandsanalyse, Definitionen und Entwickleranleitung (neue Kennzahl registrieren, testen, Rechte):
+  [docs/Kennzahlen.md](docs/Kennzahlen.md).
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)
@@ -2480,6 +2496,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 ## Weitere Dokumentation
 - [docs/DATENMODELL.md](docs/DATENMODELL.md) – Datenmodell als Mermaid-ERD
 - [docs/ROADMAP.md](docs/ROADMAP.md) – Phasen 2–6 und DMS (erledigt), nächste Schritte für den Produktivbetrieb
+- [docs/Kennzahlen.md](docs/Kennzahlen.md) – Kennzahlenbibliothek: Bestandsanalyse, Definitionen, Entwickleranleitung
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)
 
 ## Bekannte Grenzen (Stand Phase 6 + DMS + E-Mail)

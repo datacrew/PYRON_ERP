@@ -1841,3 +1841,23 @@ Regeln:
   SHA-256-Prüfsumme Pflicht), `kalkulation_babzeile_gobd` (keine Änderung von Kostenzeilen abgeschlossener
   Perioden), `kalkulation_kalkulation_gobd` (festgeschriebene Kalkulation unveränderbar, Prüfsumme Pflicht).
   Kalkulationen speichern ihr Ergebnis als Momentaufnahme – spätere Satzänderungen wirken nicht zurück.
+
+### Kennzahlenbibliothek (P6 / Feature A1, `apps/kennzahlen`)
+
+**Keine neuen Tabellen, keine Migrationen.** Kennzahlen sind Code-Registrierungen (`@kennzahl` in
+`apps/kennzahlen/produktion.py`, Registry `apps/kennzahlen/registry.py`) nach dem Muster der Berichts-Registry. Die
+Bibliothek liest ausschließlich, und zwar per Datenbank-Aggregat:
+
+| Kennzahl | Gelesene Tabellen / Felder |
+|---|---|
+| `auftragsfortschritt` | `produktion_fertigungsauftrag` (`menge`, `gut_menge`, `status`, `freigegeben_am`, `artikel_id`), `produktion_faarbeitsgang` (`arbeitsplatz_id`, Filter), `produktion_fertigmeldung` (`zeitpunkt`) als Datenstand |
+| `ausschussquote` | `produktion_rueckmeldung` (`zeitpunkt`, `gut_menge`, `ausschuss_menge`) → `produktion_faarbeitsgang` (`arbeitsplatz_id`) → `produktion_fertigungsauftrag` (`artikel_id`) |
+| `termintreue` | `produktion_fertigungsauftrag` (`status = ABGESCHLOSSEN`, `abgeschlossen_am`, `termin`, `artikel_id`), Arbeitsplatz über `produktion_faarbeitsgang` |
+| `durchlaufzeit` | `produktion_fertigungsauftrag` (`status = ABGESCHLOSSEN`, `abgeschlossen_am`, `freigegeben_am`, `artikel_id`), Arbeitsplatz über `produktion_faarbeitsgang` |
+
+Regeln:
+- Personenbezogene Felder (`produktion_rueckmeldung.mitarbeiter_id`, Stempelungen) werden nie gelesen.
+- Rechte-Modul `kennzahlen` (Zeile in `core_modul`, angelegt vom Modulabgleich bei `migrate`).
+- Optionaler Ergebnis-Cache nur im Django-Cache (`apps.core.cache.kennzahl`, Schlüssel mit Versionszähler
+  `erp:kz:kennzahlen:version`), keine Datenbankablage; Invalidierung per `post_save`/`post_delete` der App
+  `produktion`.

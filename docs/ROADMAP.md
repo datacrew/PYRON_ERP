@@ -876,6 +876,26 @@ Umfang und Abnahmekriterien laut `docs/Feature_Agenda_P5.md`, Abschnitt D1. Neue
   erste Ebene; Ist-Platzkosten im Soll/Ist mit dem Platzkostensatz aus dem Stamm; keine Deckungsbeitrags- oder
   Prozesskostenrechnung; keine automatische Übernahme des Angebotspreises in Angebote
 
+### P6 / A1 – Kennzahlenbibliothek (**umgesetzt** auf Branch `feature/kennzahlen-bibliothek`)
+
+Neue App `apps/kennzahlen`; Details, Bestandsanalyse und Entwickleranleitung in [Kennzahlen.md](Kennzahlen.md).
+
+- ✅ Bestandsanalyse (Cockpit, Bericht Ausschussquote, FA-Fortschritt, Leistungsgrad, Kapazität, Kalkulation,
+  Dashboard-Widgets); doppelte Ausschussquoten-Berechnung von Cockpit und Bericht in die Bibliothek überführt,
+  `Fertigungsauftrag.fortschritt_prozent` nutzt die Bibliotheksformel
+- ✅ Registry im Code (`@kennzahl`) mit Schlüssel, Name, Beschreibung, Formel, Datenquelle, Einheit, Filtern
+  (Zeitraum, Arbeitsplatz/Produktionslinie, Artikel, Auftrag), Mindestdatenbasis und Aktualität
+- ✅ Kennzahlen Auftragsfortschritt, Ausschussquote, Termintreue, Durchlaufzeit; Ergebnis mit Wert, Datenstand und
+  Status (gültig / zu wenig Daten / veraltet / Fehler) – fehlende Daten nie als 0
+- ✅ Deterministisch (Stichtag statt Uhrzeit, Tests), Seite **Kennzahlen** mit Definitionen und Probeberechnung,
+  REST-API `GET /api/v1/kennzahlen/` (paginiert, gefiltert), Rechte-Modul `kennzahlen` (lesen)
+- ✅ ≤ 15 Abfragen konstant zur Datenmenge (Seite 10, API 7), p95 ≈ 12 ms; optionaler Cache über
+  `apps.core.cache.kennzahl` mit Versions-Invalidierung; keine personenbezogenen Kennzahlen
+- ✅ Hilfeseite `hilfe/kennzahlen.md`, `docs/schema.yml` neu erzeugt, Mobil-Check (768 px)
+- offen/Grenzen: Leistungsgrad bewusst nicht aufgenommen (personenbezogen, bleibt bei Akkord); Durchlaufzeit in
+  Kalendertagen (nicht Betriebskalender); Termintreue nur für Aufträge mit Endtermin; Auftragsfortschritt ist eine
+  Momentaufnahme (kein historischer Stichtag); Kapazitätsauslastung und Dashboard-Zähler folgen mit A2
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.
