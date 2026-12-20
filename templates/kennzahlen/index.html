@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Kennzahlen{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0"><i class="bi bi-speedometer2"></i> Kennzahlen</h1>
+  <span class="text-muted small">Zentrale Definitionen und Probeberechnung – gleiche Filter und gleicher Datenstand ergeben dieselben Werte.</span>
+</div>
+
+<form method="get" class="card mb-3" id="kennzahl-filter">
+  <div class="card-header">Probeberechnung</div>
+  <div class="card-body row g-2 align-items-end">
+    <div class="col-6 col-md-4 col-lg-2"><label class="form-label small mb-0" for="f-von">Von</label>
+      <input type="date" class="form-control form-control-sm{% if fehler.von %} is-invalid{% endif %}" id="f-von" name="von" value="{{ werte.von }}">
+      {% for m in fehler.von %}<div class="invalid-feedback">{{ m }}</div>{% endfor %}</div>
+    <div class="col-6 col-md-4 col-lg-2"><label class="form-label small mb-0" for="f-bis">Bis</label>
+      <input type="date" class="form-control form-control-sm{% if fehler.bis %} is-invalid{% endif %}" id="f-bis" name="bis" value="{{ werte.bis }}">
+      {% for m in fehler.bis %}<div class="invalid-feedback">{{ m }}</div>{% endfor %}</div>
+    <div class="col-6 col-md-4 col-lg-2"><label class="form-label small mb-0" for="f-stichtag">Stichtag</label>
+      <input type="date" class="form-control form-control-sm{% if fehler.stichtag %} is-invalid{% endif %}" id="f-stichtag" name="stichtag" value="{{ werte.stichtag }}">
+      {% for m in fehler.stichtag %}<div class="invalid-feedback">{{ m }}</div>{% endfor %}</div>
+    <div class="col-6 col-md-4 col-lg-2"><label class="form-label small mb-0" for="f-arbeitsplatz">Arbeitsplatz</label>
+      <select class="form-select form-select-sm{% if fehler.arbeitsplatz %} is-invalid{% endif %}" id="f-arbeitsplatz" name="arbeitsplatz"><option value="">alle</option>
+        {% for pk, code, bez in arbeitsplaetze %}<option value="{{ pk }}"{% if werte.arbeitsplatz == pk|stringformat:"d" %} selected{% endif %}>{{ code }} {{ bez }}</option>{% endfor %}</select>
+      {% for m in fehler.arbeitsplatz %}<div class="invalid-feedback">{{ m }}</div>{% endfor %}</div>
+    <div class="col-6 col-md-4 col-lg-2"><label class="form-label small mb-0" for="f-artikel">Artikel</label>
+      <select class="form-select form-select-sm{% if fehler.artikel %} is-invalid{% endif %}" id="f-artikel" name="artikel"><option value="">alle</option>
+        {% for pk, nr, bez in artikel %}<option value="{{ pk }}"{% if werte.artikel == pk|stringformat:"d" %} selected{% endif %}>{{ nr }} {{ bez|truncatechars:40 }}</option>{% endfor %}</select>
+      {% for m in fehler.artikel %}<div class="invalid-feedback">{{ m }}</div>{% endfor %}</div>
+    <div class="col-6 col-md-4 col-lg-2"><label class="form-label small mb-0" for="f-auftrag">Fertigungsauftrag</label>
+      <select class="form-select form-select-sm{% if fehler.auftrag %} is-invalid{% endif %}" id="f-auftrag" name="auftrag"><option value="">alle</option>
+        {% for pk, nr in auftraege %}<option value="{{ pk }}"{% if werte.auftrag == pk|stringformat:"d" %} selected{% endif %}>{{ nr }}</option>{% endfor %}</select>
+      {% for m in fehler.auftrag %}<div class="invalid-feedback">{{ m }}</div>{% endfor %}</div>
+    <div class="col-12 d-flex flex-wrap gap-2">
+      <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-calculator"></i> Berechnen</button>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'kennzahlen:index' %}">Zurücksetzen</a>
+      <span class="small text-muted align-self-center">Ohne Angabe: Stichtag heute, Zeitraum die letzten 30 Tage bis zum Stichtag.</span>
+    </div>
+  </div>
+</form>
+
+{% if fehler %}<div class="alert alert-danger">Die Filter sind ungültig – bitte korrigieren. Es wurde nichts berechnet.</div>{% endif %}
+
+<div class="card mb-3">
+  <div class="card-header">Ergebnis{% if filter %} <span class="small text-muted">– Zeitraum {{ filter.von|date:"d.m.Y" }} bis {{ filter.bis|date:"d.m.Y" }}, Stichtag {{ filter.stichtag|date:"d.m.Y" }}</span>{% endif %}</div>
+  <table class="table table-sm mb-0 tabelle-karten" id="kennzahl-ergebnisse"><thead class="table-light"><tr>
+    <th>Kennzahl</th><th class="text-end">Wert</th><th>Status</th><th>Datenstand</th><th class="text-end">Datenbasis</th><th>Hinweise</th></tr></thead><tbody>
+  {% for z in zeilen %}{% with k=z.k e=z.e %}<tr data-schluessel="{{ k.schluessel }}">
+    <td data-label="Kennzahl"><a href="#def-{{ k.schluessel }}">{{ k.name }}</a></td>
+    <td data-label="Wert" class="text-end fw-semibold">{% if e and e.wert is not None %}{{ e.wert|zahl:k.nachkommastellen }} {{ k.einheit }}{% else %}–{% endif %}</td>
+    <td data-label="Status">{% if e %}<span class="badge text-bg-{{ e.stufe }}">{{ e.status_text }}</span>{% else %}–{% endif %}</td>
+    <td data-label="Datenstand">{% if e.datenstand %}{{ e.datenstand|date:"d.m.Y H:i" }}{% else %}–{% endif %}</td>
+    <td data-label="Datenbasis" class="text-end">{% if e %}{{ e.basis }} <span class="small text-muted">(min. {{ k.mindestdatenbasis }})</span>{% endif %}</td>
+    <td data-label="Hinweise" class="small">{% for h in e.hinweise %}<div>{{ h }}</div>{% endfor %}</td>
+  </tr>{% endwith %}{% endfor %}</tbody></table>
+</div>
+
+<h2 class="h5">Definitionen</h2>
+<div class="row g-3">
+{% for z in zeilen %}{% with k=z.k %}
+  <div class="col-12 col-lg-6"><div class="card h-100" id="def-{{ k.schluessel }}">
+    <div class="card-header d-flex flex-wrap gap-2 align-items-center"><strong>{{ k.name }}</strong><code class="small">{{ k.schluessel }}</code><span class="badge text-bg-light ms-auto">{{ k.einheit }}</span></div>
+    <div class="card-body small">
+      <p>{{ k.beschreibung }}</p>
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Formel</dt><dd class="col-sm-8">{{ k.formel }}</dd>
+        <dt class="col-sm-4">Datenquelle</dt><dd class="col-sm-8">{{ k.datenquelle }}</dd>
+        <dt class="col-sm-4">Filter</dt><dd class="col-sm-8">{{ k.filter_namen|join:", " }}</dd>
+        <dt class="col-sm-4">Mindestdatenbasis</dt><dd class="col-sm-8">{{ k.mindestdatenbasis }} {{ k.basis_einheit }}</dd>
+        <dt class="col-sm-4">Aktualität</dt><dd class="col-sm-8">{{ k.aktualitaet }}</dd>
+      </dl>
+    </div></div></div>
+{% endwith %}{% endfor %}
+</div>
+<p class="small text-muted mt-3">Personenbezogene Leistungskennzahlen (z. B. Leistungsgrad je Mitarbeiter) sind bewusst nicht enthalten. REST-API: <code>/api/v1/kennzahlen/</code></p>
+{% endblock %}
