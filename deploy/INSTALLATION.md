@@ -2806,3 +2806,70 @@ Hinweise:
 - **Datenschutz:** Keine Kennzahlen je Mitarbeiter; der Leistungsgrad bleibt bei Akkord/Zeiterfassung.
 - **Grenzen:** Durchlaufzeit in Kalendertagen; Termintreue nur für Aufträge mit Endtermin; Auftragsfortschritt ist
   eine Momentaufnahme.
+
+## 49. Konfigurierbare Produktions-Dashboards / Hallenmonitore (P6 / Feature A2)
+
+Die neue App **Produktions-Dashboards** (`apps/hallenmonitor`, Menü **Produktions-Dashboards**, `/hallenmonitor/`)
+zeigt je Produktionslinie einen Hallenmonitor im Vollbild: laufende und nächste Aufträge mit Soll/Ist und
+Fortschritt, Materialhinweise, Kennzahlen aus der Kennzahlenbibliothek (§48), Arbeitsanweisungen, fällige
+Prüfungen sowie Wartungen und Störungen. Die Konfiguration läuft über Entwurf, Vorschau und Freigabe mit Versionen
+und Vorlagen. Der Monitor braucht keine Maschinenanbindung und zeigt keine personenbezogenen Daten.
+Entwicklerdoku: `docs/Dashboards.md`, Anwenderhilfe: `hilfe/hallenmonitor.md`.
+
+**Eine Migration** (`hallenmonitor.0001_initial`, nur neue Tabellen `hallenmonitor_*`), **keine neuen
+`.env`-Variablen, keine neuen Pakete, keine neuen API-Endpunkte** (`docs/schema.yml` unverändert). Das
+Rechte-Modul **Produktions-Dashboards** (`hallenmonitor`) legt der Modulabgleich beim `migrate` an.
+`erp_grunddaten` (bzw. `erp_profile`) ergänzt die Rechte in den Standardprofilen und legt das neue Profil
+**Hallenmonitor** an:
+
+| Profil | Rechte *Produktions-Dashboards* |
+|---|---|
+| Administrator, Fertigungsleitung | alle |
+| Arbeitsvorbereitung | lesen, anlegen, ändern |
+| Leitung | lesen, freigeben |
+| Produktion, Instandhaltung, Qualitätsbeauftragter, Nur Lesen | lesen |
+| **Hallenmonitor** (neu) | lesen; zusätzlich nur Leserecht auf Produktion, Kennzahlen, Lager, Instandhaltung, Prüfmittel |
+
+Bereits bearbeitete Profile ggf. unter **Verwaltung → Benutzer & Rechte** ergänzen.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+```
+
+Einrichtung nach dem Update:
+
+1. **Produktions-Dashboards → Linien:** Produktionslinien mit ihren Arbeitsplätzen anlegen, optional mit
+   Prüfmittel-Standort (Teiltext des Standorts der Prüfmittel, z. B. „Halle 1“).
+2. **+ Monitor:** Monitor je Bildschirm anlegen, konfigurieren, in der Vorschau prüfen und freigeben.
+3. **Bildschirm in der Halle:** eigenen Benutzer je Bildschirm anlegen (z. B. `monitor-linie1`) und nur dem Profil
+   **Hallenmonitor** zuordnen. Am Bildschirm anmelden, `https://<server>/hallenmonitor/anzeige/<code>/` öffnen,
+   Browser im Vollbild bzw. Kiosk-Modus starten (z. B. `chromium --kiosk <url>`).
+
+Hinweise:
+
+- **Anmeldung am Bildschirm:** Die Sitzung läuft nach `SESSION_COOKIE_AGE` ab (Standard 10 Stunden,
+  `.env`-Variable `ERP_SITZUNG_SEKUNDEN`). Die automatische Aktualisierung
+  verlängert die Sitzung nicht. Danach zeigt der Monitor sichtbar „Aktualisierung fehlgeschlagen – Sitzung
+  abgelaufen“ und behält den letzten Stand. Empfehlung: am Schichtbeginn neu anmelden. `ERP_SITZUNG_SEKUNDEN` gilt
+  für alle Benutzer und sollte nur bewusst erhöht werden. Das Profil „Hallenmonitor“ steht nicht in
+  `ERP_2FA_GRUPPEN`; wird es dort ergänzt, braucht auch der Monitor-Benutzer den zweiten Faktor.
+- **Datenstand und Fehler:** Kopfzeile mit „Abgefragt“ und „Datenstand“. Fehlgeschlagene Aktualisierungen und
+  fehlerhafte einzelne Anzeigen sind rot markiert. Widget-Fehler protokolliert der Logger `erp.hallenmonitor`.
+- **Cache:** Kennzahlen hält der Monitor je Monitor bis zu `cache_minuten` (Standard 5, einstellbar 0–15) im
+  bestehenden Django-Cache (`ERP_CACHE_BACKEND`). Alle anderen Anzeigen werden bei jeder Aktualisierung live
+  gelesen. Gemessen: 12 Abfragen und p95 ≈ 22 ms je Aktualisierung (bei leerem Cache 31 Abfragen, p95 ≈ 48 ms).
+- **Netzwerk:** Wie die übrigen Seiten lädt der Monitor Bootstrap und die Icons per CDN. Ohne Internetzugang am
+  Bildschirm fehlen die Styles, die Daten werden trotzdem angezeigt.
+- **Datenschutz:** Keine Mitarbeiternamen, Melder, Verantwortlichen oder Leistungsgrade auf dem Monitor.
+- **Grenzen:** Aktualisierung per Abfrage im Intervall (15–3600 s, kein WebSocket); Prüfmittel nur über den
+  Standorttext zugeordnet; Kennzahlen je Arbeitsplatz für höchstens 8 Arbeitsplätze je Widget.

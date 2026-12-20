@@ -1,0 +1,10 @@
+{% if anweisungen %}
+<ul class="list-unstyled hm-liste mb-0">
+  {% for a in anweisungen %}
+  <li class="{% if a.wichtig %}hm-wichtig{% endif %}">{% if a.wichtig %}<i class="bi bi-exclamation-diamond-fill text-warning me-1"></i>{% endif %}<strong>{{ a.titel }}</strong>
+    <span class="text-body-secondary small">{% if a.arbeitsplatz %}· {{ a.arbeitsplatz.code }}{% endif %}{% if a.artikel %} · {{ a.artikel.artikelnummer }}{% endif %}</span>
+    <div class="hm-text">{{ a.text|linebreaksbr }}</div>
+    {% if a.dokument and dms %}<a class="small" href="{% url 'dms:detail' a.dokument.pk %}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-text me-1"></i>{{ a.dokument.nummer }} {{ a.dokument.titel }}</a>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% else %}{% include "hallenmonitor/widgets/_leer.html" with text="Keine gültigen Arbeitsanweisungen für diese Linie." %}{% endif %}

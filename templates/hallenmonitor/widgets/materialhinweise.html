@@ -1,0 +1,11 @@
+{% if zeilen %}
+<ul class="list-unstyled hm-liste mb-0">
+  {% for z in zeilen %}
+  <li><span class="badge {% if z.stufe == 'fehlt' %}text-bg-danger{% else %}text-bg-warning{% endif %}">{% if z.stufe == 'fehlt' %}fehlt{% else %}knapp{% endif %}</span>
+    <strong>{{ z.m.artikel.artikelnummer }}</strong> {{ z.m.artikel.bezeichnung }}<br>
+    <span class="text-body-secondary">für {{ z.m.auftrag.nummer }} · Bedarf {{ z.bedarf|menge }} · frei {{ z.frei|menge }}{% if z.fehlmenge %} · fehlt {{ z.fehlmenge|menge }}{% endif %}</span></li>
+  {% endfor %}
+</ul>
+{% if weitere %}<div class="small text-body-secondary mt-1">+ {{ weitere }} weitere</div>{% endif %}
+{% elif auftraege %}{% include "hallenmonitor/widgets/_leer.html" with text="Material für laufende und nächste Aufträge ist verfügbar." %}
+{% else %}{% include "hallenmonitor/widgets/_leer.html" with text="Keine laufenden oder anstehenden Aufträge – kein Materialbedarf zu prüfen." %}{% endif %}

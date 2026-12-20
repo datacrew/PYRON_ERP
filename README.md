@@ -2221,6 +2221,22 @@ gleicher Datenstand liefern identische Ergebnisse. Management-Cockpit (Ausschuss
 - Bestandsanalyse, Definitionen und Entwickleranleitung (neue Kennzahl registrieren, testen, Rechte):
   [docs/Kennzahlen.md](docs/Kennzahlen.md).
 
+### Produktions-Dashboards / Hallenmonitor (P6 / Feature A2, `apps/hallenmonitor`, Menü **Produktions-Dashboards**)
+Konfigurierbare Vollbild-Monitore je Produktionslinie für die Halle – ohne Maschinenanbindung, rein aus ERP-Daten:
+laufender und nächster Fertigungsauftrag mit Soll/Ist und Fortschritt, Materialverfügbarkeit, Kennzahlen aus der
+Kennzahlenbibliothek (A1, keine eigene Berechnung), Arbeitsanweisungen, fällige Prüfmittel und Wartungen.
+
+- Linien (`/hallenmonitor/linien/`) fassen Arbeitsplätze zusammen; je Linie beliebig viele Monitore.
+- Konfiguration im Browser: Widgets, Reihenfolge/Breite, Filter, Schwellen, Aktualisierungsintervall; Entwurf →
+  Vorschau → Freigabe, jede Freigabe als unveränderliche Version, Rückkehr zur letzten Freigabe; Vorlagen je Linie.
+- Anzeige `/hallenmonitor/anzeige/<schluessel>/`: Vollbild mit Datenstand je Widget, sichtbarem
+  Aktualisierungsfehler (letzter Stand bleibt stehen) und „keine Daten“ statt 0.
+- Keine personenbezogenen Daten (keine Namen, kein Leistungsgrad); Profil **Hallenmonitor** für Kiosk-Benutzer.
+- Rechte-Modul `hallenmonitor` (lesen = anzeigen, aendern = konfigurieren, freigeben = freigeben/wiederherstellen);
+  Widgets, deren Quellmodul der Benutzer nicht lesen darf, werden ausgeblendet.
+- Neue Widgets registrieren: [docs/Dashboards.md](docs/Dashboards.md); Hilfe: `hilfe/hallenmonitor.md`;
+  Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 49.
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)
@@ -2497,6 +2513,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - [docs/DATENMODELL.md](docs/DATENMODELL.md) – Datenmodell als Mermaid-ERD
 - [docs/ROADMAP.md](docs/ROADMAP.md) – Phasen 2–6 und DMS (erledigt), nächste Schritte für den Produktivbetrieb
 - [docs/Kennzahlen.md](docs/Kennzahlen.md) – Kennzahlenbibliothek: Bestandsanalyse, Definitionen, Entwickleranleitung
+- [docs/Dashboards.md](docs/Dashboards.md) – Produktions-Dashboards/Hallenmonitor: Aufbau, Konfiguration, neue Widgets
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)
 
 ## Bekannte Grenzen (Stand Phase 6 + DMS + E-Mail)

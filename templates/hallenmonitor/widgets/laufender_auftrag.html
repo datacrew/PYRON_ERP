@@ -1,0 +1,19 @@
+{% if zeilen %}
+<table class="table table-sm hm-tabelle mb-0">
+  <thead><tr><th>Arbeitsplatz</th><th>Auftrag / Erzeugnis</th><th class="text-end">Soll</th><th class="text-end">Ist</th><th class="text-end">Ausschuss</th><th style="min-width:8rem">Fortschritt</th><th>Termin</th></tr></thead>
+  <tbody>
+  {% for z in zeilen %}
+    <tr class="{% if z.warnung %}hm-warnung{% endif %}">
+      <td><strong>{{ z.ag.arbeitsplatz.code }}</strong>{% if z.unterbrochen %} <span class="badge text-bg-warning">unterbrochen</span>{% endif %}</td>
+      <td><strong>{{ z.fa.nummer }}</strong> · AG {{ z.ag.position }} {{ z.ag.bezeichnung }}<br><span class="text-body-secondary">{{ z.fa.artikel.artikelnummer }} {{ z.fa.artikel.bezeichnung }}</span></td>
+      <td class="text-end">{{ z.soll|menge }}</td>
+      <td class="text-end">{% if z.ist is None %}–{% else %}{{ z.ist|menge }}{% endif %}</td>
+      <td class="text-end">{% if z.ausschuss is None %}–{% else %}{{ z.ausschuss|menge }}{% if z.ausschuss_prozent is not None %} <small>({{ z.ausschuss_prozent|zahl:1 }} %)</small>{% endif %}{% if z.warnung %} <i class="bi bi-exclamation-triangle-fill text-warning" title="Ausschussanteil über Schwelle"></i>{% endif %}{% endif %}</td>
+      <td>{% if z.fortschritt is None %}<span class="text-body-secondary" title="Noch keine Rückmeldung">–</span>{% else %}
+        <div class="progress" role="progressbar" aria-valuenow="{{ z.fortschritt }}" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt"><div class="progress-bar" style="width: {{ z.fortschritt }}%">{{ z.fortschritt }} %</div></div>{% endif %}</td>
+      <td>{% if z.fa.termin %}<span class="{% if z.ueberfaellig %}text-danger fw-bold{% endif %}">{{ z.fa.termin|date:"d.m." }}</span>{% if z.ueberfaellig %} <span class="badge text-bg-danger">überfällig</span>{% endif %}{% else %}–{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}{% include "hallenmonitor/widgets/_leer.html" with text="Derzeit läuft an dieser Linie kein Arbeitsgang." %}{% endif %}

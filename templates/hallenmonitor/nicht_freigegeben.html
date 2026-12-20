@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ monitor.bezeichnung }}{% endblock %}
+{% block content %}
+<div class="alert alert-warning"><i class="bi bi-hourglass-split me-1"></i>Der Hallenmonitor „{{ monitor.bezeichnung }}“ ist {% if not monitor.aktiv %}deaktiviert{% else %}noch nicht freigegeben{% endif %}.
+{% hat_recht "hallenmonitor" "aendern" as darf %}{% if darf %} <a href="{% url 'hallenmonitor:bearbeiten' monitor.code %}">Zur Konfiguration</a>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Produktions-Dashboards{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0"><i class="bi bi-display"></i> Produktions-Dashboards</h1>
+  <span class="text-muted small">Hallenmonitore je Produktionslinie – angezeigt wird immer die freigegebene Konfiguration.</span>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    {% if kann_anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'hallenmonitor:monitor_neu' %}"><i class="bi bi-plus-lg"></i> Monitor</a>{% endif %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'hallenmonitor:linien_liste' %}"><i class="bi bi-diagram-3"></i> Linien</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'hallenmonitor:vorlagen_liste' %}"><i class="bi bi-layout-text-window"></i> Vorlagen</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'hallenmonitor:anweisungen_liste' %}"><i class="bi bi-journal-text"></i> Arbeitsanweisungen</a>
+  </div>
+</div>
+{% if ohne_linie %}
+<div class="alert alert-info">Noch keine Produktionslinie angelegt.{% if kann_anlegen %} <a href="{% url 'hallenmonitor:linien_neu' %}">Erste Linie anlegen</a> und ihr die Arbeitsplätze zuordnen.{% endif %}</div>
+{% endif %}
+<div class="row g-3">
+{% for linie in linien %}
+  <div class="col-md-6 col-xl-4"><div class="card h-100{% if not linie.aktiv %} opacity-50{% endif %}">
+    <div class="card-header d-flex align-items-center"><strong>{{ linie.code }}</strong>&nbsp;{{ linie.bezeichnung }}
+      {% if not linie.aktiv %}<span class="badge text-bg-secondary ms-2">inaktiv</span>{% endif %}
+      <a class="ms-auto small" href="{% url 'hallenmonitor:linien_bearbeiten' linie.pk %}">Linie</a></div>
+    <div class="card-body">
+      <div class="small text-muted mb-2">Arbeitsplätze: {% for ap in linie.arbeitsplaetze.all %}{{ ap.code }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-warning">keine zugeordnet</span>{% endfor %}</div>
+      <table class="table table-sm mb-0 tabelle-karten">
+        <thead><tr><th>Monitor</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for m in linie.monitore.all %}
+          <tr><td data-label="Monitor">{{ m.bezeichnung }}<br><span class="small text-muted">/{{ m.code }}</span></td>
+            <td data-label="Status">{% if not m.aktiv %}<span class="badge text-bg-secondary">inaktiv</span>{% elif m.ist_freigegeben %}<span class="badge text-bg-success">Version {{ m.version }}</span>{% else %}<span class="badge text-bg-warning">nicht freigegeben</span>{% endif %}
+              {% if m.hat_entwurf %}<span class="badge text-bg-info" title="Entwurf mit noch nicht freigegebenen Änderungen">Entwurf</span>{% endif %}</td>
+            <td class="text-end text-nowrap">
+              {% if m.aktiv and m.ist_freigegeben %}<a class="btn btn-sm btn-success" href="{% url 'hallenmonitor:anzeige' m.code %}" title="Hallenmonitor öffnen"><i class="bi bi-display"></i> Öffnen</a>{% endif %}
+              {% if kann_aendern %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'hallenmonitor:bearbeiten' m.code %}" title="Konfigurieren"><i class="bi bi-gear"></i></a>{% endif %}</td></tr>
+        {% empty %}
+          <tr><td colspan="3" class="text-muted small">Kein Monitor.{% if kann_anlegen %} <a href="{% url 'hallenmonitor:monitor_neu' %}?linie={{ linie.pk }}">Anlegen</a>{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div></div></div>
+{% endfor %}
+</div>
+{% endblock %}

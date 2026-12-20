@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Konfiguration {{ monitor.bezeichnung }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0"><i class="bi bi-gear"></i> {{ monitor.bezeichnung }}</h1>
+  <span class="text-muted">{{ monitor.linie }}</span>
+  {% if monitor.ist_freigegeben %}<span class="badge text-bg-success">freigegeben: Version {{ monitor.version }}</span>{% else %}<span class="badge text-bg-warning">noch nicht freigegeben</span>{% endif %}
+  {% if monitor.hat_entwurf %}<span class="badge text-bg-info">Entwurf mit Änderungen{% if monitor.entwurf_geaendert_am %} vom {{ monitor.entwurf_geaendert_am|date:"d.m.Y H:i" }}{% endif %}</span>{% endif %}
+  <div class="ms-auto d-flex gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'hallenmonitor:index' %}"><i class="bi bi-arrow-left"></i> Übersicht</a>
+    {% if monitor.ist_freigegeben and monitor.aktiv %}<a class="btn btn-sm btn-outline-success" href="{% url 'hallenmonitor:anzeige' monitor.code %}"><i class="bi bi-display"></i> Hallenmonitor</a>{% endif %}
+  </div>
+</div>
+{% if fehler %}<div class="alert alert-danger"><strong>Entwurf nicht gespeichert:</strong><ul class="mb-0">{% for f in fehler %}<li>{{ f }}</li>{% endfor %}</ul></div>{% endif %}
+
+<form method="post" id="hm-konfig">{% csrf_token %}
+<div class="card mb-3"><div class="card-header">Monitor, Layout und Filter</div><div class="card-body">
+  {% with form=stamm %}{% include "generic/_formfelder.html" %}{% endwith %}
+  <div class="row g-3 mt-1">
+    <div class="col-sm-4 col-lg-2"><label class="form-label small mb-1" for="f-aktualisierung">Aktualisierung (s)</label>
+      <input class="form-control" type="number" id="f-aktualisierung" name="aktualisierung_s" value="{{ konf.aktualisierung_s }}" min="{{ grenzen.aktualisierung_s.0 }}" max="{{ grenzen.aktualisierung_s.1 }}" required></div>
+    <div class="col-sm-4 col-lg-2"><label class="form-label small mb-1" for="f-spalten">Spalten</label>
+      <input class="form-control" type="number" id="f-spalten" name="spalten" value="{{ konf.spalten }}" min="{{ grenzen.spalten.0 }}" max="{{ grenzen.spalten.1 }}" required></div>
+    <div class="col-sm-4 col-lg-2"><label class="form-label small mb-1" for="f-horizont">Vorschauzeitraum (Tage)</label>
+      <input class="form-control" type="number" id="f-horizont" name="horizont_tage" value="{{ konf.horizont_tage }}" min="{{ grenzen.horizont_tage.0 }}" max="{{ grenzen.horizont_tage.1 }}" required></div>
+    <div class="col-lg-6"><label class="form-label small mb-1" for="f-arbeitsplaetze">Arbeitsplatzfilter</label>
+      <select class="form-select" id="f-arbeitsplaetze" name="arbeitsplaetze" multiple size="4">
+        {% for ap in arbeitsplaetze %}<option value="{{ ap.pk }}"{% if ap.pk in konf.arbeitsplaetze %} selected{% endif %}>{{ ap.code }} {{ ap.bezeichnung }}</option>{% endfor %}</select>
+      <div class="form-text">Keine Auswahl = alle Arbeitsplätze der Linie.</div></div>
+  </div>
+</div></div>
+
+<div class="card mb-3"><div class="card-header">Widgets <span class="small text-muted">(höchstens {{ max_widgets }}; Position bestimmt die Reihenfolge, Breite in Spalten)</span></div>
+<div class="card-body p-0"><table class="table table-sm align-middle mb-0 tabelle-karten">
+  <thead><tr><th>Anzeigen</th><th>Widget</th><th style="width:6rem">Position</th><th style="width:6rem">Breite</th><th>Einstellungen und Schwellenwerte</th></tr></thead>
+  <tbody>
+  {% for z in zeilen %}
+    <tr>
+      <td data-label="Anzeigen"><input class="form-check-input" type="checkbox" name="w-{{ z.w.code }}-aktiv" id="w-{{ z.w.code }}-aktiv" value="1"{% if z.aktiv %} checked{% endif %}></td>
+      <td data-label="Widget"><label for="w-{{ z.w.code }}-aktiv"><i class="bi {{ z.w.icon }}"></i> <strong>{{ z.w.titel }}</strong></label><div class="small text-muted">{{ z.w.beschreibung }}</div>
+        {% if not z.quellrecht %}<div class="small text-warning"><i class="bi bi-eye-slash"></i> Ihnen fehlt ein Leserecht für dieses Widget – es wird nur Benutzern mit Recht angezeigt.</div>{% endif %}</td>
+      <td data-label="Position"><input class="form-control form-control-sm" type="number" step="1" min="1" name="w-{{ z.w.code }}-position" value="{{ z.position }}"></td>
+      <td data-label="Breite"><input class="form-control form-control-sm" type="number" min="1" max="4" name="w-{{ z.w.code }}-breite" value="{{ z.breite }}"></td>
+      <td data-label="Einstellungen"><div class="row g-2">
+        {% for p, wert in z.parameter %}
+          <div class="col-sm-6 col-xl-4"><label class="form-label small mb-0" for="w-{{ z.w.code }}-p-{{ p.name }}">{{ p.titel }}</label>
+          {% if p.typ == "janein" %}<div class="form-check"><input class="form-check-input" type="checkbox" name="w-{{ z.w.code }}-p-{{ p.name }}" id="w-{{ z.w.code }}-p-{{ p.name }}" value="1"{% if wert %} checked{% endif %}></div>
+          {% elif p.typ == "mehrfach" %}<select class="form-select form-select-sm" multiple size="{{ p.auswahl|length }}" name="w-{{ z.w.code }}-p-{{ p.name }}" id="w-{{ z.w.code }}-p-{{ p.name }}">{% for v, t in p.auswahl %}<option value="{{ v }}"{% if v in wert %} selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+          {% elif p.typ == "auswahl" %}<select class="form-select form-select-sm" name="w-{{ z.w.code }}-p-{{ p.name }}" id="w-{{ z.w.code }}-p-{{ p.name }}">{% for v, t in p.auswahl %}<option value="{{ v }}"{% if v == wert %} selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+          {% else %}<input class="form-control form-control-sm" type="number" {% if p.typ == "dezimal" %}step="any"{% else %}step="1"{% endif %}{% if p.minimum is not None %} min="{{ p.minimum }}"{% endif %}{% if p.maximum is not None %} max="{{ p.maximum }}"{% endif %} name="w-{{ z.w.code }}-p-{{ p.name }}" id="w-{{ z.w.code }}-p-{{ p.name }}" value="{{ wert|stringformat:'s' }}">{% endif %}
+          {% if p.hilfe %}<div class="form-text">{{ p.hilfe }}</div>{% endif %}</div>
+        {% empty %}<span class="small text-muted">keine</span>{% endfor %}
+      </div></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <button class="btn btn-primary" name="weiter" value="speichern"><i class="bi bi-save"></i> Entwurf speichern</button>
+  <button class="btn btn-outline-primary" name="weiter" value="vorschau"><i class="bi bi-eye"></i> Speichern und Vorschau</button>
+</div>
+</form>
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Freigabe</div><div class="card-body">
+    <p class="small text-muted">Der Hallenmonitor zeigt immer die freigegebene Version. Prüfen Sie den Entwurf vorher in der <a href="{% url 'hallenmonitor:vorschau' monitor.code %}">Vorschau</a>.</p>
+    {% if kann_freigeben %}
+    <form method="post" action="{% url 'hallenmonitor:freigeben' monitor.code %}" class="d-flex flex-wrap gap-2 mb-2">{% csrf_token %}
+      <input class="form-control form-control-sm" style="max-width:20rem" name="kommentar" maxlength="300" placeholder="Kommentar (optional)" aria-label="Kommentar zur Freigabe">
+      <button class="btn btn-sm btn-success"{% if monitor.ist_freigegeben and not monitor.hat_entwurf %} disabled{% endif %}><i class="bi bi-check2-circle"></i> Entwurf freigeben</button></form>
+    {% else %}<p class="small">Zum Freigeben ist das Recht „Produktions-Dashboards – freigeben“ nötig.</p>{% endif %}
+    {% if monitor.ist_freigegeben and monitor.hat_entwurf %}
+    <form method="post" action="{% url 'hallenmonitor:verwerfen' monitor.code %}">{% csrf_token %}
+      <button class="btn btn-sm btn-outline-warning"><i class="bi bi-arrow-counterclockwise"></i> Entwurf verwerfen (zurück zu Version {{ monitor.version }})</button></form>{% endif %}
+  </div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Versionen</div><div class="card-body p-0">
+    <table class="table table-sm mb-0 tabelle-karten"><thead><tr><th>Version</th><th>Freigegeben</th><th>Kommentar</th><th></th></tr></thead><tbody>
+    {% for v in versionen %}
+      <tr><td data-label="Version">{{ v.version }}{% if v.version == monitor.version %} <span class="badge text-bg-success">aktiv</span>{% endif %}</td>
+        <td data-label="Freigegeben">{{ v.freigegeben_am|date:"d.m.Y H:i" }}{% if v.freigegeben_von %} · {{ v.freigegeben_von.get_full_name|default:v.freigegeben_von.username }}{% endif %}</td>
+        <td data-label="Kommentar">{{ v.kommentar }}</td>
+        <td class="text-end">{% if kann_freigeben and v.version != monitor.version %}<form method="post" action="{% url 'hallenmonitor:wiederherstellen' monitor.code v.version %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" title="Diese Version erneut freigeben"><i class="bi bi-clock-history"></i> Wiederherstellen</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="4" class="text-muted small p-2">Noch keine Freigabe.</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+  {% if kann_anlegen %}
+  <div class="col-lg-6"><div class="card"><div class="card-header">Als Vorlage speichern</div><div class="card-body">
+    <form method="post" action="{% url 'hallenmonitor:als_vorlage' monitor.code %}" class="row g-2">{% csrf_token %}
+      <div class="col-sm-6"><input class="form-control form-control-sm" name="bezeichnung" maxlength="100" required placeholder="Bezeichnung" aria-label="Bezeichnung der Vorlage"></div>
+      <div class="col-sm-4"><select class="form-select form-select-sm" name="fuer" aria-label="Gültigkeit"><option value="linie">nur für {{ monitor.linie.code }}</option><option value="alle">für alle Linien</option></select></div>
+      <div class="col-sm-2"><button class="btn btn-sm btn-outline-primary w-100">Speichern</button></div>
+    </form><div class="form-text">Übernimmt den gespeicherten Entwurf.</div></div></div></div>{% endif %}
+  {% if kann_loeschen %}<div class="col-lg-6 d-flex align-items-end justify-content-end"><a class="btn btn-sm btn-outline-danger" href="{% url 'hallenmonitor:loeschen' monitor.code %}"><i class="bi bi-trash"></i> Monitor löschen</a></div>{% endif %}
+</div>
+{% endblock %}

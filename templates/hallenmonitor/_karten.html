@@ -1,0 +1,13 @@
+{% if ohne_arbeitsplaetze %}<div class="alert alert-warning mb-3"><i class="bi bi-exclamation-triangle me-1"></i>Der Produktionslinie sind keine (aktiven) Arbeitsplätze zugeordnet bzw. der Arbeitsplatzfilter trifft keinen zu – auftragsbezogene Anzeigen bleiben leer.</div>{% endif %}
+<div class="hm-raster" style="--hm-spalten: {{ konf.spalten }}">
+  {% for c in karten %}
+  <section class="card hm-karte{% if c.fehler %} border-danger hm-karte-fehler{% endif %}" style="--hm-breite: {{ c.breite }}" data-widget="{{ c.code }}">
+    <div class="card-header d-flex align-items-center gap-2"><i class="bi {{ c.widget.icon }}"></i><span class="fw-semibold">{{ c.widget.titel }}</span>
+      <span class="ms-auto small text-body-secondary">{% if c.fehler %}<span class="text-danger"><i class="bi bi-x-octagon"></i> Fehler</span>{% elif c.datenstand %}<span title="Jüngster angezeigter Datensatz">Daten {{ c.datenstand|date:"d.m. H:i" }}</span>{% endif %}</span></div>
+    <div class="card-body">{{ c.html }}</div>
+  </section>
+  {% empty %}
+  <div class="alert alert-secondary">Keine Anzeigen konfiguriert{% if ausgeblendet %} bzw. für diesen Benutzer freigegeben{% endif %}.</div>
+  {% endfor %}
+</div>
+{% if ausgeblendet %}<div class="small text-body-secondary mt-2"><i class="bi bi-eye-slash me-1"></i>{{ ausgeblendet }} Anzeige(n) ausgeblendet – fehlendes Leserecht auf das Quellmodul.</div>{% endif %}
