@@ -270,6 +270,8 @@ def seiten(page, basis):
                 break
     # Kennzahlen (A1): Übersicht mit Definitionen und Probeberechnung
     liste += ["/kennzahlen/", "/kennzahlen/?von=2026-01-01&bis=2026-12-31"]
+    # Produktions-Dashboards (A2): Übersicht, Linien, Arbeitsanweisungen (Vollbild-Monitor hat eigenes Layout)
+    liste += ["/hallenmonitor/", "/hallenmonitor/linien/", "/hallenmonitor/anweisungen/"]
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Hallenmonitor löschen{% endblock %}
+{% block content %}
+<h1 class="h4">Hallenmonitor „{{ monitor.bezeichnung }}“ löschen?</h1>
+<p>Alle freigegebenen Versionen dieses Monitors werden mitgelöscht. Produktionslinie, Vorlagen und Arbeitsanweisungen bleiben erhalten.</p>
+<form method="post">{% csrf_token %}<button class="btn btn-danger"><i class="bi bi-trash"></i> Löschen</button>
+<a class="btn btn-outline-secondary" href="{% url 'hallenmonitor:bearbeiten' monitor.code %}">Abbrechen</a></form>
+{% endblock %}

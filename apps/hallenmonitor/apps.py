@@ -20,3 +20,14 @@ class HallenmonitorConfig(AppConfig):
     label = "hallenmonitor"
     verbose_name = "Produktions-Dashboards"
     default_auto_field = "django.db.models.BigAutoField"
+    erp_modul = {
+        "code": "hallenmonitor",
+        "name": "Produktions-Dashboards",
+        "beschreibung": "Hallenmonitore je Produktionslinie: laufender und nächster Auftrag, Soll/Ist, Fortschritt, "
+                        "Materialhinweise, Arbeitsanweisungen, fällige Prüfungen und Wartungen; Konfiguration mit "
+                        "Vorschau, Freigabe und Versionen",
+        "icon": "bi-display",
+        "reihenfolge": 28,
+        "url_name": "hallenmonitor:index",
+        "geplant": [],
+    }
