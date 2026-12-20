@@ -163,7 +163,7 @@ def entwurf_speichern(version, daten, user):
         raise SchichtbuchFehler("Freigegebene Einträge sind unveränderlich – bitte eine Korrektur anlegen.")
     if version.erstellt_von_id != user.pk:
         raise SchichtbuchFehler("Nur der Ersteller kann den Entwurf bearbeiten.")
-    _pruefen(daten)
+    _pruefen({f: daten[f] if f in daten else getattr(version, f) for f in INHALTSFELDER})
     for f in INHALTSFELDER:
         if f in daten:
             setattr(version, f, daten[f])
