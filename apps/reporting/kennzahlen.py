@@ -63,14 +63,20 @@ def _k_fibu(heute):
 
 
 def _k_produktion(heute):
+    from apps.kennzahlen import berechnen
+    from apps.kennzahlen.ergebnis import Status
+    from apps.kennzahlen.filter import KennzahlFilter
     from apps.produktion import berichte as P
 
     von = heute - timedelta(days=30)
-    gut, schlecht = P.ausschuss_summen(von, heute)
-    quote = (schlecht / (gut + schlecht) * 100).quantize(Decimal("0.1")) if gut + schlecht else None
+    # Ausschussquote aus der Kennzahlenbibliothek (A1): gleiche Filter → gleiche Zahl wie auf der Kennzahlenseite
+    e = berechnen("ausschussquote", KennzahlFilter(von=von, bis=heute, stichtag=heute))
+    quote = e.wert if e.anzeigbar else None
+    hinweis = "letzte 30 Tage" + {Status.VERALTET: " · veraltet", Status.ZU_WENIG_DATEN: " · zu wenig Daten",
+                                  Status.FEHLER: " · Fehler"}.get(e.status, "")
     return [_kachel("Leistungsgrad Produktion", P.leistungsgrad_gesamt(von, heute), "prozent",
                     hinweis="letzte 30 Tage", icon="bi-speedometer"),
-            _kachel("Ausschussquote", quote, "prozent", hinweis="letzte 30 Tage",
+            _kachel("Ausschussquote", quote, "prozent", hinweis=hinweis,
                     stufe="warning" if quote and quote > 3 else "", icon="bi-x-octagon")]
 
 

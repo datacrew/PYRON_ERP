@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from django.db.models import Sum
 
+from apps.kennzahlen.formeln import ausschussquote, runden
 from apps.reporting.registry import Spalte, bericht
 
 from . import services
@@ -89,12 +90,13 @@ def leistungsgrad_arbeitsplatz(f):
 
 
 def ausschuss_summen(von, bis):
-    anfang, ende = services._zeitraum(von, bis)
-    gut = schlecht = NULL
-    for r in Rueckmeldung.objects.filter(zeitpunkt__gte=anfang, zeitpunkt__lt=ende):
-        gut += r.gut_menge
-        schlecht += r.ausschuss_menge
-    return gut, schlecht
+    """(Gutmenge, Ausschuss) im Zeitraum – eine Aggregat-Abfrage über dieselbe Datenbasis wie die Kennzahl
+    „Ausschussquote“ der Kennzahlenbibliothek."""
+    from apps.kennzahlen.filter import KennzahlFilter
+    from apps.kennzahlen.produktion import ausschuss_aggregat, rueckmeldungen
+
+    a = ausschuss_aggregat(rueckmeldungen(KennzahlFilter(von=von, bis=bis, stichtag=bis)))
+    return a["gut"] or NULL, a["ausschuss"] or NULL
 
 
 @bericht("produktion.ausschuss", "Ausschussquote", modul="produktion",
@@ -125,8 +127,9 @@ def ausschuss(f):
         d[0] += r.gut_menge
         d[1] += r.ausschuss_menge
         d[2] += r.nacharbeit_menge
-    def quote(g, s):
-        return (s / (g + s) * 100).quantize(EIN) if (g + s) else None
+    def quote(g, s):  # Formel der Kennzahlenbibliothek (Ausschussquote)
+        return runden(ausschussquote(g, s))
+
     zeilen = [{"gruppe": k, "gut": g, "ausschuss": s, "nacharbeit": n, "quote": quote(g, s)}
               for k, (g, s, n) in sorted(daten.items())]
     g, s = sum((z["gut"] for z in zeilen), NULL), sum((z["ausschuss"] for z in zeilen), NULL)

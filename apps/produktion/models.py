@@ -85,7 +85,11 @@ class Fertigungsauftrag(models.Model):
 
     @property
     def fortschritt_prozent(self):
-        return int(min(self.gut_menge / self.menge * 100, 100)) if self.menge else 0
+        """Ganzzahliger Fortschritt für Balkenanzeigen (Formel aus der Kennzahlenbibliothek; 0 bei Menge 0)."""
+        from apps.kennzahlen.formeln import fortschritt
+
+        wert = fortschritt(self.gut_menge, self.menge)
+        return int(wert) if wert is not None else 0
 
     @property
     def termin_gefaehrdet(self):
