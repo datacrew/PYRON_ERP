@@ -1,0 +1,11 @@
+{% if ohne_standort %}{% include "hallenmonitor/widgets/_leer.html" with text="Für diese Linie ist kein Prüfmittel-Standort hinterlegt (Produktionslinie bearbeiten)." %}
+{% elif zeilen %}
+<ul class="list-unstyled hm-liste mb-0">
+  {% for z in zeilen %}
+  <li><span class="badge {% if z.ampel == 'ueberfaellig' or z.ampel == 'gesperrt' %}text-bg-danger{% elif z.ampel == 'bald' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{% if z.ampel == 'ueberfaellig' %}überfällig{% elif z.ampel == 'gesperrt' %}gesperrt{% elif z.ampel == 'bald' %}bald fällig{% else %}im Zeitraum{% endif %}</span>
+    <strong>{{ z.pm.nummer }}</strong> {{ z.pm.bezeichnung }}<br>
+    <span class="text-body-secondary">{% if z.pm.naechste_faelligkeit %}fällig {{ z.pm.naechste_faelligkeit|date:"d.m.Y" }}{% else %}keine Fälligkeit hinterlegt – sofort prüfen{% endif %} · {{ z.pm.standort }}</span></li>
+  {% endfor %}
+</ul>
+{% if weitere %}<div class="small text-body-secondary mt-1">+ {{ weitere }} weitere</div>{% endif %}
+{% else %}{% include "hallenmonitor/widgets/_leer.html" with text="Keine fälligen Prüfmittel am Standort." %}{% endif %}

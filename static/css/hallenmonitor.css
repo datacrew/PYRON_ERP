@@ -1,0 +1,25 @@
+/* Hallenmonitor (P6 A2): Vollbild, aus mehreren Metern lesbar, dunkles Farbschema. */
+.hm-body { font-size: clamp(1rem, 0.6rem + 0.9vw, 1.6rem); min-height: 100vh; }
+.hm-kopf { padding: .75rem 1rem; border-bottom: 1px solid var(--bs-border-color); margin-bottom: 1rem; }
+.hm-titel { font-size: 1.6em; font-weight: 700; line-height: 1.1; }
+.hm-uhr { font-size: 1.8em; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.hm-raster { display: grid; gap: 1rem; grid-template-columns: repeat(var(--hm-spalten, 3), minmax(0, 1fr)); }
+.hm-karte { grid-column: span min(var(--hm-breite, 1), var(--hm-spalten, 3)); }
+.hm-karte .card-header { font-size: 1.05em; }
+.hm-tabelle { --bs-table-bg: transparent; font-variant-numeric: tabular-nums; }
+.hm-tabelle th { font-weight: 600; color: var(--bs-secondary-color); font-size: .85em; }
+.hm-tabelle .progress { height: 1.3em; font-size: .8em; }
+.hm-warnung td { background: rgba(var(--bs-warning-rgb), .12); }
+.hm-liste > li { padding: .35rem 0; border-bottom: 1px solid var(--bs-border-color-translucent); }
+.hm-liste > li:last-child { border-bottom: 0; }
+.hm-wichtig { border-left: .3rem solid var(--bs-warning); padding-left: .5rem !important; }
+.hm-text { white-space: normal; }
+.hm-vorschau-banner { background: var(--bs-warning); color: #000; padding: .5rem 1rem; text-align: center; }
+.hm-veraltet #hm-karten { opacity: .6; }
+.hm-veraltet .hm-status { color: var(--bs-danger); }
+/* Schmale Bildschirme (Tablet am Arbeitsplatz): untereinander */
+@media (max-width: 900px) {
+  .hm-raster { grid-template-columns: minmax(0, 1fr); }
+  .hm-karte { grid-column: auto; }
+}
+@media (hover: none) { .hm-nur-maus { display: none; } }

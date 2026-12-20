@@ -1,0 +1,17 @@
+{% if spalten and zeilen %}
+<table class="table table-sm hm-tabelle mb-0">
+  <thead><tr><th>Arbeitsplatz</th>{% for kz in spalten %}<th class="text-end" title="{{ kz.beschreibung }}">{{ kz.name }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for z in zeilen %}
+    <tr><td><strong>{{ z.code }}</strong> <span class="text-body-secondary d-none d-xl-inline">{{ z.bezeichnung }}</span></td>
+    {% for x in z.werte %}
+      <td class="text-end">{% if x.e.anzeigbar %}<span class="hm-wert {% if x.verletzt %}text-danger fw-bold{% endif %}">{{ x.e.wert|zahl:x.k.nachkommastellen }} {{ x.k.einheit }}</span>{% if x.verletzt %} <i class="bi bi-exclamation-triangle-fill text-danger" title="Schwellenwert verletzt"></i>{% endif %}{% if x.e.status == 'VERALTET' %} <span class="badge text-bg-warning" title="{{ x.e.hinweise|join:' ' }}">veraltet</span>{% endif %}
+        {% else %}<span class="text-body-secondary" title="{{ x.e.hinweise|join:' ' }}">–</span> <span class="badge text-bg-{{ x.e.stufe }}">{{ x.e.status_text }}</span>{% endif %}</td>
+    {% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+<div class="small text-body-secondary mt-1">Zeitraum: letzte {{ zeitraum_tage }} Tage · Kennzahlenbibliothek{% if berechnet_am %} · berechnet {{ berechnet_am|date:"H:i" }} Uhr{% endif %}</div>
+{% elif not spalten %}{% include "hallenmonitor/widgets/_leer.html" with text="Keine Kennzahl ausgewählt bzw. freigegeben." %}
+{% else %}{% include "hallenmonitor/widgets/_leer.html" with text="Der Linie sind keine Arbeitsplätze zugeordnet." %}{% endif %}
+{% for h in hinweise %}<div class="small text-body-secondary">{{ h }}</div>{% endfor %}

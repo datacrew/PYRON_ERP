@@ -1,0 +1,10 @@
+{% if zeilen %}
+<ol class="list-unstyled hm-liste mb-0">
+  {% for ag in zeilen %}
+  <li><strong>{{ ag.auftrag.nummer }}</strong> · {{ ag.arbeitsplatz.code }} · AG {{ ag.position }} {{ ag.bezeichnung }}<br>
+    <span class="text-body-secondary">{{ ag.auftrag.artikel.artikelnummer }} · {{ ag.auftrag.menge|menge }} {{ ag.auftrag.artikel.einheit|default:"" }}
+    · {% if ag.plan_start %}Start {{ ag.plan_start|date:"d.m. H:i" }}{% elif ag.auftrag.termin %}Termin {{ ag.auftrag.termin|date:"d.m." }}{% else %}ohne Termin{% endif %}</span>
+    {% if ag.auftrag.ueberfaellig %}<span class="badge text-bg-danger">überfällig</span>{% endif %}</li>
+  {% endfor %}
+</ol>
+{% else %}{% include "hallenmonitor/widgets/_leer.html" with text="Im Vorschauzeitraum sind keine weiteren Arbeitsgänge geplant." %}{% endif %}
