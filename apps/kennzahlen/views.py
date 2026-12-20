@@ -6,7 +6,7 @@ from apps.produktion.models import Fertigungsauftrag
 from apps.stammdaten.models import Arbeitsplatz
 
 from .filter import FILTERARTEN, FilterFehler, KennzahlFilter
-from .registry import alle, berechnen
+from .registry import berechnen, sichtbar
 
 MODUL = "kennzahlen"
 #: Auswahllisten der Probeberechnung begrenzen (konstante Abfragezahl, schnelle Seite)
@@ -31,7 +31,7 @@ def index(request):
         f = KennzahlFilter.aus_parametern(request.GET)
     except FilterFehler as exc:
         fehler = exc.fehler
-    kennzahlen = alle()
+    kennzahlen = sichtbar(request.user)
     zeilen = [{"k": k, "e": berechnen(k.schluessel, f) if f else None} for k in kennzahlen]
     werte = {n: (request.GET.get(n) or "").strip() for n in ("von", "bis", "stichtag", "arbeitsplatz", "artikel",
                                                             "auftrag")}

@@ -64,3 +64,23 @@ class OberflaecheTests(Basis):
         self.assertEqual(self.client.get("/api/v1/kennzahlen/").status_code, 403)
         self.client.logout()
         self.assertIn(self.client.get("/api/v1/kennzahlen/").status_code, (401, 403))
+
+    def test_modulrecht_der_kennzahl(self):
+        """Eine Kennzahl mit ``modul="fibu"`` sehen nur Benutzer mit Leserecht auf die Fibu."""
+        from dataclasses import replace
+        from unittest import mock
+
+        from apps.core.permissions import hat_recht
+
+        from . import registry
+
+        self.assertFalse(hat_recht(self.prod, "fibu"))
+        fibu = replace(holen("termintreue"), modul="fibu")
+        with mock.patch.dict(registry._REGISTRY, {"termintreue": fibu}):
+            self.client.force_login(self.prod)
+            self.assertEqual(self.client.get("/api/v1/kennzahlen/termintreue/").status_code, 404)
+            self.assertEqual(self.client.get("/api/v1/kennzahlen/").json()["count"], 3)
+            zeilen = self.client.get("/kennzahlen/").context["zeilen"]
+            self.assertNotIn("termintreue", [z["k"].schluessel for z in zeilen])
+            self.client.force_login(User.objects.get(username="admin"))
+            self.assertEqual(self.client.get("/api/v1/kennzahlen/termintreue/").status_code, 200)

@@ -19,7 +19,7 @@ from apps.core.permissions import ModulRecht
 
 from .ergebnis import Status
 from .filter import FILTERARTEN, FilterFehler, KennzahlFilter
-from .registry import alle, berechnen, holen
+from .registry import berechnen, sichtbar
 
 
 class ErgebnisSerializer(serializers.Serializer):
@@ -93,7 +93,7 @@ class KennzahlViewSet(viewsets.ViewSet):
         responses=KennzahlSerializer(many=True))
     def list(self, request):
         f = self._filter(request)
-        kennzahlen = alle()
+        kennzahlen = sichtbar(request.user)
         auswahl = [s.strip() for s in (request.query_params.get("schluessel") or "").split(",") if s.strip()]
         if auswahl:
             bekannt = {k.schluessel for k in kennzahlen}
@@ -109,8 +109,7 @@ class KennzahlViewSet(viewsets.ViewSet):
     @extend_schema(summary="Eine Kennzahl mit Ergebnis", parameters=FILTER_PARAMETER,
                    responses=KennzahlSerializer)
     def retrieve(self, request, schluessel=None):
-        try:
-            k = holen(schluessel)
-        except KeyError:
-            raise Http404(f"Kennzahl „{schluessel}“ gibt es nicht.") from None
+        k = next((k for k in sichtbar(request.user) if k.schluessel == schluessel), None)
+        if k is None:  # unbekannt oder ohne Leserecht auf das Modul der Kennzahl
+            raise Http404(f"Kennzahl „{schluessel}“ gibt es nicht.")
         return Response(_zeile(k, self._filter(request)))

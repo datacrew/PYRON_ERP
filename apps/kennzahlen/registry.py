@@ -109,6 +109,15 @@ def holen(schluessel):
     return _REGISTRY[schluessel]
 
 
+def sichtbar(user):
+    """Kennzahlen, die der Benutzer sehen darf: Leserecht auf ``kennzahlen`` und auf das Modul der Kennzahl."""
+    from apps.core.permissions import hat_recht
+
+    if not hat_recht(user, "kennzahlen"):
+        return []
+    return [k for k in alle() if k.modul == "kennzahlen" or hat_recht(user, k.modul)]
+
+
 # ------------------------------------------------------------------ Berechnung
 
 def _status(k, f, roh):
