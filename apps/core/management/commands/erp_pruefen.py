@@ -1,6 +1,6 @@
 """Integritätsprüfung nach Wiederherstellung oder Update.
 
-Prüft: GoBD-/Sicherheitsprotokoll-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
+Prüft: GoBD-/Schichtbuch-/Sicherheitsprotokoll-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
 Archiv-PDFs), der Fibu-Buchungen und des Sicherheitsprotokolls sowie die SHA-256-Siegel aller DMS-Dateiversionen. Exit-Code 1 bei Fehlern.
 
     python manage.py erp_pruefen [--ohne-pdf]
@@ -83,6 +83,13 @@ PFLICHT_TRIGGER = {
     "kalkulation_bab_gobd": "kalkulation_babperiode",
     "kalkulation_babzeile_gobd": "kalkulation_babkostenzeile",
     "kalkulation_kalkulation_gobd": "kalkulation_kalkulation",
+    "schichtbuch_version_gobd": "schichtbuch_eintragversion",
+    "schichtbuch_eintrag_gobd": "schichtbuch_eintrag",
+    "schichtbuch_verlauf_unveraenderlich": "schichtbuch_verlauf",
+    "schichtbuch_lesebestaetigung_unveraenderlich": "schichtbuch_lesebestaetigung",
+    "schichtbuch_uebernahme_unveraenderlich": "schichtbuch_uebergabebestaetigung",
+    "schichtbuch_uebergabe_gobd": "schichtbuch_uebergabe",
+    "schichtbuch_punkt_gobd": "schichtbuch_uebergabepunkt",
 }
 
 
@@ -133,7 +140,10 @@ class Command(BaseCommand):
         from apps.core.sicherheit import kette_pruefen as sicherheit_kette
 
         anzahl_s, fs = sicherheit_kette()
-        fehler += fb + ff + fz + fs
+        from apps.schichtbuch.services import integritaet_pruefen as schichtbuch_pruefen
+
+        anzahl_sb, fsb = schichtbuch_pruefen()
+        fehler += fb + ff + fz + fs + fsb
         if not opt["ohne_pdf"]:
             from apps.dms.services import integritaet_pruefen
 
@@ -144,6 +154,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Hash-Kette Fibu-Buchungen: {anzahl_f} geprüft, {len(ff)} Fehler")
         self.stdout.write(f"Hash-Kette Korrekturprotokoll Zeiterfassung: {anzahl_z} geprüft, {len(fz)} Fehler")
         self.stdout.write(f"Hash-Kette Sicherheitsprotokoll: {anzahl_s} geprüft, {len(fs)} Fehler")
+        self.stdout.write(f"Prüfsummen Schichtübergabebuch: {anzahl_sb} geprüft, {len(fsb)} Fehler")
         if fehler:
             for f in fehler[:50]:
                 self.stderr.write(f"  FEHLER: {f}")

@@ -16,6 +16,8 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   # Zeiterfassung: Zugriffs-, Korrektur- und Löschprotokoll sind selbst unveränderliche Protokolle
                   "zeiterfassung.zugriff", "zeiterfassung.zeitkorrektur", "zeiterfassung.loeschlauf",
                   "portale.portalprotokoll",
+                  # P6 A3: Verlauf und Lesebestätigungen des Schichtbuchs sind selbst unveränderliche Protokolle
+                  "schichtbuch.verlauf", "schichtbuch.lesebestaetigung",
                   # P5 E10: eigenes Sicherheitsprotokoll; Hashes, Geheimnisse und Zähler gehören nicht ins Audit-Log
                   "core.sicherheitsprotokoll", "core.benutzersicherheit", "core.passworthistorie",
                   "core.zweifaktorgeraet", "core.wiederherstellungscode"}  # Sync-Protokolle der Marktplatz-Anbindung sind selbst ein Protokoll
