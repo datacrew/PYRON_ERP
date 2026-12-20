@@ -896,6 +896,26 @@ Neue App `apps/kennzahlen`; Details, Bestandsanalyse und Entwickleranleitung in 
   Kalendertagen (nicht Betriebskalender); Termintreue nur für Aufträge mit Endtermin; Auftragsfortschritt ist eine
   Momentaufnahme (kein historischer Stichtag); Kapazitätsauslastung und Dashboard-Zähler folgen mit A2
 
+### P6 / A2 – Konfigurierbare Produktions-Dashboards (**umgesetzt** auf Branch `feature/produktions-dashboards`)
+
+Neue App `apps/hallenmonitor` (Menü **Produktions-Dashboards**); Details und Entwickleranleitung in
+[Dashboards.md](Dashboards.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 49.
+
+- ✅ Produktionslinien mit Arbeitsplätzen; beliebig viele Monitore je Linie, Linien unabhängig konfigurierbar
+- ✅ Standard-Widgets: laufender und nächster FA (Soll/Ist, Fortschritt), Material, Kennzahlen aus der
+  Kennzahlenbibliothek (keine Parallelberechnung), Arbeitsanweisungen, fällige Prüfmittel, Wartung/Störungen
+- ✅ Konfiguration im Browser (Widgets, Layout, Filter, Schwellen, Intervall), Entwurf → Vorschau → Freigabe,
+  unveränderliche Versionen mit Wiederherstellung, Vorlagen je Linie oder für alle Linien
+- ✅ Vollbild-Anzeige mit Polling, Datenstand je Widget, sichtbarer Aktualisierungsfehler, „keine Daten“ statt 0,
+  Fehlerisolation je Widget; ohne Maschinenanbindung nutzbar
+- ✅ Keine personenbezogenen Daten; Rechte-Modul `hallenmonitor` (lesen/anlegen/aendern/freigeben/loeschen),
+  Widgets nur mit Leserecht des Quellmoduls, Profil „Hallenmonitor“ für Kiosk-Benutzer
+- ✅ Abfragebudget ≤ 15: 12 Abfragen je Anzeige/Datenabruf bei warmem Kennzahlen-Cache, p95 ≈ 22 ms; Widget-Registry erweiterbar
+  per Doku; Hilfeseite `hilfe/hallenmonitor.md`
+- offen/Grenzen: Polling statt Push (WebSocket); Prüfmittel-Zuordnung über Standorttext (kein Fremdschlüssel);
+  keine Maschinen-/BDE-Daten, keine Taktzeit- oder OEE-Anzeige; Kiosk-Anmeldung über normale Sitzung
+  (siehe INSTALLATION §49); kalter Cache bis ca. 31 Abfragen beim ersten Abruf
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

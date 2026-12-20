@@ -1861,3 +1861,25 @@ Regeln:
 - Optionaler Ergebnis-Cache nur im Django-Cache (`apps.core.cache.kennzahl`, Schlüssel mit Versionszähler
   `erp:kz:kennzahlen:version`), keine Datenbankablage; Invalidierung per `post_save`/`post_delete` der App
   `produktion`.
+
+### Produktions-Dashboards (P6 / Feature A2, `apps/hallenmonitor`)
+
+Migration `hallenmonitor/0001_initial`. Details und Entwickleranleitung in [Dashboards.md](Dashboards.md).
+
+| Tabelle | Inhalt |
+|---|---|
+| `hallenmonitor_produktionslinie` | `code` (eindeutig), `bezeichnung`, `beschreibung`, `pruefmittel_standort` (Textfilter auf `pruefmittel_pruefmittel.standort`), `aktiv` |
+| `hallenmonitor_produktionslinie_arbeitsplaetze` | M2M Linie ↔ `stammdaten_arbeitsplatz` (ein Arbeitsplatz darf in mehreren Linien sein) |
+| `hallenmonitor_monitor` | `code` (Slug, eindeutig, Teil der Anzeige-URL), `bezeichnung`, `linie_id` (PROTECT), `entwurf` (JSON), `konfiguration` (JSON, zuletzt freigegeben), `version`, `freigegeben_am/_von`, `entwurf_geaendert_am/_von`, `aktiv` |
+| `hallenmonitor_monitorversion` | `monitor_id` (CASCADE), `version`, `konfiguration` (JSON), `freigegeben_am/_von`, `kommentar`; eindeutig (`monitor`, `version`) per `hallenmonitor_version_eindeutig`; im ORM unveränderlich (nur Anlage) |
+| `hallenmonitor_vorlage` | `bezeichnung`, `linie_id` (leer = für alle Linien), `konfiguration` (JSON), `erstellt_am/_von` |
+| `hallenmonitor_arbeitsanweisung` | `titel`, `text`, `linie_id` / `arbeitsplatz_id` / `artikel_id` (mindestens eins: Check `hallenmonitor_anweisung_bezug`), `dokument_id` (DMS, SET_NULL), `gueltig_ab`, `gueltig_bis` (Check `hallenmonitor_anweisung_zeit`: bis ≥ ab), `wichtig`, `aktiv` |
+
+Die Konfiguration (JSON) enthält Widgets mit Code, Breite, Parametern und Schwellen sowie Intervall und
+Filter; sie wird beim Speichern gegen die Widget-Registry normalisiert (`apps/hallenmonitor/konfiguration.py`).
+
+Gelesene fremde Tabellen (nur lesend): `produktion_fertigungsauftrag`, `produktion_faarbeitsgang`,
+`produktion_famaterial`, `lager_bestand`, `pruefmittel_pruefmittel`, `instandhaltung_stoermeldung`,
+`instandhaltung_wartungsauftrag`, `produktion_ausfallzeit`; Kennzahlen ausschließlich über die
+Kennzahlenbibliothek (A1). Personenbezogene Felder (Mitarbeiter, Rückmeldende, Stempelungen) werden nie gelesen
+oder ausgegeben. Rechte-Modul `hallenmonitor` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
