@@ -1,0 +1,16 @@
+<table class="table table-sm mb-0 tabelle-karten">
+  <thead><tr><th>Nummer</th><th>Kategorie</th><th>Titel</th><th>Linie / AP</th><th>Zuständig</th><th>Status</th></tr></thead>
+  <tbody>{% for art, neu, e, p in punkte %}
+    <tr><td data-label="Nummer"><a href="{% url 'schichtbuch:eintrag' e.pk %}">{{ e.nummer }}</a>{% if neu %} <span class="badge text-bg-info">neu</span>{% endif %}</td>
+      {% if p %}<td data-label="Kategorie">{% include "schichtbuch/_kategorie.html" with k=p.version.kategorie %}</td>
+      <td data-label="Titel">{{ p.version.titel }} <span class="text-muted small">v{{ p.version.version }}</span></td>
+      <td data-label="Linie / AP">{{ p.version.linie.code|default:"" }} {{ p.version.arbeitsplatz.code|default:"" }}</td>
+      <td data-label="Zuständig">{{ p.verantwortlich|default:"–" }}</td>
+      <td data-label="Status">{% include "schichtbuch/_status.html" with s=p.status %}</td>
+      {% else %}<td data-label="Kategorie">{% include "schichtbuch/_kategorie.html" with k=e.aktuelle_version.kategorie %}</td>
+      <td data-label="Titel">{{ e.aktuelle_version.titel }}</td>
+      <td data-label="Linie / AP">{{ e.aktuelle_version.linie.code|default:"" }} {{ e.aktuelle_version.arbeitsplatz.code|default:"" }}</td>
+      <td data-label="Zuständig">{% if e.verantwortlich %}{{ e.verantwortlich.get_full_name|default:e.verantwortlich.username }}{% else %}–{% endif %}</td>
+      <td data-label="Status">{% include "schichtbuch/_status.html" with s=e.status %}</td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="6" class="text-muted small">Keine Punkte.</td></tr>{% endfor %}</tbody>
+</table>

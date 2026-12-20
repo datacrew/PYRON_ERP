@@ -19,3 +19,14 @@ class SchichtbuchConfig(AppConfig):
     label = "schichtbuch"
     verbose_name = "Schichtübergabebuch"
     default_auto_field = "django.db.models.BigAutoField"
+    erp_modul = {
+        "code": "schichtbuch",
+        "name": "Schichtübergabebuch",
+        "beschreibung": "Schichtbuch je Produktionslinie, Arbeitsplatz und Schicht: Störungen, Material, Qualität, "
+                        "offene Aufgaben und Informationen mit Zuständigkeit, Bearbeitungsstatus und optionaler "
+                        "Lesebestätigung; unveränderliche Einträge mit Korrekturversionen und Schichtübergaben",
+        "icon": "bi-journal-check",
+        "reihenfolge": 29,
+        "url_name": "schichtbuch:index",
+        "geplant": [],
+    }

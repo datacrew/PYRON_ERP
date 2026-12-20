@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Schichtübergabe {{ u.nummer|default:"Entwurf" }}{% endblock %}
+{% block content %}
+{% include "schichtbuch/_kopf.html" with ueberschrift="Schichtübergabe" %}
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <h2 class="h5 mb-0">{{ u.nummer|default:"Entwurf" }}</h2>
+    {% if u.ist_abgeschlossen %}<span class="badge text-bg-success">Übergeben {{ u.abgeschlossen_am|date:"d.m.Y H:i" }}</span>{% else %}<span class="badge text-bg-warning">Entwurf – Vorschau mit aktuellem Stand</span>{% endif %}
+  </div>
+  <dl class="row small mb-0">
+    <dt class="col-sm-3">Übergebende Schicht</dt><dd class="col-sm-9">{{ u.schicht.bezeichnung }}, {{ u.datum|date:"d.m.Y" }}</dd>
+    <dt class="col-sm-3">Folgeschicht</dt><dd class="col-sm-9">{% if folgeschicht %}{{ folgeschicht.bezeichnung }}, {{ folgedatum|date:"d.m.Y" }}{% else %}–{% endif %}</dd>
+    <dt class="col-sm-3">Produktionslinie</dt><dd class="col-sm-9">{% if u.linie %}{{ u.linie.code }} {{ u.linie.bezeichnung }}{% else %}alle Linien{% endif %}</dd>
+    <dt class="col-sm-3">Erledigte Punkte seit</dt><dd class="col-sm-9">{{ seit|date:"d.m.Y H:i" }}</dd>
+    {% if u.bemerkung %}<dt class="col-sm-3">Bemerkung</dt><dd class="col-sm-9" style="white-space:pre-wrap">{{ u.bemerkung }}</dd>{% endif %}
+    <dt class="col-sm-3">Erstellt</dt><dd class="col-sm-9">{% if u.erstellt_von %}{{ u.erstellt_von.get_full_name|default:u.erstellt_von.username }}{% else %}–{% endif %} {{ u.erstellt_am|date:"d.m.Y H:i" }}</dd>
+    {% if u.ist_abgeschlossen %}<dt class="col-sm-3">Übergeben von</dt><dd class="col-sm-9">{% if u.abgeschlossen_von %}{{ u.abgeschlossen_von.get_full_name|default:u.abgeschlossen_von.username }}{% else %}–{% endif %}</dd>
+    <dt class="col-sm-3">Prüfsumme</dt><dd class="col-sm-9"><code class="small">{{ u.pruefsumme|truncatechars:20 }}</code></dd>{% endif %}
+  </dl>
+</div>
+<div class="card-footer d-flex flex-wrap gap-2">
+  {% if not u.ist_abgeschlossen and anlegen %}
+    <form method="post" action="{% url 'schichtbuch:uebergabe_abschliessen' u.pk %}" onsubmit="return confirm('Übergabe abschließen? Danach ist sie unveränderlich.')">{% csrf_token %}<button class="btn btn-sm btn-primary"><i class="bi bi-send-check"></i> Übergabe abschließen</button></form>
+    <form method="post" action="{% url 'schichtbuch:uebergabe_loeschen' u.pk %}" onsubmit="return confirm('Entwurf löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Entwurf löschen</button></form>
+    {% if u.linie %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'schichtbuch:eintrag_neu' %}?linie={{ u.linie_id }}"><i class="bi bi-plus-lg"></i> Punkt ergänzen</a>{% endif %}
+  {% endif %}
+  {% if u.ist_abgeschlossen %}
+    {% if selbst_uebernommen %}<span class="badge text-bg-success align-self-center"><i class="bi bi-check2"></i> von Ihnen übernommen</span>
+    {% else %}<form method="post" action="{% url 'schichtbuch:uebergabe_uebernehmen' u.pk %}">{% csrf_token %}<button class="btn btn-sm btn-success"><i class="bi bi-hand-thumbs-up"></i> Übernahme bestätigen</button></form>{% endif %}
+  {% endif %}
+</div></div>
+{% if ausgeblendet %}<div class="alert alert-secondary py-2 small">{{ ausgeblendet }} Punkt{{ ausgeblendet|pluralize:"e" }} anderer Produktionslinien ausgeblendet (Ihnen nicht zugeordnet).</div>{% endif %}
+<div class="card mb-3"><div class="card-header py-1"><i class="bi bi-hourglass-split"></i> Offen – an die Folgeschicht ({{ offen|length }})</div>
+  {% include "schichtbuch/_punkte.html" with punkte=offen %}</div>
+<div class="card mb-3"><div class="card-header py-1"><i class="bi bi-check2-all"></i> In der Schicht erledigt ({{ erledigt|length }})</div>
+  {% include "schichtbuch/_punkte.html" with punkte=erledigt %}</div>
+{% if u.ist_abgeschlossen %}
+<div class="card mb-3"><div class="card-header py-1">Übernommen von</div>
+  <ul class="list-group list-group-flush small">{% for b in bestaetigungen %}<li class="list-group-item py-1">{% if b.benutzer %}{{ b.benutzer.get_full_name|default:b.benutzer.username }}{% else %}–{% endif %} <span class="text-muted">{{ b.zeitpunkt|date:"d.m.Y H:i" }}</span></li>{% empty %}<li class="list-group-item py-1 text-muted">Noch nicht übernommen.</li>{% endfor %}</ul></div>
+{% endif %}
+{% endblock %}
