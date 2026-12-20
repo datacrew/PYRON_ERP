@@ -66,6 +66,7 @@ from apps.vertraege.api import (KennzahlenView as VTKennzahlenView, VertragProto
                                 VertragsfristViewSet, VertragViewSet)
 from apps.kalkulation.api import (BABPeriodeViewSet, KalkulationViewSet, KostenartViewSet, KostenstelleViewSet,
                                   LeistungViewSet, SchluesselViewSet, StundensatzViewSet, ZuschlagssatzViewSet)
+from apps.kennzahlen.api import KennzahlViewSet
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 router = DefaultRouter()
@@ -172,6 +173,7 @@ router.register("kalkulation/bab", BABPeriodeViewSet, basename="kalkulation-bab"
 router.register("kalkulation/zuschlagssaetze", ZuschlagssatzViewSet, basename="kalkulation-zuschlagssatz")
 router.register("kalkulation/stundensaetze", StundensatzViewSet, basename="kalkulation-stundensatz")
 router.register("kalkulation/kalkulationen", KalkulationViewSet, basename="kalkulation-kalkulation")
+router.register("kennzahlen", KennzahlViewSet, basename="kennzahl")
 router.register("bestaende", BestandViewSet, basename="bestand")
 router.register("lagerbewegungen", LagerbewegungViewSet, basename="lagerbewegung")
 router.register("lagerorte", LagerortViewSet, basename="lagerort")

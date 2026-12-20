@@ -268,6 +268,8 @@ def seiten(page, basis):
             if href.rstrip("/").split("/")[-1].isdigit():
                 liste.append(href)
                 break
+    # Kennzahlen (A1): Übersicht mit Definitionen und Probeberechnung
+    liste += ["/kennzahlen/", "/kennzahlen/?von=2026-01-01&bis=2026-12-31"]
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):

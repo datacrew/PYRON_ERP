@@ -14379,6 +14379,131 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/kennzahlen/:
+    get:
+      operationId: kennzahlen_list
+      description: Kennzahlen mit Definition und Live-Ergebnis (gleiche Filter + gleicher
+        Datenstand ⇒ gleiches Ergebnis).
+      summary: Kennzahlen mit Ergebnis
+      parameters:
+      - in: query
+        name: arbeitsplatz
+        schema:
+          type: integer
+        description: ID des Arbeitsplatzes (Produktionslinie/Arbeitsplatz)
+      - in: query
+        name: artikel
+        schema:
+          type: integer
+        description: ID des Erzeugnisses
+      - in: query
+        name: auftrag
+        schema:
+          type: integer
+        description: ID des Fertigungsauftrags
+      - in: query
+        name: bis
+        schema:
+          type: string
+        description: 'Zeitraum bis einschließlich (JJJJ-MM-TT), Standard: Stichtag'
+      - in: query
+        name: schluessel
+        schema:
+          type: string
+        description: Nur diese Kennzahlen (Komma-getrennt)
+      - name: seite
+        required: false
+        in: query
+        description: 'Seitennummer ab 1 (Alias: page; „letzte“ für die letzte Seite).'
+        schema:
+          type: integer
+      - name: seitengroesse
+        required: false
+        in: query
+        description: 'Einträge je Seite, Standard 50, höchstens 500 (Alias: page_size).'
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      - in: query
+        name: stichtag
+        schema:
+          type: string
+        description: 'Bezugstag (JJJJ-MM-TT), Standard: heute'
+      - in: query
+        name: von
+        schema:
+          type: string
+        description: 'Zeitraum ab (JJJJ-MM-TT), Standard: 29 Tage vor „bis“'
+      tags:
+      - kennzahlen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedKennzahlList'
+          description: ''
+  /api/v1/kennzahlen/{schluessel}/:
+    get:
+      operationId: kennzahlen_retrieve
+      description: Kennzahlen mit Definition und Live-Ergebnis (gleiche Filter + gleicher
+        Datenstand ⇒ gleiches Ergebnis).
+      summary: Eine Kennzahl mit Ergebnis
+      parameters:
+      - in: query
+        name: arbeitsplatz
+        schema:
+          type: integer
+        description: ID des Arbeitsplatzes (Produktionslinie/Arbeitsplatz)
+      - in: query
+        name: artikel
+        schema:
+          type: integer
+        description: ID des Erzeugnisses
+      - in: query
+        name: auftrag
+        schema:
+          type: integer
+        description: ID des Fertigungsauftrags
+      - in: query
+        name: bis
+        schema:
+          type: string
+        description: 'Zeitraum bis einschließlich (JJJJ-MM-TT), Standard: Stichtag'
+      - in: path
+        name: schluessel
+        schema:
+          type: string
+          pattern: ^[a-z0-9_]+$
+        required: true
+      - in: query
+        name: stichtag
+        schema:
+          type: string
+        description: 'Bezugstag (JJJJ-MM-TT), Standard: heute'
+      - in: query
+        name: von
+        schema:
+          type: string
+        description: 'Zeitraum ab (JJJJ-MM-TT), Standard: 29 Tage vor „bis“'
+      tags:
+      - kennzahlen
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Kennzahl'
+          description: ''
   /api/v1/konten/:
     get:
       operationId: konten_list
@@ -33933,6 +34058,54 @@ components:
         * `API_ABGEL` - API-Anmeldung abgelehnt
         * `TOKEN` - API-Token abgerufen
         * `RICHTLINIE` - Sicherheitsrichtlinie geändert
+    Ergebnis:
+      type: object
+      properties:
+        wert:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          nullable: true
+          description: Gerundeter Wert; null bei „zu wenig Daten“ oder „Fehler“ (nie
+            0)
+        status:
+          $ref: '#/components/schemas/ErgebnisStatusEnum'
+        status_text:
+          type: string
+        datenstand:
+          type: string
+          format: date-time
+          nullable: true
+          description: Zeitpunkt des jüngsten Datensatzes
+        basis:
+          type: integer
+          description: Anzahl einbezogener Datensätze
+        mindestdatenbasis:
+          type: integer
+        filter:
+          type: object
+          additionalProperties: {}
+        hinweise:
+          type: array
+          items:
+            type: string
+        details:
+          type: object
+          additionalProperties: {}
+        berechnet_am:
+          type: string
+          format: date-time
+      required:
+      - basis
+      - berechnet_am
+      - datenstand
+      - details
+      - filter
+      - hinweise
+      - mindestdatenbasis
+      - status
+      - status_text
+      - wert
     ErgebnisEnum:
       enum:
       - ABGESTIMMT
@@ -33942,6 +34115,18 @@ components:
         * `` - –
         * `ABGESTIMMT` - Abgestimmt
         * `DIFFERENZ` - Mit Differenz abgeschlossen
+    ErgebnisStatusEnum:
+      enum:
+      - GUELTIG
+      - ZU_WENIG_DATEN
+      - VERALTET
+      - FEHLER
+      type: string
+      description: |-
+        * `GUELTIG` - gültig
+        * `ZU_WENIG_DATEN` - zu wenig Daten
+        * `VERALTET` - veraltet
+        * `FEHLER` - Fehler
     Erledigen:
       type: object
       properties:
@@ -34705,6 +34890,18 @@ components:
       required:
       - angelegt
       - uebersprungen
+    FilterEnum:
+      enum:
+      - zeitraum
+      - arbeitsplatz
+      - artikel
+      - auftrag
+      type: string
+      description: |-
+        * `zeitraum` - zeitraum
+        * `arbeitsplatz` - arbeitsplatz
+        * `artikel` - artikel
+        * `auftrag` - auftrag
     ForderungEnum:
       enum:
       - KEINE
@@ -37833,6 +38030,55 @@ components:
         * `AMAZON` - Amazon (Selling Partner API)
         * `EBAY` - eBay (Sell Fulfillment/Inventory API)
         * `REST` - Generische REST-Schnittstelle
+    Kennzahl:
+      type: object
+      properties:
+        schluessel:
+          type: string
+        name:
+          type: string
+        bereich:
+          type: string
+        beschreibung:
+          type: string
+        formel:
+          type: string
+        datenquelle:
+          type: string
+        einheit:
+          type: string
+        filter:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilterEnum'
+        mindestdatenbasis:
+          type: integer
+        basis_einheit:
+          type: string
+        aktualitaet:
+          type: string
+        veraltet_nach_tagen:
+          type: integer
+          nullable: true
+        nachkommastellen:
+          type: integer
+        ergebnis:
+          $ref: '#/components/schemas/Ergebnis'
+      required:
+      - aktualitaet
+      - basis_einheit
+      - bereich
+      - beschreibung
+      - datenquelle
+      - einheit
+      - ergebnis
+      - filter
+      - formel
+      - mindestdatenbasis
+      - nachkommastellen
+      - name
+      - schluessel
+      - veraltet_nach_tagen
     Kennzahlen:
       type: object
       properties:
@@ -41622,6 +41868,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Kanal'
+    PaginatedKennzahlList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?seite=2
+        seite:
+          type: integer
+          example: 1
+          description: Aktuelle Seite (ab 1)
+        seiten:
+          type: integer
+          example: 3
+          description: Anzahl Seiten
+        seitengroesse:
+          type: integer
+          example: 50
+          description: Einträge je Seite
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Kennzahl'
     PaginatedKennzahlenList:
       type: object
       required:
