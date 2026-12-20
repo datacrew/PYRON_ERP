@@ -1883,3 +1883,31 @@ Gelesene fremde Tabellen (nur lesend): `produktion_fertigungsauftrag`, `produkti
 `instandhaltung_wartungsauftrag`, `produktion_ausfallzeit`; Kennzahlen ausschließlich über die
 Kennzahlenbibliothek (A1). Personenbezogene Felder (Mitarbeiter, Rückmeldende, Stempelungen) werden nie gelesen
 oder ausgegeben. Rechte-Modul `hallenmonitor` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
+
+### Schichtübergabebuch (P6 / Feature A3, `apps/schichtbuch`)
+
+Migrationen `schichtbuch/0001_initial` (Tabellen), `0002_gobd_trigger` (Trigger), `0003_grunddaten`
+(Nummernkreise, Standardschichten). Details und Entwickleranleitung in [Schichtbuch.md](Schichtbuch.md).
+
+| Tabelle | Inhalt |
+|---|---|
+| `schichtbuch_schicht` | `code` (eindeutig), `bezeichnung`, `beginn`, `ende` (Ende < Beginn = Folgetag; Check `schichtbuch_schicht_dauer`: beginn ≠ ende), `reihenfolge` (bestimmt die Folgeschicht), `aktiv` |
+| `schichtbuch_linienzuordnung` | `benutzer_id` ↔ `linie_id` (`hallenmonitor_produktionslinie`, beide CASCADE); eindeutig per `schichtbuch_zuordnung_eindeutig`; Grundlage der Sichtbarkeit |
+| `schichtbuch_eintrag` | `nummer` (SB-JJJJ-xxxxx, eindeutig, leer bis zur ersten Freigabe), `status` (OFFEN/IN_ARBEIT/ERLEDIGT, Index `schichtbuch_eintrag_status`), `verantwortlich_id`, `erledigt_am`, `aktuelle_version_id` (gültige freigegebene Version), `angelegt_am/_von`, `freigegeben_am` |
+| `schichtbuch_eintragversion` | `eintrag_id`, `version`, `vorgaenger_id` (Korrektur → Vorgängerversion), `status` (ENTWURF/FREIGEGEBEN), `kategorie` (STOERUNG/MATERIAL/QUALITAET/AUFGABE/INFO), `titel`, `text`, `datum` (Schichtdatum), `schicht_id`, `linie_id`, `arbeitsplatz_id`, `fertigungsauftrag_id`, `wartungsauftrag_id`, `stoermeldung_id` (alle PROTECT, optional), `lesebestaetigung`, `korrekturgrund`, `erstellt_am/_von`, `freigegeben_am/_von`, `pruefsumme` (SHA-256); eindeutig (`eintrag`, `version`); höchstens ein Entwurf je Eintrag (`schichtbuch_ein_entwurf`) |
+| `schichtbuch_verlauf` | `eintrag_id`, `zeitpunkt`, `benutzer_id`, `art` (FREIGEGEBEN/KORRIGIERT/STATUS/ZUSTAENDIG/KOMMENTAR/GELESEN), `version`, `alt`, `neu`, `text`; nur Anlage |
+| `schichtbuch_lesebestaetigung` | `version_id`, `benutzer_id`, `zeitpunkt`; eindeutig je Version und Benutzer; nur Anlage |
+| `schichtbuch_uebergabe` | `nummer` (SU-JJJJ-xxxxx), `datum`, `schicht_id`, `linie_id` (leer = linienübergreifend), `folgeschicht_id`, `folgedatum`, `bemerkung`, `status` (ENTWURF/ABGESCHLOSSEN), `seit`, `inhalt` (kanonisches JSON), `pruefsumme` (SHA-256 über `inhalt`), `erstellt_am/_von`, `abgeschlossen_am/_von`; eindeutig (`datum`, `schicht`, `linie`) mit `nulls_distinct=False` |
+| `schichtbuch_uebergabepunkt` | `uebergabe_id`, `eintrag_id`, `version_id`, `art` (OFFEN/ERLEDIGT), `neu`, `status` und `verantwortlich` (Name) zum Zeitpunkt der Übergabe |
+| `schichtbuch_uebergabebestaetigung` | `uebergabe_id`, `benutzer_id`, `zeitpunkt` (Übernahme durch die Folgeschicht); eindeutig je Übergabe und Benutzer; nur Anlage |
+
+PostgreSQL-Trigger (geprüft von `erp_pruefen`): `schichtbuch_version_gobd` (freigegebene Versionen unveränderlich,
+Prüfsumme bei Freigabe), `schichtbuch_eintrag_gobd` (kein Löschen nach Freigabe, Nummer fest),
+`schichtbuch_verlauf_unveraenderlich`, `schichtbuch_lesebestaetigung_unveraenderlich`,
+`schichtbuch_uebernahme_unveraenderlich`, `schichtbuch_uebergabe_gobd` (abgeschlossene Übergaben unveränderlich,
+Prüfsumme bei Abschluss), `schichtbuch_punkt_gobd` (Punkte abgeschlossener Übergaben fest).
+
+Nummernkreise in `core_nummernkreis`: `SCHICHTBUCH` (Präfix SB-, jahresbezogen) und `SCHICHTUEBERGABE` (SU-,
+jahresbezogen); Vergabe ausschließlich über `apps.core.nummernkreise`. Rechte-Modul `schichtbuch` (Zeile in
+`core_modul` per Modulabgleich bei `migrate`). Es werden keine personenbezogenen Auswertungen gespeichert oder
+berechnet.

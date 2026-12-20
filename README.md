@@ -2237,6 +2237,25 @@ Kennzahlenbibliothek (A1, keine eigene Berechnung), Arbeitsanweisungen, fällige
 - Neue Widgets registrieren: [docs/Dashboards.md](docs/Dashboards.md); Hilfe: `hilfe/hallenmonitor.md`;
   Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 49.
 
+### Schichtübergabebuch (P6 / Feature A3, `apps/schichtbuch`, Menü **Schichtübergabebuch**)
+
+Strukturierte Übergabe offener Punkte, Störungen und Besonderheiten an die Folgeschicht – je Produktionslinie (aus
+A2), Arbeitsplatz oder Schicht.
+
+- Einträge mit Kategorie (Störung, Material, Qualität, offene Aufgabe, Information), Zuständigkeit,
+  Bearbeitungsstatus und optionaler Lesebestätigung; Verknüpfung zu Fertigungsaufträgen, Wartungsaufträgen und
+  Störmeldungen.
+- Entwurf → Freigabe mit Nummer `SB-JJJJ-xxxxx`; danach unveränderlich (GoBD-analog, Datenbank-Trigger mit
+  SHA-256-Prüfsumme). Korrekturen als neue Version mit Verweis auf den Vorgänger und Korrekturgrund.
+- Status-, Zuständigkeits- und Lesebestätigungsänderungen sowie Kommentare im unveränderlichen Verlauf.
+- Schichtübergabe (`SU-JJJJ-xxxxx`): offene und seit der letzten Übergabe erledigte Punkte werden festgeschrieben,
+  Folgeschicht automatisch bestimmt, Übernahme durch die Folgeschicht bestätigt.
+- Sichtbarkeit: Schichtleitung (Recht `freigeben`) sieht alle Linien, alle anderen ihre Linien (Linienzuordnungen),
+  linienlose sowie eigene und zugewiesene Punkte. Keine Auswertungen je Person.
+- Standardschichten Früh/Spät/Nacht (06/14/22 Uhr), pflegbar; `erp_pruefen` prüft Trigger und Prüfsummen.
+- Entwicklerdoku: [docs/Schichtbuch.md](docs/Schichtbuch.md); Hilfe: `hilfe/schichtuebergabebuch.md`;
+  Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 50.
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)
@@ -2514,6 +2533,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - [docs/ROADMAP.md](docs/ROADMAP.md) – Phasen 2–6 und DMS (erledigt), nächste Schritte für den Produktivbetrieb
 - [docs/Kennzahlen.md](docs/Kennzahlen.md) – Kennzahlenbibliothek: Bestandsanalyse, Definitionen, Entwickleranleitung
 - [docs/Dashboards.md](docs/Dashboards.md) – Produktions-Dashboards/Hallenmonitor: Aufbau, Konfiguration, neue Widgets
+- [docs/Schichtbuch.md](docs/Schichtbuch.md) – Schichtübergabebuch: Datenmodell, Sichtbarkeit, GoBD-Schutz, Übergabelogik
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)
 
 ## Bekannte Grenzen (Stand Phase 6 + DMS + E-Mail)

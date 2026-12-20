@@ -2873,3 +2873,71 @@ Hinweise:
 - **Datenschutz:** Keine Mitarbeiternamen, Melder, Verantwortlichen oder Leistungsgrade auf dem Monitor.
 - **Grenzen:** Aktualisierung per Abfrage im Intervall (15–3600 s, kein WebSocket); Prüfmittel nur über den
   Standorttext zugeordnet; Kennzahlen je Arbeitsplatz für höchstens 8 Arbeitsplätze je Widget.
+
+## 50. Schichtübergabebuch (P6 / Feature A3)
+
+Die neue App **Schichtübergabebuch** (`apps/schichtbuch`, Menü **Schichtübergabebuch**, `/schichtbuch/`) hält
+offene Punkte, Störungen und Besonderheiten je Produktionslinie (aus §49), Arbeitsplatz oder Schicht fest und
+übergibt sie strukturiert an die Folgeschicht. Einträge haben eine Kategorie (Störung, Material, Qualität, offene
+Aufgabe, Information), Zuständigkeit, Bearbeitungsstatus und optional eine Lesebestätigung und lassen sich mit
+Fertigungsaufträgen, Wartungsaufträgen und Störmeldungen verknüpfen. Nach der Freigabe sind Einträge unveränderlich
+(GoBD-analog); Korrekturen entstehen als neue Version mit Verweis auf den Vorgänger.
+Entwicklerdoku: `docs/Schichtbuch.md`, Anwenderhilfe: `hilfe/schichtuebergabebuch.md`.
+
+**Drei Migrationen** (`schichtbuch.0001_initial` – nur neue Tabellen `schichtbuch_*`; `0002_gobd_trigger` – sieben
+PostgreSQL-Trigger; `0003_grunddaten` – Nummernkreise `SCHICHTBUCH` (SB-) und `SCHICHTUEBERGABE` (SU-) sowie die
+Schichten Früh 06–14, Spät 14–22, Nacht 22–06), **keine neuen `.env`-Variablen, keine neuen Pakete, keine neuen
+API-Endpunkte** (`docs/schema.yml` unverändert). Vorhandene Nummernkreise oder Schichten mit gleichem Code werden
+nicht überschrieben. Das Rechte-Modul **Schichtübergabebuch** (`schichtbuch`) legt der Modulabgleich beim `migrate`
+an. `erp_grunddaten` (bzw. `erp_profile`) ergänzt die Rechte in den Standardprofilen:
+
+| Profil | Rechte *Schichtübergabebuch* |
+|---|---|
+| Administrator, Fertigungsleitung | alle |
+| Leitung | lesen, freigeben |
+| Produktion, Instandhaltung, Qualitätsbeauftragter | lesen, anlegen, ändern |
+| Nur Lesen | lesen |
+| Terminal, Hallenmonitor | keine |
+
+Das Recht **Freigeben** kennzeichnet die **Schichtleitung**: Sie sieht alle Linien und pflegt Schichten und
+Linienzuordnungen. Bereits bearbeitete Profile ggf. unter **Verwaltung → Benutzer & Rechte** ergänzen.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen
+```
+
+Einrichtung nach dem Update:
+
+1. **Schichtübergabebuch → Schichten:** Schichtzeiten an den Betrieb anpassen (Ende vor Beginn = endet am Folgetag).
+   Die **Reihenfolge** bestimmt die Folgeschicht; nach der letzten aktiven Schicht folgt die erste am nächsten Tag.
+   Nicht benötigte Schichten auf inaktiv setzen statt löschen.
+2. **Schichtübergabebuch → Linienzuordnungen:** Benutzer den Produktionslinien zuordnen, die sie betreuen. Ohne
+   Zuordnung sehen Benutzer ohne Schichtleitungsrecht nur linienlose, eigene und ihnen zugewiesene Punkte.
+3. **`erp_pruefen`:** Die Ausgabe muss die sieben neuen Trigger `schichtbuch_*` als aktiv melden und die Zeile
+   „Prüfsummen Schichtübergabebuch: n geprüft, 0 Fehler“ enthalten.
+
+Hinweise:
+
+- **GoBD-analog:** Freigegebene Eintragsversionen, abgeschlossene Übergaben samt Punkten, Verlauf,
+  Lesebestätigungen und Übernahmen sind per Datenbank-Trigger gegen Änderung und Löschung gesperrt; Versionen und
+  Übergaben tragen eine SHA-256-Prüfsumme. Die Trigger nicht deaktivieren. Ein Restore aus der Datensicherung
+  (§6) übernimmt sie mit.
+- **Bearbeitungsstand:** Status und Zuständigkeit eines Eintrags bleiben änderbar; jede Änderung landet mit altem
+  und neuem Wert im unveränderlichen Verlauf.
+- **Datenschutz:** Namen nur für Ersteller, Zuständige, Lesebestätigungen und Übernahmen. Keine Auswertungen je
+  Person. Für den Betriebsrat ggf. in der Verfahrensdokumentation ergänzen.
+- **Grenzen:** keine Benachrichtigung per E-Mail oder Push, kein Druck/PDF der Übergabe, keine REST-API; Schichten
+  sind unabhängig vom Schichtmodell der Kapazitätsplanung; keine Personalplanung; Störmeldungen werden ohne
+  Detailseite verlinkt; Trigger nur für PostgreSQL.
