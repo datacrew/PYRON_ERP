@@ -1,6 +1,6 @@
 """Integritätsprüfung nach Wiederherstellung oder Update.
 
-Prüft: GoBD-/Schichtbuch-/Personal-/Qualifikations-/Schichtplanungs-/Lohnvorbereitungs-/KI-Protokoll-/Sicherheitsprotokoll-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
+Prüft: GoBD-/Schichtbuch-/Personal-/Qualifikations-/Schichtplanungs-/Lohnvorbereitungs-/KI-Protokoll-/MCP-/Sicherheitsprotokoll-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
 Archiv-PDFs), der Fibu-Buchungen und des Sicherheitsprotokolls sowie die SHA-256-Siegel aller DMS-Dateiversionen. Exit-Code 1 bei Fehlern.
 
     python manage.py erp_pruefen [--ohne-pdf]
@@ -112,6 +112,9 @@ PFLICHT_TRIGGER = {
     "lohnvorbereitung_personenergebnis_gobd": "lohnvorbereitung_personenergebnis",
     "lohnvorbereitung_uebergabe_unveraenderlich": "lohnvorbereitung_uebergabe",
     "lohnvorbereitung_protokoll_unveraenderlich": "lohnvorbereitung_lohnprotokoll",
+    # P6 B3: MCP-Protokoll unveränderlich, MCP-Zugänge nie löschbar und nach Widerruf unveränderlich
+    "mcp_protokoll_unveraenderlich": "mcp_mcpprotokoll",
+    "mcp_zugang_widerruf_endgueltig": "mcp_mcpzugang",
 }
 
 

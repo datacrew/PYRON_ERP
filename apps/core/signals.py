@@ -22,6 +22,8 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   "ki.kiprotokoll",
                   # P6 B2: das Anfrageprotokoll des KI-Assistenten ist selbst ein unveränderliches Protokoll
                   "assistent.assistentanfrage",
+                  # P6 B3: das MCP-Protokoll ist selbst ein unveränderliches Protokoll
+                  "mcp.mcpprotokoll",
                   # P6 C1: Personaldaten haben ein eigenes unveränderliches Personalprotokoll (Hash-Kette, Entgelt nur
                   # mit Recht „personal_entgelt“ sichtbar) – keine zweite Kopie im allgemein lesbaren Audit-Log
                   "personal.personalprotokoll", "personal.personalakte", "personal.vertragsstand",
@@ -42,7 +44,7 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   "core.sicherheitsprotokoll", "core.benutzersicherheit", "core.passworthistorie",
                   "core.zweifaktorgeraet", "core.wiederherstellungscode"}  # Sync-Protokolle der Marktplatz-Anbindung sind selbst ein Protokoll
 IGNORIERTE_FELDER = {"last_login", "letzte_synchronisation", "letzte_anmeldung"}  # reine Zeitstempel je Anmeldung
-MASKIERTE_FELDER = {"password", "passwort", "token_hash", "geheimnis", "code_hash", "passwort_hash"}  # Portalbenutzer (P5 E8)
+MASKIERTE_FELDER = {"password", "passwort", "token_hash", "token_sha256", "geheimnis", "code_hash", "passwort_hash"}  # Portalbenutzer (P5 E8)
 
 
 def _verfolgt(sender):
