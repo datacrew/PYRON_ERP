@@ -3406,3 +3406,115 @@ Hinweise:
 - **Grenzen:** keine Schichtplanung (C3 nutzt später `services.abdeckung`/`status_am`), keine Sperre am Terminal,
   keine automatischen E-Mails an Mitarbeiter (Hinweise auf Startseite und in der Fristenübersicht), keine Wirksamkeits-
   kontrolle/E-Learning, keine REST-API, keine Löschung nach Austritt, Trigger nur für PostgreSQL.
+
+
+## 56. Schicht- und Personalplanung (P6 / Feature C3)
+
+Die neue App **Schichtplanung** (`apps/schichtplanung`, Menü **Schichtplanung**, `/schichtplanung/`) plant Personal je
+**Produktionslinie** (aus dem Hallenmonitor) und **Schicht** (Früh/Spät/Nacht aus dem Schichtübergabebuch, Feature A3):
+**Besetzungsbedarf** (Mindestbesetzung je Linie/Schicht, optional je Arbeitsplatz und Wochentag), **Schichtmodelle**
+(wiederkehrende Folgen, z. B. Wechselschicht) mit **Zuordnungen** je Person, **Schichtpläne** mit dem Ablauf
+*erstellen → prüfen → freigeben* (Versionen, unveränderlich nach Freigabe), **Warnungen** (Mindestbesetzung,
+Arbeitszeitgesetz mit Paragraph, Abwesenheit, Doppeleinsatz, Pflichtqualifikation aus C2), **Abwesenheiten** mit
+Antrag und Genehmigung, **Schichttausch** mit Freigabe, den **Soll/Ist-Vergleich** gegen die Zeiterfassung (nur
+zusammengefasst je Tag und Schicht), ein **unveränderliches Schichtplanprotokoll** (Hash-Kette) und den
+Mitarbeiterbereich **Mein Dienstplan** (`/schichtplanung/mein/`, nur lesend, ohne Modulrecht). Anwenderhilfe:
+`hilfe/schichtplanung.md`; Datenmodell: `docs/DATENMODELL.md`, Abschnitt „Schicht- und Personalplanung".
+
+**Migrationen:** `schichtplanung.0001_initial` (Tabellen `schichtplanung_bedarf`, `schichtplanung_schichtmodell`,
+`schichtplanung_modellzuordnung`, `schichtplanung_plan`, `schichtplanung_einsatz`, `schichtplanung_abwesenheit`,
+`schichtplanung_tausch`, `schichtplanung_schichtplanprotokoll`), `schichtplanung.0002_gobd_trigger` (PostgreSQL-Trigger
+`schichtplanung_plan_gobd`, `schichtplanung_einsatz_gobd`, `schichtplanung_protokoll_unveraenderlich`; `erp_pruefen`
+prüft sie als Pflicht-Trigger, danach **93 Pflicht-Trigger**, außerdem Hash-Kette und Plan-Prüfsummen) und
+`schichtplanung.0003_grunddaten` (Nummernkreis `SCHICHTPLAN` „SP-", jahresbezogen; drei Beispiel-Schichtmodelle, nur
+wenn noch keine Modelle existieren und die Schichten `F`/`S`/`N` vorhanden sind). `erp_grunddaten` ergänzt den
+Nummernkreis ebenfalls. Abhängigkeiten: `schichtbuch` (Schichten), `hallenmonitor` (Linien), `stammdaten`
+(Mitarbeiter, Arbeitsplätze), `zeiterfassung` (Soll/Ist, Paragraphen der ArbZG-Regeln); `qualifikationen` (C2) wird
+nur genutzt, wenn installiert. Die zusätzliche App `apps.schichtplanung_abwesenheit` hat keine Tabellen, sie
+registriert nur das eigene Rechte-Modul. **Keine neuen Pakete**, **keine neuen API-Endpunkte** (`docs/schema.yml`
+unverändert), **keine neuen `.env`-Variablen** (Feiertage über das bestehende `ERP_FEIERTAGE_LAND`).
+
+**Beispiel-Schichtmodelle (Standardwerte, vom Betrieb zu prüfen):**
+
+| Code | Bezeichnung | Folge |
+|---|---|---|
+| `F5` | Tagdienst Früh (Mo–Fr) | 1 Woche: F F F F F – – |
+| `WS2` | Wechselschicht Früh/Spät (2 Wochen) | Woche 1 Früh, Woche 2 Spät, jeweils Mo–Fr |
+| `3S` | Dreischicht Früh/Spät/Nacht (3 Wochen, Mo–Fr) | Woche 1 Früh, Woche 2 Spät, Woche 3 Nacht |
+
+Ein **Besetzungsbedarf** wird nicht vorbelegt; die Mindestbesetzung legt der Betrieb je Linie und Schicht selbst fest.
+
+Die Rechte-Module *Schichtplanung* (`schichtplanung`) und *Schichtplanung – Abwesenheiten*
+(`schichtplanung_abwesenheit`) legt der Modulabgleich beim `migrate` an; `erp_grunddaten` (bzw. `erp_profile`)
+ergänzt die Profile. Beide sind personenbezogen und daher **nicht** in *Nur Lesen* enthalten:
+
+| Profil | *Schichtplanung* | *Schichtplanung – Abwesenheiten* |
+|---|---|---|
+| Administrator, Personalverwaltung | alle | alle |
+| Fertigungsleitung | alle | keine (sieht im Plan nur „abwesend") |
+| Leitung | lesen, freigeben | lesen |
+| alle anderen (inkl. Produktion, Terminal, Hallenmonitor, Nur Lesen, Betriebsrat) | keine | keine |
+
+Rechte *Schichtplanung*: *lesen* = Pläne, Raster, Warnungen, Tausch, Grunddaten, Druckansicht; *anlegen* = Pläne
+anlegen, Einsätze erfassen/erzeugen, prüfen, Tausch beantragen; *ändern* = Planköpfe, Grunddaten, neue Version;
+*freigeben* = Pläne freigeben, Tausch entscheiden, Soll/Ist, Protokoll; *löschen* = Plan-Entwürfe, Einsätze von
+Entwürfen, Grunddaten. Rechte *Abwesenheiten*: *lesen* = Art und Grund einsehen; *anlegen/ändern* = erfassen,
+bearbeiten, stornieren; *freigeben* = genehmigen/ablehnen. Für **Mein Dienstplan** muss der Benutzer im
+Mitarbeiterstamm zugeordnet sein.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # schichtplanung 0001–0003
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten   # Profilrechte, Nummernkreis SP-
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen --ohne-pdf   # erwartet „Trigger: 93/93"
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build                # migrate läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen --ohne-pdf
+```
+
+### Einrichtung nach dem Update
+
+1. Verantwortliche über ihr Profil berechtigen (siehe Tabelle); angepasste Profile erhalten die neuen Module nur, wenn
+   sie für sie noch nie konfiguriert wurden – sonst unter Verwaltung → Gruppen ergänzen.
+2. **Schichten** (Schichtübergabebuch → Schichten: Beginn/Ende) und **Linien** (Hallenmonitor → Linien) prüfen; die
+   Beispielmodelle werden nur angelegt, wenn die Schichten mit den Codes `F`, `S` und `N` beim Migrieren existieren.
+3. **Besetzungsbedarf** je Linie und Schicht anlegen (Mindestbesetzung, Wochentage, ggf. „auch an Feiertagen").
+4. **Schichtmodelle** prüfen/ergänzen und **Zuordnungen** je Person anlegen („Gültig ab" = Tag 1 der Folge, bei
+   Wochenrhythmus ein Montag).
+5. Bekannte **Abwesenheiten** (genehmigter Urlaub) durch die Personalverwaltung erfassen, bevor der erste Plan erzeugt
+   wird; Benutzerkonten im Mitarbeiterstamm verknüpfen, damit **Mein Dienstplan** funktioniert.
+
+### Datenschutz, Betriebsrat, Arbeitszeitgesetz
+
+- **Personenbezug:** Schichtpläne, Abwesenheiten und Soll/Ist sind Beschäftigtendaten (Art. 88 DSGVO, § 26 BDSG).
+  Art und Grund einer Abwesenheit sieht nur, wer das Recht *Schichtplanung – Abwesenheiten* hat; Plan, Warnungen und
+  Druck zeigen nur „abwesend". Bei Arbeitsunfähigkeit keine Diagnose erfassen. Planungsdaten stehen nicht im
+  allgemeinen Audit-Log, sondern im Schichtplanprotokoll (Abwesenheiten dort ohne Art und Grund).
+- **Keine Auswertungen je Person:** keine Fehlzeiten-, Krankheits- oder Tauschstatistik; Soll/Ist nur aggregiert je
+  Tag und Schicht, jeder Abruf wird protokolliert.
+- **Betriebsrat:** Die Einführung ist mitbestimmungspflichtig (§ 87 Abs. 1 Nr. 2 BetrVG – Lage der Arbeitszeit,
+  Nr. 6 – technische Einrichtungen). Vor dem Produktivbetrieb Betriebsvereinbarung abschließen und die
+  Datenschutz-Folgenabschätzung prüfen. Das Profil *Betriebsrat* erhält standardmäßig keinen Zugriff.
+- **KI:** Schichtpläne und Abwesenheiten gehören zur KI-Datenkategorie *Personal* (nur lokale Anbieter, §52); der
+  KI-Assistent (§53) hat keine Quelle für dieses Modul.
+- **Arbeitszeitgesetz:** Die Warnungen (§ 3, § 4, § 5, § 9 ArbZG) sind Hinweise auf Basis des Plans, **keine Sperre
+  und keine rechtliche Prüfung**. Nicht abgedeckt: Ausgleichszeitraum (§ 3 Satz 2), tarifliche Abweichungen (§ 7),
+  Ausnahmen nach §§ 10–15, Jugendarbeitsschutz, Mutterschutz.
+
+Hinweise:
+
+- **Unveränderlichkeit:** Bei der Freigabe erhält der Plan Nummer und SHA-256-Prüfsumme über Kopf und Einsätze; der
+  Trigger sperrt danach Plan und Einsätze (einzige Ausnahme: Übergang auf *Ersetzt* durch eine neue Version).
+  Änderungen nach der Freigabe nur über genehmigten Schichttausch oder neue Version. Je Linie und Tag ist nur ein Plan
+  freigegeben.
+- **Rückbau:** `migrate schichtplanung zero` entfernt Tabellen und Trigger (nur vor Produktivnutzung; freigegebene
+  Pläne sind aufbewahrungspflichtig) – danach erwartet `erp_pruefen` wieder 90 Trigger nur mit dem alten Stand.
+- **Grenzen:** keine automatische Optimierung/Besetzungsvorschläge, kein Self-Service-Urlaubsantrag (Erfassung durch
+  die Personalverwaltung), ein Tausch je Einsatz, Plan höchstens 62 Tage, keine Lohn-/Zuschlagsberechnung, keine
+  REST-API, keine E-Mail-Benachrichtigungen, Trigger nur für PostgreSQL.
