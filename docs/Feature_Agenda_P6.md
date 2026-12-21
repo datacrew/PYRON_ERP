@@ -277,7 +277,7 @@ Dieses Dokument ist die Übergabe an spätere Implementierungs-Chats. Im Brainst
 
 **Vor Umsetzung klären:** Datenschutzkonzept, Betriebsvereinbarung, Aufbewahrungsfristen.
 
-**Status:** umgesetzt auf Branch `feature/personalstammdaten` (App `apps/personal`, siehe `docs/ROADMAP.md` und
+**Status:** umgesetzt auf Branch `feature/personalstammdaten`, PR #50 (App `apps/personal`, siehe `docs/ROADMAP.md` und
 `deploy/INSTALLATION.md` Abschnitt 54). Die drei Klärungspunkte sind organisatorisch-rechtlich und bleiben Aufgabe
 des Betreibers vor dem Produktivbetrieb; die Software stellt gesonderte Rechte, Aufbewahrungsfristen je Unterlage,
 unveränderliche Protokollierung und einen Vorschlag für das Löschkonzept (INSTALLATION §54) bereit.

@@ -993,7 +993,7 @@ Baut auf B1 (KI-Anbindung), A1 (Kennzahlen) und A4 (Engpassradar) auf.
 - offen/Grenzen: kein Chatverlauf/Streaming, keine Embeddings/RAG (Stichwort-/Nummernsuche), keine DMS-/E-Mail-,
   Finanz- oder Personaldaten, keine REST-API/MCP, nur gegen gemockte KI getestet, keine Löschfrist fürs Protokoll
 
-### P6 / C1 – Personalstammdaten und Vertragsverläufe (**umgesetzt** auf Branch `feature/personalstammdaten`)
+### P6 / C1 – Personalstammdaten und Vertragsverläufe (**umgesetzt** auf Branch `feature/personalstammdaten`, PR #50)
 
 Neue App `apps/personal` (Menü **Personal**, Mitarbeiterbereich **Meine Personaldaten**); Umfang laut
 `docs/Feature_Agenda_P6.md`, Abschnitt C1. Datenmodell in [DATENMODELL.md](DATENMODELL.md), Betrieb in
