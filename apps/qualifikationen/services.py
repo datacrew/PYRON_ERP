@@ -438,8 +438,9 @@ def _festschreiben(n, benutzer):
 def freigeben(n, benutzer):
     """Gibt einen Entwurf frei – danach unveränderlich. Liefert den Nachweis."""
     with transaction.atomic():
-        n = Nachweis.objects.select_for_update().select_related("korrektur_von", "qualifikation",
-                                                                "mitarbeiter").get(pk=n.pk)
+        # korrektur_von ist nullable (LEFT JOIN) – FOR UPDATE nur auf die eigene Zeile
+        n = Nachweis.objects.select_for_update(of=("self",)).select_related(
+            "korrektur_von", "qualifikation", "mitarbeiter").get(pk=n.pk)
         if n.status != Nachweis.Status.ENTWURF:
             raise QualifikationFehler("Der Nachweis ist bereits freigegeben.")
         _pruefen(n)
