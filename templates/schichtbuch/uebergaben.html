@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Schichtübergaben{% endblock %}
+{% block content %}
+{% include "schichtbuch/_kopf.html" with ueberschrift="Schichtübergaben" %}
+<div class="d-flex flex-wrap gap-2 mb-2">
+  <div class="btn-group btn-group-sm">
+    <a class="btn btn-outline-secondary{% if not status %} active{% endif %}" href="?">Alle</a>
+    <a class="btn btn-outline-secondary{% if status == 'ENTWURF' %} active{% endif %}" href="?status=ENTWURF">Entwürfe</a>
+    <a class="btn btn-outline-secondary{% if status == 'ABGESCHLOSSEN' %} active{% endif %}" href="?status=ABGESCHLOSSEN">Übergeben</a>
+  </div>
+  {% if anlegen %}<a class="btn btn-sm btn-primary ms-auto" href="{% url 'schichtbuch:uebergabe_neu' %}"><i class="bi bi-plus-lg"></i> Übergabe</a>{% endif %}
+</div>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Nummer</th><th>Datum</th><th>Schicht</th><th>Linie</th><th>Folgeschicht</th><th>Status</th><th>Übergeben</th></tr></thead>
+  <tbody>
+  {% for u in uebergaben %}
+    <tr><td data-label="Nummer"><a href="{% url 'schichtbuch:uebergabe' u.pk %}">{{ u.nummer|default:"Entwurf" }}</a></td>
+      <td data-label="Datum">{{ u.datum|date:"d.m.Y" }}</td><td data-label="Schicht">{{ u.schicht.bezeichnung }}</td>
+      <td data-label="Linie">{{ u.linie.code|default:"alle Linien" }}</td>
+      <td data-label="Folgeschicht">{% if u.folgeschicht %}{{ u.folgeschicht.bezeichnung }} {{ u.folgedatum|date:"d.m." }}{% else %}–{% endif %}</td>
+      <td data-label="Status">{% if u.ist_abgeschlossen %}<span class="badge text-bg-success">Übergeben</span>{% else %}<span class="badge text-bg-warning">Entwurf</span>{% endif %}</td>
+      <td data-label="Übergeben">{{ u.abgeschlossen_am|date:"d.m.Y H:i"|default:"–" }}</td></tr>
+  {% empty %}
+    <tr><td colspan="7" class="text-muted">Noch keine Übergaben.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

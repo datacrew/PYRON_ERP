@@ -119,6 +119,8 @@ WEITERE_LISTEN = [
     "/api/v1/zeiterfassung/zugriffe/", "/api/v1/zeiterfassung/pruefungslaeufe/",
     "/kennzahlen/", "/api/v1/kennzahlen/",
     "/hallenmonitor/", "/hallenmonitor/linien/", "/hallenmonitor/vorlagen/", "/hallenmonitor/anweisungen/",
+    "/schichtbuch/", "/schichtbuch/?status=", "/schichtbuch/uebergaben/", "/schichtbuch/schichten/",
+    "/schichtbuch/linienzuordnungen/",
 ]
 
 

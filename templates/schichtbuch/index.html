@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Schichtübergabebuch{% endblock %}
+{% block content %}
+{% include "schichtbuch/_kopf.html" %}
+<p class="text-muted small mb-2">
+  Aktuelle Schicht: {% if schicht %}<strong>{{ schicht.bezeichnung }}</strong> ({{ datum|date:"d.m.Y" }}){% else %}keine aktive Schicht{% endif %}
+  · {% if sieht_alle %}Sie sehen alle Produktionslinien (Schichtleitung).{% elif ohne_linie %}Ihnen ist keine Produktionslinie zugeordnet – Sie sehen linienübergreifende, eigene und Ihnen zugewiesene Punkte.{% else %}Sie sehen die Punkte Ihrer Produktionslinien sowie linienübergreifende, eigene und Ihnen zugewiesene Punkte.{% endif %}
+</p>
+{% if ungelesen_anzahl %}
+<div class="alert alert-warning py-2">
+  <strong><i class="bi bi-eye"></i> {{ ungelesen_anzahl }} Punkt{{ ungelesen_anzahl|pluralize:"e" }} mit angeforderter Lesebestätigung noch nicht gelesen:</strong>
+  <ul class="mb-0 small">{% for e in ungelesen %}<li><a href="{% url 'schichtbuch:eintrag' e.pk %}">{{ e.nummer }} {{ e.aktuelle_version.titel }}</a></li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% if entwuerfe %}
+<div class="card mb-3"><div class="card-header py-1 small"><i class="bi bi-pencil"></i> Meine Entwürfe (noch nicht freigegeben, nur für mich sichtbar)</div>
+  <ul class="list-group list-group-flush small">{% for v in entwuerfe %}
+    <li class="list-group-item py-1"><a href="{% url 'schichtbuch:entwurf' v.eintrag_id %}">{% if v.vorgaenger_id %}Korrektur {{ v.eintrag.nummer }} v{{ v.version }}{% else %}Neu{% endif %}: {{ v.titel }}</a>
+      <span class="text-muted">– {{ v.schicht.bezeichnung }} {{ v.datum|date:"d.m.Y" }}</span></li>{% endfor %}</ul></div>
+{% endif %}
+<form method="get" class="card mb-3"><div class="card-body py-2">
+  <div class="row g-2 align-items-end">
+    {% for feld in form.visible_fields %}
+    <div class="col-6 col-md-3 col-xl">{% if feld.widget_type == "checkbox" %}<div class="form-check">{{ feld }} <label class="form-check-label small" for="{{ feld.id_for_label }}">{{ feld.label }}</label></div>{% else %}<label class="form-label small mb-0" for="{{ feld.id_for_label }}">{{ feld.label }}</label>{{ feld }}{% endif %}</div>
+    {% endfor %}
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> Filtern</button></div>
+  </div>
+</div></form>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Nummer</th><th>Kategorie</th><th>Titel</th><th>Schicht</th><th>Linie / Arbeitsplatz</th><th>Bezug</th><th>Zuständig</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for e in eintraege %}{% with v=e.aktuelle_version %}
+    <tr>
+      <td data-label="Nummer"><a href="{% url 'schichtbuch:eintrag' e.pk %}">{{ e.nummer }}</a>{% if v.version > 1 %} <span class="small text-muted">v{{ v.version }}</span>{% endif %}</td>
+      <td data-label="Kategorie">{% include "schichtbuch/_kategorie.html" with k=v.kategorie %}</td>
+      <td data-label="Titel">{{ v.titel }}{% if v.lesebestaetigung %} <i class="bi bi-eye text-muted" title="Lesebestätigung angefordert"></i>{% endif %}</td>
+      <td data-label="Schicht">{{ v.schicht.code }} {{ v.datum|date:"d.m." }}</td>
+      <td data-label="Linie / Arbeitsplatz">{{ v.linie.code|default:"" }}{% if v.linie and v.arbeitsplatz %} / {% endif %}{{ v.arbeitsplatz.code|default:"" }}{% if not v.linie and not v.arbeitsplatz %}<span class="text-muted">alle</span>{% endif %}</td>
+      <td data-label="Bezug" class="small">{% if v.fertigungsauftrag %}FA {{ v.fertigungsauftrag.nummer }}{% endif %}{% if v.wartungsauftrag %} WA {{ v.wartungsauftrag.nummer }}{% endif %}</td>
+      <td data-label="Zuständig">{% if e.verantwortlich %}{{ e.verantwortlich.get_full_name|default:e.verantwortlich.username }}{% else %}–{% endif %}</td>
+      <td data-label="Status">{% include "schichtbuch/_status.html" with s=e.status %}</td>
+    </tr>
+  {% endwith %}{% empty %}
+    <tr><td colspan="8" class="text-muted">Keine Einträge für diese Auswahl.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

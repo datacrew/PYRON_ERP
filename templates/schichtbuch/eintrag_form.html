@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ titel }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-journal-check"></i> {{ titel }}</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% if eintrag %}{% url 'schichtbuch:eintrag' eintrag.pk %}{% else %}{% url 'schichtbuch:index' %}{% endif %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+{% if version.vorgaenger_id %}<div class="alert alert-info py-2 small">Korrektur zu Version {{ version.vorgaenger.version }}. Die bisherige Version bleibt gültig und unverändert gespeichert, bis diese Korrektur freigegeben wird.</div>{% endif %}
+<form method="post">{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-primary" name="freigeben" value="1"><i class="bi bi-check2-circle"></i> Speichern und freigeben</button>
+    <button class="btn btn-outline-secondary" name="speichern" value="1"><i class="bi bi-save"></i> Als Entwurf speichern</button>
+  </div>
+  <p class="form-text mt-2">Nach der Freigabe ist der Eintrag unveränderlich (GoBD-analog). Änderungen sind dann nur noch als Korrektur mit neuer Version möglich; Bearbeitungsstatus, Zuständigkeit und Kommentare werden protokolliert.</p>
+</form>
+{% endblock %}

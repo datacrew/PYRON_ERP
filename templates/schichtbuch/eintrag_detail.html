@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ eintrag.nummer|default:"Entwurf" }} – Schichtbuch{% endblock %}
+{% block content %}
+{% include "schichtbuch/_kopf.html" with ueberschrift=eintrag.nummer|default:"Entwurf" %}
+{% if not eintrag.ist_freigegeben %}<div class="alert alert-warning py-2">Entwurf – noch nicht freigegeben und nur für Sie sichtbar.</div>{% endif %}
+{% if entwurf and eintrag.ist_freigegeben %}<div class="alert alert-info py-2 small">Korrekturentwurf Version {{ entwurf.version }} in Arbeit ({% if entwurf.erstellt_von %}{{ entwurf.erstellt_von.get_full_name|default:entwurf.erstellt_von.username }}{% else %}–{% endif %}). Gültig bleibt Version {{ v.version }}, bis die Korrektur freigegeben ist.</div>{% endif %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header d-flex flex-wrap align-items-center gap-2">
+        {% include "schichtbuch/_kategorie.html" with k=v.kategorie %}
+        <strong>{{ v.titel }}</strong>
+        {% if eintrag.ist_freigegeben %}{% include "schichtbuch/_status.html" with s=eintrag.status %}{% endif %}
+        <span class="ms-auto small text-muted">Version {{ v.version }}{% if v.ist_freigegeben %} · freigegeben {{ v.freigegeben_am|date:"d.m.Y H:i" }}{% endif %}</span>
+      </div>
+      <div class="card-body">
+        {% if v.text %}<p style="white-space:pre-wrap">{{ v.text }}</p>{% endif %}
+        <dl class="row small mb-0">
+          <dt class="col-sm-4">Schicht</dt><dd class="col-sm-8">{{ v.schicht.bezeichnung }}, {{ v.datum|date:"d.m.Y" }}</dd>
+          <dt class="col-sm-4">Produktionslinie</dt><dd class="col-sm-8">{% if v.linie %}{{ v.linie.code }} {{ v.linie.bezeichnung }}{% else %}alle (linienübergreifend){% endif %}</dd>
+          {% if v.arbeitsplatz %}<dt class="col-sm-4">Arbeitsplatz</dt><dd class="col-sm-8">{{ v.arbeitsplatz }}</dd>{% endif %}
+          {% if v.fertigungsauftrag %}<dt class="col-sm-4">Fertigungsauftrag</dt><dd class="col-sm-8"><a href="{% url 'produktion:detail' v.fertigungsauftrag_id %}">{{ v.fertigungsauftrag }}</a> ({{ v.fertigungsauftrag.get_status_display }})</dd>{% endif %}
+          {% if v.wartungsauftrag %}<dt class="col-sm-4">Wartungsauftrag</dt><dd class="col-sm-8"><a href="{% url 'instandhaltung:auftrag_detail' v.wartungsauftrag_id %}">{{ v.wartungsauftrag }}</a> ({{ v.wartungsauftrag.get_status_display }})</dd>{% endif %}
+          {% if v.stoermeldung %}<dt class="col-sm-4">Störmeldung</dt><dd class="col-sm-8">{{ v.stoermeldung }} ({{ v.stoermeldung.get_status_display }})</dd>{% endif %}
+          <dt class="col-sm-4">Zuständig</dt><dd class="col-sm-8">{% if eintrag.verantwortlich %}{{ eintrag.verantwortlich.get_full_name|default:eintrag.verantwortlich.username }}{% else %}niemand{% endif %}</dd>
+          <dt class="col-sm-4">Erfasst von</dt><dd class="col-sm-8">{% if v.erstellt_von %}{{ v.erstellt_von.get_full_name|default:v.erstellt_von.username }}{% else %}–{% endif %} am {{ v.erstellt_am|date:"d.m.Y H:i" }}</dd>
+          {% if v.korrekturgrund %}<dt class="col-sm-4">Korrekturgrund</dt><dd class="col-sm-8">{{ v.korrekturgrund }}</dd>{% endif %}
+          {% if v.pruefsumme %}<dt class="col-sm-4">Prüfsumme</dt><dd class="col-sm-8"><code class="small">{{ v.pruefsumme|truncatechars:20 }}</code></dd>{% endif %}
+        </dl>
+      </div>
+      <div class="card-footer d-flex flex-wrap gap-2">
+        {% if eigener_entwurf %}
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'schichtbuch:entwurf' eintrag.pk %}"><i class="bi bi-pencil"></i> Entwurf bearbeiten</a>
+          {% if anlegen %}<form method="post" action="{% url 'schichtbuch:freigeben' eintrag.pk %}">{% csrf_token %}<button class="btn btn-sm btn-primary"><i class="bi bi-check2-circle"></i> Freigeben</button></form>{% endif %}
+        {% endif %}
+        {% if entwurf and anlegen %}{% if eigener_entwurf or loeschen %}
+          <form method="post" action="{% url 'schichtbuch:entwurf_loeschen' eintrag.pk %}" onsubmit="return confirm('Entwurf verwerfen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Entwurf verwerfen</button></form>
+        {% endif %}{% endif %}
+        {% if eintrag.ist_freigegeben and v.lesebestaetigung %}
+          {% if selbst_gelesen %}<span class="badge text-bg-success align-self-center"><i class="bi bi-eye"></i> von Ihnen gelesen</span>
+          {% else %}<form method="post" action="{% url 'schichtbuch:gelesen' eintrag.pk %}">{% csrf_token %}<button class="btn btn-sm btn-warning"><i class="bi bi-eye"></i> Gelesen bestätigen</button></form>{% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    {% if eintrag.ist_freigegeben and aendern %}
+    <div class="card mb-3"><div class="card-header py-1">Bearbeiten (wird protokolliert)</div><div class="card-body">
+      <form method="post" action="{% url 'schichtbuch:bearbeiten' eintrag.pk %}">{% csrf_token %}
+        {% with form=bearbeiten_form %}{% include "generic/_formfelder.html" %}{% endwith %}
+        <button class="btn btn-sm btn-primary mt-2"><i class="bi bi-save"></i> Speichern</button>
+      </form>
+      {% if not entwurf %}
+      <hr>
+      <form method="post" action="{% url 'schichtbuch:korrektur' eintrag.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+        <div class="col-md-9"><label class="form-label small mb-1" for="{{ korrektur_form.korrekturgrund.id_for_label }}">Inhalt korrigieren – Korrekturgrund *</label>{{ korrektur_form.korrekturgrund }}</div>
+        <div class="col-md-3"><button class="btn btn-sm btn-outline-secondary w-100"><i class="bi bi-files"></i> Korrektur anlegen</button></div>
+        <div class="col-12 form-text">Legt eine neue Version mit Verweis auf Version {{ v.version }} an; die bisherige Version bleibt unverändert erhalten.</div>
+      </form>
+      {% endif %}
+    </div></div>
+    {% endif %}
+
+    <div class="card mb-3"><div class="card-header py-1">Verlauf</div>
+      <table class="table table-sm mb-0 tabelle-karten">
+        <thead><tr><th>Zeitpunkt</th><th>Benutzer</th><th>Art</th><th>Änderung</th><th>Kommentar</th></tr></thead>
+        <tbody>{% for z in verlauf %}
+          <tr><td data-label="Zeitpunkt">{{ z.zeitpunkt|date:"d.m.Y H:i" }}</td>
+            <td data-label="Benutzer">{% if z.benutzer %}{{ z.benutzer.get_full_name|default:z.benutzer.username }}{% else %}–{% endif %}</td>
+            <td data-label="Art">{{ z.get_art_display }}{% if z.version %} <span class="text-muted small">v{{ z.version }}</span>{% endif %}</td>
+            <td data-label="Änderung">{% if z.alt %}{{ z.alt }} → {% endif %}{{ z.neu }}</td>
+            <td data-label="Kommentar" style="white-space:pre-wrap">{{ z.text }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="text-muted small">Noch keine Einträge.</td></tr>{% endfor %}</tbody>
+      </table></div>
+  </div>
+  <div class="col-lg-4">
+    {% if v.lesebestaetigung and eintrag.ist_freigegeben %}
+    <div class="card mb-3"><div class="card-header py-1"><i class="bi bi-eye"></i> Gelesen (Version {{ v.version }})</div>
+      <ul class="list-group list-group-flush small">{% for lb in gelesen %}<li class="list-group-item py-1">{% if lb.benutzer %}{{ lb.benutzer.get_full_name|default:lb.benutzer.username }}{% else %}–{% endif %} <span class="text-muted">{{ lb.zeitpunkt|date:"d.m.Y H:i" }}</span></li>{% empty %}<li class="list-group-item py-1 text-muted">Noch von niemandem bestätigt.</li>{% endfor %}</ul></div>
+    {% endif %}
+    <div class="card mb-3"><div class="card-header py-1">Versionen</div>
+      <ul class="list-group list-group-flush small">{% for ver in versionen %}
+        <li class="list-group-item py-1"><strong>v{{ ver.version }}</strong> {{ ver.get_status_display }}{% if ver.pk == eintrag.aktuelle_version_id %} <span class="badge text-bg-success">gültig</span>{% endif %}<br>
+          <span class="text-muted">{{ ver.titel }}{% if ver.vorgaenger %} · Vorgänger v{{ ver.vorgaenger.version }}{% endif %}{% if ver.freigegeben_am %} · {{ ver.freigegeben_am|date:"d.m.Y H:i" }}{% endif %}</span>
+          {% if ver.korrekturgrund %}<br><em>{{ ver.korrekturgrund }}</em>{% endif %}</li>{% endfor %}</ul></div>
+    {% if uebergaben %}
+    <div class="card mb-3"><div class="card-header py-1">In Übergaben</div>
+      <ul class="list-group list-group-flush small">{% for p in uebergaben %}
+        <li class="list-group-item py-1"><a href="{% url 'schichtbuch:uebergabe' p.uebergabe_id %}">{{ p.uebergabe.nummer }}</a> {{ p.uebergabe.schicht.code }} {{ p.uebergabe.datum|date:"d.m." }} – {{ p.get_art_display }}</li>{% endfor %}</ul></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

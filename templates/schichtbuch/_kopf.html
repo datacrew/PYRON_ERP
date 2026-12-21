@@ -1,0 +1,10 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0"><i class="bi bi-journal-check"></i> {{ ueberschrift|default:"Schichtübergabebuch" }}</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'schichtbuch:index' %}"><i class="bi bi-list-check"></i> Schichtbuch</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'schichtbuch:uebergaben' %}"><i class="bi bi-arrow-left-right"></i> Übergaben</a>
+    {% if freigeben %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'schichtbuch:schichten_liste' %}"><i class="bi bi-clock"></i> Schichten</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'schichtbuch:linienzuordnungen_liste' %}"><i class="bi bi-diagram-3"></i> Linienzuordnungen</a>{% endif %}
+    {% if anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'schichtbuch:eintrag_neu' %}"><i class="bi bi-plus-lg"></i> Eintrag</a>{% endif %}
+  </div>
+</div>

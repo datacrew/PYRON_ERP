@@ -272,6 +272,9 @@ def seiten(page, basis):
     liste += ["/kennzahlen/", "/kennzahlen/?von=2026-01-01&bis=2026-12-31"]
     # Produktions-Dashboards (A2): Übersicht, Linien, Arbeitsanweisungen (Vollbild-Monitor hat eigenes Layout)
     liste += ["/hallenmonitor/", "/hallenmonitor/linien/", "/hallenmonitor/anweisungen/"]
+    # Schichtübergabebuch (A3): Übersicht, Erfassung, Übergaben
+    liste += ["/schichtbuch/", "/schichtbuch/eintraege/neu/", "/schichtbuch/uebergaben/",
+              "/schichtbuch/uebergaben/neu/"]
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):

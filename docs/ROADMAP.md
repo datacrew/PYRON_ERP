@@ -896,7 +896,7 @@ Neue App `apps/kennzahlen`; Details, Bestandsanalyse und Entwickleranleitung in 
   Kalendertagen (nicht Betriebskalender); Termintreue nur für Aufträge mit Endtermin; Auftragsfortschritt ist eine
   Momentaufnahme (kein historischer Stichtag); Kapazitätsauslastung und Dashboard-Zähler folgen mit A2
 
-### P6 / A2 – Konfigurierbare Produktions-Dashboards (**umgesetzt** auf Branch `feature/produktions-dashboards`)
+### P6 / A2 – Konfigurierbare Produktions-Dashboards (**umgesetzt**, PR #45 in `main`)
 
 Neue App `apps/hallenmonitor` (Menü **Produktions-Dashboards**); Details und Entwickleranleitung in
 [Dashboards.md](Dashboards.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 49.
@@ -915,6 +915,28 @@ Neue App `apps/hallenmonitor` (Menü **Produktions-Dashboards**); Details und En
 - offen/Grenzen: Polling statt Push (WebSocket); Prüfmittel-Zuordnung über Standorttext (kein Fremdschlüssel);
   keine Maschinen-/BDE-Daten, keine Taktzeit- oder OEE-Anzeige; Kiosk-Anmeldung über normale Sitzung
   (siehe INSTALLATION §49); kalter Cache bis ca. 31 Abfragen beim ersten Abruf
+
+### P6 / A3 – Schichtübergabebuch (**umgesetzt** auf Branch `feature/schichtuebergabebuch`)
+
+Neue App `apps/schichtbuch` (Menü **Schichtübergabebuch**); Details und Entwickleranleitung in
+[Schichtbuch.md](Schichtbuch.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 50, Hilfe
+`hilfe/schichtuebergabebuch.md`. Baut auf den Produktionslinien aus A2 auf.
+
+- ✅ Einträge je Produktionslinie, Arbeitsplatz oder Schicht; Kategorien Störung, Material, Qualität, offene
+  Aufgabe, Information
+- ✅ Zuständigkeit, Bearbeitungsstatus (offen/in Bearbeitung/erledigt), optionale Lesebestätigung je Version
+- ✅ Verknüpfung zu Fertigungsaufträgen, Wartungsaufträgen und Störmeldungen
+- ✅ Entwurf → Freigabe (Nummer SB-), danach unveränderlich per Trigger mit SHA-256-Prüfsumme; Korrektur als neue
+  Version mit Vorgängerverweis und Korrekturgrund
+- ✅ Unveränderlicher Verlauf für Freigabe, Korrektur, Status, Zuständigkeit, Kommentar und Lesebestätigung
+- ✅ Schichtübergabe (Nummer SU-) mit offenen und erledigten Punkten, festgeschrieben mit Prüfsumme;
+  Folgeschicht automatisch, Übernahmebestätigung durch die Folgeschicht
+- ✅ Sichtbarkeit nach Linienzuordnung (Schichtleitung sieht alle Linien), 404 für fremde Datensätze; keine
+  Auswertungen je Person
+- ✅ Standardschichten Früh/Spät/Nacht, `erp_pruefen` um Trigger und Prüfsummen erweitert, 27 Tests
+- offen/Grenzen: keine Benachrichtigung (E-Mail/Push), kein Druck/PDF der Übergabe, keine REST-API; Schichten
+  unabhängig vom Schichtmodell der Kapazitätsplanung; keine Personalplanung (C3); Status und Zuständigkeit
+  protokolliert, nicht versioniert; Störmeldungen ohne Detailseite; Trigger nur für PostgreSQL
 
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
