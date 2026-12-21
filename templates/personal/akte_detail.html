@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Personalakte {{ akte.mitarbeiter.personalnummer }}{% endblock %}
+{% block content %}
+{% include "personal/_kopf.html" with ueberschrift="Personalakte" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h2 class="h5 mb-0">{{ akte.mitarbeiter.personalnummer }} · {{ akte.mitarbeiter.vorname }} {{ akte.mitarbeiter.nachname }}</h2>
+  {% if not akte.mitarbeiter.aktiv %}<span class="badge text-bg-secondary">im Mitarbeiterstamm inaktiv</span>{% endif %}
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    {% if r.aendern %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'personal:akte_bearbeiten' akte.pk %}"><i class="bi bi-pencil"></i> Stammdaten</a>{% endif %}
+    {% if r.anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'personal:stand_neu' akte.pk %}"><i class="bi bi-plus-lg"></i> Vertragsänderung</a>{% endif %}
+    {% if r.freigeben %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'personal:protokoll' %}?akte={{ akte.pk }}"><i class="bi bi-shield-lock"></i> Protokoll</a>{% endif %}
+  </div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header py-2">Persönliche Stammdaten</div><div class="card-body small">
+    <dl class="row mb-0">
+      <dt class="col-5">Geburtsdatum</dt><dd class="col-7">{{ akte.geburtsdatum|date:"d.m.Y"|default:"–" }}</dd>
+      <dt class="col-5">Anschrift</dt><dd class="col-7">{% if akte.strasse or akte.ort %}{{ akte.strasse }}<br>{{ akte.plz }} {{ akte.ort }} ({{ akte.land }}){% else %}–{% endif %}</dd>
+      <dt class="col-5">Telefon / E-Mail</dt><dd class="col-7">{{ akte.telefon|default:"–" }}{% if akte.email %}<br>{{ akte.email }}{% endif %}</dd>
+      <dt class="col-5">Notfallkontakt</dt><dd class="col-7">{{ akte.notfallkontakt|default:"–" }}</dd>
+      <dt class="col-5">Benutzerkonto</dt><dd class="col-7">{{ akte.mitarbeiter.benutzer.username|default:"–" }}</dd>
+      {% if akte.bemerkung %}<dt class="col-5">Bemerkung</dt><dd class="col-7">{{ akte.bemerkung|linebreaksbr }}</dd>{% endif %}
+    </dl></div></div></div>
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header py-2 d-flex flex-wrap gap-2 align-items-center">
+      <span>Gültiger Stand</span>
+      <form class="d-flex flex-wrap gap-2 ms-auto align-items-center" method="get">
+        <label class="small" for="id_datum">Stichtag</label>{{ form.datum }}
+        <label class="small" for="id_bekannt_am" title="{{ form.bekannt_am.help_text }}">Wissensstand</label>{{ form.bekannt_am }}
+        <button class="btn btn-sm btn-outline-primary">Anzeigen</button></form></div>
+    <div class="card-body small">
+    {% if bekannt %}<div class="alert alert-secondary py-1 small">Stand so, wie er am {{ bekannt|date:"d.m.Y" }} bekannt war.</div>{% endif %}
+    {% if hinweis %}<div class="alert alert-danger py-1 small"><i class="bi bi-exclamation-triangle"></i> {{ hinweis }}{% if stand.mindestlohn_begruendung %} Begründung: {{ stand.mindestlohn_begruendung }}{% endif %}</div>{% endif %}
+    {% if stand %}
+    <p class="mb-2">Am <strong>{{ datum|date:"d.m.Y" }}</strong> gilt <a href="{% url 'personal:stand' stand.pk %}">{{ stand.nummer }}</a> (ab {{ stand.gueltig_ab|date:"d.m.Y" }}{% if stand.gueltig_bis %} bis {{ stand.gueltig_bis|date:"d.m.Y" }}{% endif %}) –
+      {% if beschaeftigt %}<span class="badge text-bg-success">beschäftigt</span>{% else %}<span class="badge text-bg-light border">nicht beschäftigt</span>{% endif %}</p>
+    <dl class="row mb-0">
+      <dt class="col-5">Beschäftigungsart</dt><dd class="col-7">{{ stand.get_beschaeftigungsart_display }}{% if stand.taetigkeit %} · {{ stand.taetigkeit }}{% endif %}</dd>
+      <dt class="col-5">Eintritt / Austritt</dt><dd class="col-7">{{ stand.eintritt|date:"d.m.Y" }} – {{ stand.austritt|date:"d.m.Y"|default:"offen" }}</dd>
+      <dt class="col-5">Befristung / Probezeit</dt><dd class="col-7">{{ stand.befristet_bis|date:"d.m.Y"|default:"unbefristet" }} / {{ stand.probezeit_bis|date:"d.m.Y"|default:"–" }}</dd>
+      <dt class="col-5">Arbeitszeit</dt><dd class="col-7">{{ stand.wochenstunden|floatformat:"-2" }} h/Woche{% if stand.arbeitszeitmodell %} · {{ stand.arbeitszeitmodell.bezeichnung }}{% endif %}</dd>
+      <dt class="col-5">Team / Kostenstelle</dt><dd class="col-7">{{ stand.team|default:"–" }} / {{ stand.kostenstelle|default:"–" }}</dd>
+      {% if r.entgelt %}<dt class="col-5">Lohngruppe</dt><dd class="col-7">{{ stand.lohngruppe|default:"–" }}</dd>
+      <dt class="col-5">Entgelt</dt><dd class="col-7">{% include "personal/_entgelt.html" with s=stand %}</dd>{% endif %}
+      <dt class="col-5">Quelle</dt><dd class="col-7">{{ stand.get_quelle_display }}{% if stand.quelle_text %} – {{ stand.quelle_text }}{% endif %}</dd>
+    </dl>
+    {% else %}<p class="text-muted mb-0">Für diesen Stichtag ist kein freigegebener Vertragsstand vorhanden.</p>{% endif %}
+  </div></div></div>
+</div>
+
+{% if entwuerfe %}<div class="card mb-3 border-warning"><div class="card-header py-2">Entwürfe (noch nicht wirksam)</div>
+<table class="table table-sm mb-0 tabelle-karten"><thead><tr><th>Gültig ab</th><th>Art</th><th>Erstellt</th><th></th></tr></thead><tbody>
+{% for s in entwuerfe %}<tr><td data-label="Gültig ab">{{ s.gueltig_ab|date:"d.m.Y" }}</td>
+  <td data-label="Art">{{ s.get_art_display }}{% if s.korrektur_von %} zu {{ s.korrektur_von.nummer }}{% endif %}</td>
+  <td data-label="Erstellt">{{ s.erstellt_am|date:"d.m.Y H:i" }} {{ s.erstellt_von.username|default:"" }}</td>
+  <td class="text-end">{% if r.aendern %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'personal:stand_bearbeiten' s.pk %}">Bearbeiten</a>{% endif %}
+    {% if r.freigeben %}<form class="d-inline" method="post" action="{% url 'personal:stand_freigeben' s.pk %}">{% csrf_token %}<button class="btn btn-sm btn-success">Freigeben</button></form>{% endif %}
+    {% if r.loeschen %}<form class="d-inline" method="post" action="{% url 'personal:stand_loeschen' s.pk %}" onsubmit="return confirm('Entwurf löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Löschen</button></form>{% endif %}</td></tr>
+{% endfor %}</tbody></table></div>{% endif %}
+
+<div class="card mb-3"><div class="card-header py-2">Vertragsverlauf {% if bekannt %}(Wissensstand {{ bekannt|date:"d.m.Y" }}){% endif %}</div>
+<table class="table table-sm table-hover mb-0 tabelle-karten">
+  <thead><tr><th>Nummer</th><th>Gültig ab</th><th>Gültig bis</th><th>Art</th><th>Beschäftigung</th><th>h/Woche</th><th>Team</th><th>Kostenstelle</th>{% if r.entgelt %}<th>Lohngruppe</th><th>Entgelt</th>{% endif %}<th>Quelle</th></tr></thead>
+  <tbody>
+  {% for s in verlauf reversed %}
+    <tr{% if s.pk == stand.pk %} class="table-primary"{% endif %}><td data-label="Nummer"><a href="{% url 'personal:stand' s.pk %}">{{ s.nummer }}</a></td>
+      <td data-label="Gültig ab">{{ s.gueltig_ab|date:"d.m.Y" }}</td><td data-label="Gültig bis">{{ s.gueltig_bis|date:"d.m.Y"|default:"offen" }}</td>
+      <td data-label="Art">{{ s.get_art_display }}</td><td data-label="Beschäftigung">{{ s.get_beschaeftigungsart_display }}</td>
+      <td data-label="h/Woche">{{ s.wochenstunden|floatformat:"-2" }}</td><td data-label="Team">{{ s.team.bezeichnung|default:"–" }}</td>
+      <td data-label="Kostenstelle">{{ s.kostenstelle.nummer|default:"–" }}</td>
+      {% if r.entgelt %}<td data-label="Lohngruppe">{{ s.lohngruppe.code|default:"–" }}</td><td data-label="Entgelt">{% include "personal/_entgelt.html" %}</td>{% endif %}
+      <td data-label="Quelle">{{ s.get_quelle_display }}</td></tr>
+  {% empty %}<tr><td colspan="11" class="text-muted">Noch keine freigegebenen Vertragsstände.</td></tr>{% endfor %}
+  </tbody></table></div>
+
+{% if historie %}<details class="mb-3"><summary class="small">Alle freigegebenen Stände inkl. ersetzter ({{ historie|length }})</summary>
+<table class="table table-sm small tabelle-karten"><thead><tr><th>Nummer</th><th>Gültig ab</th><th>Art</th><th>Freigegeben</th><th>Status</th><th></th></tr></thead><tbody>
+{% for s in historie %}<tr><td data-label="Nummer"><a href="{% url 'personal:stand' s.pk %}">{{ s.nummer }}</a>{% if s.korrektur_von %} <span class="text-muted">(korrigiert {{ s.korrektur_von.nummer }})</span>{% endif %}</td>
+  <td data-label="Gültig ab">{{ s.gueltig_ab|date:"d.m.Y" }}</td><td data-label="Art">{{ s.get_art_display }}</td>
+  <td data-label="Freigegeben">{{ s.freigegeben_am|date:"d.m.Y H:i" }} {{ s.freigegeben_von.username|default:"" }}</td>
+  <td data-label="Status">{% if s.pk in ersetzt %}<span class="badge text-bg-secondary">durch Korrektur ersetzt</span>{% else %}<span class="badge text-bg-success">wirksam</span>{% endif %}</td>
+  <td class="text-end">{% if r.anlegen and s.pk not in ersetzt %}<form class="d-inline" method="post" action="{% url 'personal:stand_korrektur' s.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Korrigieren</button></form>{% endif %}</td></tr>
+{% endfor %}</tbody></table></details>{% endif %}
+
+{% if unterlagen is not None %}<div class="card mb-3" id="unterlagen"><div class="card-header py-2 d-flex align-items-center">Personalunterlagen
+  {% if r.unterlagen_anlegen %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'personal:unterlage_neu' akte.pk %}"><i class="bi bi-upload"></i> Hochladen</a>{% endif %}</div>
+{% include "personal/_unterlagen_tabelle.html" with mit_person=False %}</div>{% endif %}
+{% endblock %}

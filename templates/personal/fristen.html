@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Personalfristen{% endblock %}
+{% block content %}
+{% include "personal/_kopf.html" with ueberschrift="Personalfristen" %}
+<form class="row g-2 align-items-end mb-2" method="get">
+  <div class="col-auto"><label class="form-label small mb-1" for="id_tage">Vorlauf (Tage)</label>{{ form.tage }}</div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Anzeigen</button></div>
+</form>
+<p class="small text-muted">Auslaufende Befristungen, Probezeiten und Austritte laut aktuellem Vertragsstand{% if r.unterlagen %} sowie offene Fristen von Personalunterlagen{% endif %} bis {{ tage }} Tage im Voraus.</p>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Datum</th><th>Art</th><th>Mitarbeiter</th><th>Bezug</th></tr></thead>
+  <tbody>
+  {% for e in eintraege %}
+    <tr{% if e.datum < heute %} class="table-danger"{% endif %}><td data-label="Datum">{{ e.datum|date:"d.m.Y" }}</td><td data-label="Art">{{ e.art }}</td>
+      <td data-label="Mitarbeiter"><a href="{% url 'personal:akte' e.akte.pk %}">{{ e.akte.mitarbeiter }}</a></td>
+      <td data-label="Bezug">{% if e.unterlage and r.unterlagen_aendern %}<a href="{% url 'personal:unterlage_bearbeiten' e.unterlage.pk %}">{{ e.text }}</a>{% else %}{{ e.text }}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">Keine Fristen im gewählten Zeitraum.</td></tr>{% endfor %}
+  </tbody></table>
+{% endblock %}

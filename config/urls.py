@@ -50,6 +50,7 @@ urlpatterns = [
     path("kennzahlen/", include("apps.kennzahlen.urls")),
     path("hallenmonitor/", include("apps.hallenmonitor.urls")),
     path("schichtbuch/", include("apps.schichtbuch.urls")),
+    path("personal/", include("apps.personal.urls")),
     path("engpassradar/", include("apps.engpassradar.urls")),
     path("ki/", include("apps.ki.urls")),
     path("assistent/", include("apps.assistent.urls")),

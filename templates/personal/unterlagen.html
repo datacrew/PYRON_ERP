@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Personalunterlagen{% endblock %}
+{% block content %}
+{% include "personal/_kopf.html" with ueberschrift="Personalunterlagen" %}
+<form class="row g-2 align-items-end mb-2" method="get">
+  <div class="col-auto"><label class="form-label small mb-1" for="id_q">Suche</label><input class="form-control form-control-sm" id="id_q" name="q" value="{{ q }}" placeholder="Name, Personalnr., Titel"></div>
+  <div class="col-auto"><label class="form-label small mb-1" for="id_kategorie">Kategorie</label><select class="form-select form-select-sm" id="id_kategorie" name="kategorie"><option value="">Alle</option>{% for wert, text in kategorien %}<option value="{{ wert }}"{% if wert == kategorie %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> Filtern</button></div>
+</form>
+<p class="small text-muted">Hochladen über die jeweilige Personalakte. Jeder Abruf einer Datei wird im Personalprotokoll festgehalten.</p>
+{% include "personal/_unterlagen_tabelle.html" with mit_person=True %}
+{% include "generic/_seiten.html" %}
+{% endblock %}

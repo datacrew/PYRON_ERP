@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ titel }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-folder-lock"></i> {{ titel }}</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'personal:akte' akte.pk %}#unterlagen"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+<form method="post"{% if upload %} enctype="multipart/form-data"{% endif %}>{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  <button class="btn btn-primary"><i class="bi bi-save"></i> Speichern</button>
+</form>
+{% if unterlage %}
+<p class="small text-muted mt-3">Datei {{ unterlage.dateiname }} ({{ unterlage.groesse|filesizeformat }}), SHA-256 <code>{{ unterlage.sha256 }}</code> – Datei, Titel und Kategorie sind unveränderlich.</p>
+{% if r.unterlagen_loeschen %}{% if unterlage.aufbewahren_bis and unterlage.aufbewahren_bis < heute %}
+<form method="post" action="{% url 'personal:unterlage_loeschen' unterlage.pk %}" onsubmit="return confirm('Unterlage endgültig löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Nach Ablauf der Aufbewahrungsfrist löschen</button></form>
+{% else %}<p class="small text-muted">Löschen ist erst nach Ablauf der Aufbewahrungsfrist möglich.</p>{% endif %}{% endif %}
+{% endif %}
+{% endblock %}

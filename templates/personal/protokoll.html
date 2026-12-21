@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Personalprotokoll{% endblock %}
+{% block content %}
+{% include "personal/_kopf.html" with ueberschrift="Änderungsprotokoll Personal" %}
+{% if akte %}<p class="small">Gefiltert auf <a href="{% url 'personal:akte' akte.pk %}">{{ akte.mitarbeiter }}</a> · <a href="{% url 'personal:protokoll' %}">alle anzeigen</a></p>{% endif %}
+<p class="small text-muted">Unveränderliches Protokoll (Datenbank-Trigger, SHA-256-Hash-Kette, geprüft von <code>erp_pruefen</code>).{% if not r.entgelt %} Entgeltwerte sind maskiert (***).{% endif %}</p>
+<table class="table table-sm small tabelle-karten">
+  <thead><tr><th>#</th><th>Zeitpunkt</th><th>Mitarbeiter</th><th>Aktion</th><th>Objekt</th><th>Änderung</th><th>Benutzer</th></tr></thead>
+  <tbody>
+  {% for e in eintraege %}{% with p=e.p %}
+    <tr><td data-label="#">{{ p.pk }}</td><td data-label="Zeitpunkt">{{ p.zeitpunkt|date:"d.m.Y H:i:s" }}</td>
+      <td data-label="Mitarbeiter">{{ p.akte.mitarbeiter.personalnummer }} {{ p.akte.mitarbeiter.nachname }}</td>
+      <td data-label="Aktion">{{ p.get_aktion_display }}</td><td data-label="Objekt">{{ p.objekt }}</td>
+      <td data-label="Änderung">{% for k, v in e.nachher.items %}<div><span class="text-muted">{{ k }}:</span> {% for k2, v2 in e.vorher.items %}{% if k2 == k %}<s>{{ v2|default:"–" }}</s> → {% endif %}{% endfor %}{{ v|default:"–" }}</div>{% empty %}{% for k, v in e.vorher.items %}<div><span class="text-muted">{{ k }}:</span> <s>{{ v|default:"–" }}</s></div>{% endfor %}{% endfor %}{% if p.grund %}<div class="fst-italic">{{ p.grund }}</div>{% endif %}</td>
+      <td data-label="Benutzer">{{ p.benutzername }}</td></tr>
+  {% endwith %}{% empty %}<tr><td colspan="7" class="text-muted">Noch keine Einträge.</td></tr>{% endfor %}
+  </tbody></table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

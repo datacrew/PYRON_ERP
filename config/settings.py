@@ -122,6 +122,9 @@ ERP_APPS = [
     "apps.engpassradar",
     "apps.ki",
     "apps.assistent",
+    "apps.personal",
+    "apps.personal_entgelt",
+    "apps.personal_unterlagen",
 ]
 
 INSTALLED_APPS = [

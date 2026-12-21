@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Vertragsstand {{ stand.nummer|default:"Entwurf" }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 m-0"><i class="bi bi-file-earmark-person"></i> Vertragsstand {{ stand.nummer|default:"(Entwurf)" }}</h1>
+  <span class="badge {% if stand.ist_freigegeben %}text-bg-success{% else %}text-bg-warning{% endif %}">{{ stand.get_status_display }}</span>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'personal:akte' akte.pk %}"><i class="bi bi-arrow-left"></i> {{ akte.mitarbeiter.name }}</a></div>
+{% if hinweis %}<div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-triangle"></i> {{ hinweis }}{% if stand.mindestlohn_begruendung %} Begründung: {{ stand.mindestlohn_begruendung }}{% endif %}</div>{% endif %}
+{% if not pruefsumme_ok %}<div class="alert alert-danger py-2">Prüfsumme passt nicht zum Inhalt – bitte <code>erp_pruefen</code> ausführen.</div>{% endif %}
+<div class="card mb-3"><div class="card-body small"><dl class="row mb-0">
+  <dt class="col-sm-3">Gültig ab</dt><dd class="col-sm-9">{{ stand.gueltig_ab|date:"d.m.Y" }}</dd>
+  <dt class="col-sm-3">Art / Quelle</dt><dd class="col-sm-9">{{ stand.get_art_display }} · {{ stand.get_quelle_display }}{% if stand.quelle_text %} – {{ stand.quelle_text }}{% endif %}</dd>
+  {% if stand.korrektur_von %}<dt class="col-sm-3">Korrigiert</dt><dd class="col-sm-9"><a href="{% url 'personal:stand' stand.korrektur_von.pk %}">{{ stand.korrektur_von.nummer }}</a></dd>{% endif %}
+  {% for k in korrekturen %}{% if k.ist_freigegeben %}<dt class="col-sm-3">Ersetzt durch</dt><dd class="col-sm-9"><a href="{% url 'personal:stand' k.pk %}">{{ k.nummer }}</a> (freigegeben {{ k.freigegeben_am|date:"d.m.Y H:i" }})</dd>{% endif %}{% endfor %}
+  <dt class="col-sm-3">Beschäftigung</dt><dd class="col-sm-9">{{ stand.get_beschaeftigungsart_display }}{% if stand.taetigkeit %} · {{ stand.taetigkeit }}{% endif %}</dd>
+  <dt class="col-sm-3">Eintritt / Austritt</dt><dd class="col-sm-9">{{ stand.eintritt|date:"d.m.Y" }} – {{ stand.austritt|date:"d.m.Y"|default:"offen" }}</dd>
+  <dt class="col-sm-3">Befristet bis / Probezeit bis</dt><dd class="col-sm-9">{{ stand.befristet_bis|date:"d.m.Y"|default:"unbefristet" }} / {{ stand.probezeit_bis|date:"d.m.Y"|default:"–" }}</dd>
+  <dt class="col-sm-3">Arbeitszeit</dt><dd class="col-sm-9">{{ stand.wochenstunden|floatformat:"-2" }} h/Woche{% if stand.arbeitszeitmodell %} · {{ stand.arbeitszeitmodell }}{% endif %}</dd>
+  <dt class="col-sm-3">Team / Kostenstelle</dt><dd class="col-sm-9">{{ stand.team|default:"–" }} / {{ stand.kostenstelle|default:"–" }}</dd>
+  {% if r.entgelt %}<dt class="col-sm-3">Lohngruppe</dt><dd class="col-sm-9">{{ stand.lohngruppe|default:"–" }}</dd>
+  <dt class="col-sm-3">Entgelt</dt><dd class="col-sm-9">{% include "personal/_entgelt.html" with s=stand %}</dd>{% endif %}
+  {% if stand.bemerkung %}<dt class="col-sm-3">Bemerkung</dt><dd class="col-sm-9">{{ stand.bemerkung|linebreaksbr }}</dd>{% endif %}
+  <dt class="col-sm-3">Erstellt</dt><dd class="col-sm-9">{{ stand.erstellt_am|date:"d.m.Y H:i" }} {{ stand.erstellt_von.username|default:"" }}</dd>
+  {% if stand.ist_freigegeben %}<dt class="col-sm-3">Freigegeben</dt><dd class="col-sm-9">{{ stand.freigegeben_am|date:"d.m.Y H:i" }} {{ stand.freigegeben_von.username|default:"" }}</dd>
+  <dt class="col-sm-3">Prüfsumme</dt><dd class="col-sm-9"><code class="small">{{ stand.pruefsumme }}</code></dd>{% endif %}
+</dl></div></div>
+{% endblock %}
