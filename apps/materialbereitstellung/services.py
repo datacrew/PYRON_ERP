@@ -154,16 +154,19 @@ def offener_bedarf(fa):
 
 
 def frei_im_lager(artikel_ids):
-    """{artikel_id: frei verfügbarer Bestand außerhalb der Bereitstellorte, ohne gesperrte Chargen}."""
+    """{artikel_id: frei verfügbarer Bestand außerhalb der Bereitstellorte, ohne gesperrte und abgelaufene Chargen}
+    – also die Menge, die tatsächlich bereitgestellt werden kann."""
     return dict(Bestand.objects.filter(artikel_id__in=list(artikel_ids), bestandsart=Bestandsart.FREI, menge__gt=0)
                 .exclude(lagerort_id__in=bereitstell_lagerort_ids()).exclude(charge__gesperrt=True)
+                .exclude(charge__mhd__lt=timezone.localdate())
                 .values("artikel_id").annotate(s=Sum("menge")).values_list("artikel_id", "s"))
 
 
 # ---------------------------------------------------------------- Listen
 
 def _sperren(liste):
-    return Bereitstellliste.objects.select_for_update().select_related(
+    # nur die Liste sperren (ziel_lagerplatz ist ein nullable Outer Join – FOR UPDATE dort nicht erlaubt)
+    return Bereitstellliste.objects.select_for_update(of=("self",)).select_related(
         "fertigungsauftrag", "ziel_lagerort", "ziel_lagerplatz").get(pk=liste.pk)
 
 
