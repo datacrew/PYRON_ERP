@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}MCP-Zugang{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 m-0">{% if zugang %}MCP-Zugang: {{ zugang.name }}{% else %}MCP-Zugang anlegen{% endif %}</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% if zugang %}{% url 'mcp:zugang_detail' zugang.pk %}{% else %}{% url 'mcp:index' %}{% endif %}"><i class="bi bi-arrow-left"></i> Zurück</a>
+</div>
+{% if not zugang %}<div class="alert alert-info py-2 small">Nach dem Speichern wird das Token <strong>einmalig</strong> angezeigt. Gespeichert wird nur seine SHA-256-Prüfsumme. Empfehlung: einen eigenen ERP-Benutzer je Client mit genau den nötigen Leserechten und dem Recht „MCP-Schnittstelle: lesen“ anlegen.</div>{% endif %}
+<form method="post" autocomplete="off">{% csrf_token %}
+{% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+<div class="card mb-3"><div class="card-body"><div class="row g-3">
+{% for feld in form %}
+  {% if feld.name == "werkzeuge" or feld.name == "datenkategorien" %}
+  <div class="col-md-6"><div class="form-label small mb-1">{{ feld.label }}</div>
+    {% for opt in feld %}<div class="form-check">{{ opt.tag }} <label class="form-check-label small" for="{{ opt.id_for_label }}">{{ opt.choice_label }}</label></div>{% endfor %}
+    <div class="form-text">{{ feld.help_text }}</div>{% for e in feld.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+  {% elif feld.widget_type == "checkbox" %}
+  <div class="col-12"><div class="form-check">{{ feld }} <label class="form-check-label" for="{{ feld.id_for_label }}">{{ feld.label }}</label>{% if feld.help_text %}<div class="form-text">{{ feld.help_text }}</div>{% endif %}{% for e in feld.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div></div>
+  {% else %}
+  <div class="{% if feld.name == 'beschreibung' %}col-12{% else %}col-sm-6 col-lg-4{% endif %}"><label class="form-label small mb-1" for="{{ feld.id_for_label }}">{{ feld.label }}{% if feld.field.required %} *{% endif %}</label>{{ feld }}
+    {% if feld.help_text %}<div class="form-text">{{ feld.help_text }}</div>{% endif %}{% for e in feld.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+  {% endif %}
+{% endfor %}
+</div></div></div>
+<button class="btn btn-primary"><i class="bi bi-save"></i> Speichern</button>
+</form>
+{% endblock %}

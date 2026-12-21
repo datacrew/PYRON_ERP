@@ -129,6 +129,7 @@ ERP_APPS = [
     "apps.schichtplanung",
     "apps.schichtplanung_abwesenheit",
     "apps.lohnvorbereitung",
+    "apps.mcp",
 ]
 
 INSTALLED_APPS = [
@@ -374,6 +375,24 @@ ERP_ASSISTENT_LIMIT_TAG = int(os.environ.get("ERP_ASSISTENT_LIMIT_TAG") or 200)
 ERP_ASSISTENT_MAX_FRAGE = int(os.environ.get("ERP_ASSISTENT_MAX_FRAGE") or 1000)
 ERP_ASSISTENT_MAX_QUELLEN = int(os.environ.get("ERP_ASSISTENT_MAX_QUELLEN") or 12)
 ERP_ASSISTENT_FRAGEN_SPEICHERN = _env_bool("ERP_ASSISTENT_FRAGEN_SPEICHERN", False)
+
+# MCP-Schnittstelle (P6 Feature B3, Modul „mcp"): lesender Zugang für externe KI-Clients (Model Context Protocol).
+# ERP_MCP_AKTIV=1 schaltet den Endpunkt /mcp/api/ ein (Standard 0 = Notschalter aus, jede Anfrage → 503).
+# ERP_MCP_LIMIT_MINUTE / _TAG: Anfragen je Benutzer (0 = ohne Grenze). ERP_MCP_FEHLVERSUCHE: Fehlanmeldungen je
+# IP-Adresse und 15 Minuten bis zur Sperre (0 = aus). ERP_MCP_MAX_BYTES: maximale Anfragegröße.
+# ERP_MCP_GUELTIG_TAGE: Vorschlag für das Ablaufdatum neuer Zugänge, ERP_MCP_MAX_GUELTIG_TAGE: Höchstdauer.
+# ERP_MCP_ORIGINS: kommagetrennte erlaubte Origin-Köpfe (Browser-Clients); leer = Anfragen mit Origin abweisen.
+ERP_MCP_AKTIV = _env_bool("ERP_MCP_AKTIV", False)
+ERP_MCP_LIMIT_MINUTE = int(os.environ.get("ERP_MCP_LIMIT_MINUTE") or 60)
+ERP_MCP_LIMIT_TAG = int(os.environ.get("ERP_MCP_LIMIT_TAG") or 2000)
+ERP_MCP_FEHLVERSUCHE = int(os.environ.get("ERP_MCP_FEHLVERSUCHE") or 10)
+ERP_MCP_MAX_BYTES = int(os.environ.get("ERP_MCP_MAX_BYTES") or 65536)
+ERP_MCP_GUELTIG_TAGE = int(os.environ.get("ERP_MCP_GUELTIG_TAGE") or 90)
+ERP_MCP_MAX_GUELTIG_TAGE = int(os.environ.get("ERP_MCP_MAX_GUELTIG_TAGE") or 365)
+# ERP_MCP_PROXY_IP: Client-IP aus dem letzten Eintrag von X-Forwarded-For (nur hinter dem Reverse Proxy, Standard
+# = ERP_HTTPS) – wichtig für erlaubte Netze und die Fehlanmelde-Sperre, sonst gilt die IP des Proxys.
+ERP_MCP_PROXY_IP = _env_bool("ERP_MCP_PROXY_IP", ERP_HTTPS)
+ERP_MCP_ORIGINS = [o.strip() for o in os.environ.get("ERP_MCP_ORIGINS", "").split(",") if o.strip()]
 
 # Hintergrundaufträge (Modul „jobs“): Warteschlange in PostgreSQL, abgearbeitet von „manage.py erp_worker“.
 # Ein laufender Auftrag ohne Lebenszeichen gilt nach ERP_JOBS_VERWAIST_MINUTEN als verwaist und wird erneut

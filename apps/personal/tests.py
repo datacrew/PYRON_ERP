@@ -187,7 +187,7 @@ class FreigabeUndTriggerTests(Basis):
         self._stand(date(2025, 1, 1))
         for t in ("personal_vertragsstand_gobd", "personal_protokoll_unveraenderlich", "personal_unterlage_gobd"):
             self.assertIn(t, PFLICHT_TRIGGER)
-        self.assertEqual(len(PFLICHT_TRIGGER), 99)
+        self.assertEqual(len(PFLICHT_TRIGGER), 101)
         ausgabe = StringIO()
         call_command("erp_pruefen", "--ohne-pdf", stdout=ausgabe, stderr=StringIO())
         self.assertIn("Prüfsummen/Hash-Kette Personal:", ausgabe.getvalue())

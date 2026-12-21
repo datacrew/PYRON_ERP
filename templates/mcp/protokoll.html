@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}MCP-Protokoll{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-plug"></i> MCP-Schnittstelle</h1></div>
+{% include "mcp/_nav.html" %}
+<form class="row g-2 mb-3" method="get">
+  <div class="col-sm-6 col-lg-4">{{ form.q }}</div>
+  <div class="col-sm-6 col-lg-3">{{ form.ereignis }}</div>
+  <div class="col-auto d-flex align-items-center"><div class="form-check">{{ form.sicherheit }} <label class="form-check-label small" for="{{ form.sicherheit.id_for_label }}">{{ form.sicherheit.label }}</label></div></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Filtern</button></div>
+</form>
+<p class="small text-muted">{% if darf_alle %}Alle Ereignisse aller Zugänge{% else %}Ereignisse Ihrer eigenen Zugänge{% endif %}. Das Protokoll ist unveränderlich (Datenbank-Trigger). Gespeichert werden nur Metadaten, die Kennungen gelieferter Datensätze und eine SHA-256-Prüfsumme der Argumente – nie gelieferte Inhalte oder Tokens. Sicherheitsrelevante Ereignisse sind gelb hinterlegt.</p>
+{% include "mcp/_protokoll_tabelle.html" with eintraege=seite %}
+{% if seite.has_other_pages %}<nav class="mt-2 small">Seite {{ seite.number }} von {{ seite.paginator.num_pages }}
+  {% if seite.has_previous %}<a href="?{{ abfrage }}&seite={{ seite.previous_page_number }}">« zurück</a>{% endif %}
+  {% if seite.has_next %}<a href="?{{ abfrage }}&seite={{ seite.next_page_number }}">weiter »</a>{% endif %}</nav>{% endif %}
+{% endblock %}

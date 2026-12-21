@@ -269,6 +269,6 @@ unveränderliches Protokoll, Protokollansicht.
   Nummern und feste Regeln gefunden (Fragen ohne Nummer/Fachbegriff finden oft keine Datensätze).
 - Nur gegen gemockte KI getestet; die Antwortqualität hängt vom Modell ab (kleine lokale Modelle zitieren
   unzuverlässiger – unbelegte Absätze werden dann markiert).
-- Keine DMS-/E-Mail-Inhalte, keine Finanz- und Personaldaten als Quelle, keine REST-API/MCP (B3+).
+- Keine DMS-/E-Mail-Inhalte, keine Finanz- und Personaldaten als Quelle, keine REST-API; externe KI-Clients lesen seit B3 über die MCP-Schnittstelle (`apps/mcp`, siehe [MCP.md](MCP.md)), die dieselben Quellen und die schreibgeschützte Transaktion nutzt.
 - Rate-Limit im Django-Cache: beim Cache-Backend „lokal“ je Prozess, mit Datei-/Redis-Cache prozessübergreifend.
 - Schreibschutz-Transaktion und Protokoll-Trigger nur auf PostgreSQL; keine Löschfrist für das Protokoll.

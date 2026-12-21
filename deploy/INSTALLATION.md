@@ -3643,3 +3643,101 @@ docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_p
 - **Rückbau:** `migrate lohnvorbereitung zero` entfernt Tabellen und Trigger (nur vor Produktivnutzung; freigegebene
   Perioden und Übergaben sind aufbewahrungspflichtig) – danach erwartet `erp_pruefen` wieder 93 Trigger nur mit dem alten
   Stand.
+
+## 58. MCP-Schnittstelle (P6 / Feature B3)
+
+Die neue App **MCP-Schnittstelle** (`apps/mcp`, Menü **MCP-Schnittstelle**, `/mcp/`) stellt externen KI-Clients
+ausgewählte ERP-Daten über das **Model Context Protocol** bereit – **rein lesend** über den Endpunkt
+`POST /mcp/api/` (JSON-RPC 2.0, Anmeldung per `Authorization: Bearer <Token>`). Jeder Client erhält einen eigenen
+**Zugang**, der genau einem ERP-Benutzer gehört; der Client sieht nur die **ausdrücklich freigegebenen Funktionen**,
+nur Daten aus **freigegebenen Datenbereichen** und nie mehr als dieser Benutzer über seine regulären Rechte.
+Personal-, Finanz-, Dokument-/E-Mail-Daten und der Geschäftspartnerstamm sind nicht freigebbar.
+Entwicklerdoku und Client-Konfiguration: `docs/MCP.md`, Anwenderhilfe: `hilfe/mcp.md`.
+
+**Migrationen:** `mcp.0001_initial` (Tabellen `mcp_mcpzugang`, `mcp_mcpprotokoll`) und `mcp.0002_trigger`
+(PostgreSQL-Trigger `mcp_protokoll_unveraenderlich` – Protokoll weder änderbar noch löschbar – und
+`mcp_zugang_widerruf_endgueltig` – Zugänge nie löschbar, widerrufene Zugänge nicht mehr änderbar). `erp_pruefen`
+prüft beide als Pflicht-Trigger, danach **101 Pflicht-Trigger**. **Keine neuen Pakete**, kein Nummernkreis,
+`docs/schema.yml` unverändert (der MCP-Endpunkt ist kein Teil der REST-API). Das Rechte-Modul **MCP-Schnittstelle**
+(`mcp`; Aktionen *lesen*, *freigeben*) legt der Modulabgleich beim `migrate` an; `erp_grunddaten` (bzw.
+`erp_profile`) ergänzt die Profile:
+
+| Profil | Rechte *MCP-Schnittstelle* |
+|---|---|
+| Administrator | alle (*freigeben* = alle Zugänge verwalten, gesamtes Protokoll) |
+| Leitung | lesen (eigene Zugänge und deren Protokoll) |
+| alle anderen Profile, auch *Nur Lesen* | keine |
+
+Der **Benutzer eines Zugangs** braucht *MCP-Schnittstelle lesen* sowie die Leserechte der Fachmodule, deren
+Funktionen er nutzen soll (z. B. *Produktion lesen* für Fertigungsaufträge). Superuser und inaktive oder gesperrte
+Benutzer sind als Zugangsbenutzer nicht zulässig.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # mcp 0001 + 0002
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten   # Profilrechte
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen --ohne-pdf   # erwartet „Trigger: 101/101"
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build                # migrate läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen --ohne-pdf
+```
+
+Neue, optionale Variablen in `.env` (siehe `deploy/.env.example`):
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_MCP_AKTIV` | `0` | **Notschalter**: nur mit `1` ist `/mcp/api/` erreichbar, sonst 503 für jede Anfrage |
+| `ERP_MCP_LIMIT_MINUTE` | `60` | Aufrufe je ERP-Benutzer und Minute über alle Zugänge (0 = ohne Grenze) |
+| `ERP_MCP_LIMIT_TAG` | `2000` | Aufrufe je ERP-Benutzer und Tag (0 = ohne Grenze) |
+| `ERP_MCP_FEHLVERSUCHE` | `10` | Fehlanmeldungen je IP-Adresse in 15 Minuten bis zur Sperre (0 = keine Sperre) |
+| `ERP_MCP_MAX_BYTES` | `65536` | maximale Größe einer Anfrage in Byte |
+| `ERP_MCP_GUELTIG_TAGE` | `90` | Vorschlag für „gültig bis“ neuer Zugänge |
+| `ERP_MCP_MAX_GUELTIG_TAGE` | `365` | höchste zulässige Gültigkeit eines Zugangs |
+| `ERP_MCP_ORIGINS` | leer | kommagetrennte erlaubte `Origin`-Köpfe (nur Browser-Clients); leer = Anfragen mit Origin abweisen |
+| `ERP_MCP_PROXY_IP` | = `ERP_HTTPS` | Client-IP aus dem letzten Eintrag von `X-Forwarded-For` lesen (nur hinter dem Reverse Proxy aktivieren) |
+
+Zusätzlich lässt sich die Schnittstelle unter Verwaltung → Module durch Deaktivieren des Moduls `mcp` sofort abschalten.
+
+### Einrichtung nach dem Update
+
+1. **Technischen Benutzer** je Client oder Einsatzzweck anlegen (z. B. `ki-arbeitsvorbereitung`), nur mit
+   *MCP-Schnittstelle lesen* und den nötigen Fachmodul-Leserechten; kein Superuser, keine Schreibrechte nötig.
+2. `ERP_MCP_AKTIV=1` in `.env` setzen und den Dienst neu starten.
+3. Unter **MCP-Schnittstelle → Neuer Zugang** (Recht *freigeben*) den Zugang anlegen: Funktionen und Datenbereiche
+   freigeben, *gültig bis* setzen, möglichst **erlaubte IP-Adressen/Netze** eintragen. Für den Datenbereich *Belege*
+   (Kunden-/Lieferantennamen) ist die Bestätigung *Datenschutz geprüft* Pflicht.
+4. Das **einmalig angezeigte Token** im Client hinterlegen (Beispielkonfiguration in `docs/MCP.md`); das ERP kann es
+   später nicht erneut anzeigen. Bei Verlust *Token erneuern*, bei Ende der Nutzung **widerrufen** (endgültig).
+5. Verbindung prüfen, z. B.
+   `curl -s https://<erp-host>/mcp/api/ -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`
+   – die Antwort listet nur die freigegebenen Funktionen; im **Protokoll** erscheint der Eintrag *Werkzeugliste*.
+
+Hinweise:
+
+- **HTTPS:** Der Endpunkt darf nur über HTTPS erreichbar sein (Token im Klartext im Kopf). Caddy
+  reicht den `Authorization`-Kopf unverändert weiter und setzt `X-Forwarded-For`; bei anderen Proxys darauf achten,
+  dass beide Köpfe ankommen. Mit `ERP_MCP_PROXY_IP=1` gilt die echte Client-IP für erlaubte Netze, Protokoll und
+  Fehlanmelde-Sperre – ohne diese Einstellung sähe das ERP hinter dem Proxy nur dessen IP (eine Sperre träfe dann
+  alle Clients). Nur aktivieren, wenn die Anwendung ausschließlich über den Proxy erreichbar ist. Soll MCP nur intern nutzbar sein, den
+  Pfad `/mcp/api/` am Proxy auf interne Netze beschränken.
+- **Limits und Sperre** liegen im Django-Cache (`ERP_CACHE_BACKEND`, §13): mit Datei- oder Redis-Cache gemeinsam für
+  alle Worker, mit dem lokalen Cache je Prozess.
+- **Schreibschutz:** Die Funktionen laufen auf PostgreSQL in einer schreibgeschützten Transaktion; geschrieben werden
+  nur das MCP-Protokoll und Zeitpunkt/IP der letzten Nutzung am Zugang.
+- **Protokoll:** `mcp_mcpprotokoll` enthält Anmeldungen, Aufrufe (Funktion, SHA-256 der Argumente, gelieferte
+  Datensätze, Datenbereiche), Ablehnungen, Limits, Anmeldefehler und Verwaltungsaktionen – keine Antwortinhalte, keine
+  Tokens. Es ist unveränderlich (Trigger) und wird nicht automatisch gelöscht; Aufbewahrungsfrist fachlich festlegen.
+- **Datenschutz/Betriebsrat:** Über MCP gelangen ERP-Daten an das KI-System des Clients – für externe KI-Dienste
+  Auftragsverarbeitung (AVV) und Datenübermittlung prüfen. Das Protokoll ist personenbeziehbar (§ 87 Abs. 1 Nr. 6
+  BetrVG); Einsicht in alle Einträge nur mit *freigeben*.
+- **Grenzen:** nur die 7 lesenden Funktionen, keine Schreibfunktionen; kein Ereignisstrom (SSE/GET), keine
+  Stapelanfragen, keine Ressourcen/Prompts; Anmeldung nur per statischem Token (kein OAuth); nur mit dem
+  Django-Testclient getestet; Trigger und Schreibschutz nur für PostgreSQL.
+- **Rückbau:** `migrate mcp zero` entfernt Tabellen und Trigger (nur vor Produktivnutzung, das Protokoll ist
+  nachweisrelevant) – danach erwartet `erp_pruefen` mit dem alten Stand wieder 99 Trigger.

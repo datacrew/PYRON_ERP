@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}MCP-Zugang {{ zugang.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 m-0"><i class="bi bi-plug"></i> {{ zugang.name }}</h1>
+  <span class="badge text-bg-{% if zugang.status == 'aktiv' %}success{% elif zugang.status == 'widerrufen' %}danger{% else %}secondary{% endif %}">{{ zugang.status }}</span>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'mcp:index' %}"><i class="bi bi-arrow-left"></i> Zur Liste</a>
+</div>
+{% include "mcp/_nav.html" %}
+{% if not benutzer_darf_mcp %}<div class="alert alert-danger py-2 small">Der Benutzer <strong>{{ zugang.benutzer.get_username }}</strong> hat kein Recht „MCP-Schnittstelle: lesen“ – Anfragen dieses Zugangs werden abgewiesen.</div>{% endif %}
+{% if zugang.widerrufen %}<div class="alert alert-danger py-2 small">Widerrufen am {{ zugang.widerrufen_am|date:"d.m.Y H:i" }} von {{ zugang.widerrufen_von }}: {{ zugang.widerruf_grund }}. Der Widerruf ist endgültig.</div>{% endif %}
+<div class="row g-3 mb-3">
+<div class="col-lg-6"><div class="card h-100"><div class="card-body small">
+<dl class="row mb-0">
+<dt class="col-5">ERP-Benutzer</dt><dd class="col-7">{{ zugang.benutzer.get_username }}</dd>
+<dt class="col-5">Token-Anfang</dt><dd class="col-7"><code>{{ zugang.token_praefix }}…</code>{% if zugang.token_erneuert_am %} (erneuert {{ zugang.token_erneuert_am|date:"d.m.Y H:i" }}){% endif %}</dd>
+<dt class="col-5">Gültig bis</dt><dd class="col-7">{{ zugang.gueltig_bis|date:"d.m.Y" }}</dd>
+<dt class="col-5">Erlaubte Netze</dt><dd class="col-7">{{ zugang.erlaubte_netze|default:"alle" }}</dd>
+<dt class="col-5">Datenschutz geprüft</dt><dd class="col-7">{{ zugang.datenschutz_geprueft|yesno:"ja,nein" }}</dd>
+<dt class="col-5">Angelegt</dt><dd class="col-7">{{ zugang.erstellt_am|date:"d.m.Y H:i" }} von {{ zugang.erstellt_von|default:"–" }}</dd>
+<dt class="col-5">Letzte Nutzung</dt><dd class="col-7">{% if zugang.letzte_nutzung_am %}{{ zugang.letzte_nutzung_am|date:"d.m.Y H:i" }} ({{ zugang.letzte_ip|default:"–" }}){% else %}noch nie{% endif %}</dd>
+</dl>{% if zugang.beschreibung %}<p class="mt-2 mb-0">{{ zugang.beschreibung|linebreaksbr }}</p>{% endif %}
+</div></div></div>
+<div class="col-lg-6">{% if darf_verwalten and not zugang.widerrufen %}<div class="card h-100"><div class="card-body small d-flex flex-column gap-2">
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'mcp:zugang_bearbeiten' zugang.pk %}"><i class="bi bi-pencil"></i> Freigaben bearbeiten</a>
+  {% if zugang.aktiv %}<form method="post" action="{% url 'mcp:zugang_aktion' zugang.pk 'pausieren' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-warning w-100"><i class="bi bi-pause-circle"></i> Pausieren</button></form>
+  {% else %}<form method="post" action="{% url 'mcp:zugang_aktion' zugang.pk 'reaktivieren' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-success w-100"><i class="bi bi-play-circle"></i> Reaktivieren</button></form>{% endif %}
+  <form method="post" action="{% url 'mcp:zugang_aktion' zugang.pk 'token' %}" onsubmit="return confirm('Neues Token erzeugen? Das bisherige Token wird sofort ungültig.');">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary w-100"><i class="bi bi-key"></i> Token erneuern</button></form>
+  <form method="post" action="{% url 'mcp:zugang_aktion' zugang.pk 'widerrufen' %}" class="d-flex gap-1" onsubmit="return confirm('Zugang endgültig widerrufen? Das kann nicht rückgängig gemacht werden.');">{% csrf_token %}
+    <input name="grund" class="form-control form-control-sm" placeholder="Grund des Widerrufs" required maxlength="300"><button class="btn btn-sm btn-danger text-nowrap"><i class="bi bi-x-octagon"></i> Widerrufen</button></form>
+</div></div>{% endif %}</div>
+</div>
+<h2 class="h6">Funktionen dieses Zugangs</h2>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle small mb-0">
+<thead class="table-light"><tr><th>Funktion</th><th>Freigegeben</th><th>Datenbereiche freigegeben</th><th>Leserecht des Benutzers</th><th>Für den Client</th></tr></thead>
+<tbody>{% for e in werkzeuge %}<tr><td>{{ e.w.titel }}<div class="text-muted">{{ e.kategorien|join:", " }}</div></td>
+<td>{{ e.freigegeben|yesno:"ja,nein" }}</td><td>{{ e.bereiche|yesno:"ja,nein" }}</td><td>{{ e.recht|yesno:"ja,nein" }}</td>
+<td>{% if e.freigegeben and e.bereiche and e.recht %}<span class="badge text-bg-success">nutzbar</span>{% else %}<span class="badge text-bg-secondary">nicht sichtbar</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+<h2 class="h6">Letzte Protokolleinträge</h2>
+{% include "mcp/_protokoll_tabelle.html" with eintraege=protokoll %}
+{% endblock %}

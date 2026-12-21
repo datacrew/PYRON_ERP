@@ -2310,6 +2310,25 @@ zwischen Vor- und Nachkalkulation von FA-…“.
 - Entwicklerdoku: [docs/KI.md](docs/KI.md), Abschnitt „KI-Assistent (B2)“; Hilfe: `hilfe/assistent.md`;
   Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 53.
 
+### MCP-Schnittstelle (P6 / Feature B3, `apps/mcp`, Menü **MCP-Schnittstelle**)
+
+Externe KI-Clients lesen ausgewählte ERP-Daten über das **Model Context Protocol** (`POST /mcp/api/`, JSON-RPC 2.0,
+Bearer-Token je Zugang).
+
+- **Rein lesend:** 7 feste Funktionen (Hilfe, Artikel, Fertigungsauftrag, Kundenauftrag, Bestellung, Engpassradar,
+  Kennzahlen) mit strengem Eingabeschema, feste ORM-Abfragen in schreibgeschützter Transaktion, keine freie SQL.
+- **Nur Freigegebenes:** je Zugang ausdrücklich freigegebene Funktionen und Datenbereiche; Personal, Finanzen,
+  Dokumente/E-Mail und Geschäftspartnerstamm gesperrt; *Belege* nur mit Datenschutzprüfung.
+- **Nie mehr als die regulären Rechte:** jeder Zugang gehört einem ERP-Benutzer (kein Superuser), Prüfung von
+  Recht *MCP lesen* und Modul-Leserechten bei jeder Anfrage.
+- **Widerruf:** pausieren, Token erneuern, endgültig widerrufen (DB-Trigger), Ablaufdatum; Token nur als SHA-256
+  gespeichert und einmalig angezeigt.
+- Unveränderliches **MCP-Protokoll** (DB-Trigger), Limits je Benutzer, Fehlanmelde-Sperre je IP, erlaubte Netze,
+  Origin-Prüfung, Notschalter `ERP_MCP_AKTIV` (Standard aus), Daten als „keine Anweisungen“ gekennzeichnet.
+- Rechte-Modul `mcp` (lesen, freigeben = alle Zugänge und gesamtes Protokoll); 47 Tests.
+- Entwicklerdoku: [docs/MCP.md](docs/MCP.md); Hilfe: `hilfe/mcp.md`;
+  Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 58.
+
 ### Personalstammdaten und Vertragsverläufe (P6 / Feature C1, `apps/personal`, Menü **Personal**)
 
 Personalakten zum Mitarbeiterstamm mit historisiertem Vertragsverlauf – nachvollziehbar zu jedem Stichtag.
@@ -2656,6 +2675,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - [docs/Schichtbuch.md](docs/Schichtbuch.md) – Schichtübergabebuch: Datenmodell, Sichtbarkeit, GoBD-Schutz, Übergabelogik
 - [docs/Engpassradar.md](docs/Engpassradar.md) – Produktions-Engpassradar: Prüfregeln, Datenhinweise, Standardwerte, neue Regeln
 - [docs/KI.md](docs/KI.md) – KI-Anbieteranbindung und lesender KI-Assistent: Schnittstelle für KI-Funktionen, Datenkategorien, Adapter, Quellenregeln, Sicherheitsregeln
+- [docs/MCP.md](docs/MCP.md) – MCP-Schnittstelle: Endpunkt, Anmeldung, Werkzeuge, Client-Konfiguration, Schutzmaßnahmen
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)
 
 ## Bekannte Grenzen (Stand Phase 6 + DMS + E-Mail)
@@ -2693,6 +2713,8 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - KI-Assistent (B2): Einzelfragen ohne Chatverlauf/Streaming, Quellensuche über Stichworte/Nummern statt
   Embeddings, keine DMS-/E-Mail-, Finanz- oder Personaldaten, nur gegen gemockte KI getestet; Antwortqualität
   modellabhängig.
+- MCP-Schnittstelle (B3): nur lesend und nur 7 Funktionen; kein Ereignisstrom (SSE), keine Stapelanfragen, keine
+  Ressourcen/Prompts, kein OAuth (statisches Token); nur mit dem Django-Testclient getestet.
 - Docker-Weg und `install.sh` nicht auf einem frischen Server ausgeführt (siehe „Produktivbetrieb“ oben).
 
 ## Oberflächentest (Playwright)

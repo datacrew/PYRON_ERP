@@ -35,6 +35,9 @@ ALLE = AKTION_CODES
 # Lohnvorbereitung (P6 C4): Entgelt-, Stunden- und Fehlzeitdaten je Person, daher nicht in „*-verwaltung".
 # Personalverwaltung bereitet vor und gibt frei (Vier-Augen-Prinzip innerhalb des Profils), Leitung liest und kann
 # als zweite Person freigeben, Buchhaltung liest (Abstimmung mit dem Lohnbüro).
+# MCP-Schnittstelle (P6 B3): externe KI-Clients lesen ERP-Daten mit den Rechten des gebundenen Benutzers, daher nicht
+# in „*-verwaltung". Administrator verwaltet Zugänge (lesen + freigeben), Leitung sieht ihre eigenen Zugänge; das Recht
+# „lesen" erhalten Client-Benutzer gezielt durch die Administration.
 PROFILE = {
     "Administrator": ("Vollzugriff auf alle Module inkl. Verwaltung von Benutzern, Gruppen und Rechten",
                       {"*": ALLE}),
@@ -49,7 +52,8 @@ PROFILE = {
                  "aenderungswesen": [L, F], "portale": [L], "vertraege": [L, F], "kalkulation": [L, F],
                  "hallenmonitor": [L, F], "schichtbuch": [L, F], "assistent": [L, F],
                  "personal": [L], "personal_entgelt": [L], "personal_unterlagen": [], "qualifikationen": [L, F],
-                 "schichtplanung": [L, F], "schichtplanung_abwesenheit": [L], "lohnvorbereitung": [L, F]}),
+                 "schichtplanung": [L, F], "schichtplanung_abwesenheit": [L], "lohnvorbereitung": [L, F],
+                 "mcp": [L]}),
     "Sachbearbeiter Einkauf": ("Einkauf, Lieferanten- und Artikelpflege, Bestellungen",
                                {"stammdaten": [L, A, AE], "einkauf": ALLE, "wareneingang": [L, A], "lager": [L],
                                 "belege": [L, A, AE, F], "reporting": [L], "dms": [L, A], "postfach": [L, A],
@@ -147,7 +151,7 @@ PROFILE = {
 # nicht in „*-verwaltung“ enthalten (s. o.)
 AUSGENOMMEN = ("verwaltung", "akkord", "zeitdaten", "ustva", "ki", "personal", "personal_entgelt",
                "personal_unterlagen", "qualifikationen", "schichtplanung", "schichtplanung_abwesenheit",
-               "lohnvorbereitung")
+               "lohnvorbereitung", "mcp")
 
 
 def standardrechte(name, modul_codes):

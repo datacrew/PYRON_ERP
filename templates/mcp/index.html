@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}MCP-Schnittstelle{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 m-0"><i class="bi bi-plug"></i> MCP-Schnittstelle</h1>
+  {% if darf_verwalten %}<a class="btn btn-sm btn-primary ms-auto" href="{% url 'mcp:zugang_neu' %}"><i class="bi bi-plus-lg"></i> Zugang anlegen</a>{% endif %}
+</div>
+{% include "mcp/_nav.html" %}
+<p class="small text-muted">Über das <strong>Model Context Protocol (MCP)</strong> können kompatible KI-Clients ausgewählte ERP-Daten <strong>nur lesend</strong> abfragen. Jeder Zugang gehört zu genau einem ERP-Benutzer – der Client sieht höchstens, was dieser Benutzer im ERP lesen darf, und nur die ausdrücklich freigegebenen Funktionen und Datenbereiche. Endpunkt: <code>{{ endpunkt }}</code> (HTTP POST, Anmeldung mit <code>Authorization: Bearer &lt;Token&gt;</code>).</p>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle small mb-0">
+<thead class="table-light"><tr><th>Bezeichnung</th><th>Benutzer</th><th>Funktionen</th><th>Datenbereiche</th><th>Gültig bis</th><th>Letzte Nutzung</th><th>Status</th></tr></thead>
+<tbody>{% for z in zugaenge %}<tr class="{% if not z.nutzbar %}text-muted{% endif %}">
+<td><a href="{% url 'mcp:zugang_detail' z.pk %}">{{ z.name }}</a><br><code>{{ z.token_praefix }}…</code></td>
+<td>{{ z.benutzer.get_username }}</td>
+<td>{{ z.werkzeug_namen|join:", "|default:"–" }}</td>
+<td>{{ z.kategorien_namen|join:", "|default:"–" }}</td>
+<td>{{ z.gueltig_bis|date:"d.m.Y" }}</td>
+<td>{% if z.letzte_nutzung_am %}{{ z.letzte_nutzung_am|date:"d.m.Y H:i" }}<br><span class="text-muted">{{ z.letzte_ip|default:"" }}</span>{% else %}noch nie{% endif %}</td>
+<td><span class="badge text-bg-{% if z.status == 'aktiv' %}success{% elif z.status == 'widerrufen' %}danger{% else %}secondary{% endif %}">{{ z.status }}</span></td></tr>
+{% empty %}<tr><td colspan="7" class="text-center text-muted py-3">Noch kein MCP-Zugang eingerichtet.</td></tr>{% endfor %}</tbody></table></div></div>
+
+<h2 class="h6">Verfügbare Funktionen (alle rein lesend)</h2>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle small mb-0">
+<thead class="table-light"><tr><th>Funktion</th><th>Beschreibung</th><th>Benötigtes Leserecht</th><th>Datenbereiche</th></tr></thead>
+<tbody>{% for w in werkzeuge %}<tr><td>{{ w.titel }}<br><code>{{ w.code }}</code></td><td>{{ w.beschreibung }}</td><td>{{ w.modul|default:"Hilfe (je Artikel)" }}</td><td>{% for c in w.kategorien %}<span class="badge text-bg-light border">{{ c }}</span> {% endfor %}</td></tr>{% endfor %}</tbody></table></div></div>
+<p class="small text-muted">Freigebbare Datenbereiche: {% for k in kategorien %}{{ k.name }}{% if k.personenbezogen %} (personenbezogen – nur mit geprüftem Datenschutz){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}. Personal-, Finanz-, Dokument-/E-Mail-Daten und der Geschäftspartnerstamm sind über MCP gesperrt.</p>
+{% endblock %}
