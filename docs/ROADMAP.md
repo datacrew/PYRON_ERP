@@ -955,6 +955,24 @@ Neue App `apps/engpassradar` (Menü **Engpassradar**); Details und Entwickleranl
   Entwürfe nur mit Freigabeprüfung, Verantwortlichkeit nur über Ersteller/Freigebende/Vertriebszuständige,
   Schichtbuch und Prüfmittel nicht ausgewertet, max. 500 Aufträge, keine Benachrichtigung/Export/REST-API
 
+### P6 / A5 – Materialbereitstellung für die Fertigung (**umgesetzt** auf Branch `feature/materialbereitstellung`)
+
+Neue App `apps/materialbereitstellung` (Menü **Materialbereitstellung**); Details und Entwickleranleitung in
+[Materialbereitstellung.md](Materialbereitstellung.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 59, Hilfe
+`hilfe/materialbereitstellung.md`. Baut auf Lager (Umbuchung, Chargen, Inventursperre), Produktion
+(Auftragsmaterial, Materialentnahme) und Produktionslinien (A2) auf; A4 unverändert.
+
+- ✅ Bereitstelllisten je Fertigungsauftrag aus dem offenen Auftragsmaterial, Nummernkreis `BEREITSTELLUNG`,
+  Bedarfstermin, Status-Workflow, Vorschlag Bereitstellort über Arbeitsplatz/Linie
+- ✅ Kommissionierung als Lager-Umbuchung (FEFO, Barcode-Scan der Charge, gesperrte/abgelaufene Chargen
+  ausgeschlossen), Verbrauch über die Materialentnahme, Rücklagerung – kein Bestandszugriff am Lager vorbei
+- ✅ Fehlteilübersicht je Auftrag (Fehlmenge, frei im Lager, Fehlbestand), Aufträge ohne Bereitstellung
+- ✅ Quittierung durch Produktion oder Lager mit Abweichungen, Bemerkungspflicht, Prüfsumme; PDF mit Barcodes
+- ✅ GoBD-Trigger (3), Abgleich Bereitstell- ↔ Lagerjournal in `erp_pruefen`, keine Personenauswertung, Tests
+- offen/Grenzen: keine Reservierung (Engpassradar rechnet weiter ohne Bereitstellung), keine automatische Anlage bei
+  Freigabe, keine Nachschub-/Kanban-Steuerung, nur erste Stücklistenebene, Verbrauch je Position/Charge einzeln,
+  kein Etikettendruck über den Druckdienst, keine REST-API, Trigger nur für PostgreSQL
+
 ### P6 / B1 – KI-Anbieteranbindung (**umgesetzt** auf Branch `feature/ki-anbieter`, PR #48)
 
 Neue App `apps/ki` (Menü **KI-Anbindung**); Details und Entwickleranleitung in [KI.md](KI.md), Betrieb in
