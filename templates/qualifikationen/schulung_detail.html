@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Schulung {{ s.nummer }}{% endblock %}
+{% block content %}
+{% include "qualifikationen/_kopf.html" with ueberschrift="Schulung / Unterweisung" %}
+<div class="card mb-3"><div class="card-header py-2 d-flex flex-wrap gap-2 align-items-center">
+  <strong>{{ s.nummer }}</strong> {{ s.titel }} <span class="badge {% if s.status == 'DURCHGEFUEHRT' %}text-bg-success{% elif s.status == 'ABGESAGT' %}text-bg-secondary{% else %}text-bg-primary{% endif %}">{{ s.get_status_display }}</span>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-outline-secondary py-0" href="{% url 'qualifikationen:schulung_liste' s.pk %}" target="_blank"><i class="bi bi-printer"></i> Unterschriftenliste</a>
+    {% if s.offen %}
+      {% if r.aendern %}<a class="btn btn-sm btn-outline-secondary py-0" href="{% url 'qualifikationen:schulung_bearbeiten' s.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}
+      {% if r.freigeben and s.termin <= heute %}<a class="btn btn-sm btn-primary py-0" href="{% url 'qualifikationen:schulung_abschliessen' s.pk %}"><i class="bi bi-check2-all"></i> Als durchgeführt abschließen</a>{% endif %}
+    {% endif %}
+  </div></div>
+<div class="card-body small"><dl class="row mb-0">
+  <dt class="col-sm-3">Qualifikation</dt><dd class="col-sm-9">{{ s.qualifikation.bezeichnung }} <span class="text-muted">{{ s.qualifikation.get_art_display }}{% if s.qualifikation.gueltigkeit_monate %}, gültig {{ s.qualifikation.gueltigkeit_monate }} Monate{% endif %}</span></dd>
+  <dt class="col-sm-3">Termin</dt><dd class="col-sm-9">{{ s.termin|date:"d.m.Y" }}{% if s.dauer_stunden %} · {{ s.dauer_stunden|floatformat:"-2" }} h{% endif %}{% if s.ort %} · {{ s.ort }}{% endif %}</dd>
+  <dt class="col-sm-3">Referent/in</dt><dd class="col-sm-9">{{ s.referent|default:"–" }}</dd>
+  <dt class="col-sm-3">Inhalt</dt><dd class="col-sm-9">{{ s.inhalt|default:"–"|linebreaksbr }}</dd>
+  {% if s.bemerkung %}<dt class="col-sm-3">Bemerkung</dt><dd class="col-sm-9">{{ s.bemerkung|linebreaksbr }}</dd>{% endif %}
+  {% if s.abgeschlossen_am %}<dt class="col-sm-3">Abgeschlossen</dt><dd class="col-sm-9">{{ s.abgeschlossen_am|date:"d.m.Y H:i" }} {{ s.abgeschlossen_von|default:"" }}</dd>{% endif %}
+</dl></div></div>
+<div class="card mb-3"><div class="card-header py-2">Teilnehmende ({{ teilnahmen|length }})</div>
+<table class="table table-sm mb-0 tabelle-karten"><thead><tr><th>Personalnr.</th><th>Name</th><th>Ergebnis</th><th>Nachweis</th></tr></thead><tbody>
+{% for t in teilnahmen %}<tr><td data-label="Personalnr.">{{ t.mitarbeiter.personalnummer }}</td><td data-label="Name"><a href="{% url 'qualifikationen:mitarbeiter' t.mitarbeiter_id %}">{{ t.mitarbeiter.nachname }}, {{ t.mitarbeiter.vorname }}</a></td>
+  <td data-label="Ergebnis">{{ t.get_ergebnis_display }}</td><td data-label="Nachweis">{% if t.nachweis %}<a href="{% url 'qualifikationen:nachweis' t.nachweis_id %}">{{ t.nachweis.nummer }}</a>{% else %}–{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-muted">Noch keine Teilnehmenden.</td></tr>{% endfor %}
+</tbody></table></div>
+{% if s.offen and r.aendern %}<form class="row g-2 align-items-end" method="post" action="{% url 'qualifikationen:schulung_absagen' s.pk %}">{% csrf_token %}
+  <div class="col-auto"><label class="form-label small mb-1" for="id_grund">Grund der Absage</label>{{ absage.grund }}</div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-circle"></i> Schulung absagen</button></div></form>{% endif %}
+{% endblock %}

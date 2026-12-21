@@ -69,6 +69,9 @@ NUMMERNKREISE = [
     # Personalstammdaten und Vertragsverläufe (P6 Feature C1)
     ("PERSONALVORGANG", "Personal – Vertragsstände", "PV-", True, 5),
     ("PERSONALUNTERLAGE", "Personalunterlagen", "PU-", True, 5),
+    # Qualifikationsmatrix und Unterweisungen (P6 Feature C2)
+    ("QUALINACHWEIS", "Qualifikationsnachweise", "QN-", True, 5),
+    ("SCHULUNG", "Schulungen und Unterweisungen", "SCH-", True, 5),
 ]
 
 

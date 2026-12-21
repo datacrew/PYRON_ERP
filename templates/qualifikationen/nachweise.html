@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Qualifikationsnachweise{% endblock %}
+{% block content %}
+{% include "qualifikationen/_kopf.html" with ueberschrift="Qualifikationsnachweise" %}
+<form class="row g-2 align-items-end mb-2" method="get">
+  <div class="col-auto"><label class="form-label small mb-1" for="id_q">Suche</label><input class="form-control form-control-sm" id="id_q" name="q" value="{{ q }}" placeholder="Nummer, Name, Qualifikation"></div>
+  <div class="col-auto"><label class="form-label small mb-1" for="id_status">Status</label><select class="form-select form-select-sm" id="id_status" name="status"><option value="">alle</option>{% for wert, text in stati %}<option value="{{ wert }}"{% if wert == status %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> Anzeigen</button></div>
+</form>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Nummer</th><th>Mitarbeiter</th><th>Qualifikation</th><th>Art</th><th>Gültig ab</th><th>Gültig bis</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for n in page_obj %}
+    <tr><td data-label="Nummer"><a href="{% url 'qualifikationen:nachweis' n.pk %}">{{ n.nummer|default:"Entwurf" }}</a></td>
+      <td data-label="Mitarbeiter"><a href="{% url 'qualifikationen:mitarbeiter' n.mitarbeiter_id %}">{{ n.mitarbeiter.nachname }}, {{ n.mitarbeiter.vorname }}</a></td>
+      <td data-label="Qualifikation">{{ n.qualifikation.bezeichnung }}</td><td data-label="Art">{{ n.get_art_display }}</td>
+      <td data-label="Gültig ab">{{ n.gueltig_ab|date:"d.m.Y" }}</td><td data-label="Gültig bis">{% if n.art == "WIDERRUF" %}–{% else %}{{ n.gueltig_bis|date:"d.m.Y"|default:"unbefristet" }}{% endif %}</td>
+      <td data-label="Status">{% if n.ist_freigegeben %}<span class="badge text-bg-success">freigegeben</span>{% else %}<span class="badge text-bg-secondary">Entwurf</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">Keine Nachweise gefunden.</td></tr>{% endfor %}
+  </tbody></table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

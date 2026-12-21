@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Schulungen und Unterweisungen{% endblock %}
+{% block content %}
+{% include "qualifikationen/_kopf.html" with ueberschrift="Schulungen und Unterweisungen" %}
+<form class="row g-2 align-items-end mb-2" method="get">
+  <div class="col-auto"><label class="form-label small mb-1" for="id_status">Status</label><select class="form-select form-select-sm" id="id_status" name="status"><option value="">alle</option>{% for wert, text in stati %}<option value="{{ wert }}"{% if wert == status %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Anzeigen</button></div>
+  {% if r.anlegen %}<div class="col-auto ms-auto"><a class="btn btn-sm btn-primary" href="{% url 'qualifikationen:schulung_neu' %}"><i class="bi bi-plus-lg"></i> Schulung planen</a></div>{% endif %}
+</form>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Nummer</th><th>Termin</th><th>Titel</th><th>Qualifikation</th><th>Teilnehmende</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for s in page_obj %}
+    <tr><td data-label="Nummer"><a href="{% url 'qualifikationen:schulung' s.pk %}">{{ s.nummer }}</a></td>
+      <td data-label="Termin">{{ s.termin|date:"d.m.Y" }}{% if s.offen and s.termin < heute %} <span class="badge text-bg-warning">Abschluss offen</span>{% endif %}</td>
+      <td data-label="Titel">{{ s.titel }}</td><td data-label="Qualifikation">{{ s.qualifikation.bezeichnung }}</td>
+      <td data-label="Teilnehmende">{{ s.anzahl }}</td><td data-label="Status">{{ s.get_status_display }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">Keine Schulungen.</td></tr>{% endfor %}
+  </tbody></table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

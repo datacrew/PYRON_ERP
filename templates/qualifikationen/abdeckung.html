@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Abdeckung je Arbeitsplatz{% endblock %}
+{% block content %}
+{% include "qualifikationen/_kopf.html" with ueberschrift="Abdeckung je Arbeitsplatz" %}
+<form class="row g-2 align-items-end mb-2" method="get">
+  <div class="col-auto"><label class="form-label small mb-1" for="id_datum">Stichtag</label>{{ form.datum }}</div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Anzeigen</button></div>
+</form>
+<p class="small text-muted">Anzahl aktiver Mitarbeiter mit gültigem Nachweis je Anforderung am {{ datum|date:"d.m.Y" }} – ohne Namen (dieselbe Auswertung zeigt das Hallenmonitor-Widget „Qualifikationsabdeckung“). <strong>knapp</strong> = die Mindestanzahl wird nur mit Nachweisen erreicht, die im Vorlauf ablaufen.</p>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Arbeitsplatz</th><th>Qualifikation</th><th>Pflicht</th><th>Mindestanzahl</th><th>Gültig qualifiziert</th><th>davon läuft ab</th><th>Bewertung</th></tr></thead>
+  <tbody>
+  {% for z in zeilen %}
+    <tr><td data-label="Arbeitsplatz"><a href="{% url 'qualifikationen:index' %}?arbeitsplatz={{ z.arbeitsplatz.pk }}&datum={{ datum|date:'Y-m-d' }}">{{ z.arbeitsplatz.code }}</a> {{ z.arbeitsplatz.bezeichnung }}</td>
+      <td data-label="Qualifikation">{{ z.anforderung.qualifikation.bezeichnung }}</td>
+      <td data-label="Pflicht">{% if z.anforderung.pflicht %}Pflicht{% else %}empfohlen{% endif %}</td>
+      <td data-label="Mindestanzahl">{{ z.anforderung.mindestanzahl }}</td>
+      <td data-label="Gültig qualifiziert">{{ z.gueltig }}</td><td data-label="davon läuft ab">{{ z.laeuft_ab }}</td>
+      <td data-label="Bewertung">{% if z.ampel == "ok" %}<span class="badge text-bg-success">ausreichend</span>{% elif z.ampel == "knapp" %}<span class="badge text-bg-warning">knapp</span>{% else %}<span class="badge text-bg-danger">unterdeckt</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">Keine Anforderungen hinterlegt.{% if r.aendern %} <a href="{% url 'qualifikationen:anforderungen_neu' %}">Anforderung anlegen</a>{% endif %}</td></tr>{% endfor %}
+  </tbody></table>
+{% endblock %}

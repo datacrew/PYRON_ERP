@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Qualifikationsmatrix{% endblock %}
+{% block content %}
+{% include "qualifikationen/_kopf.html" with ueberschrift="Qualifikationsmatrix" %}
+<p class="small text-muted mb-2"><i class="bi bi-shield-lock"></i> Qualifikationsdaten sind Personaldaten: Sie werden nur Berechtigten angezeigt, Nachweise unveränderlich protokolliert und nie an externe KI-Anbieter übermittelt.</p>
+<form class="row g-2 align-items-end mb-2" method="get">
+  <div class="col-auto"><label class="form-label small mb-1" for="id_arbeitsplatz">Arbeitsplatz</label>{{ form.arbeitsplatz }}</div>
+  <div class="col-auto"><label class="form-label small mb-1" for="id_team">Team</label>{{ form.team }}</div>
+  <div class="col-auto"><label class="form-label small mb-1" for="id_datum">Stichtag</label>{{ form.datum }}</div>
+  <div class="col-auto"><label class="form-label small mb-1" for="id_q">Suche</label>{{ form.q }}</div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> Anzeigen</button></div>
+</form>
+<p class="small mb-2">Legende: <span class="badge text-bg-success"><i class="bi bi-check-lg"></i></span> gültig · <span class="badge text-bg-warning"><i class="bi bi-hourglass-split"></i></span> läuft ab (Vorlauf) · <span class="badge text-bg-danger"><i class="bi bi-x-lg"></i></span> abgelaufen bzw. Pflicht fehlt · <span class="badge text-bg-light border">–</span> kein Nachweis · <i class="bi bi-calendar-check text-primary"></i> Schulung geplant{% if w.arbeitsplatz %} · <strong>P</strong> = Pflichtanforderung von {{ w.arbeitsplatz.code }}{% endif %}</p>
+{% if not spalten %}<div class="alert alert-info py-2 small">{% if w.arbeitsplatz %}Für {{ w.arbeitsplatz }} sind keine Anforderungen hinterlegt.{% else %}Noch keine Qualifikationen im Katalog.{% endif %} <a href="{% url 'qualifikationen:anforderungen_liste' %}">Anforderungen pflegen</a></div>{% endif %}
+<div class="table-responsive">
+<table class="table table-sm table-hover align-middle small">
+  <thead><tr><th>Mitarbeiter</th>{% if w.arbeitsplatz %}<th>Einsetzbar</th>{% endif %}
+    {% for q, pflicht in spalten %}<th class="text-center" title="{{ q.bezeichnung }} ({{ q.get_art_display }})">{{ q.code }}{% if pflicht %} <strong>P</strong>{% endif %}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for z in zeilen %}
+    <tr><td><a href="{% url 'qualifikationen:mitarbeiter' z.ma.pk %}">{{ z.ma.nachname }}, {{ z.ma.vorname }}</a> <span class="text-muted">{{ z.ma.personalnummer }}</span></td>
+      {% if w.arbeitsplatz %}<td>{% if z.erfuellt is None %}–{% elif z.erfuellt %}<span class="badge text-bg-success">ja</span>{% else %}<span class="badge text-bg-danger">nein</span>{% endif %}</td>{% endif %}
+      {% for c in z.zellen %}<td class="text-center">{% if r.anlegen and c.code != "GUELTIG" %}<a class="text-decoration-none" title="Nachweis erfassen" href="{% url 'qualifikationen:nachweis_neu' %}?mitarbeiter={{ z.ma.pk }}&qualifikation={{ c.qualifikation.pk }}">{% include "qualifikationen/_status.html" with z=c %}</a>{% else %}{% include "qualifikationen/_status.html" with z=c %}{% endif %}</td>{% endfor %}</tr>
+  {% empty %}<tr><td colspan="{{ spalten|length|add:2 }}" class="text-muted">Keine aktiven Mitarbeiter gefunden.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "generic/_seiten.html" %}
+{% endblock %}
