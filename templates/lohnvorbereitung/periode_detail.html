@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Lohnperiode {{ periode.nummer }}{% endblock %}
+{% block content %}
+{% include "lohnvorbereitung/_kopf.html" with ueberschrift="Lohnperiode "|add:periode.nummer %}
+<div class="alert alert-light border small"><i class="bi bi-info-circle"></i> {{ hinweis_recht }}</div>
+{% for h in hinweise %}<div class="alert alert-warning py-2 small">{{ h }}</div>{% endfor %}
+{% if nachfolger %}<div class="alert alert-info py-2 small">Korrekturversion: <a href="{% url 'lohnvorbereitung:periode' nachfolger.pk %}">{{ nachfolger.nummer }}</a> (Version {{ nachfolger.version }}, {{ nachfolger.get_status_display }}).</div>{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-body small">
+    <dl class="row mb-0">
+      <dt class="col-sm-4">Monat</dt><dd class="col-sm-8">{{ periode.monat|date:"F Y" }} ({{ periode.monat|date:"d.m.Y" }} – {{ periode.bis|date:"d.m.Y" }})</dd>
+      <dt class="col-sm-4">Version / Status</dt><dd class="col-sm-8">{{ periode.version }} · {% include "lohnvorbereitung/_status.html" with p=periode %}</dd>
+      {% if periode.vorgaenger %}<dt class="col-sm-4">Korrigiert</dt><dd class="col-sm-8"><a href="{% url 'lohnvorbereitung:periode' periode.vorgaenger_id %}">{{ periode.vorgaenger.nummer }}</a> – {{ periode.korrekturgrund }}</dd>{% endif %}
+      <dt class="col-sm-4">Angelegt</dt><dd class="col-sm-8">{{ periode.erstellt_am|date:"d.m.Y H:i" }} {{ periode.erstellt_von|default:"" }}</dd>
+      <dt class="col-sm-4">Ermittelt</dt><dd class="col-sm-8">{% if periode.ermittelt_am %}{{ periode.ermittelt_am|date:"d.m.Y H:i" }} {{ periode.ermittelt_von|default:"" }}{% else %}–{% endif %}</dd>
+      <dt class="col-sm-4">Prüfung abgeschlossen</dt><dd class="col-sm-8">{% if periode.geprueft_am %}{{ periode.geprueft_am|date:"d.m.Y H:i" }} {{ periode.geprueft_von|default:"" }}{% else %}–{% endif %}</dd>
+      <dt class="col-sm-4">Freigegeben</dt><dd class="col-sm-8">{% if periode.freigegeben_am %}{{ periode.freigegeben_am|date:"d.m.Y H:i" }} {{ periode.freigegeben_von|default:"" }}{% else %}–{% endif %}</dd>
+      {% if periode.ersetzt_am %}<dt class="col-sm-4">Ersetzt</dt><dd class="col-sm-8">{{ periode.ersetzt_am|date:"d.m.Y H:i" }}</dd>{% endif %}
+      {% if periode.pruefsumme %}<dt class="col-sm-4">Prüfsumme</dt><dd class="col-sm-8"><code class="small">{{ periode.pruefsumme|truncatechars:20 }}</code> {% if pruefsumme_ok %}<span class="badge text-bg-success">stimmt</span>{% else %}<span class="badge text-bg-danger">abweichend</span>{% endif %}</dd>{% endif %}
+    </dl></div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-body small">
+    <div class="fw-semibold mb-2">Ablauf</div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if periode.bearbeitbar and r.anlegen %}<form method="post" action="{% url 'lohnvorbereitung:ermitteln' periode.pk %}">{% csrf_token %}<button class="btn btn-sm btn-primary"><i class="bi bi-arrow-repeat"></i> {% if periode.status == "OFFEN" %}Ermitteln{% else %}Neu ermitteln{% endif %}</button></form>{% endif %}
+      {% if periode.status == "ERMITTELT" and r.aendern %}<form method="post" action="{% url 'lohnvorbereitung:pruefen' periode.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-check2-square"></i> Prüfung abschließen</button></form>{% endif %}
+      {% if periode.status == "GEPRUEFT" and r.freigeben %}<form method="post" action="{% url 'lohnvorbereitung:freigeben' periode.pk %}" onsubmit="return confirm('Periode freigeben? Danach ist sie unveränderlich.')">{% csrf_token %}<button class="btn btn-sm btn-success"><i class="bi bi-patch-check"></i> Freigeben (Vier-Augen)</button></form>{% endif %}
+      {% if periode.status == "FREIGEGEBEN" and r.freigeben %}<a class="btn btn-sm btn-success" href="{% url 'lohnvorbereitung:uebergabe' periode.pk %}"><i class="bi bi-send"></i> Übergabe</a>{% endif %}
+      {% if periode.status != "OFFEN" and r.freigeben %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lohnvorbereitung:abweichungen' periode.pk %}"><i class="bi bi-intersect"></i> Abgleich mit aktuellen Daten</a>{% endif %}
+      {% if periode.bearbeitbar and r.loeschen %}<form method="post" action="{% url 'lohnvorbereitung:loeschen' periode.pk %}" onsubmit="return confirm('Offene Periode löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Löschen</button></form>{% endif %}
+    </div>
+    {% if periode.status == "FREIGEGEBEN" and r.aendern and not nachfolger %}
+    <form method="post" action="{% url 'lohnvorbereitung:korrektur' periode.pk %}" class="mt-3">{% csrf_token %}
+      <label class="form-label small mb-1">Korrekturversion anlegen (freigegebenes Ergebnis bleibt unverändert)</label>
+      <div class="input-group input-group-sm">{{ korrektur_form.grund }}<button class="btn btn-outline-warning"><i class="bi bi-pencil-square"></i> Korrektur</button></div>
+    </form>{% endif %}
+    <p class="form-text mb-0 mt-2">Ermitteln → Prüfung abschließen (Unterschreitungen brauchen einen Vermerk) → Freigabe durch eine andere Person → Übergabe explizit freigeben.</p>
+  </div></div></div>
+</div>
+
+{% if ergebnisse %}
+<div class="d-flex flex-wrap gap-2 mb-2 small">{% for label, code, n in zaehler %}<span class="badge text-bg-light border">{{ label }}: {{ n }}</span>{% endfor %}</div>
+<h2 class="h6">Prüfergebnis je Person</h2>
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>Personalnr.</th><th>Name</th><th class="text-end">Stunden</th><th class="text-end">Anrechenbar (€)</th><th class="text-end">Mindestlohn-Soll (€)</th><th class="text-end">Differenz (€)</th><th class="text-end">€/h effektiv</th><th>Ergebnis</th><th>Vermerk</th></tr></thead>
+  <tbody>
+  {% for e in ergebnisse %}
+    <tr><td data-label="Personalnr."><a href="{% url 'lohnvorbereitung:person' periode.pk e.mitarbeiter_id %}">{{ e.mitarbeiter.personalnummer }}</a></td>
+      <td data-label="Name">{{ e.mitarbeiter.name }}</td>
+      <td data-label="Stunden" class="text-end">{{ e.stunden }}</td>
+      <td data-label="Anrechenbar (€)" class="text-end">{{ e.entgelt_anrechenbar }}</td>
+      <td data-label="Mindestlohn-Soll (€)" class="text-end">{{ e.mindestlohn_soll }}</td>
+      <td data-label="Differenz (€)" class="text-end{% if e.differenz < 0 %} text-danger fw-semibold{% endif %}">{{ e.differenz }}</td>
+      <td data-label="€/h effektiv" class="text-end">{{ e.stundenlohn_effektiv|default:"–" }}</td>
+      <td data-label="Ergebnis">{% include "lohnvorbereitung/_ergebnisstatus.html" %}{% if e.hinweise %} <span class="small text-muted">({{ e.hinweise|length }} Hinweis{{ e.hinweise|length|pluralize:"e" }})</span>{% endif %}</td>
+      <td data-label="Vermerk" class="small">{{ e.vermerk|default:"" }}</td></tr>
+  {% endfor %}
+  </tbody></table>
+
+<h2 class="h6 mt-4">Summen je Lohnart</h2>
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>Lohnart-Nr.</th><th>Lohnart</th><th>Einheit</th><th>Anrechenbar</th><th class="text-end">Personen</th><th class="text-end">Menge</th><th class="text-end">Betrag (€)</th></tr></thead>
+  <tbody>{% for s in summen %}
+    <tr><td data-label="Lohnart-Nr.">{{ s.lohnart_schluessel|default:"–" }}</td><td data-label="Lohnart">{{ s.lohnart_bezeichnung }}</td>
+      <td data-label="Einheit">{{ s.einheit }}</td><td data-label="Anrechenbar">{{ s.anrechenbar|yesno:"ja,nein" }}</td>
+      <td data-label="Personen" class="text-end">{{ s.personen }}</td><td data-label="Menge" class="text-end">{{ s.menge }}</td>
+      <td data-label="Betrag (€)" class="text-end">{{ s.betrag|default:"–" }}</td></tr>
+  {% endfor %}</tbody></table>
+{% elif periode.status != "OFFEN" %}<p class="text-muted">Keine Personen mit Beschäftigung oder Bewegungsdaten im Monat.</p>{% endif %}
+
+{% if periode.vorgaenger_id %}
+<h2 class="h6 mt-4">Änderungen gegenüber Version {{ periode.vorgaenger.version }}</h2>
+{% include "lohnvorbereitung/_differenzen.html" with zeilen=vergleich %}
+{% endif %}
+
+{% if uebergaben %}
+<h2 class="h6 mt-4">Übergaben</h2>
+<ul class="small">{% for u in uebergaben %}<li>{{ u.nummer }} – {{ u.profil.bezeichnung }}, {{ u.zeilen }} Bewegungen, {{ u.freigegeben_am|date:"d.m.Y H:i" }} {{ u.freigegeben_von_name }}</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

@@ -129,6 +129,9 @@ WEITERE_LISTEN = [
     "/qualifikationen/schulungen/", "/qualifikationen/protokoll/",
     "/schichtplanung/", "/schichtplanung/tausch/", "/schichtplanung/abwesenheiten/", "/schichtplanung/protokoll/",
     "/schichtplanung/bedarf/", "/schichtplanung/modelle/", "/schichtplanung/zuordnungen/", "/schichtplanung/mein/",
+    "/lohnvorbereitung/", "/lohnvorbereitung/mindestlohn/", "/lohnvorbereitung/lohnarten/",
+    "/lohnvorbereitung/erfassungen/", "/lohnvorbereitung/profile/", "/lohnvorbereitung/uebergaben/",
+    "/lohnvorbereitung/protokoll/",
 ]
 
 

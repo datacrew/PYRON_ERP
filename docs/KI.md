@@ -81,7 +81,7 @@ Regeln für Aufrufer:
 | `BELEGE` | Aufträge, Bestellungen & Belege | ja | |
 | `PARTNER` | Kunden, Lieferanten & Ansprechpartner | ja | |
 | `FINANZEN` | Finanzbuchhaltung & Zahlungen | ja | |
-| `PERSONAL` | Personal, Zeiten & Lohndaten | ja | **nur an lokal betriebene Anbieter**; umfasst auch Personalakten, Vertrags-/Entgeltstände und Personalunterlagen (`apps/personal`, P6 C1) sowie Qualifikationsnachweise und Schulungen (`apps/qualifikationen`, P6 C2), Schichtpläne und Abwesenheiten (`apps/schichtplanung`, P6 C3) – derzeit nutzt keine KI-Funktion diese Daten |
+| `PERSONAL` | Personal, Zeiten & Lohndaten | ja | **nur an lokal betriebene Anbieter**; umfasst auch Personalakten, Vertrags-/Entgeltstände und Personalunterlagen (`apps/personal`, P6 C1) sowie Qualifikationsnachweise und Schulungen (`apps/qualifikationen`, P6 C2), Schichtpläne und Abwesenheiten (`apps/schichtplanung`, P6 C3) sowie Lohnperioden, Lohnbewegungen, Mindestlohnprüfungen und Exportdateien (`apps/lohnvorbereitung`, P6 C4) – derzeit nutzt keine KI-Funktion diese Daten |
 | `DOKUMENTE` | Dokumente & E-Mails | ja | nicht vertrauenswürdige Eingaben (siehe Regel 5) |
 | `TEST` | (intern) Verbindungstest | – | feste Prüfanfrage, immer erlaubt, nicht konfigurierbar |
 

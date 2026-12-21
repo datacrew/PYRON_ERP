@@ -1,6 +1,6 @@
 """Integritätsprüfung nach Wiederherstellung oder Update.
 
-Prüft: GoBD-/Schichtbuch-/Personal-/Qualifikations-/Schichtplanungs-/KI-Protokoll-/Sicherheitsprotokoll-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
+Prüft: GoBD-/Schichtbuch-/Personal-/Qualifikations-/Schichtplanungs-/Lohnvorbereitungs-/KI-Protokoll-/Sicherheitsprotokoll-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
 Archiv-PDFs), der Fibu-Buchungen und des Sicherheitsprotokolls sowie die SHA-256-Siegel aller DMS-Dateiversionen. Exit-Code 1 bei Fehlern.
 
     python manage.py erp_pruefen [--ohne-pdf]
@@ -105,6 +105,13 @@ PFLICHT_TRIGGER = {
     "schichtplanung_plan_gobd": "schichtplanung_plan",
     "schichtplanung_einsatz_gobd": "schichtplanung_einsatz",
     "schichtplanung_protokoll_unveraenderlich": "schichtplanung_schichtplanprotokoll",
+    # P6 C4: Mindestlohn-Regelstände, freigegebene Lohnperioden mit Positionen/Ergebnissen, Übergaben, Lohnprotokoll
+    "lohnvorbereitung_mindestlohn_gobd": "lohnvorbereitung_mindestlohnsatz",
+    "lohnvorbereitung_lohnperiode_gobd": "lohnvorbereitung_lohnperiode",
+    "lohnvorbereitung_lohnposition_gobd": "lohnvorbereitung_lohnposition",
+    "lohnvorbereitung_personenergebnis_gobd": "lohnvorbereitung_personenergebnis",
+    "lohnvorbereitung_uebergabe_unveraenderlich": "lohnvorbereitung_uebergabe",
+    "lohnvorbereitung_protokoll_unveraenderlich": "lohnvorbereitung_lohnprotokoll",
 }
 
 
@@ -167,7 +174,10 @@ class Command(BaseCommand):
         from apps.schichtplanung.services import integritaet_pruefen as schichtplanung_pruefen
 
         anzahl_sp, fsp = schichtplanung_pruefen()
-        fehler += fb + ff + fz + fs + fsb + fp + fq + fsp
+        from apps.lohnvorbereitung.services import integritaet_pruefen as lohn_pruefen
+
+        anzahl_lv, flv = lohn_pruefen(mit_dateien=not opt["ohne_pdf"])
+        fehler += fb + ff + fz + fs + fsb + fp + fq + fsp + flv
         if not opt["ohne_pdf"]:
             from apps.dms.services import integritaet_pruefen
 
@@ -182,6 +192,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Prüfsummen/Hash-Kette Personal: {anzahl_p} geprüft, {len(fp)} Fehler")
         self.stdout.write(f"Prüfsummen/Hash-Kette Qualifikationen: {anzahl_q} geprüft, {len(fq)} Fehler")
         self.stdout.write(f"Prüfsummen/Hash-Kette Schichtplanung: {anzahl_sp} geprüft, {len(fsp)} Fehler")
+        self.stdout.write(f"Prüfsummen/Hash-Kette/Exportdateien Lohnvorbereitung: {anzahl_lv} geprüft, {len(flv)} Fehler")
         if fehler:
             for f in fehler[:50]:
                 self.stderr.write(f"  FEHLER: {f}")

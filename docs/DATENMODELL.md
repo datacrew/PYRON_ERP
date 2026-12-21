@@ -2304,3 +2304,121 @@ Soll/Ist, ArbZG-Prüfung) ergibt sich aus Einsatz plus genehmigtem Tausch. Numme
 Protokoll; Abwesenheiten dort ohne Art und Grund); Bedarf, Modelle und Zuordnungen nicht. Rechte-Module
 `schichtplanung` und `schichtplanung_abwesenheit` (letzteres über die tabellenlose App
 `apps.schichtplanung_abwesenheit`, Zeilen in `core_modul` per Modulabgleich bei `migrate`).
+
+## Lohnvorbereitung und externe Übergabe (`apps/lohnvorbereitung`, P6 / Feature C4)
+
+```mermaid
+erDiagram
+    Lohnperiode |o--o| Lohnperiode : "vorgaenger (Korrekturversion)"
+    Lohnperiode ||--o{ Lohnposition : ""
+    Lohnperiode ||--o{ Personenergebnis : ""
+    Lohnperiode ||--o{ Uebergabe : ""
+    Exportprofil ||--o{ Uebergabe : ""
+    Lohnart ||--o{ Lohnposition : ""
+    Lohnart ||--o{ Erfassung : "nur Kategorie PRAEMIE"
+    Mitarbeiter ||--o{ Lohnposition : ""
+    Mitarbeiter ||--o{ Personenergebnis : ""
+    Mitarbeiter ||--o{ Erfassung : ""
+    Lohnperiode |o..o{ Lohnprotokoll : "ohne DB-Fremdschlüssel"
+
+    Mindestlohnsatz {
+        date gueltig_ab "eindeutig"
+        decimal betrag "EUR je Zeitstunde"
+        string quelle "Rechtsgrundlage"
+        string status "ENTWURF/FREIGEGEBEN"
+        string pruefsumme "SHA-256 bei Freigabe"
+    }
+    Lohnart {
+        string code "eindeutig"
+        string kategorie "STUNDEN/GEHALT/AKKORD/NACHT/SONNTAG/FEIERTAG/Fehlzeiten/PRAEMIE"
+        string einheit "STD/TAGE/EUR"
+        decimal zuschlag_prozent
+        bool anrechenbar "NACHT nie (Check)"
+        string export_schluessel "Lohnartennummer im Zielsystem"
+        datetime regel_freigegeben_am
+    }
+    Exportprofil {
+        string format "CSV/LODAS"
+        string trennzeichen
+        string kodierung
+        string beraternummer
+        string mandantennummer
+        string bs_stunden_tage_betrag
+    }
+    Erfassung {
+        date monat
+        decimal menge
+        decimal betrag
+        string bemerkung "Begründung/Beleg"
+    }
+    Lohnperiode {
+        string nummer "LP-, Nummernkreis LOHNPERIODE"
+        date monat
+        int version
+        string status "OFFEN/ERMITTELT/GEPRUEFT/FREIGEGEBEN/ERSETZT"
+        string pruefsumme "SHA-256 bei Freigabe"
+    }
+    Lohnposition {
+        string lohnart_schluessel "Momentaufnahme"
+        string kategorie
+        bool anrechenbar "Momentaufnahme"
+        decimal menge
+        decimal satz
+        decimal betrag
+        string quelle "ZEIT/VERTRAG/AKKORD/ABW/MANUELL"
+    }
+    Personenergebnis {
+        decimal stunden
+        decimal entgelt_anrechenbar
+        decimal mindestlohn_soll
+        decimal differenz
+        string status "OK/HINWEIS/VERSTOSS/AUSGENOMMEN"
+        json tage "Stunden und Mindestlohnsatz je Tag"
+        string vermerk "Klärungsvermerk"
+    }
+    Uebergabe {
+        string nummer "LU-, Nummernkreis LOHNUEBERGABE"
+        file datei "MEDIA_ROOT/lohnvorbereitung/uebergaben"
+        string sha256
+        json profil_daten "Profil bei der Übergabe"
+        int zeilen
+    }
+    Lohnprotokoll {
+        string aktion
+        json daten "ohne Entgeltbeträge je Person"
+        string vorgaenger_pruefsumme
+        string pruefsumme "Hash-Kette"
+    }
+```
+
+Tabellen `lohnvorbereitung_mindestlohnsatz` (eindeutig je „gültig ab"; Check: freigegeben nur mit Prüfsumme),
+`lohnvorbereitung_lohnart` (Checks: Nachtzuschlag nie anrechenbar; je Kategorie außer Prämie höchstens eine aktive
+Lohnart), `lohnvorbereitung_exportprofil`, `lohnvorbereitung_erfassung`, `lohnvorbereitung_lohnperiode` (eindeutig je
+Monat und Version; Check: freigegeben/ersetzt nur mit Prüfsumme; `vorgaenger` 1:1), `lohnvorbereitung_lohnposition`
+(Index Periode/Mitarbeiter), `lohnvorbereitung_personenergebnis` (eindeutig je Periode und Mitarbeiter),
+`lohnvorbereitung_uebergabe`, `lohnvorbereitung_lohnprotokoll` (Migrationen `lohnvorbereitung.0001_initial`,
+`lohnvorbereitung.0002_gobd_trigger`, `lohnvorbereitung.0003_grunddaten`). Fremdschlüssel auf `stammdaten.Mitarbeiter`
+und den Benutzer (jeweils PROTECT); gelesen werden außerdem `personal.Personalakte`/`Vertragsstand` (C1),
+`produktion.Anwesenheit` und die Akkordauswertung, die Betriebsvereinbarung der Zeiterfassung und
+`schichtplanung.Abwesenheit` (C3, nur genehmigte) – ohne Fremdschlüssel, die Positionen sind eine Momentaufnahme.
+
+PostgreSQL-Trigger (Pflicht-Trigger in `erp_pruefen`, insgesamt 99):
+
+- `lohnvorbereitung_mindestlohn_gobd`: freigegebene Regelstände weder änderbar noch löschbar; Freigabe nur mit
+  Zeitpunkt und Prüfsumme.
+- `lohnvorbereitung_lohnperiode_gobd`: freigegebene Perioden nicht löschbar und nur im Übergang *Freigegeben → Ersetzt*
+  (sonst unverändert) änderbar; ersetzte Perioden vollständig gesperrt; Freigabe nur mit Nummer, Zeitpunkt, Prüfsumme.
+- `lohnvorbereitung_lohnposition_gobd`, `lohnvorbereitung_personenergebnis_gobd`: Positionen und Ergebnisse
+  freigegebener oder ersetzter Perioden weder einfügbar, änderbar noch löschbar.
+- `lohnvorbereitung_uebergabe_unveraenderlich`: Übergaben nur für freigegebene Perioden und mit SHA-256 einfügbar,
+  danach weder änderbar noch löschbar (zusätzlich ORM-Sperre).
+- `lohnvorbereitung_protokoll_unveraenderlich`: Anfügetabelle (zusätzlich ORM-Sperre), Hash-Kette über
+  `vorgaenger_pruefsumme` (serialisiert per `pg_advisory_xact_lock`).
+
+Die Perioden-Prüfsumme (SHA-256) umfasst Nummer, Monat, Version, Vorgänger, ermittelnde/prüfende/freigebende Person,
+alle Positionen und alle Prüfergebnisse inklusive Klärungsvermerk; `erp_pruefen` vergleicht sie für alle freigegebenen
+und ersetzten Perioden, ebenso die Prüfsummen freigegebener Regelstände und die SHA-256 der archivierten Exportdateien
+(Datei vorhanden und unverändert). Lohnpositionen speichern Lohnartennummer, Bezeichnung, Kategorie, Einheit und
+Anrechenbarkeit als Momentaufnahme – spätere Änderungen an Lohnarten wirken nicht zurück. Nummernkreise `LOHNPERIODE`
+(LP-) und `LOHNUEBERGABE` (LU-) über `apps/core/nummernkreise.py`. Alle neun Modelle sind vom Audit-Log ausgenommen
+(eigenes Protokoll ohne Entgeltbeträge einzelner Personen). Rechte-Modul `lohnvorbereitung` (nicht in *Nur Lesen*).

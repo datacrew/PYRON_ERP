@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Prämien und Zulagen{% endblock %}
+{% block content %}
+{% include "lohnvorbereitung/_kopf.html" with ueberschrift="Prämien und Zulagen (manuelle Bewegungen)" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <p class="small text-muted mb-0">Manuell erfasste Bewegungen fließen bei der nächsten Ermittlung des Monats ein. Für freigegebene Monate wirken sie erst über eine Korrekturversion.</p>
+  {% if r.anlegen %}<a class="btn btn-sm btn-primary ms-auto" href="{% url 'lohnvorbereitung:erfassung_neu' %}"><i class="bi bi-plus-lg"></i> Neue Bewegung</a>{% endif %}
+</div>
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>Monat</th><th>Personalnr.</th><th>Name</th><th>Lohnart</th><th class="text-end">Menge</th><th class="text-end">Betrag (€)</th><th>Begründung / Beleg</th><th>Erfasst</th><th></th></tr></thead>
+  <tbody>
+  {% for e in page_obj %}
+    <tr><td data-label="Monat">{{ e.monat|date:"m/Y" }}</td><td data-label="Personalnr.">{{ e.mitarbeiter.personalnummer }}</td>
+      <td data-label="Name">{{ e.mitarbeiter.name }}</td><td data-label="Lohnart">{{ e.lohnart }}</td>
+      <td data-label="Menge" class="text-end">{{ e.menge }}</td><td data-label="Betrag (€)" class="text-end">{{ e.betrag|default:"–" }}</td>
+      <td data-label="Begründung / Beleg" class="small">{{ e.bemerkung }}</td>
+      <td data-label="Erfasst" class="small">{{ e.erfasst_am|date:"d.m.Y" }} {{ e.erfasst_von|default:"" }}</td>
+      <td class="text-nowrap">{% if r.anlegen %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lohnvorbereitung:erfassung_bearbeiten' e.pk %}"><i class="bi bi-pencil"></i></a>{% endif %}
+        {% if r.loeschen %}<form method="post" action="{% url 'lohnvorbereitung:erfassung_loeschen' e.pk %}" class="d-inline" onsubmit="return confirm('Bewegung löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="9" class="text-muted">Keine manuellen Bewegungen.</td></tr>{% endfor %}
+  </tbody></table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

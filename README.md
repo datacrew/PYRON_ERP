@@ -2360,6 +2360,22 @@ Wer arbeitet wann an welcher Linie – und reicht die Besetzung?
   keine Auswertungen je Person; Betriebsrat/DSFA vor Produktivbetrieb; 42 Tests.
 - Hilfe: `hilfe/schichtplanung.md`; Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 56.
 
+### Lohnvorbereitung und externe Übergabe (P6 / Feature C4, `apps/lohnvorbereitung`, Menü **Lohnvorbereitung**)
+
+Monatsdaten prüfen, Mindestlohn kontrollieren und an das Lohnbüro übergeben – **ohne eigene Lohnabrechnung**.
+
+- **Lohnperiode** je Monat (Nummernkreis `LOHNPERIODE`, LP-): anlegen → ermitteln → Prüfung abschließen → freigeben im
+  Vier-Augen-Prinzip; danach unveränderlich (Prüfsumme, DB-Trigger), Nachberechnungen über Korrekturversionen.
+- **Bewegungen** je Person: Arbeitsstunden aus der Zeiterfassung, Nacht-/Sonntags-/Feiertagszuschläge, Akkordmehrverdienst,
+  Monatsgehalt anteilig, Fehlzeiten aus der Schichtplanung, manuelle Prämien/Zulagen.
+- **Mindestlohnprüfung** mit zeitlich gültigen, freigegebenen Regelständen (gesetzliche Sätze 2015–2027 als Grunddaten),
+  Anrechenbarkeit je Lohnart nach fachlich freigegebener Regel (Nachtzuschlag nie anrechenbar), Akkord gegen
+  tatsächliche Stunden.
+- **Übergabe** mit konfigurierbarem Exportprofil (CSV, DATEV-LODAS-ähnlich): Vorschau, explizite Freigabe,
+  unveränderlich archivierte Datei mit SHA-256 (Nummernkreis `LOHNUEBERGABE`, LU-).
+- Unveränderliches Lohnprotokoll (Hash-Kette, `erp_pruefen`); Recht `lohnvorbereitung`; nur lokale KI; 31 Tests.
+- Hilfe: `hilfe/lohnvorbereitung.md`; Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 57.
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)

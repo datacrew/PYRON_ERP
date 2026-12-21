@@ -33,6 +33,11 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   # (Hash-Kette); Abwesenheitsarten gehören nicht in das allgemein lesbare Audit-Log
                   "schichtplanung.schichtplanprotokoll", "schichtplanung.abwesenheit", "schichtplanung.tausch",
                   "schichtplanung.einsatz", "schichtplanung.plan",
+                  # P6 C4: Lohnvorbereitung hat ein eigenes Lohnprotokoll (Hash-Kette); Entgelt-, Stunden- und
+                  # Fehlzeitdaten je Person gehören nicht in das allgemein lesbare Audit-Log
+                  "lohnvorbereitung.lohnprotokoll", "lohnvorbereitung.lohnperiode", "lohnvorbereitung.lohnposition",
+                  "lohnvorbereitung.personenergebnis", "lohnvorbereitung.uebergabe", "lohnvorbereitung.erfassung",
+                  "lohnvorbereitung.mindestlohnsatz", "lohnvorbereitung.lohnart", "lohnvorbereitung.exportprofil",
                   # P5 E10: eigenes Sicherheitsprotokoll; Hashes, Geheimnisse und Zähler gehören nicht ins Audit-Log
                   "core.sicherheitsprotokoll", "core.benutzersicherheit", "core.passworthistorie",
                   "core.zweifaktorgeraet", "core.wiederherstellungscode"}  # Sync-Protokolle der Marktplatz-Anbindung sind selbst ein Protokoll

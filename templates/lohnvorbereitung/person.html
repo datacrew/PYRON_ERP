@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ ergebnis.mitarbeiter.name }} – {{ periode.nummer }}{% endblock %}
+{% block content %}
+{% include "lohnvorbereitung/_kopf.html" with ueberschrift=ergebnis.mitarbeiter.name %}
+<p class="small"><a href="{% url 'lohnvorbereitung:periode' periode.pk %}"><i class="bi bi-arrow-left"></i> {{ periode.nummer }} ({{ periode.monat|date:"m/Y" }}, Version {{ periode.version }})</a> · {% include "lohnvorbereitung/_status.html" with p=periode %}</p>
+<div class="alert alert-light border small"><i class="bi bi-info-circle"></i> {{ hinweis_recht }}</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-body small">
+    <dl class="row mb-0">
+      <dt class="col-sm-5">Personalnummer</dt><dd class="col-sm-7">{{ ergebnis.mitarbeiter.personalnummer }}</dd>
+      <dt class="col-sm-5">Beschäftigung / Entgeltart</dt><dd class="col-sm-7">{{ ergebnis.beschaeftigungsart|default:"–" }} / {{ ergebnis.entgeltart|default:"–" }}</dd>
+      <dt class="col-sm-5">Tatsächliche Arbeitsstunden</dt><dd class="col-sm-7">{{ ergebnis.stunden }} h{% if ergebnis.stunden_quelle %} <span class="text-muted">({{ ergebnis.stunden_quelle }})</span>{% endif %}</dd>
+      <dt class="col-sm-5">davon im Akkord</dt><dd class="col-sm-7">{{ ergebnis.akkord_stunden }} h</dd>
+      <dt class="col-sm-5">Entgelt gesamt</dt><dd class="col-sm-7">{{ ergebnis.entgelt_gesamt }} €</dd>
+      <dt class="col-sm-5">Auf Mindestlohn anrechenbar</dt><dd class="col-sm-7">{{ ergebnis.entgelt_anrechenbar }} €</dd>
+      <dt class="col-sm-5">Mindestlohn-Soll</dt><dd class="col-sm-7">{{ ergebnis.mindestlohn_soll }} € <span class="text-muted">({{ ergebnis.mindestlohnsatz|default:"kein Regelstand" }})</span></dd>
+      <dt class="col-sm-5">Effektiver Stundenlohn</dt><dd class="col-sm-7">{{ ergebnis.stundenlohn_effektiv|default:"–" }}{% if ergebnis.stundenlohn_effektiv %} €/h{% endif %}</dd>
+      <dt class="col-sm-5">Differenz</dt><dd class="col-sm-7{% if ergebnis.differenz < 0 %} text-danger fw-semibold{% endif %}">{{ ergebnis.differenz }} €</dd>
+      <dt class="col-sm-5">Ergebnis</dt><dd class="col-sm-7">{% include "lohnvorbereitung/_ergebnisstatus.html" with e=ergebnis %}</dd>
+    </dl></div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-body small">
+    <div class="fw-semibold mb-2">Hinweise</div>
+    {% if ergebnis.hinweise %}<ul class="mb-2">{% for h in ergebnis.hinweise %}<li>{{ h }}</li>{% endfor %}</ul>{% else %}<p class="text-muted">Keine Hinweise.</p>{% endif %}
+    <div class="fw-semibold mb-1">Klärungsvermerk</div>
+    {% if vermerk_form %}
+    <form method="post" action="{% url 'lohnvorbereitung:vermerk' ergebnis.pk %}">{% csrf_token %}
+      {{ vermerk_form.vermerk }}
+      <button class="btn btn-sm btn-outline-primary mt-2"><i class="bi bi-save"></i> Vermerk speichern</button>
+      <div class="form-text">Unterschreitungen des Mindestlohns brauchen vor dem Prüfabschluss einen Vermerk (z. B. „Aufstockung veranlasst“).</div>
+    </form>
+    {% else %}<p class="mb-0">{{ ergebnis.vermerk|default:"–" }}</p>{% endif %}
+  </div></div></div>
+</div>
+
+<h2 class="h6">Bewegungen</h2>
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>Lohnart-Nr.</th><th>Lohnart</th><th>Einheit</th><th class="text-end">Menge</th><th class="text-end">Satz (€)</th><th class="text-end">Betrag (€)</th><th>Anrechenbar</th><th>Quelle</th><th>Erläuterung</th></tr></thead>
+  <tbody>{% for p in positionen %}
+    <tr><td data-label="Lohnart-Nr.">{{ p.lohnart_schluessel|default:"–" }}</td><td data-label="Lohnart">{{ p.lohnart_bezeichnung }}</td>
+      <td data-label="Einheit">{{ p.get_einheit_display }}</td><td data-label="Menge" class="text-end">{{ p.menge }}</td>
+      <td data-label="Satz (€)" class="text-end">{{ p.satz|default:"–" }}</td><td data-label="Betrag (€)" class="text-end">{{ p.betrag|default:"–" }}</td>
+      <td data-label="Anrechenbar">{{ p.anrechenbar|yesno:"ja,nein" }}</td><td data-label="Quelle">{{ p.get_quelle_display }}</td>
+      <td data-label="Erläuterung" class="small">{{ p.erlaeuterung }}</td></tr>
+  {% empty %}<tr><td colspan="9" class="text-muted">Keine Bewegungen.</td></tr>{% endfor %}</tbody></table>
+
+{% if ergebnis.tage %}
+<h2 class="h6 mt-4">Arbeitsstunden je Tag (Grundlage der Mindestlohnprüfung)</h2>
+<table class="table table-sm small tabelle-karten">
+  <thead><tr><th>Datum</th><th class="text-end">Stunden</th><th class="text-end">Stundenlohn (€)</th><th class="text-end">Mindestlohn (€/h)</th><th>Feiertag</th></tr></thead>
+  <tbody>{% for t in ergebnis.tage %}
+    <tr><td data-label="Datum">{{ t.datum }}</td><td data-label="Stunden" class="text-end">{{ t.stunden }}</td>
+      <td data-label="Stundenlohn (€)" class="text-end">{{ t.stundenlohn }}</td><td data-label="Mindestlohn (€/h)" class="text-end">{{ t.mindestlohn|default:"–" }}</td>
+      <td data-label="Feiertag">{{ t.feiertag }}</td></tr>
+  {% endfor %}</tbody></table>
+{% endif %}
+{% endblock %}
