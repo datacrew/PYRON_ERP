@@ -2256,6 +2256,21 @@ A2), Arbeitsplatz oder Schicht.
 - Entwicklerdoku: [docs/Schichtbuch.md](docs/Schichtbuch.md); Hilfe: `hilfe/schichtuebergabebuch.md`;
   Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 50.
 
+### Produktions-Engpassradar (P6 / Feature A4, `apps/engpassradar`, Menü **Engpassradar**)
+
+Gefährdete Fertigungsaufträge früh erkennen – mit Ursache, Datenquelle und Datenstand, nur lesend.
+
+- Prüfregeln für **Material** (freier Bestand gegen kumulierten Bedarf, Bestellungen rechtzeitig/zu spät/überfällig,
+  Unteraufträge), **Kapazität** (Überlast > 100 % bzw. keine Kapazität an Belegungstagen, Ausfallzeit als Ursache,
+  offene Störmeldungen), **Freigabe** (Entwurf kurz vor Start, offene Änderungsanträge) und **Termin** (Endtermin,
+  geplantes Ende, Kundenliefertermin, Puffer, Planrückstand).
+- Filter Zeitraum, Linie (A2), Auftrag/Erzeugnis, Ursache, Schwere, „Nur meine Aufträge“; Verweise auf die
+  Datenquellen nur bei Leserecht im Zielmodul.
+- Unvollständige und veraltete Daten werden gekennzeichnet, fehlende Werte nie als 0 gewertet; keine Personendaten.
+- Keine Tabellen/Migrationen; konstante Abfragezahl (≤ 15 je Seite), Ergebnis-Cache 120 s mit „Neu berechnen“.
+- Entwicklerdoku: [docs/Engpassradar.md](docs/Engpassradar.md); Hilfe: `hilfe/engpassradar.md`;
+  Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 51.
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)
@@ -2534,6 +2549,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - [docs/Kennzahlen.md](docs/Kennzahlen.md) – Kennzahlenbibliothek: Bestandsanalyse, Definitionen, Entwickleranleitung
 - [docs/Dashboards.md](docs/Dashboards.md) – Produktions-Dashboards/Hallenmonitor: Aufbau, Konfiguration, neue Widgets
 - [docs/Schichtbuch.md](docs/Schichtbuch.md) – Schichtübergabebuch: Datenmodell, Sichtbarkeit, GoBD-Schutz, Übergabelogik
+- [docs/Engpassradar.md](docs/Engpassradar.md) – Produktions-Engpassradar: Prüfregeln, Datenhinweise, Standardwerte, neue Regeln
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)
 
 ## Bekannte Grenzen (Stand Phase 6 + DMS + E-Mail)

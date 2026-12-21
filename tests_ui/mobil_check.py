@@ -275,6 +275,8 @@ def seiten(page, basis):
     # Schichtübergabebuch (A3): Übersicht, Erfassung, Übergaben
     liste += ["/schichtbuch/", "/schichtbuch/eintraege/neu/", "/schichtbuch/uebergaben/",
               "/schichtbuch/uebergaben/neu/"]
+    # Produktions-Engpassradar (A4): Übersicht (Standardzeitraum und mit Aufträgen ohne Befund)
+    liste += ["/engpassradar/", "/engpassradar/?alle=on"]
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant
     for start, abfrage in (("/anlagen/", ""), ("/anlagen/investitionen/", f"?jahr={jahr}"),
                            ("/anlagen/investitionen/", f"?jahr={jahr + 1}"), ("/anlagen/afa/", "")):

@@ -2941,3 +2941,74 @@ Hinweise:
 - **Grenzen:** keine Benachrichtigung per E-Mail oder Push, kein Druck/PDF der Übergabe, keine REST-API; Schichten
   sind unabhängig vom Schichtmodell der Kapazitätsplanung; keine Personalplanung; Störmeldungen werden ohne
   Detailseite verlinkt; Trigger nur für PostgreSQL.
+
+## 51. Produktions-Engpassradar (P6 / Feature A4)
+
+Die neue App **Engpassradar** (`apps/engpassradar`, Menü **Engpassradar**, `/engpassradar/`) zeigt gefährdete
+Fertigungsaufträge im gewählten Zeitraum mit Ursache (Material, Kapazität, Freigabe, Termin), Datenquelle mit
+Verweis und Datenstand. Unvollständige und veraltete Daten werden gekennzeichnet, fehlende Werte nie als 0
+gewertet. Das Radar ist **nur lesend** und verändert keine Planungsdaten.
+Entwicklerdoku: `docs/Engpassradar.md`, Anwenderhilfe: `hilfe/engpassradar.md`.
+
+**Keine Migrationen, keine neuen Tabellen, keine neuen `.env`-Variablen, keine neuen Pakete, keine neuen
+API-Endpunkte** (`docs/schema.yml` unverändert). Datenquellen sind die vorhandenen Fertigungsaufträge,
+Kapazitätsplanung (Belegungen, Schichtmodelle, Betriebskalender, Ausfallzeiten), Lagerbestand, Bestellungen,
+Kundenaufträge, Änderungsanträge, Störmeldungen und die Produktionslinien aus §49. Das Rechte-Modul
+**Engpassradar** (`engpassradar`, nur Aktion *lesen*) legt der Modulabgleich beim `migrate` an. `erp_grunddaten`
+(bzw. `erp_profile`) ergänzt die Rechte in den Standardprofilen:
+
+| Profil | Rechte *Engpassradar* |
+|---|---|
+| Administrator, Leitung, Nur Lesen | lesen (über die Sammelrechte) |
+| Produktion, Fertigungsleitung, Arbeitsvorbereitung, Sachbearbeiter Einkauf, Vertrieb | lesen |
+| Terminal, Hallenmonitor, übrige Profile | keine |
+
+Bereits bearbeitete Profile ggf. unter **Verwaltung → Benutzer & Rechte** ergänzen. Verweise auf Datenquellen
+erscheinen nur, wenn der Benutzer im Zielmodul lesen darf.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # nur Modulabgleich, keine Migration
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+```
+
+Standardwerte (optional per Django-Setting `ERP_ENGPASSRADAR_<NAME>` in `config/settings.py` überschreibbar):
+
+| Setting | Standard | Bedeutung |
+|---|---|---|
+| `ERP_ENGPASSRADAR_HORIZONT_TAGE` | 14 | Standardzeitraum ab heute |
+| `ERP_ENGPASSRADAR_MAX_ZEITRAUM_TAGE` | 90 | längster wählbarer Zeitraum |
+| `ERP_ENGPASSRADAR_PUFFER_TAGE` | 2 | Mindestpuffer zum End-/Kundentermin |
+| `ERP_ENGPASSRADAR_FREIGABE_VORLAUF_TAGE` | 3 | Entwurf mit Start innerhalb dieser Tage = kritisch |
+| `ERP_ENGPASSRADAR_VERALTET_TAGE` | 7 | Terminierung älter = veraltet |
+| `ERP_ENGPASSRADAR_CACHE_SEKUNDEN` | 120 | Ergebnis-Cache (0 = aus) |
+| `ERP_ENGPASSRADAR_MAX_AUFTRAEGE` | 500 | höchstens so viele Aufträge je Auswertung |
+| `ERP_ENGPASSRADAR_MAX_BEFUNDE_JE_ART` | 5 | Befunde je Auftrag und Ursache |
+
+Einrichtung nach dem Update:
+
+1. **Kapazitätsplanung:** Aufträge regelmäßig terminieren (bzw. Neuplanung über den Job). Nicht terminierte
+   Aufträge erscheinen als „unvollständig“, Terminierungen älter als 7 Tage als „veraltet“.
+2. **Produktionslinien (§49):** Für den Linienfilter müssen die Arbeitsplätze den Linien zugeordnet sein.
+3. **Stammdaten pflegen:** Endtermine an Fertigungsaufträgen, Liefertermine an Bestell- und Kundenauftragspositionen
+   sowie Arbeitsplätze an Arbeitsgängen – fehlende Angaben meldet das Radar als Datenhinweis.
+
+Hinweise:
+
+- **Performance:** Konstante Abfragezahl je Auswertung (≤ 15 je Seite, Test), Ergebnis-Cache 120 s im
+  ERP-Kennzahlen-Cache (Redis bzw. lokaler Cache wie §48). Die Seite zeigt den Stand; „Neu berechnen“ umgeht den
+  Cache.
+- **Datenschutz:** keine Personennamen, keine Auswertung je Person; „Nur meine Aufträge“ filtert nur nach
+  Ersteller, Freigebendem und Vertriebszuständigkeit.
+- **Grenzen:** Tagesraster der Kapazitätsplanung (keine Uhrzeitprüfung); Material ohne Reservierungen, Chargen-,
+  Lagerort- und Sperrbestandsbindung; Entwürfe nur mit Freigabeprüfung; Verantwortlichkeit nur über Ersteller,
+  Freigebende und Vertriebszuständige; Schichtübergabebuch und Prüfmittel nicht ausgewertet; höchstens 500 Aufträge
+  je Auswertung; keine Benachrichtigung, kein Export, keine REST-API.

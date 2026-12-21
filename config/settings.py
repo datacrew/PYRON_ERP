@@ -119,6 +119,7 @@ ERP_APPS = [
     "apps.kennzahlen",
     "apps.hallenmonitor",
     "apps.schichtbuch",
+    "apps.engpassradar",
 ]
 
 INSTALLED_APPS = [
