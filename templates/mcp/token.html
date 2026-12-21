@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}MCP-Token{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 m-0"><i class="bi bi-key"></i> Token für „{{ zugang.name }}“</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'mcp:zugang_detail' zugang.pk %}">Weiter zum Zugang</a>
+</div>
+<div class="alert alert-warning small"><strong>Nur jetzt sichtbar:</strong> Das Token wird nicht gespeichert und kann nicht erneut angezeigt werden. Bewahren Sie es wie ein Passwort auf (z. B. im Passwortmanager). Bei Verlust: Token erneuern.</div>
+<div class="card mb-3"><div class="card-body"><label class="form-label small">Token</label>
+<input class="form-control font-monospace" readonly value="{{ token }}" onclick="this.select()"></div></div>
+<h2 class="h6">Beispiel-Konfiguration für einen MCP-Client</h2>
+<pre class="small bg-light border rounded p-2">{
+  "mcpServers": {
+    "pyron-erp": {
+      "type": "http",
+      "url": "{{ endpunkt }}",
+      "headers": { "Authorization": "Bearer {{ token }}" }
+    }
+  }
+}</pre>
+<p class="small text-muted">Die genaue Schreibweise hängt vom Client ab (siehe Hilfe „MCP-Schnittstelle“ und docs/MCP.md). Der Endpunkt sollte nur über HTTPS erreichbar sein.</p>
+{% endblock %}

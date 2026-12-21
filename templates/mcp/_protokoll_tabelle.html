@@ -1,0 +1,11 @@
+<div class="card"><div class="table-responsive"><table class="table table-sm align-middle small mb-0">
+<thead class="table-light"><tr><th>Zeitpunkt</th><th>Zugang / Benutzer</th><th>Ereignis</th><th>Funktion</th><th>Gelieferte Datensätze</th><th>Herkunft</th><th>Meldung</th></tr></thead>
+<tbody>{% for p in eintraege %}<tr class="{% if p.sicherheitsrelevant %}table-warning{% endif %}">
+<td class="text-nowrap">{{ p.zeitpunkt|date:"d.m.Y H:i:s" }}{% if p.dauer_ms is not None %}<br><span class="text-muted">{{ p.dauer_ms }} ms</span>{% endif %}</td>
+<td>{{ p.zugang_name|default:"–" }}<br><span class="text-muted">{{ p.benutzer_name }}{% if p.ausgefuehrt_von %} · durch {{ p.ausgefuehrt_von }}{% endif %}</span></td>
+<td><span class="badge text-bg-{% if p.erfolgreich %}success{% elif p.sicherheitsrelevant %}warning{% else %}secondary{% endif %}">{{ p.get_ereignis_display }}</span></td>
+<td>{% if p.werkzeug %}<code>{{ p.werkzeug }}</code>{% else %}{{ p.methode|default:"–" }}{% endif %}{% if p.argumente_sha256 %}<br><code class="small" title="SHA-256 der Argumente">{{ p.argumente_sha256|truncatechars:17 }}</code>{% endif %}</td>
+<td>{% for k in p.kennungen %}<span class="badge text-bg-light border">{% if k.kennung %}{{ k.kennung }}{% else %}{{ k }}{% endif %}</span> {% empty %}–{% endfor %}{% if p.kategorien %}<div class="text-muted">{{ p.kategorien_namen|join:", " }}</div>{% endif %}</td>
+<td>{{ p.ip|default:"–" }}{% if p.client %}<br><span class="text-muted">{{ p.client|truncatechars:40 }}</span>{% endif %}</td>
+<td>{{ p.meldung|truncatechars:160|default:"" }}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-center text-muted">Keine Einträge.</td></tr>{% endfor %}</tbody></table></div></div>
