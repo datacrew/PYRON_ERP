@@ -2204,3 +2204,103 @@ Schulung erzeugt für erfolgreiche Teilnahmen je einen freigegebenen Nachweis (Q
 (eigenes Protokoll); Katalog und Anforderungen nicht. Der Hallenmonitor (Widget `qualifikationsabdeckung`) und das
 BDE-Terminal lesen nur über `services.abdeckung` (anonyme Zahlen) bzw. `services.hinweise_fuer` (eigene Person).
 Rechte-Modul `qualifikationen` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
+
+
+## Schicht- und Personalplanung (`apps/schichtplanung`, P6 / Feature C3)
+
+```mermaid
+erDiagram
+    Produktionslinie ||--o{ Bedarf : "Mindestbesetzung"
+    Schicht ||--o{ Bedarf : ""
+    Arbeitsplatz |o--o{ Bedarf : "optional"
+    Schichtmodell ||--o{ Modellzuordnung : ""
+    Mitarbeiter ||--o{ Modellzuordnung : ""
+    Produktionslinie ||--o{ Modellzuordnung : ""
+    Produktionslinie ||--o{ Plan : ""
+    Plan |o--o| Plan : "vorgaenger (Version)"
+    Plan ||--o{ Einsatz : ""
+    Schicht ||--o{ Einsatz : ""
+    Mitarbeiter ||--o{ Einsatz : ""
+    Einsatz ||--o{ Tausch : ""
+    Mitarbeiter ||--o{ Abwesenheit : ""
+    Plan |o--o{ Schichtplanprotokoll : ""
+    Bedarf {
+        smallint mindestbesetzung
+        bool mo_bis_so "Wochentage"
+        bool an_feiertagen
+        bool aktiv
+    }
+    Schichtmodell {
+        string code "eindeutig, z. B. WS2"
+        string bezeichnung
+        string folge "Schichtcodes, '-' = frei"
+        bool aktiv
+    }
+    Modellzuordnung {
+        date gueltig_ab "Tag 1 der Folge"
+        date gueltig_bis "leer = offen"
+    }
+    Plan {
+        string nummer "SP-JJJJ-nnnnn"
+        smallint version
+        date von
+        date bis "höchstens 62 Tage"
+        string status "ENTWURF | GEPRUEFT | FREIGEGEBEN | ERSETZT"
+        int warnungen
+        datetime geprueft_am
+        datetime freigegeben_am
+        datetime ersetzt_am
+        string pruefsumme "SHA-256"
+    }
+    Einsatz {
+        date datum "Beginntag der Schicht"
+        string bemerkung
+    }
+    Abwesenheit {
+        string art "URLAUB | KRANK | SCHULUNG | AUSGLEICH | SONSTIGE"
+        date von
+        date bis
+        string grund "nur mit Recht schichtplanung_abwesenheit"
+        string status "BEANTRAGT | GENEHMIGT | ABGELEHNT | STORNIERT"
+    }
+    Tausch {
+        string status "BEANTRAGT | GENEHMIGT | ABGELEHNT | ZURUECKGEZOGEN"
+        string begruendung
+        json warnungen "bei der Entscheidung"
+    }
+    Schichtplanprotokoll {
+        datetime zeitpunkt
+        string aktion
+        string objekt
+        json daten
+        string grund
+        string benutzername
+        string vorgaenger_pruefsumme
+        string pruefsumme
+    }
+```
+
+Tabellen `schichtplanung_bedarf`, `schichtplanung_schichtmodell`, `schichtplanung_modellzuordnung`
+(Check: `gueltig_bis` ≥ `gueltig_ab`), `schichtplanung_plan` (Checks: `bis` ≥ `von`; freigegeben/ersetzt nur mit
+Prüfsumme), `schichtplanung_einsatz` (eindeutig je Plan, Datum und Mitarbeiter; Index Mitarbeiter/Datum),
+`schichtplanung_abwesenheit` (Check: `bis` ≥ `von`), `schichtplanung_tausch` (höchstens ein genehmigter Tausch je
+Einsatz; Abgeber ≠ Übernehmer), `schichtplanung_schichtplanprotokoll` (Migrationen `schichtplanung.0001_initial`,
+`schichtplanung.0002_gobd_trigger`, `schichtplanung.0003_grunddaten`). Fremdschlüssel auf `schichtbuch.Schicht`,
+`hallenmonitor.Produktionslinie`, `stammdaten.Mitarbeiter` und `stammdaten.Arbeitsplatz`. Trigger (Pflicht-Trigger
+in `erp_pruefen`):
+
+- `schichtplanung_plan_gobd`: freigegebene Pläne weder änderbar noch löschbar – einzige Ausnahme ist der Übergang
+  `FREIGEGEBEN → ERSETZT`, bei dem sich nur `status` und `ersetzt_am` ändern dürfen; ersetzte Pläne sind ganz
+  gesperrt. Bei Freigabe müssen Nummer, Freigabezeitpunkt und Prüfsumme (64 Zeichen) gesetzt sein.
+- `schichtplanung_einsatz_gobd`: Einsätze freigegebener oder ersetzter Pläne weder einfügbar, änderbar noch löschbar.
+- `schichtplanung_protokoll_unveraenderlich`: Anfügetabelle (zusätzlich ORM-Sperre), Hash-Kette
+  `vorgaenger_pruefsumme` → `pruefsumme`, serialisiert per `pg_advisory_xact_lock` (Schlüssel 470842).
+
+Die Plan-Prüfsumme (`services.pruefsumme_plan`) umfasst Kopf (Nummer, Version, Vorgänger, Linie, Zeitraum,
+Bemerkung, Ersteller, Freigebender) und alle Einsätze; `erp_pruefen` vergleicht sie für alle freigegebenen und
+ersetzten Pläne. Ein genehmigter Tausch ändert den Plan nicht; die wirksame Besetzung (Raster, Mein Dienstplan,
+Soll/Ist, ArbZG-Prüfung) ergibt sich aus Einsatz plus genehmigtem Tausch. Nummernkreis `SCHICHTPLAN` (SP-) über
+`apps/core/nummernkreise.py`. Plan, Einsatz, Abwesenheit, Tausch und Protokoll sind vom Audit-Log ausgenommen (eigenes
+Protokoll; Abwesenheiten dort ohne Art und Grund); Bedarf, Modelle und Zuordnungen nicht. Rechte-Module
+`schichtplanung` und `schichtplanung_abwesenheit` (letzteres über die tabellenlose App
+`apps.schichtplanung_abwesenheit`, Zeilen in `core_modul` per Modulabgleich bei `migrate`).

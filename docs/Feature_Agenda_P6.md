@@ -334,6 +334,15 @@ Prüfmittel verwalten nur Geräte (Wartung, Kalibrierung) und enthielten keine P
 
 **Abhängigkeit:** C1 und C2 abgeschlossen.
 
+**Status:** umgesetzt auf Branch `feature/schichtplanung`, PR offen (App `apps/schichtplanung`, siehe `docs/ROADMAP.md`
+und `deploy/INSTALLATION.md` Abschnitt 56). Abhängigkeiten geprüft: C1 (PR #50) und C2 (PR #51) sind in `main`;
+C2 wird nur als Warnung genutzt und ist optional. Abwesenheiten je Person gab es bisher nicht (nur den Urlaubsanspruch
+im Vertrag aus C1 und die Betriebsruhe im Betriebskalender, die als arbeitsfrei berücksichtigt wird) – sie sind
+daher Teil von C3. Die Zeiterfassungs-Compliance (Paragraphen, Pausenregeln) wird wiederverwendet, ihre
+Grenzen gelten auch hier (kein Ausgleichszeitraum, kein Jugend-/Mutterschutz, keine Tarifabweichungen).
+Betriebsratsbeteiligung und Datenschutz-Folgenabschätzung sind vor dem Produktivbetrieb durch den Betrieb zu klären;
+das Modul enthält bewusst keine Auswertungen je Person.
+
 ---
 
 ### C4 – Lohnvorbereitung und externe Übergabe

@@ -1041,6 +1041,30 @@ Arbeitsplatzstamm auf (nicht auf `apps/personal`).
   E-Mails, kein E-Learning und keine Wirksamkeitskontrolle, keine REST-API, keine Löschung nach Austritt;
   Katalogfristen sind Richtwerte ohne Rechtsverbindlichkeit; Betriebsrat/Datenschutz vor Produktivbetrieb abstimmen
 
+### P6 / C3 – Schicht- und Personalplanung (**umgesetzt** auf Branch `feature/schichtplanung`, PR offen)
+
+Neue App `apps/schichtplanung` (Menü **Schichtplanung**, Mitarbeiterbereich **Mein Dienstplan**) plus
+Rechte-App `apps/schichtplanung_abwesenheit`; Umfang laut `docs/Feature_Agenda_P6.md`, Abschnitt C3. Datenmodell in
+[DATENMODELL.md](DATENMODELL.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 56, Hilfe `hilfe/schichtplanung.md`.
+Nutzt Schichten aus `apps/schichtbuch`, Linien aus `apps/hallenmonitor`, Paragraphen/Pausenregeln und Stempelzeiten
+aus `apps/zeiterfassung` und – falls installiert – Pflichtqualifikationen aus `apps/qualifikationen` (C2).
+
+- ✅ Besetzungsbedarf (Mindestbesetzung je Linie/Schicht, optional Arbeitsplatz, Wochentage, Feiertage)
+- ✅ Schichtmodelle (wiederkehrende Folgen; Beispiele F5, WS2, 3S) und Zuordnungen je Person; Erzeugen der Einsätze
+  unter Beachtung von Feiertagen, Betriebsruhe und genehmigten Abwesenheiten
+- ✅ Schichtplan je Linie und Zeitraum (Nummernkreis SP-) mit Ablauf erstellen → prüfen → freigeben;
+  SHA-256-Prüfsumme und DB-Trigger nach Freigabe; Änderungen über neue Version (ersetzt den Vorgänger)
+- ✅ Warnungen mit Regel/Paragraph: Mindestbesetzung, § 3/§ 3 S. 2/§ 4/§ 5/§ 9 ArbZG, Abwesenheit, Doppeleinsatz,
+  Pflichtqualifikation (C2) – keine Sperre, Freigabe mit Bestätigung; Hinweis „ersetzt keine rechtliche Prüfung"
+- ✅ Abwesenheiten mit Antrag/Genehmigung; Art und Grund nur mit eigenem Recht `schichtplanung_abwesenheit`
+- ✅ Schichttausch mit Prüfung der übernehmenden Person und Freigabe
+- ✅ Soll/Ist gegen die Zeiterfassung, nur aggregiert je Tag und Schicht; Druckansicht für den Aushang
+- ✅ Mein Dienstplan (nur lesend); unveränderliches Schichtplanprotokoll mit Hash-Kette; 3 neue Pflicht-Trigger
+  (`erp_pruefen`: 93); Personaldaten nur für lokale KI-Anbieter; 42 Tests
+- offen/Grenzen: keine automatische Optimierung, kein Self-Service-Urlaubsantrag, kein Ausgleichszeitraum, keine
+  Tarifabweichungen und Ausnahmen §§ 10–15 ArbZG, kein Jugend-/Mutterschutz, ein Tausch je Einsatz, Plan höchstens
+  62 Tage, keine Zuschlags-/Lohnberechnung (C4), keine REST-API; Betriebsrat/DSFA vor Produktivbetrieb
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.
