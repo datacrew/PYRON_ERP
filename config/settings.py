@@ -120,6 +120,7 @@ ERP_APPS = [
     "apps.hallenmonitor",
     "apps.schichtbuch",
     "apps.engpassradar",
+    "apps.materialbereitstellung",
     "apps.ki",
     "apps.assistent",
     "apps.personal",
