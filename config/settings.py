@@ -120,6 +120,7 @@ ERP_APPS = [
     "apps.hallenmonitor",
     "apps.schichtbuch",
     "apps.engpassradar",
+    "apps.ki",
 ]
 
 INSTALLED_APPS = [
@@ -344,6 +345,17 @@ ERP_MAIL_SCHLUESSEL = _env_oder_datei("ERP_MAIL_SCHLUESSEL")
 # Microsoft Graph (für nationale Clouds anpassbar)
 ERP_MAIL_GRAPH_BASIS = os.environ.get("ERP_MAIL_GRAPH_BASIS", "https://graph.microsoft.com/v1.0")
 ERP_MAIL_GRAPH_LOGIN = os.environ.get("ERP_MAIL_GRAPH_LOGIN", "https://login.microsoftonline.com")
+
+# KI-Anbieteranbindung (P6 Feature B1, Modul „ki"): Anbieter werden unter KI-Anbindung gepflegt.
+# ERP_KI_AKTIV=0 schaltet jede Übermittlung an KI-Dienste systemweit ab (Notschalter; ERP läuft unverändert).
+# API-Schlüssel werden mit ERP_KI_SCHLUESSEL (Fernet-Schlüssel, kommagetrennt = Rotation; auch als
+# ERP_KI_SCHLUESSEL_FILE) verschlüsselt, ohne eigenen Schlüssel aus DJANGO_SECRET_KEY abgeleitet.
+# ERP_KI_SPERRE_SEKUNDEN: so lange wird ein Anbieter nach Zeitüberschreitung/Netzwerk-/Serverfehler übersprungen
+# (0 = aus). ERP_KI_MAX_ZEICHEN: Obergrenze je Anfrage (0 = ohne Grenze).
+ERP_KI_AKTIV = _env_bool("ERP_KI_AKTIV", True)
+ERP_KI_SCHLUESSEL = _env_oder_datei("ERP_KI_SCHLUESSEL")
+ERP_KI_SPERRE_SEKUNDEN = int(os.environ.get("ERP_KI_SPERRE_SEKUNDEN") or 60)
+ERP_KI_MAX_ZEICHEN = int(os.environ.get("ERP_KI_MAX_ZEICHEN") or 50000)
 
 # Hintergrundaufträge (Modul „jobs“): Warteschlange in PostgreSQL, abgearbeitet von „manage.py erp_worker“.
 # Ein laufender Auftrag ohne Lebenszeichen gilt nach ERP_JOBS_VERWAIST_MINUTEN als verwaist und wird erneut

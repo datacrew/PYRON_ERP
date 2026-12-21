@@ -1,6 +1,6 @@
 """Integritätsprüfung nach Wiederherstellung oder Update.
 
-Prüft: GoBD-/Schichtbuch-/Sicherheitsprotokoll-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
+Prüft: GoBD-/Schichtbuch-/KI-Protokoll-/Sicherheitsprotokoll-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
 Archiv-PDFs), der Fibu-Buchungen und des Sicherheitsprotokolls sowie die SHA-256-Siegel aller DMS-Dateiversionen. Exit-Code 1 bei Fehlern.
 
     python manage.py erp_pruefen [--ohne-pdf]
@@ -90,6 +90,7 @@ PFLICHT_TRIGGER = {
     "schichtbuch_uebernahme_unveraenderlich": "schichtbuch_uebergabebestaetigung",
     "schichtbuch_uebergabe_gobd": "schichtbuch_uebergabe",
     "schichtbuch_punkt_gobd": "schichtbuch_uebergabepunkt",
+    "ki_protokoll_unveraenderlich": "ki_kiprotokoll",
 }
 
 
