@@ -1929,6 +1929,26 @@ Arbeit, ohne Melder). Ergebnis-Cache im ERP-Kennzahlen-Cache (`erp:kz:engpassrad
 Datenbank. Rechte-Modul `engpassradar` (Zeile in `core_modul` per Modulabgleich bei `migrate`). Es werden keine
 personenbezogenen Auswertungen gespeichert oder berechnet.
 
+### Materialbereitstellung (P6 / Feature A5, `apps/materialbereitstellung`)
+
+Migrationen `0001_initial` (Tabellen), `0002_gobd_trigger` (Trigger), `0003_grunddaten` (Nummernkreis). Details,
+Mengenformeln und Standardwerte in [Materialbereitstellung.md](Materialbereitstellung.md).
+
+| Tabelle | Felder |
+|---|---|
+| `materialbereitstellung_bereitstellort` | `code` (eindeutig), `bezeichnung`, `lagerort_id` → `lager_lagerort`, `lagerplatz_id` → `lager_lagerplatz` (optional), `arbeitsplatz_id` → `stammdaten_arbeitsplatz`, `linie_id` → `hallenmonitor_produktionslinie`, `standard`, `aktiv` |
+| `materialbereitstellung_bereitstellliste` | `nummer` (eindeutig, Nummernkreis `BEREITSTELLUNG`), `fertigungsauftrag_id` → `produktion_fertigungsauftrag`, `bereitstellort_id`, `ziel_lagerort_id`, `ziel_lagerplatz_id`, `bedarfstermin`, `status` (OFFEN/KOMMISSIONIERUNG/BEREITGESTELLT/QUITTIERT/STORNIERT), `bemerkung`, `erstellt_am/_von`, `bereitgestellt_am/_von`, `quittiert_am/_von`, `quittung_bemerkung`, `mit_abweichung`, `storniert_am/_von`, `storno_grund`, `inhalt`, `pruefsumme` (SHA-256) |
+| `materialbereitstellung_bereitstellposition` | `liste_id`, `position` (eindeutig je Liste), `fa_material_id` → `produktion_famaterial`, `artikel_id` → `stammdaten_artikel`, `bedarf_menge`, `quittiert_menge` |
+| `materialbereitstellung_bereitstellbuchung` | `position_id`, `art` (BEREITSTELLUNG/RUECKLAGERUNG/VERBRAUCH), `menge`, `charge_id` → `lager_charge`, `von_lagerort_id`/`von_lagerplatz_id`, `nach_lagerort_id`/`nach_lagerplatz_id`, `lagerbewegung_id` → `lager_lagerbewegung` (1:1), `materialentnahme_id` → `produktion_materialentnahme` (1:1, nur Verbrauch), `gescannt`, `zeitpunkt`, `benutzer_id` |
+
+Bereitgestellte, verbrauchte und an der Linie liegende Mengen werden nicht gespeichert, sondern aus
+`…_bereitstellbuchung` berechnet. Jede Buchung verweist auf genau eine Lagerbewegung (Umbuchung bzw. Abgang der
+Materialentnahme); Bestände ändert das Modul nur über `lager.buchen` bzw. `produktion.material_entnehmen`.
+Trigger (nur PostgreSQL, Pflicht-Trigger in `erp_pruefen`): `mb_liste_gobd`, `mb_position_gobd`,
+`mb_buchung_unveraenderlich`. Nummernkreis `BEREITSTELLUNG` (Präfix `BS-`, jahresbezogen). Rechte-Modul
+`materialbereitstellung` (Zeile in `core_modul` per Modulabgleich bei `migrate`). Keine personenbezogenen
+Auswertungen.
+
 ### KI-Anbieteranbindung (P6 / Feature B1, `apps/ki`)
 
 Details und Sicherheitsregeln in [KI.md](KI.md).
