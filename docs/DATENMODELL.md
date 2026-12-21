@@ -1911,3 +1911,20 @@ Nummernkreise in `core_nummernkreis`: `SCHICHTBUCH` (Präfix SB-, jahresbezogen)
 jahresbezogen); Vergabe ausschließlich über `apps.core.nummernkreise`. Rechte-Modul `schichtbuch` (Zeile in
 `core_modul` per Modulabgleich bei `migrate`). Es werden keine personenbezogenen Auswertungen gespeichert oder
 berechnet.
+
+### Produktions-Engpassradar (P6 / Feature A4, `apps/engpassradar`)
+
+**Keine eigenen Tabellen, keine Migrationen.** Das Radar liest ausschließlich (keine INSERT/UPDATE/DELETE, per Test
+geprüft); Details und Prüfregeln in [Engpassradar.md](Engpassradar.md).
+
+Gelesene Tabellen: `produktion_fertigungsauftrag` (Status, Start-/Endtermin, `plan_start`, `plan_ende`,
+`terminiert_am`, `erstellt_von_id`/`freigegeben_von_id` nur für den Filter „Nur meine Aufträge“),
+`produktion_famaterial`, `produktion_faarbeitsgang`, `produktion_belegung`, `produktion_ausfallzeit`,
+`produktion_betriebskalender`, `stammdaten_arbeitsplatz`, `stammdaten_schichtmodell`, `stammdaten_arbeitsgang`
+(Linienfilter für Entwürfe), `hallenmonitor_produktionslinie` mit Zuordnung zu Arbeitsplätzen, `lager_bestand`
+(nur Bestandsart FREI), `einkauf_bestellung`/`einkauf_bestellposition` (Typ Bestellung, offene Status),
+`vertrieb_auftrag`/`vertrieb_auftragposition` (Verknüpfung `fertigungsauftrag_id`, Liefertermin, `zustaendig_id`
+nur für den Filter), `aenderungswesen_aenderungsantrag` (offene Status), `instandhaltung_stoermeldung` (Neu/In
+Arbeit, ohne Melder). Ergebnis-Cache im ERP-Kennzahlen-Cache (`erp:kz:engpassradar:…`, 120 s), nicht in der
+Datenbank. Rechte-Modul `engpassradar` (Zeile in `core_modul` per Modulabgleich bei `migrate`). Es werden keine
+personenbezogenen Auswertungen gespeichert oder berechnet.

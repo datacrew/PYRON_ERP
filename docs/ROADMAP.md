@@ -916,7 +916,7 @@ Neue App `apps/hallenmonitor` (Menü **Produktions-Dashboards**); Details und En
   keine Maschinen-/BDE-Daten, keine Taktzeit- oder OEE-Anzeige; Kiosk-Anmeldung über normale Sitzung
   (siehe INSTALLATION §49); kalter Cache bis ca. 31 Abfragen beim ersten Abruf
 
-### P6 / A3 – Schichtübergabebuch (**umgesetzt** auf Branch `feature/schichtuebergabebuch`)
+### P6 / A3 – Schichtübergabebuch (**umgesetzt**, PR #46 in `main`)
 
 Neue App `apps/schichtbuch` (Menü **Schichtübergabebuch**); Details und Entwickleranleitung in
 [Schichtbuch.md](Schichtbuch.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 50, Hilfe
@@ -937,6 +937,23 @@ Neue App `apps/schichtbuch` (Menü **Schichtübergabebuch**); Details und Entwic
 - offen/Grenzen: keine Benachrichtigung (E-Mail/Push), kein Druck/PDF der Übergabe, keine REST-API; Schichten
   unabhängig vom Schichtmodell der Kapazitätsplanung; keine Personalplanung (C3); Status und Zuständigkeit
   protokolliert, nicht versioniert; Störmeldungen ohne Detailseite; Trigger nur für PostgreSQL
+
+### P6 / A4 – Produktions-Engpassradar (**umgesetzt** auf Branch `feature/engpassradar`)
+
+Neue App `apps/engpassradar` (Menü **Engpassradar**); Details und Entwickleranleitung in
+[Engpassradar.md](Engpassradar.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 51, Hilfe
+`hilfe/engpassradar.md`. Nutzt Produktionslinien (A2) als Filter; keine eigenen Tabellen.
+
+- ✅ Prüfregeln Material (Bestand, Bestellungen, Unteraufträge), Kapazität (Überlast, Ausfallzeiten,
+  Störmeldungen), Freigabe (Entwurf, Änderungsanträge), Termin (Endtermin, Plan, Kundenliefertermin, Puffer,
+  Planrückstand)
+- ✅ Ursache im Klartext mit Datenquelle, Verweis (nur bei Zielrecht) und Datenstand je Befund
+- ✅ Filter Linie, Zeitraum, Auftrag/Erzeugnis, Verantwortlichkeit („Nur meine Aufträge“), Ursache, Schwere
+- ✅ Kennzeichnung unvollständiger und veralteter Daten, fehlende Werte nie als 0
+- ✅ nur lesend (per Test geprüft), keine Personendaten, konstante Abfragezahl ≤ 15, Ergebnis-Cache 120 s, 30 Tests
+- offen/Grenzen: Tagesraster (keine Uhrzeitprüfung), Material ohne Reservierungen/Chargen/Lagerort/Sperrbestand,
+  Entwürfe nur mit Freigabeprüfung, Verantwortlichkeit nur über Ersteller/Freigebende/Vertriebszuständige,
+  Schichtbuch und Prüfmittel nicht ausgewertet, max. 500 Aufträge, keine Benachrichtigung/Export/REST-API
 
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
