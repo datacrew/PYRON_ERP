@@ -26,6 +26,9 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   # mit Recht „personal_entgelt“ sichtbar) – keine zweite Kopie im allgemein lesbaren Audit-Log
                   "personal.personalprotokoll", "personal.personalakte", "personal.vertragsstand",
                   "personal.personalunterlage",
+                  # P6 C2: Qualifikationsnachweise und Schulungen haben ein eigenes Qualifikationsprotokoll (Hash-Kette)
+                  "qualifikationen.qualifikationsprotokoll", "qualifikationen.nachweis", "qualifikationen.schulung",
+                  "qualifikationen.teilnahme",
                   # P5 E10: eigenes Sicherheitsprotokoll; Hashes, Geheimnisse und Zähler gehören nicht ins Audit-Log
                   "core.sicherheitsprotokoll", "core.benutzersicherheit", "core.passworthistorie",
                   "core.zweifaktorgeraet", "core.wiederherstellungscode"}  # Sync-Protokolle der Marktplatz-Anbindung sind selbst ein Protokoll
