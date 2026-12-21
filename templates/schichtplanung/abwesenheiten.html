@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Abwesenheiten{% endblock %}
+{% block content %}
+{% include "schichtplanung/_kopf.html" with ueberschrift="Abwesenheiten" %}
+<div class="d-flex flex-wrap gap-2 align-items-end mb-3">
+  <form method="get" class="d-flex gap-2">{% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Name / Personalnummer"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i></button></form>
+  <div class="d-flex flex-wrap gap-1">
+    <a class="btn btn-sm {% if not status %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?q={{ q|urlencode }}">alle</a>
+    {% for wert, text in stati %}<a class="btn btn-sm {% if status == wert %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?status={{ wert }}&q={{ q|urlencode }}">{{ text }}</a>{% endfor %}
+  </div>
+  {% if r.abw_anlegen %}<a class="btn btn-sm btn-primary ms-auto" href="{% url 'schichtplanung:abwesenheit_neu' %}"><i class="bi bi-plus-lg"></i> Abwesenheit</a>{% endif %}
+</div>
+<p class="small text-muted">Vertrauliche Personaldaten (eigenes Recht „Schichtplanung – Abwesenheiten“). In Plan, Warnungen und Druck erscheint nur „abwesend“ – ohne Art und Grund. Arbeitsunfähigkeit wird ohne Diagnose erfasst.</p>
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>Mitarbeiter</th><th>Art</th><th>Zeitraum</th><th>Tage</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for a in page_obj %}<tr><td data-label="Mitarbeiter"><a href="{% url 'schichtplanung:abwesenheit' a.pk %}">{{ a.mitarbeiter.name }}</a> <span class="text-muted small">{{ a.mitarbeiter.personalnummer }}</span></td>
+    <td data-label="Art">{{ a.get_art_display }}</td><td data-label="Zeitraum">{{ a.von|date:"d.m.Y" }} – {{ a.bis|date:"d.m.Y" }}</td><td data-label="Tage">{{ a.tage }}</td>
+    <td data-label="Status">{% include "schichtplanung/_antragsstatus.html" with s=a.status text=a.get_status_display %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">Keine Abwesenheiten.</td></tr>{% endfor %}
+  </tbody></table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Schichtplanprotokoll{% endblock %}
+{% block content %}
+{% include "schichtplanung/_kopf.html" with ueberschrift="Schichtplanprotokoll" %}
+<p class="small text-muted">Unveränderliches Protokoll (Datenbank-Trigger, SHA-256-Hash-Kette, geprüft von <code>erp_pruefen</code>). Abwesenheiten werden nur mit Personalnummer, Zeitraum und Status protokolliert – ohne Art und Grund.</p>
+<table class="table table-sm small tabelle-karten">
+  <thead><tr><th>#</th><th>Zeitpunkt</th><th>Plan</th><th>Aktion</th><th>Objekt</th><th>Daten</th><th>Benutzer</th></tr></thead>
+  <tbody>
+  {% for p in page_obj %}
+    <tr><td data-label="#">{{ p.pk }}</td><td data-label="Zeitpunkt">{{ p.zeitpunkt|date:"d.m.Y H:i:s" }}</td>
+      <td data-label="Plan">{% if p.plan_id %}<a href="{% url 'schichtplanung:plan' p.plan_id %}">#{{ p.plan_id }}</a>{% else %}–{% endif %}</td>
+      <td data-label="Aktion">{{ p.get_aktion_display }}</td><td data-label="Objekt">{{ p.objekt }}</td>
+      <td data-label="Daten">{% for k, v in p.daten.items %}<div><span class="text-muted">{{ k }}:</span> {% if v is None %}–{% else %}{{ v }}{% endif %}</div>{% endfor %}{% if p.grund %}<div class="fst-italic">{{ p.grund }}</div>{% endif %}</td>
+      <td data-label="Benutzer">{{ p.benutzername }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">Noch keine Einträge.</td></tr>{% endfor %}
+  </tbody></table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

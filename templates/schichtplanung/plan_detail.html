@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Schichtplan {{ plan.nummer }}{% endblock %}
+{% block content %}
+{% include "schichtplanung/_kopf.html" with ueberschrift="Schichtplan" %}
+<div class="card mb-3"><div class="card-header py-2 d-flex flex-wrap gap-2 align-items-center">
+  <strong>{{ plan.nummer }}</strong> · Version {{ plan.version }} {% include "schichtplanung/_planstatus.html" with p=plan %}
+  <div class="ms-auto d-flex flex-wrap gap-2">
+  {% if plan.bearbeitbar %}
+    {% if r.aendern %}<a class="btn btn-sm btn-outline-secondary py-0" href="{% url 'schichtplanung:plan_bearbeiten' plan.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}
+    {% if r.anlegen %}
+      <form method="post" action="{% url 'schichtplanung:plan_erzeugen' plan.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary py-0" title="Einsätze aus den Schichtmodell-Zuordnungen der Linie erzeugen"><i class="bi bi-magic"></i> Aus Schichtmodellen erzeugen</button></form>
+      <form method="post" action="{% url 'schichtplanung:plan_pruefen' plan.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary py-0"><i class="bi bi-clipboard-check"></i> Prüfen</button></form>
+    {% endif %}
+    {% if r.loeschen %}<form method="post" action="{% url 'schichtplanung:plan_loeschen' plan.pk %}" onsubmit="return confirm('Plan-Entwurf mit allen Einsätzen löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger py-0"><i class="bi bi-trash"></i> Löschen</button></form>{% endif %}
+  {% elif plan.status == "FREIGEGEBEN" and r.aendern and not nachfolger %}
+    <form method="post" action="{% url 'schichtplanung:plan_version' plan.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary py-0"><i class="bi bi-files"></i> Neue Version</button></form>
+  {% endif %}
+  {% if plan.status == "FREIGEGEBEN" or plan.status == "ERSETZT" %}{% if r.freigeben %}<a class="btn btn-sm btn-outline-secondary py-0" href="{% url 'schichtplanung:soll_ist' plan.pk %}"><i class="bi bi-bar-chart"></i> Soll/Ist</a>{% endif %}{% endif %}
+  <a class="btn btn-sm btn-outline-secondary py-0" href="{% url 'schichtplanung:plan_druck' plan.pk %}" target="_blank"><i class="bi bi-printer"></i> Druckansicht</a>
+  </div></div>
+<div class="card-body small"><dl class="row mb-0">
+  <dt class="col-sm-3">Linie</dt><dd class="col-sm-9">{{ plan.linie.code }} {{ plan.linie.bezeichnung }}</dd>
+  <dt class="col-sm-3">Zeitraum</dt><dd class="col-sm-9">{{ plan.von|date:"D d.m.Y" }} – {{ plan.bis|date:"D d.m.Y" }} ({{ plan.tage }} Tage)</dd>
+  {% if plan.vorgaenger %}<dt class="col-sm-3">Ersetzt</dt><dd class="col-sm-9"><a href="{% url 'schichtplanung:plan' plan.vorgaenger_id %}">{{ plan.vorgaenger.nummer }}</a> (Version {{ plan.vorgaenger.version }})</dd>{% endif %}
+  {% if nachfolger %}<dt class="col-sm-3">Neue Version</dt><dd class="col-sm-9"><a href="{% url 'schichtplanung:plan' nachfolger.pk %}">{{ nachfolger.nummer }}</a> ({{ nachfolger.get_status_display }})</dd>{% endif %}
+  {% if plan.bemerkung %}<dt class="col-sm-3">Bemerkung</dt><dd class="col-sm-9">{{ plan.bemerkung|linebreaksbr }}</dd>{% endif %}
+  <dt class="col-sm-3">Erstellt</dt><dd class="col-sm-9">{{ plan.erstellt_am|date:"d.m.Y H:i" }} {{ plan.erstellt_von|default:"" }}</dd>
+  {% if plan.geprueft_am %}<dt class="col-sm-3">Geprüft</dt><dd class="col-sm-9">{{ plan.geprueft_am|date:"d.m.Y H:i" }} {{ plan.geprueft_von|default:"" }} – {{ plan.warnungen }} Warnung(en)</dd>{% endif %}
+  {% if plan.freigegeben_am %}<dt class="col-sm-3">Freigegeben</dt><dd class="col-sm-9">{{ plan.freigegeben_am|date:"d.m.Y H:i" }} {{ plan.freigegeben_von|default:"" }}</dd>
+  <dt class="col-sm-3">Prüfsumme</dt><dd class="col-sm-9"><code>{{ plan.pruefsumme|truncatechars:20 }}</code> {% if pruefsumme_ok %}<span class="badge text-bg-success">geprüft</span>{% else %}<span class="badge text-bg-danger">abweichend</span>{% endif %}</dd>{% endif %}
+  {% if plan.ersetzt_am %}<dt class="col-sm-3">Ersetzt am</dt><dd class="col-sm-9">{{ plan.ersetzt_am|date:"d.m.Y H:i" }}</dd>{% endif %}
+</dl></div></div>
+
+{% if plan.status == "GEPRUEFT" and r.freigeben %}
+<div class="card mb-3 border-primary"><div class="card-header py-2">Freigabe</div><div class="card-body">
+  <form method="post" action="{% url 'schichtplanung:plan_freigeben' plan.pk %}">{% csrf_token %}
+    {% include "generic/_formfelder.html" with form=freigabe_form %}
+    <button class="btn btn-primary mt-3"><i class="bi bi-check2-circle"></i> Freigeben</button>
+    <p class="form-text mt-2">Mit der Freigabe wird der Plan unveränderlich (Datenbank-Trigger, Prüfsumme). Bei Warnungen ist die Bestätigung Pflicht. Ein freigegebener Vorgänger wird dabei auf „Ersetzt“ gesetzt. Änderungen danach nur über „Neue Version“ oder einen genehmigten Schichttausch.</p>
+  </form></div></div>
+{% endif %}
+
+{% include "schichtplanung/_raster.html" %}
+
+{% if einsaetze or plan.bearbeitbar %}{% include "schichtplanung/_warnungen.html" %}{% endif %}
+
+{% if einsatz_form %}
+<div class="card mb-3"><div class="card-header py-2">Einsätze erfassen</div><div class="card-body">
+  <form method="post" action="{% url 'schichtplanung:einsatz_neu' plan.pk %}">{% csrf_token %}
+    {% include "generic/_formfelder.html" with form=einsatz_form %}
+    <button class="btn btn-sm btn-primary mt-3"><i class="bi bi-person-plus"></i> Einsätze anlegen</button>
+  </form></div></div>
+{% endif %}
+
+<div class="card mb-3"><div class="card-header py-2">Einsätze ({{ einsaetze|length }})</div>
+<table class="table table-sm small mb-0 tabelle-karten"><thead><tr><th>Datum</th><th>Schicht</th><th>Person</th><th>Arbeitsplatz</th><th>Bemerkung</th><th></th></tr></thead><tbody>
+{% for b in einsaetze %}<tr><td data-label="Datum">{{ b.datum|date:"D d.m.Y" }}</td><td data-label="Schicht">{{ b.schicht.bezeichnung }}</td>
+  <td data-label="Person">{{ b.mitarbeiter.name }}{% if b.tausch %} <span class="small text-muted">(Tausch, eingeplant war {{ b.einsatz.mitarbeiter.name }})</span>{% endif %}</td>
+  <td data-label="Arbeitsplatz">{{ b.einsatz.arbeitsplatz.code|default:"–" }}</td><td data-label="Bemerkung">{{ b.einsatz.bemerkung }}</td>
+  <td class="text-end">{% if plan.bearbeitbar and r.loeschen %}<form method="post" action="{% url 'schichtplanung:einsatz_loeschen' b.einsatz.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-link text-danger p-0" title="Einsatz entfernen"><i class="bi bi-x-circle"></i></button></form>{% endif %}
+    {% if plan.status == "FREIGEGEBEN" and r.anlegen and not b.tausch %}<a class="btn btn-sm btn-link p-0" href="{% url 'schichtplanung:tausch_neu' b.einsatz.pk %}" title="Schichttausch beantragen"><i class="bi bi-arrow-left-right"></i></a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-muted">Noch keine Einsätze.</td></tr>{% endfor %}
+</tbody></table></div>
+
+{% if tausche %}<div class="card mb-3"><div class="card-header py-2">Schichttausch</div><ul class="list-group list-group-flush small">
+{% for t in tausche %}<li class="list-group-item"><a href="{% url 'schichtplanung:tausch' t.pk %}">#{{ t.pk }}</a> {{ t.einsatz.datum|date:"d.m.Y" }} {{ t.einsatz.schicht.bezeichnung }}: {{ t.abgeber.name }} → {{ t.uebernehmer.name }} {% include "schichtplanung/_antragsstatus.html" with s=t.status text=t.get_status_display %}</li>{% endfor %}
+</ul></div>{% endif %}
+{% endblock %}

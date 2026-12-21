@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Soll/Ist {{ plan.nummer }}{% endblock %}
+{% block content %}
+{% include "schichtplanung/_kopf.html" with ueberschrift="Soll/Ist-Vergleich" %}
+<p class="small"><a href="{% url 'schichtplanung:plan' plan.pk %}">{{ plan.nummer }}</a> · Linie {{ plan.linie.code }} · {{ plan.von|date:"d.m.Y" }} – {{ plan.bis|date:"d.m.Y" }}</p>
+<div class="alert alert-secondary small py-2"><i class="bi bi-shield-check"></i> Zusammengefasst je Tag und Schicht, ohne Werte je Person (Datensparsamkeit, § 87 Abs. 1 Nr. 6 BetrVG). Ist-Stunden aus der Zeiterfassung (Kommen/Gehen, abzüglich Pausen); nur vergangene Tage. Der Abruf wird protokolliert.</div>
+<table class="table table-sm small tabelle-karten">
+  <thead><tr><th>Datum</th><th>Schicht</th><th>Eingeplant</th><th>Erschienen</th><th>Abwesend</th><th class="text-end">Soll (h)</th><th class="text-end">Ist (h)</th><th class="text-end">Differenz (h)</th></tr></thead>
+  <tbody>
+  {% for z in zeilen %}<tr><td data-label="Datum">{{ z.datum|date:"D d.m.Y" }}</td><td data-label="Schicht">{{ z.schicht.bezeichnung }}</td>
+    <td data-label="Eingeplant">{{ z.soll_personen }}</td><td data-label="Erschienen">{{ z.erschienen }}</td><td data-label="Abwesend">{{ z.abwesend }}</td>
+    <td data-label="Soll (h)" class="text-end">{{ z.soll_std|floatformat:2 }}</td><td data-label="Ist (h)" class="text-end">{{ z.ist_std|floatformat:2 }}</td>
+    <td data-label="Differenz (h)" class="text-end {% if z.differenz < 0 %}text-danger{% endif %}">{{ z.differenz|floatformat:2 }}</td></tr>
+  {% empty %}<tr><td colspan="8" class="text-muted">Noch keine vergangenen Tage im Planzeitraum.</td></tr>{% endfor %}
+  </tbody>
+  {% if zeilen %}<tfoot><tr class="fw-bold"><td colspan="2">Summe</td><td>{{ summe.soll_personen }}</td><td>{{ summe.erschienen }}</td><td>{{ summe.abwesend }}</td>
+    <td class="text-end">{{ summe.soll_std|floatformat:2 }}</td><td class="text-end">{{ summe.ist_std|floatformat:2 }}</td><td class="text-end">{{ summe.differenz|floatformat:2 }}</td></tr></tfoot>{% endif %}
+</table>
+{% endblock %}

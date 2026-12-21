@@ -1,0 +1,14 @@
+<div class="table-responsive"><table class="table table-sm table-bordered small align-top raster-schichtplan">
+  <thead><tr><th>Tag</th>{% for s in schichten %}<th>{{ s.bezeichnung }} <span class="text-muted fw-normal">{{ s.beginn|time:"H:i" }}–{{ s.ende|time:"H:i" }}</span></th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for z in zeilen %}
+    <tr class="{% if z.feiertag or z.ruhe %}table-warning{% elif z.datum.weekday >= 5 %}table-light{% endif %}">
+      <th class="text-nowrap">{{ z.datum|date:"D d.m." }}{% if z.feiertag %}<div class="fw-normal text-muted">{{ z.feiertag }}</div>{% endif %}{% if z.ruhe %}<div class="fw-normal text-muted">Betriebsruhe</div>{% endif %}</th>
+      {% for c in z.zellen %}<td class="{% if c.fehlt %}table-danger{% endif %}">
+        {% for p in c.personen %}<div>{% if p.abwesend %}<s>{{ p.b.mitarbeiter.name }}</s> <span class="badge text-bg-danger">abwesend</span>{% else %}{{ p.b.mitarbeiter.name }}{% endif %}{% if p.b.tausch %} <i class="bi bi-arrow-left-right" title="Tausch mit {{ p.b.einsatz.mitarbeiter.name }}"></i>{% endif %}{% if p.b.einsatz.arbeitsplatz %} <span class="text-muted">{{ p.b.einsatz.arbeitsplatz.code }}</span>{% endif %}</div>{% endfor %}
+        {% if c.bedarf is not None or c.anzahl %}<div class="text-muted">{{ c.anzahl }}{% if c.bedarf is not None %} / {{ c.bedarf }}{% endif %}</div>{% endif %}
+      </td>{% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody></table></div>
+<p class="small text-muted">Zahlen: anwesende Personen / Mindestbesetzung. Rot = Mindestbesetzung unterschritten. „abwesend“ = genehmigte Abwesenheit (Art und Grund werden hier bewusst nicht angezeigt).</p>

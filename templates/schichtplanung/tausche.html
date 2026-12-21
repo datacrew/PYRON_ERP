@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Schichttausch{% endblock %}
+{% block content %}
+{% include "schichtplanung/_kopf.html" with ueberschrift="Schichttausch" %}
+<div class="d-flex flex-wrap gap-1 mb-3">
+  <a class="btn btn-sm {% if not status %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?">alle</a>
+  {% for wert, text in stati %}<a class="btn btn-sm {% if status == wert %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?status={{ wert }}">{{ text }}</a>{% endfor %}
+</div>
+<p class="small text-muted">Ein Tausch wird aus dem freigegebenen Plan heraus beantragt (Symbol <i class="bi bi-arrow-left-right"></i> in der Einsatzliste) und von einer Person mit Freigaberecht genehmigt. Der Plan selbst bleibt unverändert.</p>
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>#</th><th>Datum</th><th>Schicht</th><th>Linie / Plan</th><th>Gibt ab</th><th>Übernimmt</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for t in page_obj %}<tr><td data-label="#"><a href="{% url 'schichtplanung:tausch' t.pk %}">{{ t.pk }}</a></td>
+    <td data-label="Datum">{{ t.einsatz.datum|date:"D d.m.Y" }}</td><td data-label="Schicht">{{ t.einsatz.schicht.bezeichnung }}</td>
+    <td data-label="Linie / Plan">{{ t.einsatz.plan.linie.code }} · {{ t.einsatz.plan.nummer }}</td>
+    <td data-label="Gibt ab">{{ t.abgeber.name }}</td><td data-label="Übernimmt">{{ t.uebernehmer.name }}</td>
+    <td data-label="Status">{% include "schichtplanung/_antragsstatus.html" with s=t.status text=t.get_status_display %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">Keine Anträge.</td></tr>{% endfor %}
+  </tbody></table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

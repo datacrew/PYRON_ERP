@@ -27,6 +27,11 @@ ALLE = AKTION_CODES
 # Fertigungsleitung plant Schulungen und schließt sie ab, Qualitätsbeauftragter erfasst Nachweise, Leitung liest und
 # gibt frei. Produktion, Terminal und Hallenmonitor erhalten kein Recht: sie sehen nur den eigenen Hinweis am Terminal
 # bzw. die anonyme Abdeckung im Monitor-Widget.
+# Schichtplanung (P6 C3): Pläne enthalten personenbezogene Einsatzdaten, Abwesenheiten (Urlaub, Arbeitsunfähigkeit)
+# sind besonders vertraulich und haben ein eigenes Recht „schichtplanung_abwesenheit". Beides nicht in „*-verwaltung".
+# Fertigungsleitung plant, prüft und gibt frei, sieht aber keine Abwesenheitsarten (im Plan nur „abwesend");
+# Personalverwaltung pflegt Abwesenheiten und hat Vollzugriff; Leitung liest und gibt frei. Alle Mitarbeitenden sehen
+# ihren eigenen Dienstplan über „Mein Dienstplan" ohne Modulrecht.
 PROFILE = {
     "Administrator": ("Vollzugriff auf alle Module inkl. Verwaltung von Benutzern, Gruppen und Rechten",
                       {"*": ALLE}),
@@ -40,7 +45,8 @@ PROFILE = {
                  "gefahrgut": [L, F], "preise": ALLE, "pruefmittel": [L, F],
                  "aenderungswesen": [L, F], "portale": [L], "vertraege": [L, F], "kalkulation": [L, F],
                  "hallenmonitor": [L, F], "schichtbuch": [L, F], "assistent": [L, F],
-                 "personal": [L], "personal_entgelt": [L], "personal_unterlagen": [], "qualifikationen": [L, F]}),
+                 "personal": [L], "personal_entgelt": [L], "personal_unterlagen": [], "qualifikationen": [L, F],
+                 "schichtplanung": [L, F], "schichtplanung_abwesenheit": [L]}),
     "Sachbearbeiter Einkauf": ("Einkauf, Lieferanten- und Artikelpflege, Bestellungen",
                                {"stammdaten": [L, A, AE], "einkauf": ALLE, "wareneingang": [L, A], "lager": [L],
                                 "belege": [L, A, AE, F], "reporting": [L], "dms": [L, A], "postfach": [L, A],
@@ -68,7 +74,7 @@ PROFILE = {
                            "instandhaltung": ALLE, "pruefmittel": [L, A, AE],
                            "aenderungswesen": [L, F], "kennzahlen": [L], "hallenmonitor": ALLE,
                            "schichtbuch": ALLE, "engpassradar": [L], "assistent": [L],
-                           "qualifikationen": [L, A, AE, F]}),
+                           "qualifikationen": [L, A, AE, F], "schichtplanung": ALLE}),
     "Instandhaltung": ("Instandhalter/Wartungsplanung: Wartungspläne, Wartungsaufträge, Störmeldungen, Zähler, "
                        "Ersatzteilentnahme",
                        {"instandhaltung": ALLE, "stammdaten": [L], "lager": [L, A], "produktion": [L],
@@ -105,6 +111,7 @@ PROFILE = {
     "Personalverwaltung": ("Personalabteilung: Personalakten, historisierte Vertrags- und Entgeltstände mit Freigabe, "
                            "Personalunterlagen und Fristen, Änderungsprotokoll, Abgleich mit dem Mitarbeiterstamm",
                            {"personal": ALLE, "personal_entgelt": ALLE, "personal_unterlagen": ALLE, "qualifikationen": ALLE,
+                            "schichtplanung": ALLE, "schichtplanung_abwesenheit": ALLE,
                             "stammdaten": [L, A, AE], "kalkulation": [L], "zeiterfassung": [L], "reporting": [L]}),
     "Terminal": ("Stempel-Terminal (Kiosk-Benutzer an der Fertigungsstation) und Störmeldung",
                  {"bde": [L, A], "instandhaltung": [L, A]}),
@@ -136,7 +143,7 @@ PROFILE = {
 
 # nicht in „*-verwaltung“ enthalten (s. o.)
 AUSGENOMMEN = ("verwaltung", "akkord", "zeitdaten", "ustva", "ki", "personal", "personal_entgelt",
-               "personal_unterlagen", "qualifikationen")
+               "personal_unterlagen", "qualifikationen", "schichtplanung", "schichtplanung_abwesenheit")
 
 
 def standardrechte(name, modul_codes):

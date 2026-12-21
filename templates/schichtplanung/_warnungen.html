@@ -1,0 +1,10 @@
+<div class="card mb-3"><div class="card-header py-2">Warnungen{% if anzahl_warnungen %} <span class="badge text-bg-warning">{{ anzahl_warnungen }}</span>{% endif %}</div>
+{% if warnungen %}
+<table class="table table-sm small mb-0 tabelle-karten"><thead><tr><th>Stufe</th><th>Regel</th><th>Datum</th><th>Schicht</th><th>Person</th><th>Hinweis</th></tr></thead><tbody>
+{% for w in warnungen %}<tr><td data-label="Stufe"><span class="badge text-bg-{{ w.stufe }}">{% if w.stufe == "danger" %}hoch{% elif w.stufe == "warning" %}mittel{% else %}Info{% endif %}</span></td>
+  <td data-label="Regel">{{ w.regel }}</td><td data-label="Datum">{{ w.datum|date:"D d.m."|default:"–" }}</td>
+  <td data-label="Schicht">{{ w.schicht.code|default:"–" }}</td><td data-label="Person">{% if w.mitarbeiter %}{{ w.mitarbeiter.name }}{% else %}–{% endif %}</td>
+  <td data-label="Hinweis">{{ w.text }}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<div class="card-body small text-muted">Keine Warnungen.</div>{% endif %}
+<div class="card-footer small text-muted"><i class="bi bi-info-circle"></i> {{ hinweis_recht }}</div></div>

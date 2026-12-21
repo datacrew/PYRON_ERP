@@ -126,6 +126,8 @@ ERP_APPS = [
     "apps.personal_entgelt",
     "apps.personal_unterlagen",
     "apps.qualifikationen",
+    "apps.schichtplanung",
+    "apps.schichtplanung_abwesenheit",
 ]
 
 INSTALLED_APPS = [

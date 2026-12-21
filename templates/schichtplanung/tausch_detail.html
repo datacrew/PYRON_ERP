@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Schichttausch #{{ t.pk }}{% endblock %}
+{% block content %}
+{% include "schichtplanung/_kopf.html" with ueberschrift="Schichttausch" %}
+<div class="card mb-3"><div class="card-header py-2 d-flex flex-wrap gap-2 align-items-center">
+  <strong>Tausch #{{ t.pk }}</strong> {% include "schichtplanung/_antragsstatus.html" with s=t.status text=t.get_status_display %}
+  {% if t.offen and r.anlegen %}<form method="post" action="{% url 'schichtplanung:tausch_zurueckziehen' t.pk %}" class="ms-auto">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary py-0"><i class="bi bi-arrow-counterclockwise"></i> Zurückziehen</button></form>{% endif %}
+</div>
+<div class="card-body small"><dl class="row mb-0">
+  <dt class="col-sm-3">Einsatz</dt><dd class="col-sm-9">{{ t.einsatz.datum|date:"l, d.m.Y" }} · {{ t.einsatz.schicht.bezeichnung }} · Linie {{ t.einsatz.plan.linie.code }}{% if t.einsatz.arbeitsplatz %} · {{ t.einsatz.arbeitsplatz.code }}{% endif %} · Plan <a href="{% url 'schichtplanung:plan' t.einsatz.plan_id %}">{{ t.einsatz.plan.nummer }}</a></dd>
+  <dt class="col-sm-3">Gibt ab</dt><dd class="col-sm-9">{{ t.abgeber.name }}</dd>
+  <dt class="col-sm-3">Übernimmt</dt><dd class="col-sm-9">{{ t.uebernehmer.name }}</dd>
+  {% if t.begruendung %}<dt class="col-sm-3">Begründung</dt><dd class="col-sm-9">{{ t.begruendung }}</dd>{% endif %}
+  <dt class="col-sm-3">Beantragt</dt><dd class="col-sm-9">{{ t.beantragt_am|date:"d.m.Y H:i" }} {{ t.beantragt_von|default:"" }}</dd>
+  {% if t.entschieden_am %}<dt class="col-sm-3">Entschieden</dt><dd class="col-sm-9">{{ t.entschieden_am|date:"d.m.Y H:i" }} {{ t.entschieden_von|default:"" }}{% if t.entscheidung %} – {{ t.entscheidung }}{% endif %}</dd>{% endif %}
+  {% if t.warnungen %}<dt class="col-sm-3">Bestätigte Warnungen</dt><dd class="col-sm-9"><ul class="mb-0 ps-3">{% for w in t.warnungen %}<li>{{ w }}</li>{% endfor %}</ul></dd>{% endif %}
+</dl></div></div>
+{% if warnungen is not None %}
+<div class="card mb-3"><div class="card-header py-2">Prüfung für die übernehmende Person</div>
+{% if warnungen %}<ul class="list-group list-group-flush small">{% for w in warnungen %}<li class="list-group-item"><span class="badge text-bg-{{ w.stufe }}">{{ w.regel }}</span> {{ w.text }}</li>{% endfor %}</ul>
+{% else %}<div class="card-body small text-muted">Keine Warnungen.</div>{% endif %}
+<div class="card-footer small text-muted"><i class="bi bi-info-circle"></i> {{ hinweis_recht }}</div></div>
+{% endif %}
+{% if t.offen and r.freigeben %}
+<div class="card mb-3 border-primary"><div class="card-header py-2">Entscheidung</div><div class="card-body">
+  <form method="post">{% csrf_token %}
+    {% include "generic/_formfelder.html" %}
+    <div class="d-flex gap-2 mt-3">
+      <button class="btn btn-primary" formaction="{% url 'schichtplanung:tausch_genehmigen' t.pk %}"><i class="bi bi-check2-circle"></i> Genehmigen</button>
+      <button class="btn btn-outline-danger" formaction="{% url 'schichtplanung:tausch_ablehnen' t.pk %}"><i class="bi bi-x-circle"></i> Ablehnen</button>
+    </div>
+    <p class="form-text mt-2">Bei Warnungen ist „Warnungen geprüft“ für die Genehmigung Pflicht; eine Ablehnung muss begründet werden.</p>
+  </form></div></div>
+{% endif %}
+{% endblock %}

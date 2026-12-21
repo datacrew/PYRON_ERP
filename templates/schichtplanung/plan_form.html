@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ titel }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-calendar-week"></i> {{ titel }}</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% if plan %}{% url 'schichtplanung:plan' plan.pk %}{% else %}{% url 'schichtplanung:index' %}{% endif %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+<form method="post">{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  <button class="btn btn-primary"><i class="bi bi-save"></i> Speichern</button>
+  <p class="form-text mt-2">Ein Plan umfasst eine Linie und höchstens 62 Tage. Die Nummer wird beim Anlegen aus dem Nummernkreis „SCHICHTPLAN“ vergeben. Jede Änderung setzt einen geprüften Plan auf „Entwurf“ zurück.</p>
+</form>
+{% endblock %}
