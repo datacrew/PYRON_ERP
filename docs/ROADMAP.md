@@ -974,6 +974,25 @@ und B4 (Prognose-Erklärungen).
 - offen/Grenzen: keine Anwenderfunktion (B2–B4), kein Streaming, keine Embeddings/RAG, keine REST-API, nur gegen
   Attrappen getestet, keine Kostenerfassung, Azure nur per API-Schlüssel, keine Löschfrist für das Protokoll
 
+### P6 / B2 – Lesender ERP-KI-Assistent (**umgesetzt** auf Branch `feature/b2-ki-assistent`, PR #49)
+
+Neue App `apps/assistent` (Menü **KI-Assistent**); Umfang laut `docs/Feature_Agenda_P6.md`, Abschnitt B2. Details in
+[KI.md](KI.md) („KI-Assistent (B2)“), Betrieb in `deploy/INSTALLATION.md` Abschnitt 53, Hilfe `hilfe/assistent.md`.
+Baut auf B1 (KI-Anbindung), A1 (Kennzahlen) und A4 (Engpassradar) auf.
+
+- ✅ Fragen zu Hilfe und berechtigten ERP-Daten (Artikel/Bestand, Fertigungs-, Kunden- und Bestellaufträge,
+  Retouren, Kalkulation mit Soll/Ist, Engpassradar je Linie/Ursache, Produktionskennzahlen)
+- ✅ Rechte respektiert: Quellen nur aus Modulen mit Leserecht, keine Übermittlung fremder Daten, Verweise nur bei
+  Zielrecht; Übermittlung nur in freigegebenen Datenkategorien (sonst Teilmenge bzw. nur Quellenanzeige)
+- ✅ Datenstand und Quellen erkennbar: Verweise [Qn] mit Link, Abfragezeitpunkt und ältester Datenstand; nicht
+  belegte Absätze und ungültige Verweise gekennzeichnet
+- ✅ Keine eigenständigen Schreiboperationen: keine Aktionen/Tool-Calls, keine freie SQL, schreibgeschützte
+  Transaktion (PostgreSQL), per Test nur Protokoll-INSERTs
+- ✅ Unveränderliches Anfrageprotokoll (Trigger, `erp_pruefen`), Rate-Limit je Benutzer, Datenschutz-Hinweis,
+  Schutz gegen Prompt-Injection; 40 Tests (KI gemockt)
+- offen/Grenzen: kein Chatverlauf/Streaming, keine Embeddings/RAG (Stichwort-/Nummernsuche), keine DMS-/E-Mail-,
+  Finanz- oder Personaldaten, keine REST-API/MCP, nur gegen gemockte KI getestet, keine Löschfrist fürs Protokoll
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

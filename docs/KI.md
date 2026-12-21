@@ -2,10 +2,11 @@
 
 Gemeinsame, abschaltbare Anbindung von Sprachmodellen (LLM) an PYRON ERP. B1 liefert **nur die Infrastruktur**:
 Anbieterverwaltung, Verbindungstest, Freigabe, Datenkategorien, Übermittlungsprotokoll und eine Dienstschnittstelle
-für spätere KI-Funktionen (B2 Assistent, B3 Belegextraktion, B4 Prognose-Erklärungen). Es gibt noch keine
-Anwenderfunktion, die Daten an eine KI sendet. **Das ERP funktioniert ohne KI vollständig.**
+für KI-Funktionen (B2 Assistent, B3 Belegextraktion, B4 Prognose-Erklärungen). Erste Anwenderfunktion ist der
+**lesende KI-Assistent (B2, `apps/assistent`)** – siehe Abschnitt „KI-Assistent (B2)“ am Ende.
+**Das ERP funktioniert ohne KI vollständig.**
 
-Anwenderhilfe: `hilfe/ki.md` · Betrieb: `deploy/INSTALLATION.md` Abschnitt 52.
+Anwenderhilfe: `hilfe/ki.md`, `hilfe/assistent.md` · Betrieb: `deploy/INSTALLATION.md` Abschnitte 52 und 53.
 
 ## Aufbau
 
@@ -162,7 +163,7 @@ Rechte, Abfragebudget.
 
 ## Grenzen (Stand B1)
 
-- Keine Anwenderfunktion (Assistent B2, Belegextraktion B3, Prognose-Erklärungen B4 folgen), kein Streaming,
+- Anwenderfunktionen: Assistent B2 (siehe unten); Belegextraktion B3 und Prognose-Erklärungen B4 folgen. Kein Streaming,
   keine Embeddings/RAG, kein Tool-/Function-Calling, keine REST-API.
 - Nur gegen Attrappen getestet, nicht gegen echte Ollama-/OpenAI-/Azure-Dienste.
 - Keine Kosten-/Kontingenterfassung (nur Token-Zahlen im Protokoll, soweit der Dienst sie liefert).
@@ -170,3 +171,104 @@ Rechte, Abfragebudget.
 - Keine automatische Löschfrist für das Protokoll (GoBD-artig unveränderlich; Aufbewahrung fachlich festlegen).
 - Datenschutz (AVV, ggf. DSFA, Drittlandtransfer) und Betriebsrat sind organisatorisch zu klären; das System
   erzwingt nur die konfigurierten Regeln.
+
+## KI-Assistent (B2)
+
+Lesender Assistent (`apps/assistent`, Menü **KI-Assistent**): beantwortet Fragen in natürlicher Sprache zur Hilfe und
+zu ERP-Daten, die der angemeldete Benutzer lesen darf – mit Quellenverweisen, Datenstand und Kennzeichnung
+unbelegter Aussagen. Anwenderhilfe `hilfe/assistent.md`, Betrieb `deploy/INSTALLATION.md` Abschnitt 53.
+
+### Aufbau
+
+| Datei | Inhalt |
+|---|---|
+| `apps/assistent/quellen.py` | Rechtegeprüfte Quellensammlung (nur ORM, feste Regeln, keine freie SQL) → `Quelle` |
+| `apps/assistent/dienste.py` | Ablauf `fragen(user, frage)`: Prüfung, Rate-Limit, schreibgeschützte Sammlung, Kategorienauswahl, KI-Aufruf über B1, Antwortprüfung, Protokoll |
+| `apps/assistent/models.py` | `AssistentAnfrage` – unveränderliches Anfrageprotokoll (Trigger `assistent_anfrage_unveraenderlich`) |
+| `apps/assistent/views.py`, `templates/assistent/` | Frageseite mit Antwort, Quellenliste, Datenstand, Datenschutz-Hinweis; Anfrageprotokoll |
+
+```
+Frage ──► Länge prüfen ──► Rate-Limit (Cache, je Benutzer Minute/Tag)
+          ──► quellen.sammeln()  in  nur_lesend()  (PostgreSQL: SET LOCAL transaction_read_only = on, Rollback)
+                 Datensätze zu Nummern · Engpassradar · Kennzahlen · Hilfe   (je Modul: hat_recht(user, modul))
+          ──► keine Quellen → KEINE_QUELLEN  (kein KI-Aufruf)
+          ──► ERP_KI_AKTIV=0 / kein Anbieter / Kategorie nicht freigegeben → OHNE_KI (Quellen werden angezeigt)
+          ──► ki.anfragen(System-Prompt + <<<FRAGE …>>> + <<<QUELLE [Qn] …>>>, kategorien=…, zweck="KI-Assistent (lesend)")
+          ──► antwort_aufbereiten(): [Qn] gegen übermittelte Quellen prüfen, ungültige entfernen, unbelegte Absätze markieren
+          ──► AssistentAnfrage (immer, auch bei Ablehnung/Limit)
+```
+
+### Quellen und Rechte
+
+| Quelle | Auslöser in der Frage | Rechte-Modul | Datenkategorien |
+|---|---|---|---|
+| Hilfeartikel | Stichworte (Wortstamm) | sichtbar laut `hilfe.sichtbare(user)` | Hilfe |
+| Artikel (+ Bestand) | Artikelnummer | `stammdaten` (Bestand nur mit `lager`) | Artikel (+ Lager) |
+| Fertigungsauftrag | FA-Nummer | `produktion` | Produktion, Artikel |
+| Kundenauftrag | Auftragsnummer | `vertrieb` | Belege, Artikel |
+| Bestellung | Bestellnummer | `einkauf` | Belege |
+| Retoure | RMA-Nummer | `rma` | Belege |
+| Kalkulation, Soll/Ist | Kalkulations- oder FA-Nummer + „Abweichung/Kalkulation …“ | `kalkulation` | Produktion, Artikel |
+| Engpassradar (A4) | „gefährdet/Engpass/fehlend …“, optional Liniencode/-bezeichnung, Ursache aus „Material/Kapazität/Freigabe/Termin“ | `engpassradar` | Produktion, Lager |
+| Kennzahlen (A1) | Kennzahlname (z. B. „Termintreue“) oder „Kennzahl/KPI“ | `kennzahlen` + Modul der Kennzahl | Produktion |
+
+Verweise (URLs) entstehen nur, wenn der Benutzer auch das Zielmodul lesen darf (z. B. Radar-Treffer ohne
+Produktionsrecht verweisen auf das Radar, nicht auf den Fertigungsauftrag). DMS- und Postfachinhalte werden nicht
+gelesen (nicht vertrauenswürdig, Kategorie „Dokumente“). Jede Quelle läuft in einem eigenen Sicherungspunkt; ein
+Fehler wird als Hinweis gemeldet und bricht die Anfrage nicht ab. Höchstens `ERP_ASSISTENT_MAX_QUELLEN` Quellen,
+je Quelle höchstens 1 500 Zeichen.
+
+**Neue Quelle hinzufügen:** Funktion `xyz_quellen(user, frage)` in `quellen.py` schreiben, die zuerst
+`hat_recht(user, "<modul>")` prüft, nur über das ORM liest, `Quelle(...)` mit passenden Datenkategorien, Datenstand
+und `_url(...)` liefert, und sie in `sammeln()` eintragen; Tests in `apps/assistent/tests.py` (Rechte, keine
+Übermittlung ohne Recht) ergänzen.
+
+### Schutzmaßnahmen
+
+- **Nur lesend:** keine Schreib-, Buchungs- oder Statusfunktionen; die KI steuert keine Abfragen (kein
+  Tool-/Function-Calling). Auf PostgreSQL läuft die Sammlung in einer schreibgeschützten Transaktion; geschrieben
+  werden nur `assistent_assistentanfrage` und `ki_kiprotokoll` (per Test geprüft).
+- **Prompt-Injection:** System-Prompt mit festen Regeln; Frage und Quellen stehen als abgegrenzte Daten
+  (`<<<FRAGE`, `<<<QUELLE [Qn]`) in der Nachricht, Trennzeichen `<<<`/`>>>` im Inhalt werden entschärft. Die Antwort
+  wird nur als Text (escaped) angezeigt; Verweise werden gegen die tatsächlich übermittelten Quellen geprüft.
+- **Datenkategorien:** Darf kein Anbieter alle Kategorien erhalten, wird nur die erlaubte Teilmenge übermittelt
+  (Hinweis), sonst gar nichts.
+- **Rate-Limit:** `ERP_ASSISTENT_LIMIT_MINUTE` / `ERP_ASSISTENT_LIMIT_TAG` je Benutzer im Django-Cache.
+- **Protokoll:** jede Anfrage mit Status, Quellenkennungen (ohne Inhalte), Kategorien, Anbieter, Dauer und
+  Verknüpfung zum KI-Übermittlungsprotokoll; Fragetext nur bei `ERP_ASSISTENT_FRAGEN_SPEICHERN=1`.
+
+### Einstellungen
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_ASSISTENT_LIMIT_MINUTE` | 10 | Fragen je Benutzer und Minute (0 = ohne Grenze) |
+| `ERP_ASSISTENT_LIMIT_TAG` | 200 | Fragen je Benutzer und Tag (0 = ohne Grenze) |
+| `ERP_ASSISTENT_MAX_FRAGE` | 1000 | maximale Länge der Frage in Zeichen |
+| `ERP_ASSISTENT_MAX_QUELLEN` | 12 | maximale Zahl der Quellen je Antwort |
+| `ERP_ASSISTENT_FRAGEN_SPEICHERN` | 0 | Fragetext im Protokoll speichern (sonst nur SHA-256 und Länge) |
+
+### Rechte
+
+Modul `assistent`: **lesen** (Assistent nutzen, eigene Anfragen im Protokoll), **freigeben** (Protokoll aller
+Benutzer). Standardprofile: Administrator alle, Leitung lesen + freigeben; lesen für Sachbearbeiter Einkauf,
+Vertrieb, Produktion, Fertigungsleitung, Instandhaltung, Qualitätsbeauftragter, Arbeitsvorbereitung, Lagerist,
+Buchhaltung und „Nur Lesen“. Terminal, Hallenmonitor, Betriebsrat, Portal-, Gefahrgut-, Preis- und
+Vertragsverwaltung erhalten das Modul nicht. Was der Assistent liest, hängt zusätzlich von den Fachmodulrechten ab.
+
+### Tests
+
+`apps/assistent/tests.py` (40 Tests, KI gemockt): Registrierung/Profile, Oberfläche (403, Datenschutz-Hinweis,
+escaped Antwort), Hilfe-, Datensatz-, Engpassradar-, Kennzahl- und Kalkulationsquellen, Rechte (keine Lesung und
+keine Übermittlung fremder Module, Verweise nur mit Zielrecht), Antwortprüfung, Prompt-Injection, Rate-Limit,
+Notschalter/kein Anbieter/Kategorien/KI-Fehler, keine Schreiboperationen, schreibgeschützte Transaktion,
+unveränderliches Protokoll, Protokollansicht.
+
+### Grenzen (Stand B2)
+
+- Einzelfragen ohne Chatverlauf und ohne Streaming; keine Embeddings/RAG – Quellen werden über Stichworte,
+  Nummern und feste Regeln gefunden (Fragen ohne Nummer/Fachbegriff finden oft keine Datensätze).
+- Nur gegen gemockte KI getestet; die Antwortqualität hängt vom Modell ab (kleine lokale Modelle zitieren
+  unzuverlässiger – unbelegte Absätze werden dann markiert).
+- Keine DMS-/E-Mail-Inhalte, keine Finanz- und Personaldaten als Quelle, keine REST-API/MCP (B3+).
+- Rate-Limit im Django-Cache: beim Cache-Backend „lokal“ je Prozess, mit Datei-/Redis-Cache prozessübergreifend.
+- Schreibschutz-Transaktion und Protokoll-Trigger nur auf PostgreSQL; keine Löschfrist für das Protokoll.

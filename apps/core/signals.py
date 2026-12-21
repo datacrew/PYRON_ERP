@@ -20,6 +20,8 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   "schichtbuch.verlauf", "schichtbuch.lesebestaetigung",
                   # P6 B1: das KI-Übermittlungsprotokoll ist selbst ein unveränderliches Protokoll
                   "ki.kiprotokoll",
+                  # P6 B2: das Anfrageprotokoll des KI-Assistenten ist selbst ein unveränderliches Protokoll
+                  "assistent.assistentanfrage",
                   # P5 E10: eigenes Sicherheitsprotokoll; Hashes, Geheimnisse und Zähler gehören nicht ins Audit-Log
                   "core.sicherheitsprotokoll", "core.benutzersicherheit", "core.passworthistorie",
                   "core.zweifaktorgeraet", "core.wiederherstellungscode"}  # Sync-Protokolle der Marktplatz-Anbindung sind selbst ein Protokoll

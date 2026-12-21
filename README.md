@@ -2290,6 +2290,26 @@ funktioniert ohne KI vollständig.
 - Entwicklerdoku: [docs/KI.md](docs/KI.md); Hilfe: `hilfe/ki.md`;
   Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 52.
 
+### Lesender KI-Assistent (P6 / Feature B2, `apps/assistent`, Menü **KI-Assistent**)
+
+Fragen in natürlicher Sprache zur Hilfe und zu ERP-Daten, die der Benutzer ohnehin lesen darf – z. B. „Wie lege ich
+eine Retoure an?“, „Welche Aufträge der Linie L1 sind wegen fehlendem Material gefährdet?“, „Erkläre die Abweichung
+zwischen Vor- und Nachkalkulation von FA-…“.
+
+- **Rein lesend:** keine Buchungen, Statuswechsel oder Freigaben, keine freie SQL; Quellen werden nach festen Regeln
+  über das ORM gesammelt (auf PostgreSQL in einer schreibgeschützten Transaktion).
+- **Rechte strikt:** Quellen (Hilfe, Artikel/Bestand, Fertigungs-/Kunden-/Bestellaufträge, Retouren, Kalkulation
+  mit Soll/Ist, Engpassradar A4, Kennzahlen A1) nur aus Modulen mit Leserecht; Verweise nur bei Zielrecht.
+- **Quellen und Datenstand:** jede Aussage mit Verweis [Qn] auf den Datensatz; nicht belegte Absätze und ungültige
+  Verweise werden gekennzeichnet; ohne KI-Dienst werden die Quellen angezeigt.
+- Übermittlung nur über die KI-Anbindung (B1) an freigegebene Anbieter und nur in freigegebenen Datenkategorien;
+  Schutz gegen Prompt-Injection (abgegrenzte Daten, entschärfte Trenner, escaped Ausgabe).
+- **Anfrageprotokoll** (unveränderlich, DB-Trigger; Fragetext standardmäßig nur als SHA-256), **Rate-Limit** je
+  Benutzer (10/Minute, 200/Tag), Datenschutz-Hinweis mit Anbieter und Verarbeitungsort.
+- Rechte-Modul `assistent` (lesen, freigeben = Protokoll aller); 40 Tests (KI gemockt).
+- Entwicklerdoku: [docs/KI.md](docs/KI.md), Abschnitt „KI-Assistent (B2)“; Hilfe: `hilfe/assistent.md`;
+  Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 53.
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)
@@ -2569,7 +2589,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - [docs/Dashboards.md](docs/Dashboards.md) – Produktions-Dashboards/Hallenmonitor: Aufbau, Konfiguration, neue Widgets
 - [docs/Schichtbuch.md](docs/Schichtbuch.md) – Schichtübergabebuch: Datenmodell, Sichtbarkeit, GoBD-Schutz, Übergabelogik
 - [docs/Engpassradar.md](docs/Engpassradar.md) – Produktions-Engpassradar: Prüfregeln, Datenhinweise, Standardwerte, neue Regeln
-- [docs/KI.md](docs/KI.md) – KI-Anbieteranbindung: Schnittstelle für KI-Funktionen, Datenkategorien, Adapter, Sicherheitsregeln
+- [docs/KI.md](docs/KI.md) – KI-Anbieteranbindung und lesender KI-Assistent: Schnittstelle für KI-Funktionen, Datenkategorien, Adapter, Quellenregeln, Sicherheitsregeln
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)
 
 ## Bekannte Grenzen (Stand Phase 6 + DMS + E-Mail)
@@ -2604,6 +2624,9 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - KI-Anbindung (B1): nur Infrastruktur, noch keine Anwenderfunktion; nur gegen Attrappen getestet (nicht gegen
   echte Ollama-/OpenAI-/Azure-Dienste); kein Streaming, keine Embeddings/RAG, keine Kostenerfassung, Azure nur mit
   API-Schlüssel.
+- KI-Assistent (B2): Einzelfragen ohne Chatverlauf/Streaming, Quellensuche über Stichworte/Nummern statt
+  Embeddings, keine DMS-/E-Mail-, Finanz- oder Personaldaten, nur gegen gemockte KI getestet; Antwortqualität
+  modellabhängig.
 - Docker-Weg und `install.sh` nicht auf einem frischen Server ausgeführt (siehe „Produktivbetrieb“ oben).
 
 ## Oberflächentest (Playwright)

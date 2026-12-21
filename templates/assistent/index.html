@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}KI-Assistent{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-chat-dots"></i> KI-Assistent</h1>
+  <span class="badge text-bg-secondary ms-2">nur lesend</span></div>
+{% include "assistent/_nav.html" %}
+<div class="row g-3">
+<div class="col-lg-8">
+<form method="post" class="card card-body mb-3" id="assistent-frage">{% csrf_token %}
+  <label for="id_frage" class="form-label fw-semibold">Ihre Frage</label>
+  <textarea name="frage" id="id_frage" class="form-control" rows="3" maxlength="{{ max_frage }}" required
+            placeholder="z. B. Welche Aufträge der Linie L1 sind wegen fehlendem Material gefährdet?">{{ frage }}</textarea>
+  <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
+    <button class="btn btn-primary btn-sm"><i class="bi bi-send"></i> Fragen</button>
+    <span class="small text-muted">Beispiele:</span>
+    {% for b in beispiele %}<button type="button" class="btn btn-outline-secondary btn-sm py-0" onclick="document.getElementById('id_frage').value=this.textContent">{{ b }}</button>{% endfor %}
+  </div>
+</form>
+
+{% if ergebnis %}
+<div class="card mb-3" id="assistent-antwort"><div class="card-body">
+  {% if ergebnis.status == "ABGELEHNT" or ergebnis.status == "LIMIT" %}
+    <div class="alert alert-warning mb-0">{{ ergebnis.meldung }}</div>
+  {% else %}
+    {% if ergebnis.meldung %}<div class="alert alert-{% if ergebnis.status == 'KEINE_QUELLEN' %}secondary{% else %}info{% endif %} py-2 small">{{ ergebnis.meldung }}</div>{% endif %}
+    {% if ergebnis.beantwortet %}
+      <div class="d-flex align-items-center mb-2"><h2 class="h6 m-0">Antwort</h2>
+        {% if ergebnis.unsicher %}<span class="badge text-bg-warning ms-2"><i class="bi bi-exclamation-triangle"></i> teilweise unsicher</span>
+        {% else %}<span class="badge text-bg-success ms-2"><i class="bi bi-check2"></i> mit Quellen belegt</span>{% endif %}</div>
+      <div class="assistent-antwort">
+      {% for a in ergebnis.absaetze %}<p class="mb-2{% if a.unbelegt %} border-start border-3 border-warning ps-2{% endif %}">{% for s in a.segmente %}{% if s.quelle %}<a href="#quelle-{{ s.quelle.nr }}" class="badge text-bg-light border text-decoration-none" title="{{ s.quelle.titel }}">{{ s.text }}</a>{% else %}{{ s.text }}{% endif %}{% endfor %}{% if a.unbelegt %} <span class="badge text-bg-warning">nicht belegt</span>{% endif %}</p>{% endfor %}
+      </div>
+      <p class="small text-muted mb-0">Erzeugt von {{ ergebnis.anbieter }}{% if ergebnis.modell %} ({{ ergebnis.modell }}){% endif %}. KI-Antworten können fehlerhaft sein – maßgeblich sind die verlinkten Datensätze.</p>
+    {% endif %}
+    {% for h in ergebnis.hinweise %}<div class="alert alert-warning py-1 px-2 small mt-2 mb-0"><i class="bi bi-info-circle"></i> {{ h }}</div>{% endfor %}
+  {% endif %}
+</div></div>
+
+{% if ergebnis.quellen %}
+<div class="card mb-3" id="assistent-quellen"><div class="card-header small fw-semibold">Quellen
+  <span class="text-muted fw-normal">– abgefragt am {{ ergebnis.abgefragt_am|date:"d.m.Y H:i" }}{% if ergebnis.aeltester_stand %}, ältester Datenstand {{ ergebnis.aeltester_stand|date:"d.m.Y H:i" }}{% endif %}</span></div>
+<ul class="list-group list-group-flush small">
+{% for q in ergebnis.quellen %}<li class="list-group-item" id="quelle-{{ q.nr }}">
+  <span class="badge text-bg-light border">{{ q.marke }}</span>
+  {% if q.url %}<a href="{{ q.url }}">{{ q.titel }}</a>{% else %}{{ q.titel }}{% endif %}
+  <span class="text-muted">· Datenstand: {% if q.datenstand %}{{ q.datenstand|date:"d.m.Y H:i" }}{% else %}{{ q.datenstand_text|default:"unbekannt" }}{% endif %}</span>
+  {% if q in ergebnis.nicht_uebermittelt %}<span class="badge text-bg-secondary">nicht an KI übermittelt</span>{% endif %}
+  {% if not ergebnis.beantwortet %}<pre class="small mb-0 mt-1 text-wrap bg-light p-2 rounded">{{ q.text|truncatechars:900 }}</pre>{% endif %}
+  {% for h in q.hinweise %}<div class="text-warning-emphasis"><i class="bi bi-exclamation-circle"></i> {{ h }}</div>{% endfor %}
+</li>{% endfor %}
+</ul></div>
+{% endif %}
+{% endif %}
+</div>
+
+<div class="col-lg-4">
+<div class="card small mb-3"><div class="card-header fw-semibold"><i class="bi bi-shield-lock"></i> Datenschutz-Hinweis</div><div class="card-body">
+  <p>Der Assistent liest nur Daten, die Sie mit Ihren Rechten ohnehin sehen dürfen, und ändert keine Daten.</p>
+  {% if not ki_eingeschaltet %}<p class="text-warning-emphasis">Die KI-Anbindung ist abgeschaltet – es werden keine Daten übermittelt; der Assistent zeigt nur die gefundenen Quellen.</p>
+  {% elif anbieter %}
+    <p>Ihre Frage und die gefundenen Quellen werden an folgenden freigegebenen KI-Dienst übermittelt – nur für die jeweils freigegebenen Datenkategorien:</p>
+    <ul class="ps-3">{% for a in anbieter %}<li><strong>{{ a.name }}</strong> – {{ a.ort }}<br><span class="text-muted">{{ a.kategorien|join:", "|default:"keine Datenkategorie freigegeben" }}</span></li>{% endfor %}</ul>
+  {% else %}<p>Es ist kein KI-Dienst freigegeben – es werden keine Daten übermittelt; der Assistent zeigt die gefundenen Quellen.</p>{% endif %}
+  <p>Geben Sie keine personenbezogenen Daten ein, die für die Frage nicht nötig sind. Jede Anfrage wird mit Benutzer, Zeitpunkt, verwendeten Quellen und {% if fragen_gespeichert %}dem Fragetext{% else %}einer Prüfsumme der Frage (nicht dem Text){% endif %} unveränderlich protokolliert; Antworttexte werden nicht gespeichert.</p>
+  <p class="mb-0">Inhalte aus DMS-Dokumenten und E-Mails werden nicht ausgewertet.</p>
+</div></div>
+</div>
+</div>
+{% endblock %}

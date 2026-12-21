@@ -1985,3 +1985,39 @@ werden im Protokoll kopiert, damit es lesbar bleibt; Anbieter mit Protokolleintr
 (`PROTECT`). Das Protokoll ist vom Audit-Log ausgenommen (eigenes Protokoll); Änderungen an `KiAnbieter` stehen im
 Audit-Log mit maskiertem API-Schlüssel (`***`). Kein Nummernkreis. Inhalte von Anfragen und Antworten werden nicht
 gespeichert. Rechte-Modul `ki` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
+
+### Lesender KI-Assistent (P6 / Feature B2, `apps/assistent`)
+
+Details in [KI.md](KI.md), Abschnitt „KI-Assistent (B2)“. Der Assistent liest ausschließlich über das ORM aus
+vorhandenen Tabellen (Hilfeartikel aus `hilfe/*.md`, `stammdaten_artikel`, `lager_bestand`,
+`produktion_fertigungsauftrag`, `vertrieb_auftrag`/`vertrieb_auftragposition`, `einkauf_bestellung`,
+`rma_rueckgabe`, `kalkulation_kalkulation`, Engpassradar- und Kennzahlenauswertung) und schreibt nur sein eigenes
+Anfrageprotokoll (und über B1 `ki_kiprotokoll`).
+
+```mermaid
+erDiagram
+    User ||--o{ AssistentAnfrage : "fragt (PROTECT)"
+    KiProtokoll ||--o| AssistentAnfrage : "Übermittlung (PROTECT, optional)"
+    AssistentAnfrage {
+        datetime zeitpunkt
+        string benutzer_name "Kopie"
+        string status "BEANTWORTET | OHNE_KI | KEINE_QUELLEN | LIMIT | ABGELEHNT | FEHLER"
+        string frage_sha256 "Prüfsumme der Frage"
+        int frage_zeichen
+        text frage "nur bei ERP_ASSISTENT_FRAGEN_SPEICHERN=1"
+        json quellen "art, modul, kennung – keine Inhalte"
+        json module
+        json kategorien "an die KI übermittelte Datenkategorien"
+        bool ki_genutzt
+        bool unsicher
+        string anbieter_name
+        string meldung
+        int dauer_ms
+    }
+```
+
+Tabelle `assistent_assistentanfrage` (Migrationen `assistent.0001_initial`, `assistent.0002_anfrage_trigger`).
+Trigger `assistent_anfrage_unveraenderlich`: Einträge können weder geändert noch gelöscht werden (Pflicht-Trigger in
+`erp_pruefen`); das ORM verhindert zusätzlich `save()` auf vorhandenen Einträgen und `delete()`. Vom Audit-Log
+ausgenommen (eigenes Protokoll). Kein Nummernkreis. Der Fragetext wird standardmäßig nicht gespeichert, Antworttexte
+und Quellinhalte nie. Rechte-Modul `assistent` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
