@@ -1928,3 +1928,60 @@ nur für den Filter), `aenderungswesen_aenderungsantrag` (offene Status), `insta
 Arbeit, ohne Melder). Ergebnis-Cache im ERP-Kennzahlen-Cache (`erp:kz:engpassradar:…`, 120 s), nicht in der
 Datenbank. Rechte-Modul `engpassradar` (Zeile in `core_modul` per Modulabgleich bei `migrate`). Es werden keine
 personenbezogenen Auswertungen gespeichert oder berechnet.
+
+### KI-Anbieteranbindung (P6 / Feature B1, `apps/ki`)
+
+Details und Sicherheitsregeln in [KI.md](KI.md).
+
+```mermaid
+erDiagram
+    KiAnbieter ||--o{ KiProtokoll : "protokolliert (PROTECT)"
+    User ||--o{ KiProtokoll : "löst aus (PROTECT, optional)"
+    KiAnbieter {
+        string name UK
+        string art "OLLAMA | OPENAI | AZURE_OPENAI"
+        bool aktiv "freigegeben"
+        bool standard "höchstens einer (Constraint)"
+        string basis_url
+        string modell "bzw. Azure-Deployment"
+        string api_version
+        string organisation
+        text api_schluessel "Fernet, Präfix enc1:"
+        string schluessel_env "Vorrang vor api_schluessel"
+        string verarbeitungsort "LOKAL | EU | DRITTLAND"
+        json datenkategorien "Codes aus apps/ki/kategorien.py"
+        bool avv_geprueft
+        int timeout
+        int max_tokens
+        decimal temperatur
+        datetime letzter_test_am
+        bool letzter_test_ok
+        datetime freigegeben_am
+        string freigegeben_von
+    }
+    KiProtokoll {
+        datetime zeitpunkt
+        string anbieter_name
+        string art
+        string modell
+        string benutzer_name
+        string zweck
+        json kategorien
+        string status "OK | ABGELEHNT | FEHLER"
+        string meldung
+        int dauer_ms
+        int zeichen_gesendet
+        int zeichen_empfangen
+        int tokens_eingabe
+        int tokens_ausgabe
+        string anfrage_sha256 "nie der Inhalt"
+    }
+```
+
+Tabellen `ki_kianbieter` und `ki_kiprotokoll` (Migrationen `ki.0001_initial`, `ki.0002_protokoll_trigger`).
+Trigger `ki_protokoll_unveraenderlich`: Protokolleinträge können weder geändert noch gelöscht werden (Pflicht-Trigger
+in `erp_pruefen`); das ORM verhindert zusätzlich `save()` auf vorhandenen Einträgen. Anbieter- und Namensfelder
+werden im Protokoll kopiert, damit es lesbar bleibt; Anbieter mit Protokolleinträgen sind nur deaktivierbar
+(`PROTECT`). Das Protokoll ist vom Audit-Log ausgenommen (eigenes Protokoll); Änderungen an `KiAnbieter` stehen im
+Audit-Log mit maskiertem API-Schlüssel (`***`). Kein Nummernkreis. Inhalte von Anfragen und Antworten werden nicht
+gespeichert. Rechte-Modul `ki` (Zeile in `core_modul` per Modulabgleich bei `migrate`).

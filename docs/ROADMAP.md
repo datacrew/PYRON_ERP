@@ -955,6 +955,25 @@ Neue App `apps/engpassradar` (Menü **Engpassradar**); Details und Entwickleranl
   Entwürfe nur mit Freigabeprüfung, Verantwortlichkeit nur über Ersteller/Freigebende/Vertriebszuständige,
   Schichtbuch und Prüfmittel nicht ausgewertet, max. 500 Aufträge, keine Benachrichtigung/Export/REST-API
 
+### P6 / B1 – KI-Anbieteranbindung (**umgesetzt** auf Branch `feature/ki-anbieter`)
+
+Neue App `apps/ki` (Menü **KI-Anbindung**); Details und Entwickleranleitung in [KI.md](KI.md), Betrieb in
+`deploy/INSTALLATION.md` Abschnitt 52, Hilfe `hilfe/ki.md`. Grundlage für B2 (Assistent), B3 (Belegextraktion)
+und B4 (Prognose-Erklärungen).
+
+- ✅ Adapter Ollama (lokal), OpenAI/OpenAI-kompatibel und Azure OpenAI hinter gemeinsamer Schnittstelle
+  (`apps.ki.dienste`)
+- ✅ Auswahl, Verbindungstest, Freigabe (nur nach erfolgreichem Test) und Deaktivierung durch die Administration;
+  geänderte Verbindungsdaten heben die Freigabe auf
+- ✅ API-Schlüssel verschlüsselt in der DB (`ERP_KI_SCHLUESSEL`, Rotation) bzw. aus Umgebungsvariable, im Audit-Log
+  maskiert
+- ✅ Je Anbieter freigegebene Datenkategorien; personenbezogen extern nur mit AVV-Bestätigung, Personal nur lokal;
+  Ablehnungen protokolliert
+- ✅ Unveränderliches Übermittlungsprotokoll (Trigger, `erp_pruefen`), nur Metadaten und SHA-256
+- ✅ Ausfall blockiert das ERP nicht (Zeitlimits, Störungssperre, Notschalter `ERP_KI_AKTIV`), 45 Tests
+- offen/Grenzen: keine Anwenderfunktion (B2–B4), kein Streaming, keine Embeddings/RAG, keine REST-API, nur gegen
+  Attrappen getestet, keine Kostenerfassung, Azure nur per API-Schlüssel, keine Löschfrist für das Protokoll
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.
