@@ -307,7 +307,7 @@ class TriggerTests(Basis):
     def test_erp_pruefen(self):
         from apps.core.management.commands.erp_pruefen import PFLICHT_TRIGGER
 
-        self.assertEqual(len(PFLICHT_TRIGGER), 93)
+        self.assertEqual(len(PFLICHT_TRIGGER), 99)
         out = StringIO()
         call_command("erp_pruefen", "--ohne-pdf", stdout=out, stderr=StringIO())
         self.assertIn("Prüfsummen/Hash-Kette Schichtplanung", out.getvalue())
