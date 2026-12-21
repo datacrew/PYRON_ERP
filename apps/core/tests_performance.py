@@ -127,6 +127,8 @@ WEITERE_LISTEN = [
     "/personal/arbeitszeitmodelle/", "/personal/lohngruppen/",
     "/qualifikationen/", "/qualifikationen/abdeckung/", "/qualifikationen/fristen/", "/qualifikationen/nachweise/",
     "/qualifikationen/schulungen/", "/qualifikationen/protokoll/",
+    "/schichtplanung/", "/schichtplanung/tausch/", "/schichtplanung/abwesenheiten/", "/schichtplanung/protokoll/",
+    "/schichtplanung/bedarf/", "/schichtplanung/modelle/", "/schichtplanung/zuordnungen/", "/schichtplanung/mein/",
 ]
 
 
