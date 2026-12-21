@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}KI-Anbindung{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 m-0"><i class="bi bi-robot"></i> KI-Anbindung</h1>
+  {% if darf_einrichten %}<a class="btn btn-sm btn-primary ms-auto" href="{% url 'ki:anbieter_neu' %}"><i class="bi bi-plus-lg"></i> Anbieter anlegen</a>{% endif %}
+</div>
+{% include "ki/_nav.html" %}
+<p class="small text-muted">Optionale Anbindung von KI-Diensten (Ollama lokal, OpenAI, Azure OpenAI). Ablauf: <strong>anlegen → Verbindung testen → freigeben</strong>. Ein Anbieter erhält nur Daten der freigegebenen Kategorien; jede Übermittlung wird ohne Inhalt protokolliert. Fällt ein Anbieter aus, wird er {{ sperre_sekunden }} Sekunden lang übersprungen – das ERP arbeitet ohne KI unverändert weiter.</p>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm align-middle small mb-0">
+<thead class="table-light"><tr><th>Bezeichnung</th><th>Art / Modell</th><th>Verarbeitungsort</th><th>Zugangsdaten</th><th>Status</th><th>Letzter Test</th><th></th></tr></thead>
+<tbody>{% for a in anbieter %}<tr class="{% if not a.aktiv %}text-muted{% endif %}">
+<td>{% if darf_einrichten %}<a href="{% url 'ki:anbieter_bearbeiten' a.pk %}">{{ a.name }}</a>{% else %}{{ a.name }}{% endif %}{% if a.standard %} <span class="badge text-bg-primary">Standard</span>{% endif %}</td>
+<td>{{ a.get_art_display }}<br><code>{{ a.modell }}</code></td>
+<td>{{ a.get_verarbeitungsort_display }}{% if a.extern %}{% if a.avv_geprueft %}<br><span class="text-success"><i class="bi bi-shield-check"></i> AVV geprüft</span>{% endif %}{% endif %}</td>
+<td>{{ a.schluessel_quelle|default:"–" }}</td>
+<td>{% if a.aktiv %}<span class="badge text-bg-success">freigegeben</span>{% if a.gestoert %} <span class="badge text-bg-danger" title="Nach einem Fehler vorübergehend übersprungen">gestört</span>{% endif %}{% if a.freigegeben_von %}<div class="text-muted">{{ a.freigegeben_von }}, {{ a.freigegeben_am|date:"d.m.Y H:i" }}</div>{% endif %}{% else %}<span class="badge text-bg-secondary">nicht freigegeben</span>{% endif %}</td>
+<td>{% if a.letzter_test_am %}<span class="badge text-bg-{% if a.letzter_test_ok %}success{% else %}danger{% endif %}">{% if a.letzter_test_ok %}OK{% else %}Fehler{% endif %}</span> {{ a.letzter_test_am|date:"d.m.Y H:i" }}{% else %}noch nicht getestet{% endif %}</td>
+<td class="text-end">{% if darf_einrichten %}<div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+  <form method="post" action="{% url 'ki:anbieter_test' a.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" {% if not ki_eingeschaltet %}disabled{% endif %}><i class="bi bi-plug"></i> Verbindung testen</button></form>
+  {% if a.aktiv %}<form method="post" action="{% url 'ki:anbieter_deaktivieren' a.pk %}" onsubmit="return confirm('Anbieter deaktivieren? Danach werden keine Daten mehr an ihn übermittelt.');">{% csrf_token %}<button class="btn btn-sm btn-outline-warning"><i class="bi bi-pause-circle"></i> Deaktivieren</button></form>
+  {% else %}<form method="post" action="{% url 'ki:anbieter_freigeben' a.pk %}" onsubmit="return confirm('Anbieter freigeben? Er erhält danach Daten der freigegebenen Kategorien.');">{% csrf_token %}<button class="btn btn-sm btn-outline-success" {% if not a.freigebbar %}disabled title="Erst nach erfolgreichem Verbindungstest"{% endif %}><i class="bi bi-check2-circle"></i> Freigeben</button></form>{% endif %}
+  {% if darf_loeschen %}<form method="post" action="{% url 'ki:anbieter_loeschen' a.pk %}" onsubmit="return confirm('Anbieter wirklich löschen?');">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" title="Löschen"><i class="bi bi-trash"></i></button></form>{% endif %}
+</div>{% endif %}</td></tr>
+{% if a.letzter_test_meldung %}<tr class="table-borderless"><td colspan="7" class="small text-muted pt-0">{{ a.letzter_test_meldung }}</td></tr>{% endif %}
+{% empty %}<tr><td colspan="7" class="text-center text-muted py-3">Noch kein KI-Anbieter eingerichtet – das ERP arbeitet vollständig ohne KI.</td></tr>{% endfor %}</tbody></table></div></div>
+
+{% if anbieter %}
+<h2 class="h6">Freigegebene Datenkategorien je Anbieter</h2>
+<div class="card"><div class="table-responsive"><table class="table table-sm align-middle small mb-0">
+<thead class="table-light"><tr><th>Datenkategorie</th>{% for a in anbieter %}<th class="text-center">{{ a.name }}</th>{% endfor %}</tr></thead>
+<tbody>{% for k, zellen in matrix %}<tr><td>{{ k.name }}{% if k.personenbezogen %} <span class="badge text-bg-light border" title="enthält personenbezogene Daten">personenbezogen</span>{% endif %}{% if k.nur_lokal %} <span class="badge text-bg-light border">nur lokal</span>{% endif %}<div class="text-muted">{{ k.beschreibung }}</div></td>
+{% for a, frei in zellen %}<td class="text-center">{% if frei %}<i class="bi bi-check-lg text-success" title="freigegeben"></i>{% else %}<span class="text-muted">–</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+{% endblock %}

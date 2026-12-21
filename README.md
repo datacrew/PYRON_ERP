@@ -2271,6 +2271,25 @@ Gefährdete Fertigungsaufträge früh erkennen – mit Ursache, Datenquelle und 
 - Entwicklerdoku: [docs/Engpassradar.md](docs/Engpassradar.md); Hilfe: `hilfe/engpassradar.md`;
   Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 51.
 
+### KI-Anbieteranbindung (P6 / Feature B1, `apps/ki`, Menü **KI-Anbindung**)
+
+Gemeinsame, abschaltbare Anbindung von Sprachmodellen – Grundlage für spätere KI-Funktionen (B2–B4). Das ERP
+funktioniert ohne KI vollständig.
+
+- Adapter für **Ollama** (lokal), **OpenAI** bzw. OpenAI-kompatible Server und **Azure OpenAI** hinter einer
+  gemeinsamen Schnittstelle (`apps.ki.dienste.anfragen`).
+- Administration: Anbieter anlegen, **Verbindungstest**, **Freigabe nur nach erfolgreichem Test**, Deaktivieren;
+  geänderte Verbindungsdaten heben die Freigabe auf. API-Schlüssel verschlüsselt in der DB (`ERP_KI_SCHLUESSEL`,
+  analog E-Mail-Modul) oder per Umgebungsvariable; nie im Formular, Log oder Audit-Log sichtbar.
+- Je Anbieter freigegebene **Datenkategorien** (Hilfe, Artikel, Produktion, Lager, Belege, Partner, Finanzen,
+  Personal, Dokumente); personenbezogene Kategorien extern nur mit geprüfter Auftragsverarbeitung, Personaldaten
+  nur lokal. Nicht freigegebene Anfragen werden abgelehnt und protokolliert.
+- Unveränderliches **Übermittlungsprotokoll** (DB-Trigger, nur Metadaten und SHA-256, nie Inhalte).
+- Ausfallsicherheit: kurze Zeitlimits, Störungssperre 60 s, Fehler nur als `KiFehler`; Notschalter `ERP_KI_AKTIV=0`.
+- Rechte: Administrator alle, Leitung lesen; 45 Tests (alle Anbieter gemockt).
+- Entwicklerdoku: [docs/KI.md](docs/KI.md); Hilfe: `hilfe/ki.md`;
+  Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 52.
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)
@@ -2550,6 +2569,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - [docs/Dashboards.md](docs/Dashboards.md) – Produktions-Dashboards/Hallenmonitor: Aufbau, Konfiguration, neue Widgets
 - [docs/Schichtbuch.md](docs/Schichtbuch.md) – Schichtübergabebuch: Datenmodell, Sichtbarkeit, GoBD-Schutz, Übergabelogik
 - [docs/Engpassradar.md](docs/Engpassradar.md) – Produktions-Engpassradar: Prüfregeln, Datenhinweise, Standardwerte, neue Regeln
+- [docs/KI.md](docs/KI.md) – KI-Anbieteranbindung: Schnittstelle für KI-Funktionen, Datenkategorien, Adapter, Sicherheitsregeln
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)
 
 ## Bekannte Grenzen (Stand Phase 6 + DMS + E-Mail)
@@ -2581,6 +2601,9 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - Hintergrundaufträge: Zeitpläne nur als Intervall (keine festen Uhrzeiten/Cron-Ausdrücke), verpasste Läufe werden
   nicht einzeln nachgeholt; die automatische Asynchronität von Exporten greift erst nach einer gemessenen langsamen
   Ausführung; keine E-Mail-Benachrichtigung bei Fertigstellung; die systemd-Timer werden nicht automatisch abgeschaltet.
+- KI-Anbindung (B1): nur Infrastruktur, noch keine Anwenderfunktion; nur gegen Attrappen getestet (nicht gegen
+  echte Ollama-/OpenAI-/Azure-Dienste); kein Streaming, keine Embeddings/RAG, keine Kostenerfassung, Azure nur mit
+  API-Schlüssel.
 - Docker-Weg und `install.sh` nicht auf einem frischen Server ausgeführt (siehe „Produktivbetrieb“ oben).
 
 ## Oberflächentest (Playwright)

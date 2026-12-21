@@ -3012,3 +3012,115 @@ Hinweise:
   Lagerort- und Sperrbestandsbindung; Entwürfe nur mit Freigabeprüfung; Verantwortlichkeit nur über Ersteller,
   Freigebende und Vertriebszuständige; Schichtübergabebuch und Prüfmittel nicht ausgewertet; höchstens 500 Aufträge
   je Auswertung; keine Benachrichtigung, kein Export, keine REST-API.
+
+## 52. KI-Anbieteranbindung (P6 / Feature B1)
+
+Die neue App **KI-Anbindung** (`apps/ki`, Menü **KI-Anbindung**, `/ki/`) verwaltet Sprachmodell-Anbieter
+(**Ollama** lokal, **OpenAI** bzw. OpenAI-kompatible Server, **Azure OpenAI**) hinter einer gemeinsamen
+Schnittstelle: Auswahl, Verbindungstest, Freigabe, Deaktivierung, je Anbieter freigegebene **Datenkategorien** und
+ein unveränderliches **Übermittlungsprotokoll** (nur Metadaten, nie Inhalte). B1 enthält noch **keine
+Anwenderfunktion**, die Daten an eine KI sendet (folgt mit B2–B4). Ohne eingerichteten Anbieter ändert sich am
+ERP-Betrieb nichts. Entwicklerdoku: `docs/KI.md`, Anwenderhilfe: `hilfe/ki.md`.
+
+**Migrationen:** `ki.0001_initial` (Tabellen `ki_kianbieter`, `ki_kiprotokoll`) und `ki.0002_protokoll_trigger`
+(PostgreSQL-Trigger `ki_protokoll_unveraenderlich`; `erp_pruefen` prüft ihn als Pflicht-Trigger). **Keine neuen
+Pakete** (`requests` und `cryptography` sind vorhanden), **keine neuen API-Endpunkte** (`docs/schema.yml`
+unverändert), kein Nummernkreis. Das Rechte-Modul **KI-Anbindung** (`ki`; Aktionen *lesen*, *freigeben*,
+*loeschen*) legt der Modulabgleich beim `migrate` an; `erp_grunddaten` (bzw. `erp_profile`) ergänzt die Profile:
+
+| Profil | Rechte *KI-Anbindung* |
+|---|---|
+| Administrator | alle (lesen, freigeben, löschen) |
+| Leitung | lesen (Anbieterliste ohne Schlüssel, Protokoll) |
+| Nur Lesen und alle übrigen Profile | keine |
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # ki 0001 + 0002
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen --ohne-pdf
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build                # migrate läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen --ohne-pdf
+```
+
+Neue, optionale Variablen in `.env` (siehe `deploy/.env.example`):
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_KI_AKTIV` | `1` | Notschalter: `0` = keinerlei Übermittlung an KI-Dienste (auch kein Verbindungstest) |
+| `ERP_KI_SCHLUESSEL` / `ERP_KI_SCHLUESSEL_FILE` | leer | Fernet-Schlüssel für die API-Schlüssel in der DB; kommagetrennt = Rotation; leer = aus `DJANGO_SECRET_KEY` abgeleitet |
+| `ERP_KI_SPERRE_SEKUNDEN` | `60` | Anbieter nach Zeitüberschreitung/Netzwerk-/Serverfehler so lange überspringen (0 = aus) |
+| `ERP_KI_MAX_ZEICHEN` | `50000` | Höchstumfang einer Anfrage in Zeichen (0 = ohne Grenze) |
+
+Empfehlung: einen eigenen `ERP_KI_SCHLUESSEL` setzen (Erzeugen:
+`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`). Ohne eigenen Schlüssel
+werden gespeicherte API-Schlüssel bei einem Wechsel des `DJANGO_SECRET_KEY` unlesbar und müssen neu eingegeben
+werden. Noch besser: API-Schlüssel gar nicht in der DB speichern, sondern je Anbieter im Feld „API-Schlüssel aus
+Umgebungsvariable“ einen Variablennamen eintragen (z. B. `ERP_KI_OPENAI_KEY`) und den Wert in `.env` bzw. als
+systemd-/Docker-Secret hinterlegen (Neustart von `erp` und `erp-worker` nötig). **Schlüssel nie in Git.**
+
+### Ollama (lokal, empfohlen für personenbezogene Daten)
+
+```bash
+# Auf dem ERP-Server oder einem Server im Firmennetz (GPU empfohlen, CPU geht für kleine Modelle)
+curl -fsSL https://ollama.com/install.sh | sh
+ollama pull llama3.1:8b                       # Modell nach Bedarf, z. B. qwen2.5:7b, mistral
+# Läuft Ollama auf einem anderen Rechner: OLLAMA_HOST=0.0.0.0 setzen und den Port 11434 nur für den ERP-Server öffnen
+```
+
+Docker Compose: optional einen Dienst ergänzen (eigene Datei `deploy/docker-compose.override.yml`, nicht Teil des
+Repos):
+
+```yaml
+services:
+  ollama:
+    image: ollama/ollama
+    restart: unless-stopped
+    volumes: [ollama:/root/.ollama]
+volumes:
+  ollama:
+```
+
+Im ERP dann Adresse `http://ollama:11434` (Docker) bzw. `http://localhost:11434` (nativ), Verarbeitungsort
+**Lokal**. Modell vorher laden: `docker compose exec ollama ollama pull llama3.1:8b`.
+
+### OpenAI bzw. Azure OpenAI
+
+- **OpenAI:** API-Schlüssel im OpenAI-Konto anlegen (Projektschlüssel mit Ausgabenlimit empfohlen). Im ERP Art
+  *OpenAI*, Adresse leer (= `https://api.openai.com/v1`), Modell z. B. `gpt-4o-mini`, Verarbeitungsort
+  **Drittland** (bzw. EU bei vertraglich vereinbarter EU-Datenresidenz).
+- **Azure OpenAI:** Ressource in einer EU-Region anlegen, ein Modell als *Deployment* bereitstellen. Im ERP Art
+  *Azure OpenAI*, Adresse `https://<ressource>.openai.azure.com`, Modell = **Deployment-Name**, API-Version
+  `2024-10-21` (Standard), Schlüssel aus „Schlüssel und Endpunkt“, Verarbeitungsort **EU**.
+- Ausgehende HTTPS-Verbindungen vom ERP-Server zu `api.openai.com` bzw. `*.openai.azure.com` (Port 443) in der
+  Firewall/Proxy erlauben. Ein HTTP-Proxy wird über die üblichen Variablen `HTTPS_PROXY`/`NO_PROXY` berücksichtigt.
+
+### Einrichtung nach dem Update
+
+1. Als Administrator **KI-Anbindung → Anbieter anlegen**; Verbindungsdaten und freigegebene Datenkategorien
+   eintragen (Standard: keine Kategorie). Neue Anbieter sind **inaktiv**.
+2. **Verbindung testen** (feste Prüffrage ohne ERP-Daten) und bei Erfolg **Freigeben**. Ändern sich später Verbindungsdaten,
+   wird der Anbieter automatisch deaktiviert und muss neu getestet und freigegeben werden.
+3. **Datenschutz:** Personenbezogene Kategorien (Belege, Geschäftspartner, Finanzen, Dokumente & E-Mails) an
+   externe Dienste erst nach geprüfter Auftragsverarbeitung (AVV, ggf. Drittlandtransfer/DSFA) freigeben – das
+   System erzwingt die Bestätigung. Personaldaten nur an lokal betriebene Anbieter. Betriebsrat einbinden, sobald
+   KI-Funktionen für Beschäftigte eingeführt werden (B2 ff.).
+
+Hinweise:
+
+- **Ausfallsicherheit:** Verbindungsaufbau höchstens 5 s, Zeitlimit je Anbieter (Standard 30 s); danach Störungssperre
+  60 s. Die Sperre liegt im Django-Cache (mit Datei- oder Redis-Cache von allen Workern geteilt, `ERP_CACHE_BACKEND`, siehe §13).
+  Seitenaufrufe des ERP lösen keine KI-Anfragen aus.
+- **Protokoll:** `ki_kiprotokoll` ist unveränderlich (Trigger) und wächst mit jeder Übermittlung; keine
+  automatische Löschung – Aufbewahrungsfrist fachlich festlegen. Inhalte von Anfragen/Antworten werden nicht
+  gespeichert (nur SHA-256).
+- **Grenzen:** noch keine Anwenderfunktion (B2–B4), kein Streaming, keine Embeddings/RAG, keine REST-API; nur gegen
+  Attrappen getestet (nicht gegen echte Dienste); keine Kostenerfassung; Azure nur mit API-Schlüssel (keine
+  Entra-ID); Trigger nur für PostgreSQL.
