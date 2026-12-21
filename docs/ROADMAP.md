@@ -1041,7 +1041,7 @@ Arbeitsplatzstamm auf (nicht auf `apps/personal`).
   E-Mails, kein E-Learning und keine Wirksamkeitskontrolle, keine REST-API, keine Löschung nach Austritt;
   Katalogfristen sind Richtwerte ohne Rechtsverbindlichkeit; Betriebsrat/Datenschutz vor Produktivbetrieb abstimmen
 
-### P6 / C3 – Schicht- und Personalplanung (**umgesetzt** auf Branch `feature/schichtplanung`, PR offen)
+### P6 / C3 – Schicht- und Personalplanung (**umgesetzt** auf Branch `feature/schichtplanung`, PR #52)
 
 Neue App `apps/schichtplanung` (Menü **Schichtplanung**, Mitarbeiterbereich **Mein Dienstplan**) plus
 Rechte-App `apps/schichtplanung_abwesenheit`; Umfang laut `docs/Feature_Agenda_P6.md`, Abschnitt C3. Datenmodell in
