@@ -161,6 +161,13 @@ class Kalender:
         self._cache[schluessel] = (beginn, Decimal(stunden))
         return self._cache[schluessel]
 
+    def ausfaelle(self, ap, tag):
+        """Ausfallzeiten eines Arbeitsplatzes an einem Tag (aus dem bereits geladenen Fenster, ohne Abfrage)."""
+        if ap is None:
+            return []
+        self._laden(tag)
+        return [a for a in self._ausfall.get(ap.pk, ()) if a.von <= tag <= a.bis]
+
     def minuten(self, ap, tag):
         """Effektive Kapazität in Minuten (Schichtzeit × Anzahl × Effizienz)."""
         _, stunden = self.schicht(ap, tag)
