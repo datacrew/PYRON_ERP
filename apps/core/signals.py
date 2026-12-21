@@ -29,6 +29,10 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   # P6 C2: Qualifikationsnachweise und Schulungen haben ein eigenes Qualifikationsprotokoll (Hash-Kette)
                   "qualifikationen.qualifikationsprotokoll", "qualifikationen.nachweis", "qualifikationen.schulung",
                   "qualifikationen.teilnahme",
+                  # P6 C3: Schichtpläne, Einsätze, Tausch und Abwesenheiten haben ein eigenes Schichtplanprotokoll
+                  # (Hash-Kette); Abwesenheitsarten gehören nicht in das allgemein lesbare Audit-Log
+                  "schichtplanung.schichtplanprotokoll", "schichtplanung.abwesenheit", "schichtplanung.tausch",
+                  "schichtplanung.einsatz", "schichtplanung.plan",
                   # P5 E10: eigenes Sicherheitsprotokoll; Hashes, Geheimnisse und Zähler gehören nicht ins Audit-Log
                   "core.sicherheitsprotokoll", "core.benutzersicherheit", "core.passworthistorie",
                   "core.zweifaktorgeraet", "core.wiederherstellungscode"}  # Sync-Protokolle der Marktplatz-Anbindung sind selbst ein Protokoll

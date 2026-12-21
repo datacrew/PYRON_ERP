@@ -72,6 +72,8 @@ NUMMERNKREISE = [
     # Qualifikationsmatrix und Unterweisungen (P6 Feature C2)
     ("QUALINACHWEIS", "Qualifikationsnachweise", "QN-", True, 5),
     ("SCHULUNG", "Schulungen und Unterweisungen", "SCH-", True, 5),
+    # Schicht- und Personalplanung (P6 Feature C3)
+    ("SCHICHTPLAN", "Schichtpläne", "SP-", True, 5),
 ]
 
 

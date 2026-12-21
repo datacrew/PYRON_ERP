@@ -1,6 +1,6 @@
 """Integritätsprüfung nach Wiederherstellung oder Update.
 
-Prüft: GoBD-/Schichtbuch-/Personal-/Qualifikations-/KI-Protokoll-/Sicherheitsprotokoll-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
+Prüft: GoBD-/Schichtbuch-/Personal-/Qualifikations-/Schichtplanungs-/KI-Protokoll-/Sicherheitsprotokoll-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
 Archiv-PDFs), der Fibu-Buchungen und des Sicherheitsprotokolls sowie die SHA-256-Siegel aller DMS-Dateiversionen. Exit-Code 1 bei Fehlern.
 
     python manage.py erp_pruefen [--ohne-pdf]
@@ -101,6 +101,10 @@ PFLICHT_TRIGGER = {
     "qualifikationen_schulung_gobd": "qualifikationen_schulung",
     "qualifikationen_teilnahme_gobd": "qualifikationen_teilnahme",
     "qualifikationen_protokoll_unveraenderlich": "qualifikationen_qualifikationsprotokoll",
+    # P6 C3: freigegebene Schichtpläne, ihre Einsätze und das Schichtplanprotokoll
+    "schichtplanung_plan_gobd": "schichtplanung_plan",
+    "schichtplanung_einsatz_gobd": "schichtplanung_einsatz",
+    "schichtplanung_protokoll_unveraenderlich": "schichtplanung_schichtplanprotokoll",
 }
 
 
@@ -160,7 +164,10 @@ class Command(BaseCommand):
         from apps.qualifikationen.services import integritaet_pruefen as qualifikationen_pruefen
 
         anzahl_q, fq = qualifikationen_pruefen()
-        fehler += fb + ff + fz + fs + fsb + fp + fq
+        from apps.schichtplanung.services import integritaet_pruefen as schichtplanung_pruefen
+
+        anzahl_sp, fsp = schichtplanung_pruefen()
+        fehler += fb + ff + fz + fs + fsb + fp + fq + fsp
         if not opt["ohne_pdf"]:
             from apps.dms.services import integritaet_pruefen
 
@@ -174,6 +181,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Prüfsummen Schichtübergabebuch: {anzahl_sb} geprüft, {len(fsb)} Fehler")
         self.stdout.write(f"Prüfsummen/Hash-Kette Personal: {anzahl_p} geprüft, {len(fp)} Fehler")
         self.stdout.write(f"Prüfsummen/Hash-Kette Qualifikationen: {anzahl_q} geprüft, {len(fq)} Fehler")
+        self.stdout.write(f"Prüfsummen/Hash-Kette Schichtplanung: {anzahl_sp} geprüft, {len(fsp)} Fehler")
         if fehler:
             for f in fehler[:50]:
                 self.stderr.write(f"  FEHLER: {f}")

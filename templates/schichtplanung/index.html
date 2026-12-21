@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Schichtplanung{% endblock %}
+{% block content %}
+{% include "schichtplanung/_kopf.html" with ueberschrift="Schichtpläne" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-sm-4 col-lg-3"><label class="form-label small mb-1">Linie</label>{{ form.linie }}</div>
+  <div class="col-sm-4 col-lg-3"><label class="form-label small mb-1">Status</label>{{ form.status }}</div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> Filtern</button></div>
+</form>
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>Nummer</th><th>Linie</th><th>Zeitraum</th><th>Version</th><th>Status</th><th>Einsätze</th><th>Warnungen</th></tr></thead>
+  <tbody>
+  {% for p in page_obj %}
+    <tr><td data-label="Nummer"><a href="{% url 'schichtplanung:plan' p.pk %}">{{ p.nummer }}</a></td>
+      <td data-label="Linie">{{ p.linie.code }} {{ p.linie.bezeichnung }}</td>
+      <td data-label="Zeitraum">{{ p.von|date:"d.m.Y" }} – {{ p.bis|date:"d.m.Y" }}</td>
+      <td data-label="Version">{{ p.version }}</td><td data-label="Status">{% include "schichtplanung/_planstatus.html" %}</td>
+      <td data-label="Einsätze">{{ p.anzahl }}</td>
+      <td data-label="Warnungen">{% if p.geprueft_am %}{{ p.warnungen }}{% else %}<span class="text-muted">nicht geprüft</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">Noch keine Schichtpläne.</td></tr>{% endfor %}
+  </tbody></table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

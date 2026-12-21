@@ -2344,6 +2344,22 @@ Wer darf wo arbeiten – und was läuft demnächst ab?
 - Unveränderliches Protokoll (Hash-Kette, `erp_pruefen`); Recht `qualifikationen`; 26 Tests.
 - Hilfe: `hilfe/qualifikationen.md`; Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 55.
 
+### Schicht- und Personalplanung (P6 / Feature C3, `apps/schichtplanung`, Menü **Schichtplanung**)
+
+Wer arbeitet wann an welcher Linie – und reicht die Besetzung?
+
+- **Besetzungsbedarf** je Linie und Schicht (Schichten aus dem Schichtübergabebuch, Linien aus dem Hallenmonitor),
+  **Schichtmodelle** (z. B. Wechselschicht) mit Zuordnungen je Person.
+- **Schichtplan** je Linie und Zeitraum (Nummernkreis `SCHICHTPLAN`, SP-): erstellen (von Hand oder aus Modellen) →
+  prüfen → freigeben; danach unveränderlich (Prüfsumme, DB-Trigger), Änderungen über neue Version oder Tausch.
+- **Warnungen** mit Regel: Mindestbesetzung, Arbeitszeitgesetz (§ 3, § 4, § 5, § 9 ArbZG), Abwesenheit, Doppeleinsatz,
+  fehlende Pflichtqualifikation (C2) – keine Sperre, ersetzt keine rechtliche Prüfung.
+- **Abwesenheiten** mit Antrag/Genehmigung (Art und Grund nur mit eigenem Recht), **Schichttausch** mit Freigabe,
+  **Soll/Ist** gegen die Zeiterfassung nur je Tag und Schicht, Druckansicht, Mitarbeiterbereich **Mein Dienstplan**.
+- Unveränderliches Protokoll (Hash-Kette, `erp_pruefen`); Rechte `schichtplanung` und `schichtplanung_abwesenheit`;
+  keine Auswertungen je Person; Betriebsrat/DSFA vor Produktivbetrieb; 42 Tests.
+- Hilfe: `hilfe/schichtplanung.md`; Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 56.
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)

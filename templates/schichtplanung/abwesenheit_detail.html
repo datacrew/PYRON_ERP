@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Abwesenheit{% endblock %}
+{% block content %}
+{% include "schichtplanung/_kopf.html" with ueberschrift="Abwesenheit" %}
+<div class="card mb-3"><div class="card-header py-2 d-flex flex-wrap gap-2 align-items-center">
+  <strong>{{ a.mitarbeiter.name }}</strong> · {{ a.get_art_display }} {% include "schichtplanung/_antragsstatus.html" with s=a.status text=a.get_status_display %}
+  <div class="ms-auto d-flex gap-2">
+  {% if a.offen and r.abw_aendern %}<a class="btn btn-sm btn-outline-secondary py-0" href="{% url 'schichtplanung:abwesenheit_bearbeiten' a.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}
+  {% if a.status == "GENEHMIGT" or a.status == "BEANTRAGT" %}{% if r.abw_aendern %}<form method="post" action="{% url 'schichtplanung:abwesenheit_entscheiden' a.pk 'stornieren' %}" onsubmit="return confirm('Abwesenheit stornieren?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger py-0"><i class="bi bi-x-octagon"></i> Stornieren</button></form>{% endif %}{% endif %}
+  </div></div>
+<div class="card-body small"><dl class="row mb-0">
+  <dt class="col-sm-3">Personalnummer</dt><dd class="col-sm-9">{{ a.mitarbeiter.personalnummer }}</dd>
+  <dt class="col-sm-3">Zeitraum</dt><dd class="col-sm-9">{{ a.von|date:"D d.m.Y" }} – {{ a.bis|date:"D d.m.Y" }} ({{ a.tage }} Kalendertag{{ a.tage|pluralize:"e" }})</dd>
+  {% if a.grund %}<dt class="col-sm-3">Grund / Bemerkung</dt><dd class="col-sm-9">{{ a.grund }}</dd>{% endif %}
+  <dt class="col-sm-3">Erfasst</dt><dd class="col-sm-9">{{ a.erfasst_am|date:"d.m.Y H:i" }} {{ a.erfasst_von|default:"" }}</dd>
+  {% if a.entschieden_am %}<dt class="col-sm-3">Entschieden</dt><dd class="col-sm-9">{{ a.entschieden_am|date:"d.m.Y H:i" }} {{ a.entschieden_von|default:"" }}{% if a.entscheidung %} – {{ a.entscheidung }}{% endif %}</dd>{% endif %}
+</dl></div></div>
+{% if eingeplant %}<div class="alert alert-warning small"><strong>In freigegebenen Plänen eingeplant:</strong>
+  <ul class="mb-0">{% for b in eingeplant %}<li>{{ b.datum|date:"D d.m.Y" }} {{ b.schicht.bezeichnung }} – Plan {{ b.einsatz.plan.nummer }}</li>{% endfor %}</ul>
+  Bitte Ersatz über einen Schichttausch oder eine neue Planversion regeln.</div>{% endif %}
+{% if a.offen and r.abw_freigeben %}
+<div class="card mb-3 border-primary"><div class="card-header py-2">Entscheidung</div><div class="card-body">
+  <form method="post">{% csrf_token %}
+    <div class="col-sm-8"><label class="form-label small mb-1" for="id_begruendung">Begründung (bei Ablehnung Pflicht)</label>{{ form.begruendung }}</div>
+    <div class="d-flex gap-2 mt-3">
+      <button class="btn btn-primary" formaction="{% url 'schichtplanung:abwesenheit_entscheiden' a.pk 'genehmigen' %}"><i class="bi bi-check2-circle"></i> Genehmigen</button>
+      <button class="btn btn-outline-danger" formaction="{% url 'schichtplanung:abwesenheit_entscheiden' a.pk 'ablehnen' %}"><i class="bi bi-x-circle"></i> Ablehnen</button>
+    </div></form></div></div>
+{% endif %}
+{% endblock %}

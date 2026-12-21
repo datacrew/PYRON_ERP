@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Mein Dienstplan{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3"><i class="bi bi-calendar-week"></i> Mein Dienstplan</h1>
+{% if not ma %}<div class="alert alert-info">Ihr Benutzerkonto ist mit keinem Mitarbeiter verknüpft. Bitte wenden Sie sich an die Personalabteilung.</div>
+{% else %}
+<p class="small text-muted">Ihre Schichten aus freigegebenen Plänen ({{ von|date:"d.m.Y" }} – {{ bis|date:"d.m.Y" }}), Ihre Abwesenheiten und Tauschanträge – nur lesend. Ein Schichttausch wird über Ihre Vorgesetzte / Ihren Vorgesetzten beantragt.</p>
+<div class="card mb-3"><div class="card-header py-2">Schichten</div>
+<table class="table table-sm mb-0 tabelle-karten"><thead><tr><th>Datum</th><th>Schicht</th><th>Zeit</th><th>Linie</th><th>Arbeitsplatz</th></tr></thead><tbody>
+{% for b in einsaetze %}<tr><td data-label="Datum">{{ b.datum|date:"D d.m.Y" }}</td><td data-label="Schicht">{{ b.schicht.bezeichnung }}{% if b.tausch %} <span class="badge text-bg-info">Tausch</span>{% endif %}</td>
+  <td data-label="Zeit">{{ b.schicht.beginn|time:"H:i" }}–{{ b.schicht.ende|time:"H:i" }}</td><td data-label="Linie">{{ b.einsatz.plan.linie.code }}</td>
+  <td data-label="Arbeitsplatz">{{ b.einsatz.arbeitsplatz.code|default:"–" }}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted">Keine freigegebenen Schichten im Zeitraum.</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="card mb-3"><div class="card-header py-2">Meine Abwesenheiten</div><ul class="list-group list-group-flush small">
+{% for a in abwesenheiten %}<li class="list-group-item">{{ a.von|date:"d.m.Y" }} – {{ a.bis|date:"d.m.Y" }} · {{ a.get_art_display }} {% include "schichtplanung/_antragsstatus.html" with s=a.status text=a.get_status_display %}</li>
+{% empty %}<li class="list-group-item text-muted">Keine Abwesenheiten erfasst.</li>{% endfor %}</ul></div>
+<div class="card mb-3"><div class="card-header py-2">Schichttausch</div><ul class="list-group list-group-flush small">
+{% for t in tausche %}<li class="list-group-item">{{ t.einsatz.datum|date:"d.m.Y" }} {{ t.einsatz.schicht.bezeichnung }}: {{ t.abgeber.name }} → {{ t.uebernehmer.name }} {% include "schichtplanung/_antragsstatus.html" with s=t.status text=t.get_status_display %}</li>
+{% empty %}<li class="list-group-item text-muted">Keine Tauschanträge.</li>{% endfor %}</ul></div>
+{% endif %}
+{% endblock %}
