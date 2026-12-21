@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Meine Personaldaten{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3"><i class="bi bi-person-badge"></i> Meine Personaldaten</h1>
+{% if not ma %}<div class="alert alert-info">Ihr Benutzerkonto ist mit keinem Mitarbeiter verknüpft. Bitte wenden Sie sich an die Personalabteilung.</div>
+{% elif not akte %}<div class="alert alert-info">Für Sie ({{ ma.personalnummer }}) ist noch keine Personalakte angelegt.</div>
+{% else %}
+<p class="small text-muted">Auskunft über Ihre eigenen Daten (Art. 15 DSGVO). Änderungen (z. B. neue Anschrift) teilen Sie bitte der Personalabteilung mit.</p>
+<div class="row g-3 mb-3">
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header py-2">Stammdaten</div><div class="card-body small"><dl class="row mb-0">
+    <dt class="col-5">Personalnummer</dt><dd class="col-7">{{ ma.personalnummer }}</dd>
+    <dt class="col-5">Name</dt><dd class="col-7">{{ ma.vorname }} {{ ma.nachname }}</dd>
+    <dt class="col-5">Geburtsdatum</dt><dd class="col-7">{{ akte.geburtsdatum|date:"d.m.Y"|default:"–" }}</dd>
+    <dt class="col-5">Anschrift</dt><dd class="col-7">{% if akte.strasse or akte.ort %}{{ akte.strasse }}<br>{{ akte.plz }} {{ akte.ort }}{% else %}–{% endif %}</dd>
+    <dt class="col-5">Telefon / E-Mail</dt><dd class="col-7">{{ akte.telefon|default:"–" }}{% if akte.email %}<br>{{ akte.email }}{% endif %}</dd>
+    <dt class="col-5">Notfallkontakt</dt><dd class="col-7">{{ akte.notfallkontakt|default:"–" }}</dd>
+  </dl></div></div></div>
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header py-2">Aktueller Vertragsstand</div><div class="card-body small">
+  {% if stand %}<dl class="row mb-0">
+    <dt class="col-5">Beschäftigung</dt><dd class="col-7">{{ stand.get_beschaeftigungsart_display }}{% if stand.taetigkeit %} · {{ stand.taetigkeit }}{% endif %}</dd>
+    <dt class="col-5">Eintritt / Befristung</dt><dd class="col-7">{{ stand.eintritt|date:"d.m.Y" }} / {{ stand.befristet_bis|date:"d.m.Y"|default:"unbefristet" }}</dd>
+    <dt class="col-5">Arbeitszeit</dt><dd class="col-7">{{ stand.wochenstunden|floatformat:"-2" }} h/Woche{% if stand.arbeitszeitmodell %} · {{ stand.arbeitszeitmodell.urlaubstage }} Urlaubstage{% endif %}</dd>
+    <dt class="col-5">Team</dt><dd class="col-7">{{ stand.team.bezeichnung|default:"–" }}</dd>
+    <dt class="col-5">Lohngruppe / Entgelt</dt><dd class="col-7">{{ stand.lohngruppe.code|default:"–" }} / {% include "personal/_entgelt.html" with s=stand %}</dd>
+  </dl>{% else %}<p class="text-muted mb-0">Kein gültiger Vertragsstand.</p>{% endif %}</div></div></div>
+</div>
+<div class="card mb-3"><div class="card-header py-2">Verlauf</div>
+<table class="table table-sm mb-0 tabelle-karten"><thead><tr><th>Gültig ab</th><th>Gültig bis</th><th>Art</th><th>h/Woche</th><th>Entgelt</th></tr></thead><tbody>
+{% for s in verlauf reversed %}<tr><td data-label="Gültig ab">{{ s.gueltig_ab|date:"d.m.Y" }}</td><td data-label="Gültig bis">{{ s.gueltig_bis|date:"d.m.Y"|default:"offen" }}</td>
+  <td data-label="Art">{{ s.get_art_display }}</td><td data-label="h/Woche">{{ s.wochenstunden|floatformat:"-2" }}</td><td data-label="Entgelt">{% include "personal/_entgelt.html" %}</td></tr>
+{% endfor %}</tbody></table></div>
+<div class="card"><div class="card-header py-2">Meine Unterlagen</div><ul class="list-group list-group-flush">
+{% for u in unterlagen %}<li class="list-group-item small d-flex"><span>{{ u.titel }} <span class="text-muted">({{ u.get_kategorie_display }}, {{ u.hochgeladen_am|date:"d.m.Y" }})</span></span>
+  <a class="ms-auto" href="{% url 'personal:meine_unterlage' u.pk %}"><i class="bi bi-download"></i> Herunterladen</a></li>
+{% empty %}<li class="list-group-item small text-muted">Keine für Sie freigegebenen Unterlagen.</li>{% endfor %}</ul></div>
+{% endif %}
+{% endblock %}

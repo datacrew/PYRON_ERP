@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Personal{% endblock %}
+{% block content %}
+{% include "personal/_kopf.html" with ueberschrift="Personalakten" %}
+<p class="small text-muted mb-2"><i class="bi bi-shield-lock"></i> Personaldaten sind besonders schutzbedürftig: Sie werden nur Berechtigten angezeigt, Änderungen unveränderlich protokolliert und nie an externe KI-Anbieter übermittelt.</p>
+{% if ohne_akte %}<div class="alert alert-info py-2 small">{{ ohne_akte }} aktive(r) Mitarbeiter ohne Personalakte.{% if r.anlegen %} <a href="{% url 'personal:akte_neu' %}">Personalakte anlegen</a>{% endif %}</div>{% endif %}
+{% if mindestlohn %}<div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-triangle"></i> Unter dem Mindestlohn von {{ mindestlohn_satz|floatformat:2 }} €/h (Stand {{ datum|date:"d.m.Y" }}):
+  {% for s in mindestlohn %}<a href="{% url 'personal:akte' s.akte_id %}">{{ s.akte.mitarbeiter.name }}</a> ({{ s.effektiver_stundenlohn|floatformat:2 }} €/h){% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+<form class="row g-2 align-items-end mb-2" method="get">
+  <div class="col-auto"><label class="form-label small mb-1" for="id_q">Suche</label><input class="form-control form-control-sm" id="id_q" name="q" value="{{ q }}" placeholder="Name oder Personalnummer"></div>
+  <div class="col-auto"><label class="form-label small mb-1" for="id_datum">Stichtag</label>{{ form.datum }}</div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> Anzeigen</button></div>
+  {% if r.freigeben %}<div class="col-auto ms-auto"><button class="btn btn-sm btn-outline-secondary" form="abgleich" title="Heute gültige Stände in den Mitarbeiterstamm übernehmen (Lohngruppe, Stundenlohn, Aktiv)"><i class="bi bi-arrow-repeat"></i> Mitarbeiterstamm abgleichen</button></div>{% endif %}
+</form>
+{% if r.freigeben %}<form id="abgleich" method="post" action="{% url 'personal:abgleich' %}">{% csrf_token %}</form>{% endif %}
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Personalnr.</th><th>Name</th><th>Beschäftigung</th><th>Team</th><th>Kostenstelle</th><th>h/Woche</th><th>Eintritt</th><th>Befristet bis</th><th>Austritt</th><th>Status am {{ datum|date:"d.m.Y" }}</th></tr></thead>
+  <tbody>
+  {% for z in zeilen %}{% with s=z.stand %}
+    <tr><td data-label="Personalnr."><a href="{% url 'personal:akte' z.akte.pk %}{% if datum %}?datum={{ datum|date:'Y-m-d' }}{% endif %}">{{ z.akte.mitarbeiter.personalnummer }}</a></td>
+      <td data-label="Name">{{ z.akte.mitarbeiter.nachname }}, {{ z.akte.mitarbeiter.vorname }}</td>
+      <td data-label="Beschäftigung">{{ s.get_beschaeftigungsart_display|default:"–" }}</td>
+      <td data-label="Team">{{ s.team.bezeichnung|default:"–" }}</td>
+      <td data-label="Kostenstelle">{{ s.kostenstelle.nummer|default:"–" }}</td>
+      <td data-label="h/Woche">{% if s %}{{ s.wochenstunden|floatformat:"-2" }}{% else %}–{% endif %}</td>
+      <td data-label="Eintritt">{{ s.eintritt|date:"d.m.Y"|default:"–" }}</td>
+      <td data-label="Befristet bis">{{ s.befristet_bis|date:"d.m.Y"|default:"–" }}</td>
+      <td data-label="Austritt">{{ s.austritt|date:"d.m.Y"|default:"–" }}</td>
+      <td data-label="Status">{% if not s %}<span class="badge text-bg-secondary">ohne Vertragsstand</span>{% elif z.beschaeftigt %}<span class="badge text-bg-success">beschäftigt</span>{% else %}<span class="badge text-bg-light border">nicht beschäftigt</span>{% endif %}</td></tr>
+  {% endwith %}{% empty %}
+    <tr><td colspan="10" class="text-muted">Keine Personalakten gefunden.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

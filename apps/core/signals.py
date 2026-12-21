@@ -22,6 +22,10 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   "ki.kiprotokoll",
                   # P6 B2: das Anfrageprotokoll des KI-Assistenten ist selbst ein unveränderliches Protokoll
                   "assistent.assistentanfrage",
+                  # P6 C1: Personaldaten haben ein eigenes unveränderliches Personalprotokoll (Hash-Kette, Entgelt nur
+                  # mit Recht „personal_entgelt“ sichtbar) – keine zweite Kopie im allgemein lesbaren Audit-Log
+                  "personal.personalprotokoll", "personal.personalakte", "personal.vertragsstand",
+                  "personal.personalunterlage",
                   # P5 E10: eigenes Sicherheitsprotokoll; Hashes, Geheimnisse und Zähler gehören nicht ins Audit-Log
                   "core.sicherheitsprotokoll", "core.benutzersicherheit", "core.passworthistorie",
                   "core.zweifaktorgeraet", "core.wiederherstellungscode"}  # Sync-Protokolle der Marktplatz-Anbindung sind selbst ein Protokoll

@@ -993,6 +993,31 @@ Baut auf B1 (KI-Anbindung), A1 (Kennzahlen) und A4 (Engpassradar) auf.
 - offen/Grenzen: kein Chatverlauf/Streaming, keine Embeddings/RAG (Stichwort-/Nummernsuche), keine DMS-/E-Mail-,
   Finanz- oder Personaldaten, keine REST-API/MCP, nur gegen gemockte KI getestet, keine Löschfrist fürs Protokoll
 
+### P6 / C1 – Personalstammdaten und Vertragsverläufe (**umgesetzt** auf Branch `feature/personalstammdaten`, PR #50)
+
+Neue App `apps/personal` (Menü **Personal**, Mitarbeiterbereich **Meine Personaldaten**); Umfang laut
+`docs/Feature_Agenda_P6.md`, Abschnitt C1. Datenmodell in [DATENMODELL.md](DATENMODELL.md), Betrieb in
+`deploy/INSTALLATION.md` Abschnitt 54, Hilfe `hilfe/personal.md`. Grundlage für C2 (Qualifikationen), C3
+(Schichtplanung) und C4 (Lohnvorbereitung).
+
+- ✅ Beschäftigungszeiträume (Eintritt, Austritt, Befristung, Probezeit), Teams, Kostenstellen (Kalkulation),
+  Arbeitszeitmodelle (optional mit Schichtmodell) und Lohngruppen
+- ✅ Historisierte Vertrags- und Entgeltstände mit „gültig ab“, Art und Quelle; Entwurf → Freigabe (Nummernkreis
+  PV-) → unveränderlich; Korrektur nur als neuer Stand mit Verweis
+- ✅ Stichtagsstand und Wissensstand („wie am … bekannt“) in Akte und Übersicht nachvollziehbar
+- ✅ Gesonderte Rechte `personal`, `personal_entgelt` (Entgelt ohne Recht ausgeblendet/maskiert),
+  `personal_unterlagen`; neues Profil *Personalverwaltung*; nicht in *Nur Lesen*
+- ✅ Personalunterlagen (SHA-256, unveränderlich, Downloads protokolliert) mit Fristen und Aufbewahrungsfrist
+  (Löschen erst nach Ablauf, Trigger); Fristenübersicht und Startseiten-Hinweis
+- ✅ Unveränderliches Personalprotokoll mit Hash-Kette, 3 neue Pflicht-Trigger (`erp_pruefen`: 86)
+- ✅ Mindestlohnprüfung gegen `ERP_MINDESTLOHN` (13,90 €/h; Monatsgehalt umgerechnet), Freigabe nur mit Begründung
+- ✅ Abgleich mit dem Mitarbeiterstamm (Lohngruppe, Stundenlohn, Aktiv) für Akkord/Zeiterfassung
+- ✅ Optionaler Mitarbeiterbereich (eigene Stammdaten, Vertragsverlauf, freigegebene Unterlagen); KI-Kategorie
+  *Personal* nur lokal, keine Personalquelle im KI-Assistenten; 35 Tests
+- offen/Grenzen: Datenschutzkonzept, Betriebsvereinbarung und verbindliche Aufbewahrungsfristen sind vom Betreiber
+  festzulegen (Vorschlag in INSTALLATION §54); keine Anonymisierung/Löschung ganzer Akten, keine Anträge im
+  Mitarbeiterbereich, kein Nachtlauf für den Abgleich künftiger Stände, keine REST-API, keine Lohnabrechnung
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

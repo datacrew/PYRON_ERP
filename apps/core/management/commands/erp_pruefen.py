@@ -1,6 +1,6 @@
 """Integritätsprüfung nach Wiederherstellung oder Update.
 
-Prüft: GoBD-/Schichtbuch-/KI-Protokoll-/Sicherheitsprotokoll-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
+Prüft: GoBD-/Schichtbuch-/Personal-/KI-Protokoll-/Sicherheitsprotokoll-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
 Archiv-PDFs), der Fibu-Buchungen und des Sicherheitsprotokolls sowie die SHA-256-Siegel aller DMS-Dateiversionen. Exit-Code 1 bei Fehlern.
 
     python manage.py erp_pruefen [--ohne-pdf]
@@ -92,6 +92,10 @@ PFLICHT_TRIGGER = {
     "schichtbuch_punkt_gobd": "schichtbuch_uebergabepunkt",
     "ki_protokoll_unveraenderlich": "ki_kiprotokoll",
     "assistent_anfrage_unveraenderlich": "assistent_assistentanfrage",
+    # P6 C1: Personalstammdaten und Vertragsverläufe
+    "personal_vertragsstand_gobd": "personal_vertragsstand",
+    "personal_protokoll_unveraenderlich": "personal_personalprotokoll",
+    "personal_unterlage_gobd": "personal_personalunterlage",
 }
 
 
@@ -145,7 +149,10 @@ class Command(BaseCommand):
         from apps.schichtbuch.services import integritaet_pruefen as schichtbuch_pruefen
 
         anzahl_sb, fsb = schichtbuch_pruefen()
-        fehler += fb + ff + fz + fs + fsb
+        from apps.personal.services import integritaet_pruefen as personal_pruefen
+
+        anzahl_p, fp = personal_pruefen()
+        fehler += fb + ff + fz + fs + fsb + fp
         if not opt["ohne_pdf"]:
             from apps.dms.services import integritaet_pruefen
 
@@ -157,6 +164,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Hash-Kette Korrekturprotokoll Zeiterfassung: {anzahl_z} geprüft, {len(fz)} Fehler")
         self.stdout.write(f"Hash-Kette Sicherheitsprotokoll: {anzahl_s} geprüft, {len(fs)} Fehler")
         self.stdout.write(f"Prüfsummen Schichtübergabebuch: {anzahl_sb} geprüft, {len(fsb)} Fehler")
+        self.stdout.write(f"Prüfsummen/Hash-Kette Personal: {anzahl_p} geprüft, {len(fp)} Fehler")
         if fehler:
             for f in fehler[:50]:
                 self.stderr.write(f"  FEHLER: {f}")

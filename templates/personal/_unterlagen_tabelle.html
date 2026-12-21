@@ -1,0 +1,14 @@
+<table class="table table-sm table-hover mb-0 tabelle-karten">
+  <thead><tr><th>Nummer</th>{% if mit_person %}<th>Mitarbeiter</th>{% endif %}<th>Kategorie</th><th>Titel</th><th>Frist</th><th>Aufbewahren bis</th><th>Hochgeladen</th><th></th></tr></thead>
+  <tbody>
+  {% for u in unterlagen %}
+    <tr><td data-label="Nummer">{{ u.nummer }}{% if u.fuer_mitarbeiter %} <i class="bi bi-person-check text-muted" title="im Mitarbeiterbereich sichtbar"></i>{% endif %}</td>
+      {% if mit_person %}<td data-label="Mitarbeiter">{% if r.lesen %}<a href="{% url 'personal:akte' u.akte_id %}#unterlagen">{{ u.akte.mitarbeiter }}</a>{% else %}{{ u.akte.mitarbeiter }}{% endif %}</td>{% endif %}
+      <td data-label="Kategorie">{{ u.get_kategorie_display }}</td><td data-label="Titel">{{ u.titel }}{% if u.bemerkung %}<div class="small text-muted">{{ u.bemerkung }}</div>{% endif %}</td>
+      <td data-label="Frist">{% if u.frist %}{{ u.frist|date:"d.m.Y" }}{% if u.frist_erledigt %} <span class="badge text-bg-success">erledigt</span>{% endif %}{% else %}–{% endif %}</td>
+      <td data-label="Aufbewahren bis">{{ u.aufbewahren_bis|date:"d.m.Y"|default:"unbefristet" }}</td>
+      <td data-label="Hochgeladen">{{ u.hochgeladen_am|date:"d.m.Y" }}</td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'personal:unterlage_datei' u.pk %}" title="Herunterladen (wird protokolliert)"><i class="bi bi-download"></i></a>
+        {% if r.unterlagen_aendern %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'personal:unterlage_bearbeiten' u.pk %}" title="Frist/Aufbewahrung ändern"><i class="bi bi-pencil"></i></a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="8" class="text-muted">Keine Unterlagen.</td></tr>{% endfor %}
+  </tbody></table>

@@ -1,0 +1,16 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0"><i class="bi bi-person-vcard"></i> {{ ueberschrift|default:"Personal" }}</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    {% if r.lesen %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'personal:index' %}"><i class="bi bi-people"></i> Personalakten</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'personal:fristen' %}"><i class="bi bi-calendar-event"></i> Fristen</a>{% endif %}
+    {% if r.unterlagen %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'personal:unterlagen' %}"><i class="bi bi-folder-lock"></i> Unterlagen</a>{% endif %}
+    {% if r.lesen %}<div class="dropdown"><button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" type="button"><i class="bi bi-sliders"></i> Grunddaten</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{% url 'personal:teams_liste' %}">Teams</a></li>
+        <li><a class="dropdown-item" href="{% url 'personal:arbeitszeitmodelle_liste' %}">Arbeitszeitmodelle</a></li>
+        {% if r.entgelt %}<li><a class="dropdown-item" href="{% url 'personal:lohngruppen_liste' %}">Lohngruppen</a></li>{% endif %}
+      </ul></div>{% endif %}
+    {% if r.freigeben %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'personal:protokoll' %}"><i class="bi bi-shield-lock"></i> Protokoll</a>{% endif %}
+    {% if r.anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'personal:akte_neu' %}"><i class="bi bi-plus-lg"></i> Personalakte</a>{% endif %}
+  </div>
+</div>

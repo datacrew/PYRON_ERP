@@ -3201,3 +3201,98 @@ Hinweise:
 - **Grenzen:** Einzelfragen ohne Chatverlauf/Streaming; Quellensuche über Stichworte, Nummern und feste Regeln (keine
   Embeddings); keine DMS-/E-Mail-, Finanz- oder Personaldaten; keine REST-API; nur gegen gemockte KI getestet –
   Antwortqualität hängt vom Modell ab; Trigger und Schreibschutz nur für PostgreSQL.
+
+## 54. Personalstammdaten und Vertragsverläufe (P6 / Feature C1)
+
+Die neue App **Personal** (`apps/personal`, Menü **Personal**, `/personal/`) führt Personalakten zum
+Mitarbeiterstamm, **historisierte Vertrags- und Entgeltstände** mit „gültig ab“, Art und Quelle der Änderung
+(Stichtags- und Wissensstandsabfrage, Korrektur nur als neuer Stand), **Personalunterlagen** mit Fristen und
+Aufbewahrungsfrist, ein **unveränderliches Änderungsprotokoll** (Hash-Kette) und den Mitarbeiterbereich
+**Meine Personaldaten** (`/personal/meine/`, eigene Daten ohne Personal-Recht). Anwenderhilfe: `hilfe/personal.md`;
+Datenmodell: `docs/DATENMODELL.md`, Abschnitt „Personalstammdaten und Vertragsverläufe“.
+
+**Migrationen:** `personal.0001_initial` (Tabellen `personal_team`, `personal_arbeitszeitmodell`,
+`personal_lohngruppe`, `personal_personalakte`, `personal_vertragsstand`, `personal_personalunterlage`,
+`personal_personalprotokoll`), `personal.0002_gobd_trigger` (PostgreSQL-Trigger `personal_vertragsstand_gobd`,
+`personal_protokoll_unveraenderlich`, `personal_unterlage_gobd`; `erp_pruefen` prüft sie als Pflicht-Trigger,
+danach **86 Pflicht-Trigger**) und `personal.0003_grunddaten` (Nummernkreise `PERSONALVORGANG` „PV-“ und
+`PERSONALUNTERLAGE` „PU-“, jahresbezogen; Arbeitszeitmodelle `VZ40` und `TZ20`, nur wenn noch keine vorhanden sind).
+`erp_grunddaten` ergänzt die beiden Nummernkreise ebenfalls. **Keine neuen Pakete**, **keine neuen
+API-Endpunkte** (`docs/schema.yml` unverändert), **keine neuen `.env`-Variablen** (Mindestlohnprüfung über das
+vorhandene `ERP_MINDESTLOHN`, Standard 13,90 €/h).
+
+Drei Rechte-Module legt der Modulabgleich beim `migrate` an; `erp_grunddaten` (bzw. `erp_profile`) ergänzt die
+Profile und legt das neue Profil **Personalverwaltung** an:
+
+| Profil | *Personal* (`personal`) | *Personal – Entgelt* (`personal_entgelt`) | *Personalunterlagen* (`personal_unterlagen`) |
+|---|---|---|---|
+| Administrator | alle | alle | alle |
+| Personalverwaltung (neu) | alle | alle | alle |
+| Leitung | lesen | lesen | keine |
+| alle anderen (inkl. Nur Lesen, Betriebsrat) | keine | keine | keine |
+
+Das Profil *Personalverwaltung* erhält zusätzlich Stammdaten (lesen, anlegen, ändern), Kalkulation, Zeiterfassung
+und Berichte lesend. Bestehende Benutzer erhalten die Module nicht automatisch – Personalverantwortliche unter
+Verwaltung → Benutzer/Gruppen dem Profil *Personalverwaltung* zuordnen. Für **Meine Personaldaten** muss der
+Benutzer im Mitarbeiterstamm (Stammdaten → Mitarbeiter → Benutzer) zugeordnet sein.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # personal 0001–0003
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten   # Profil Personalverwaltung, Nummernkreise
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen --ohne-pdf   # erwartet „Trigger: 86/86“
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build                # migrate läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen --ohne-pdf
+```
+
+### Einrichtung nach dem Update
+
+1. Personalverantwortliche dem Profil **Personalverwaltung** zuordnen; Entgelt- und Unterlagenrechte nur gezielt
+   vergeben (z. B. Teamleitung: *Personal* lesen ohne Entgelt).
+2. Grunddaten pflegen: **Teams**, **Arbeitszeitmodelle** (VZ40/TZ20 anpassen), **Lohngruppen** (Code wie im
+   Mitarbeiterstamm, z. B. „LG3“); Kostenstellen kommen aus Kalkulation → Kostenstellen.
+3. Je Mitarbeiter eine **Personalakte** anlegen und den aktuellen Vertrag als ersten Stand erfassen (Art *Eintritt*,
+   Quelle z. B. *Übernahme aus Altdaten*) und freigeben. Die Freigabe überträgt Lohngruppe, Stundenlohn (nur bei
+   Stundenlohn) und Aktiv-Kennzeichen in den Mitarbeiterstamm (Akkord/Zeiterfassung nutzen diese Werte weiter).
+4. Stände mit künftigem „gültig ab“ wirken erst ab diesem Tag: am Stichtag auf der Personalübersicht
+   **Mitarbeiterstamm abgleichen** ausführen (ein automatischer Nachtlauf ist noch nicht eingerichtet).
+
+### Datenschutz, Aufbewahrung, Betriebsrat (vor dem Produktivbetrieb klären)
+
+Die Agenda verlangt vor dem Produktivbetrieb: **Datenschutzkonzept, Betriebsvereinbarung, Aufbewahrungsfristen**.
+Diese fachlich-rechtlichen Festlegungen trifft die Software nicht; sie stellt die Mechanismen bereit:
+
+- **Zugriff:** drei getrennte Rechte (Akte/Vertrag, Entgelt, Unterlagen). Entgeltwerte sind ohne Recht weder in
+  Oberfläche noch Protokoll sichtbar (`***`); Downloads werden protokolliert.
+- **KI:** Personaldaten gehören zur KI-Datenkategorie *Personal* (nur lokale Anbieter, §52); der KI-Assistent (§53)
+  liest keine Personaldaten.
+- **Audit-Log:** Personalakte, Vertragsstände, Unterlagen und Protokoll stehen nicht im allgemeinen Audit-Log,
+  sondern nur im Personalprotokoll (Datensparsamkeit); Grunddaten (Teams, Arbeitszeitmodelle, Lohngruppen) schon.
+- **Aufbewahrung/Löschung – Vorschlag als Ausgangspunkt für das Löschkonzept** (vom Datenschutzbeauftragten zu
+  bestätigen): Lohnrelevante Unterlagen und Vertragsstände 6 Jahre (§ 257 HGB, § 147 AO; Lohnkonto § 41 EStG),
+  sonstige Personalunterlagen in der Regel bis 3 Jahre nach Austritt (Verjährung § 195 BGB), Bewerbungsunterlagen
+  abgelehnter Bewerber höchstens 6 Monate. Je Unterlage wird **„Aufbewahren bis“** gesetzt; löschbar ist sie erst
+  danach (Trigger), leer = unbefristet. **Vertragsstände und Protokoll sind bewusst nicht löschbar** (GoBD-analog);
+  eine Löschung/Anonymisierung ganzer Akten nach Fristablauf ist noch nicht umgesetzt und muss vor dem
+  Produktivbetrieb im Löschkonzept geregelt werden (ggf. Folgefeature).
+- **Betriebsrat:** Personalakten sind keine Leistungs-/Verhaltenskontrolle; die Einführung (insbesondere
+  Mitarbeiterbereich und Protokollierung von Zugriffen) mit dem Betriebsrat abstimmen.
+
+Hinweise:
+
+- **Unveränderlichkeit:** Freigegebene Vertragsstände sind per Trigger weder änderbar noch löschbar; der Trigger
+  prüft bei der Freigabe Vorgangsnummer und SHA-256-Prüfsumme über alle fachlichen Felder. Unterlagen: Datei,
+  Prüfsumme, Nummer, Kategorie, Titel unveränderlich, Aufbewahrungsfrist nur verlängerbar.
+- **Dateien:** Personalunterlagen liegen unter `MEDIA_ROOT/personal/` und werden nur über die rechtegeprüfte Ansicht
+  ausgeliefert (wie das Belegarchiv: `/media/` liefert Caddy nie direkt aus – bei abweichender Webserver-
+  Konfiguration sicherstellen). Das Verzeichnis ist Teil der Media-Sicherung (§6 Datensicherung).
+- **Grenzen:** keine Lohnabrechnung (C4/C5), keine Anträge im Mitarbeiterbereich (nur Anzeige), kein automatischer
+  Nachtlauf für den Abgleich, keine REST-API, keine Anonymisierung ausgeschiedener Mitarbeiter, Trigger nur für
+  PostgreSQL.

@@ -20,6 +20,9 @@ ALLE = AKTION_CODES
 # KI-Anbindung (ki: Einrichtung und Übermittlungsprotokoll mit Benutzernamen – Administrator, Leitung lesend).
 # Der lesende KI-Assistent (assistent, P6 B2) ist in „Nur Lesen" enthalten (Recht „lesen" = Assistent nutzen);
 # das Anfrageprotokoll aller Benutzer (assistent: freigeben) haben nur Administrator und Leitung.
+# Personal (P6 C1): personal, personal_entgelt und personal_unterlagen sind ebenfalls nicht in „*-verwaltung“
+# enthalten. Vollzugriff hat das Profil „Personalverwaltung“; Leitung liest Akten und Entgelt, aber keine
+# Personalunterlagen (Datensparsamkeit, gesondert vergeben).
 PROFILE = {
     "Administrator": ("Vollzugriff auf alle Module inkl. Verwaltung von Benutzern, Gruppen und Rechten",
                       {"*": ALLE}),
@@ -32,7 +35,8 @@ PROFILE = {
                  "intrastat": [L, F], "paketversand": [L], "ustva": [L, F], "instandhaltung": [L, F],
                  "gefahrgut": [L, F], "preise": ALLE, "pruefmittel": [L, F],
                  "aenderungswesen": [L, F], "portale": [L], "vertraege": [L, F], "kalkulation": [L, F],
-                 "hallenmonitor": [L, F], "schichtbuch": [L, F], "assistent": [L, F]}),
+                 "hallenmonitor": [L, F], "schichtbuch": [L, F], "assistent": [L, F],
+                 "personal": [L], "personal_entgelt": [L], "personal_unterlagen": []}),
     "Sachbearbeiter Einkauf": ("Einkauf, Lieferanten- und Artikelpflege, Bestellungen",
                                {"stammdaten": [L, A, AE], "einkauf": ALLE, "wareneingang": [L, A], "lager": [L],
                                 "belege": [L, A, AE, F], "reporting": [L], "dms": [L, A], "postfach": [L, A],
@@ -93,6 +97,10 @@ PROFILE = {
                            "kündigen und verlängern, Fristenkalender, Vertragsdokumente im DMS",
                            {"vertraege": ALLE, "stammdaten": [L], "einkauf": [L], "vertrieb": [L], "dms": [L, A],
                             "workflows": [L], "reporting": [L]}),
+    "Personalverwaltung": ("Personalabteilung: Personalakten, historisierte Vertrags- und Entgeltstände mit Freigabe, "
+                           "Personalunterlagen und Fristen, Änderungsprotokoll, Abgleich mit dem Mitarbeiterstamm",
+                           {"personal": ALLE, "personal_entgelt": ALLE, "personal_unterlagen": ALLE,
+                            "stammdaten": [L, A, AE], "kalkulation": [L], "zeiterfassung": [L], "reporting": [L]}),
     "Terminal": ("Stempel-Terminal (Kiosk-Benutzer an der Fertigungsstation) und Störmeldung",
                  {"bde": [L, A], "instandhaltung": [L, A]}),
     "Hallenmonitor": ("Anzeige-Benutzer für Hallenmonitore (Kiosk-Bildschirm in der Fertigung): nur lesend, "
@@ -112,12 +120,18 @@ PROFILE = {
                      "workflows": [L], "intercompany": ALLE, "druck": [L, A], "etiketten": [L, A], "rma": [L],
                      "intrastat": ALLE, "ustva": ALLE, "portale": [L], "vertraege": [L], "kalkulation": ALLE,
                      "kennzahlen": [L], "assistent": [L]}),
-    "Nur Lesen": ("Lesezugriff auf alle Fachmodule (ohne Verwaltung, Lohndaten und personenbezogene Zeitdaten)",
+    "Nur Lesen": ("Lesezugriff auf alle Fachmodule (ohne Verwaltung, Lohndaten, personenbezogene Zeitdaten und "
+                  "Personaldaten)",
                   {"*-verwaltung": [L]}),
     "Betriebsrat": ("Mitbestimmung (§ 80, § 87 BetrVG): anonymisierte Arbeitszeit-Auswertung, Betriebsvereinbarungen, "
                     "Zugriffs- und Löschprotokoll, Export – keine personenbezogenen Einzelauswertungen",
                     {"zeiterfassung": [L]}),
 }
+
+
+# nicht in „*-verwaltung“ enthalten (s. o.)
+AUSGENOMMEN = ("verwaltung", "akkord", "zeitdaten", "ustva", "ki", "personal", "personal_entgelt",
+               "personal_unterlagen")
 
 
 def standardrechte(name, modul_codes):
@@ -127,7 +141,7 @@ def standardrechte(name, modul_codes):
     if "*" in vorgabe:
         rechte = {code: list(vorgabe["*"]) for code in modul_codes}
     elif "*-verwaltung" in vorgabe:
-        rechte = {code: list(vorgabe["*-verwaltung"]) for code in modul_codes if code not in ("verwaltung", "akkord", "zeitdaten", "ustva", "ki")}
+        rechte = {code: list(vorgabe["*-verwaltung"]) for code in modul_codes if code not in AUSGENOMMEN}
     rechte.update({code: list(akt) for code, akt in vorgabe.items() if not code.startswith("*")})
     return {code: akt for code, akt in rechte.items() if code in modul_codes}
 
@@ -193,6 +207,7 @@ PROFIL_DASHBOARDS = {
     "Portalverwaltung": [("hinweise", "gross"), ("favoriten", "mittel"), ("module", "gross")],
     "Vertragsverwaltung": [("hinweise", "gross"), ("meine_freigaben", "mittel"), ("favoriten", "mittel"),
                            ("module", "gross")],
+    "Personalverwaltung": [("hinweise", "gross"), ("favoriten", "mittel"), ("module", "gross")],
     "Terminal": [("module", "gross")],
     "Hallenmonitor": [("module", "gross")],
     "Lagerist": [("wareneingaenge_heute", "klein"), ("offene_bestellungen", "klein"), ("schnellzugriff", "klein"),

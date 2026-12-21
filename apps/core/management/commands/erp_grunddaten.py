@@ -66,6 +66,9 @@ NUMMERNKREISE = [
     ("RMA", "Retouren (RMA)", "RMA-", True, 5),
     # Paketversand (P5 Feature E1)
     ("SEND", "Paketversand – Sendungen", "SEND-", True, 5),
+    # Personalstammdaten und Vertragsverläufe (P6 Feature C1)
+    ("PERSONALVORGANG", "Personal – Vertragsstände", "PV-", True, 5),
+    ("PERSONALUNTERLAGE", "Personalunterlagen", "PU-", True, 5),
 ]
 
 
