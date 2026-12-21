@@ -1,0 +1,4 @@
+<ul class="nav nav-tabs small mb-3">
+  <li class="nav-item"><a class="nav-link {% if aktiv == 'frage' %}active{% endif %}" href="{% url 'assistent:index' %}">Frage stellen</a></li>
+  <li class="nav-item"><a class="nav-link {% if aktiv == 'protokoll' %}active{% endif %}" href="{% url 'assistent:protokoll' %}">{% if darf_alle %}Anfrageprotokoll{% else %}Meine Anfragen{% endif %}</a></li>
+</ul>
