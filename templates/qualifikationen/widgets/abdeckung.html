@@ -1,0 +1,6 @@
+{% if zeilen %}<ul class="list-unstyled hm-liste mb-0">{% for z in zeilen %}
+  <li>{% if z.ampel == "unterdeckt" %}<span class="badge text-bg-danger">unterdeckt</span>{% elif z.ampel == "knapp" %}<span class="badge text-bg-warning">knapp</span>{% else %}<span class="badge text-bg-success">ok</span>{% endif %}
+    <strong>{{ z.arbeitsplatz.code }}</strong> {{ z.anforderung.qualifikation.bezeichnung }}<br>
+    <span class="text-body-secondary small">{{ z.gueltig }} von mindestens {{ z.anforderung.mindestanzahl }} einsetzbar{% if z.laeuft_ab %} · {{ z.laeuft_ab }} läuft bald ab{% endif %}</span></li>{% endfor %}</ul>
+  {% if weitere %}<div class="text-body-secondary small mt-1">… und {{ weitere }} weitere</div>{% endif %}
+{% else %}{% if nur_probleme %}{% include "hallenmonitor/widgets/_leer.html" with text="Alle Pflichtqualifikationen ausreichend abgedeckt." %}{% else %}{% include "hallenmonitor/widgets/_leer.html" with text="Keine Qualifikationsanforderungen hinterlegt." %}{% endif %}{% endif %}
