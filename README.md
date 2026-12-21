@@ -2328,6 +2328,22 @@ Personalakten zum Mitarbeiterstamm mit historisiertem Vertragsverlauf – nachvo
   nur für lokale KI-Anbieter; 35 Tests.
 - Hilfe: `hilfe/personal.md`; Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 54.
 
+### Qualifikationsmatrix und Unterweisungen (P6 / Feature C2, `apps/qualifikationen`, Menü **Qualifikationen**)
+
+Wer darf wo arbeiten – und was läuft demnächst ab?
+
+- **Katalog** von Qualifikationen, Unterweisungen und Berechtigungen mit Standard-Gültigkeit und Vorlauf
+  (Beispielkatalog als Richtwerte); **Anforderungen je Arbeitsplatz** (Pflicht/empfohlen, Mindestanzahl).
+- **Matrix** Person × Qualifikation mit Ampel (gültig, läuft ab, abgelaufen, fehlt) zu jedem Stichtag.
+- **Nachweise** mit Gültigkeit, Quelle und optionaler Datei (Nummernkreis `QUALINACHWEIS`, QN-, SHA-256);
+  Entwurf → Freigabe → unveränderlich (DB-Trigger); Korrektur und Widerruf als neuer Nachweis.
+- **Verlängerungsplanung** und **Schulungen/Pflichtunterweisungen** (Nummernkreis `SCHULUNG`, SCH-); der Abschluss
+  erzeugt die Nachweise der Teilnehmer.
+- **Produktion:** Hinweis am Terminal bei fehlender Pflichtqualifikation (keine Sperre), Hallenmonitor-Widget
+  *Qualifikationsabdeckung* ohne Namen; Mitarbeiterbereich **Meine Qualifikationen**.
+- Unveränderliches Protokoll (Hash-Kette, `erp_pruefen`); Recht `qualifikationen`; 26 Tests.
+- Hilfe: `hilfe/qualifikationen.md`; Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 55.
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)

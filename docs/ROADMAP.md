@@ -1018,6 +1018,29 @@ Neue App `apps/personal` (Menü **Personal**, Mitarbeiterbereich **Meine Persona
   festzulegen (Vorschlag in INSTALLATION §54); keine Anonymisierung/Löschung ganzer Akten, keine Anträge im
   Mitarbeiterbereich, kein Nachtlauf für den Abgleich künftiger Stände, keine REST-API, keine Lohnabrechnung
 
+### P6 / C2 – Qualifikationsmatrix und Unterweisungen (**umgesetzt** auf Branch `feature/qualifikationen`)
+
+Neue App `apps/qualifikationen` (Menü **Qualifikationen**, Mitarbeiterbereich **Meine Qualifikationen**);
+Umfang laut `docs/Feature_Agenda_P6.md`, Abschnitt C2. Datenmodell in [DATENMODELL.md](DATENMODELL.md), Betrieb in
+`deploy/INSTALLATION.md` Abschnitt 55, Hilfe `hilfe/qualifikationen.md`. Baut nur auf dem Mitarbeiter- und
+Arbeitsplatzstamm auf (nicht auf `apps/personal`).
+
+- ✅ Qualifikationskatalog (Qualifikation, Unterweisung, Berechtigung) mit Standard-Gültigkeit und Vorlauf;
+  Beispielkatalog (Arbeitsschutz-Unterweisung, Ersthelfer, Stapler, Brandschutzhelfer) als Richtwerte
+- ✅ Anforderungen je Arbeitsplatz (Pflicht/empfohlen, Mindestanzahl) und Matrix Person × Qualifikation mit Ampel
+  (gültig, läuft ab, abgelaufen, fehlt) zu einem Stichtag
+- ✅ Nachweise je Person mit Gültigkeit, Quelle und optionaler Datei (SHA-256); Entwurf → Freigabe (Nummernkreis
+  QN-) → unveränderlich; Korrektur und Widerruf nur als neuer Nachweis mit Verweis
+- ✅ Verlängerungsplanung (Ablauf im Vorlauf, abgelaufen, fehlend bei Pflichtanforderung) und Startseiten-Hinweis
+- ✅ Schulungen und Pflichtunterweisungen (Nummernkreis SCH-) mit Teilnehmern; Abschluss erzeugt die Nachweise
+- ✅ Hinweise für Produktion: Terminal-Hinweis bei fehlender/abgelaufener Pflichtqualifikation (ohne Sperre),
+  Hallenmonitor-Widget *Qualifikationsabdeckung* nur mit Anzahlen, ohne Namen
+- ✅ Unveränderliches Qualifikationsprotokoll mit Hash-Kette, 4 neue Pflicht-Trigger (`erp_pruefen`: 90);
+  Recht `qualifikationen`; Personaldaten nur für lokale KI-Anbieter; 26 Tests
+- offen/Grenzen: Übergabe an die Schichtplanung erst mit C3; keine Sperre am Terminal, keine automatischen
+  E-Mails, kein E-Learning und keine Wirksamkeitskontrolle, keine REST-API, keine Löschung nach Austritt;
+  Katalogfristen sind Richtwerte ohne Rechtsverbindlichkeit; Betriebsrat/Datenschutz vor Produktivbetrieb abstimmen
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.
