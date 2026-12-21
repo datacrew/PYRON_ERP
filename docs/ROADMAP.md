@@ -1065,7 +1065,7 @@ aus `apps/zeiterfassung` und – falls installiert – Pflichtqualifikationen au
   Tarifabweichungen und Ausnahmen §§ 10–15 ArbZG, kein Jugend-/Mutterschutz, ein Tausch je Einsatz, Plan höchstens
   62 Tage, keine Zuschlags-/Lohnberechnung (C4), keine REST-API; Betriebsrat/DSFA vor Produktivbetrieb
 
-### P6 / C4 – Lohnvorbereitung und externe Übergabe (**umgesetzt** auf Branch `feature/lohnvorbereitung`, PR #XX)
+### P6 / C4 – Lohnvorbereitung und externe Übergabe (**umgesetzt** auf Branch `feature/lohnvorbereitung`, PR #53)
 
 Neue App `apps/lohnvorbereitung` (Menü **Lohnvorbereitung**); Umfang laut `docs/Feature_Agenda_P6.md`, Abschnitt C4.
 Datenmodell in [DATENMODELL.md](DATENMODELL.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 57, Hilfe

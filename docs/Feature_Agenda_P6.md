@@ -389,7 +389,7 @@ das Modul enthält bewusst keine Auswertungen je Person.
 
 **Abhängigkeit:** C1 und C3 abgeschlossen.
 
-**Status:** umgesetzt auf Branch `feature/lohnvorbereitung`, PR #XX (App `apps/lohnvorbereitung`, siehe
+**Status:** umgesetzt auf Branch `feature/lohnvorbereitung`, PR #53 (App `apps/lohnvorbereitung`, siehe
 `docs/ROADMAP.md` und `deploy/INSTALLATION.md` Abschnitt 57). Abhängigkeiten geprüft: C1 (Personalakte), C2 und C3
 (Schichtplanung mit Abwesenheiten) sind in `main`. Die offenen Punkte „Vor Umsetzung klären" sind mit Defaults gelöst,
 die der Betrieb vor dem Produktivbetrieb mit dem Lohnbüro bestätigen muss: **Zielsystem/Format** – konfigurierbare
