@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Übergaben an das Lohnbüro{% endblock %}
+{% block content %}
+{% include "lohnvorbereitung/_kopf.html" with ueberschrift="Übergaben an das Lohnbüro" %}
+<p class="small text-muted">Explizit freigegebene Exportdateien, unveränderlich archiviert (Datenbank-Trigger). Vor jedem Abruf wird der SHA-256 der Datei geprüft; jeder Abruf wird protokolliert.</p>
+<table class="table table-sm small tabelle-karten">
+  <thead><tr><th>Nummer</th><th>Periode</th><th>Profil / Format</th><th class="text-end">Bewegungen</th><th class="text-end">Nicht übergeben</th><th>SHA-256</th><th>Freigegeben</th><th></th></tr></thead>
+  <tbody>
+  {% for u in page_obj %}
+    <tr><td data-label="Nummer">{{ u.nummer }}</td>
+      <td data-label="Periode"><a href="{% url 'lohnvorbereitung:periode' u.periode_id %}">{{ u.periode.nummer }}</a> ({{ u.periode.monat|date:"m/Y" }}, V{{ u.periode.version }})</td>
+      <td data-label="Profil / Format">{{ u.profil.bezeichnung }}<br><span class="text-muted">{{ u.get_format_display }}</span></td>
+      <td data-label="Bewegungen" class="text-end">{{ u.zeilen }}</td><td data-label="Nicht übergeben" class="text-end">{{ u.nicht_uebergeben }}</td>
+      <td data-label="SHA-256"><code title="{{ u.sha256 }}">{{ u.sha256|truncatechars:17 }}</code></td>
+      <td data-label="Freigegeben">{{ u.freigegeben_am|date:"d.m.Y H:i" }} {{ u.freigegeben_von_name }}</td>
+      <td>{% if r.freigeben %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lohnvorbereitung:uebergabe_datei' u.pk %}"><i class="bi bi-download"></i> {{ u.dateiname }}</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="8" class="text-muted">Noch keine Übergaben.</td></tr>{% endfor %}
+  </tbody></table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

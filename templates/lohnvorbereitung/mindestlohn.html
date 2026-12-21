@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Mindestlohn-Regelstände{% endblock %}
+{% block content %}
+{% include "lohnvorbereitung/_kopf.html" with ueberschrift="Mindestlohn-Regelstände" %}
+{% for h in hinweise %}<div class="alert alert-warning py-2 small">{{ h }}</div>{% endfor %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <div class="small">Heute gültig: {% if aktuell %}<strong>{{ aktuell.betrag }} €/h</strong> (ab {{ aktuell.gueltig_ab|date:"d.m.Y" }}){% else %}<span class="text-danger">kein freigegebener Satz</span>{% endif %}</div>
+  {% if r.anlegen %}<a class="btn btn-sm btn-primary ms-auto" href="{% url 'lohnvorbereitung:mindestlohn_neu' %}"><i class="bi bi-plus-lg"></i> Neuer Regelstand</a>{% endif %}
+</div>
+<p class="small text-muted">Gesetzlicher Mindestlohn mit Gültigkeitsbeginn. Neue Sätze vor Beginn des Zeitraums eintragen; verwendet werden nur von einer zweiten Person freigegebene Sätze. Freigegebene Sätze sind unveränderlich (Datenbank-Trigger).</p>
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>Gültig ab</th><th class="text-end">€/h</th><th>Quelle</th><th>Status</th><th>Erfasst</th><th>Freigegeben</th><th></th></tr></thead>
+  <tbody>
+  {% for s in page_obj %}
+    <tr><td data-label="Gültig ab">{{ s.gueltig_ab|date:"d.m.Y" }}</td><td data-label="€/h" class="text-end">{{ s.betrag }}</td>
+      <td data-label="Quelle" class="small">{{ s.quelle }}{% if s.bemerkung %}<div class="text-muted">{{ s.bemerkung }}</div>{% endif %}</td>
+      <td data-label="Status">{% if s.freigegeben %}<span class="badge text-bg-success">Freigegeben</span>{% else %}<span class="badge text-bg-warning">Entwurf</span>{% endif %}</td>
+      <td data-label="Erfasst" class="small">{{ s.erfasst_am|date:"d.m.Y" }} {{ s.erfasst_von|default:"" }}</td>
+      <td data-label="Freigegeben" class="small">{% if s.freigegeben_am %}{{ s.freigegeben_am|date:"d.m.Y" }} {{ s.freigegeben_von|default:"" }}{% else %}–{% endif %}</td>
+      <td class="text-nowrap">{% if not s.freigegeben %}
+        {% if r.aendern %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lohnvorbereitung:mindestlohn_bearbeiten' s.pk %}"><i class="bi bi-pencil"></i></a>{% endif %}
+        {% if r.freigeben %}<form method="post" action="{% url 'lohnvorbereitung:mindestlohn_freigeben' s.pk %}" class="d-inline" onsubmit="return confirm('Regelstand freigeben? Danach unveränderlich.')">{% csrf_token %}<button class="btn btn-sm btn-outline-success"><i class="bi bi-patch-check"></i> Freigeben</button></form>{% endif %}
+        {% if r.loeschen %}<form method="post" action="{% url 'lohnvorbereitung:mindestlohn_loeschen' s.pk %}" class="d-inline" onsubmit="return confirm('Entwurf löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>{% endif %}
+      {% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">Keine Regelstände.</td></tr>{% endfor %}
+  </tbody></table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

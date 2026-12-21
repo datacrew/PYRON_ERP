@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Lohnarten{% endblock %}
+{% block content %}
+{% include "lohnvorbereitung/_kopf.html" with ueberschrift="Lohnarten und Anrechenbarkeit" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <p class="small text-muted mb-0">Lohnartennummern mit dem Lohnbüro abstimmen. Die Anrechenbarkeit auf den Mindestlohn ist eine fachlich freigegebene Regel je Lohnart; Nachtzuschläge sind nie anrechenbar. Ohne freigegebene Regel ist keine Ermittlung möglich.</p>
+  {% if r.aendern %}<a class="btn btn-sm btn-primary ms-auto" href="{% url 'lohnvorbereitung:lohnart_neu' %}"><i class="bi bi-plus-lg"></i> Neue Lohnart</a>{% endif %}
+</div>
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>Lohnart-Nr.</th><th>Code</th><th>Bezeichnung</th><th>Kategorie</th><th>Einheit</th><th class="text-end">Zuschlag %</th><th>Anrechenbar</th><th>Regel</th><th></th></tr></thead>
+  <tbody>
+  {% for l in page_obj %}
+    <tr{% if not l.aktiv %} class="text-muted"{% endif %}><td data-label="Lohnart-Nr.">{{ l.export_schluessel|default:"–" }}</td><td data-label="Code">{{ l.code }}</td>
+      <td data-label="Bezeichnung">{{ l.bezeichnung }}{% if not l.aktiv %} <span class="badge text-bg-secondary">inaktiv</span>{% endif %}</td>
+      <td data-label="Kategorie">{{ l.get_kategorie_display }}</td><td data-label="Einheit">{{ l.get_einheit_display }}</td>
+      <td data-label="Zuschlag %" class="text-end">{% if l.zuschlag_prozent %}{{ l.zuschlag_prozent }}{% else %}–{% endif %}</td>
+      <td data-label="Anrechenbar">{{ l.anrechenbar|yesno:"ja,nein" }}{% if l.anrechenbar_begruendung %}<div class="small text-muted">{{ l.anrechenbar_begruendung }}</div>{% endif %}</td>
+      <td data-label="Regel">{% if l.regel_freigegeben %}<span class="badge text-bg-success">freigegeben</span> <span class="small text-muted">{{ l.regel_freigegeben_am|date:"d.m.Y" }} {{ l.regel_freigegeben_von|default:"" }}</span>{% else %}<span class="badge text-bg-warning">nicht freigegeben</span>{% endif %}</td>
+      <td class="text-nowrap">{% if r.aendern %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lohnvorbereitung:lohnart_bearbeiten' l.pk %}"><i class="bi bi-pencil"></i></a>{% endif %}
+        {% if r.freigeben and not l.regel_freigegeben %}<form method="post" action="{% url 'lohnvorbereitung:lohnart_freigeben' l.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-success"><i class="bi bi-patch-check"></i> Regel freigeben</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="9" class="text-muted">Keine Lohnarten.</td></tr>{% endfor %}
+  </tbody></table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

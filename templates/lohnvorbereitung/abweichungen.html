@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Abgleich {{ periode.nummer }}{% endblock %}
+{% block content %}
+{% include "lohnvorbereitung/_kopf.html" with ueberschrift="Abgleich "|add:periode.nummer %}
+<p class="small text-muted">Gespeichertes Ergebnis der Periode („bisher“) im Vergleich zu einer Neuberechnung aus den aktuellen Quelldaten („neu“), z. B. nach rückwirkenden Zeitkorrekturen oder nachträglich genehmigten Abwesenheiten. Das gespeicherte bzw. freigegebene Ergebnis wird dabei <strong>nicht</strong> verändert{% if periode.status == "FREIGEGEBEN" %} – für eine Übernahme bitte eine Korrekturversion anlegen{% elif periode.bearbeitbar %} – zur Übernahme neu ermitteln{% endif %}.</p>
+{% include "lohnvorbereitung/_differenzen.html" %}
+<a class="btn btn-sm btn-outline-secondary" href="{% url 'lohnvorbereitung:periode' periode.pk %}"><i class="bi bi-arrow-left"></i> Zur Periode</a>
+{% endblock %}

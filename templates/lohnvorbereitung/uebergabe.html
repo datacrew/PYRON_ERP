@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Übergabe {{ periode.nummer }}{% endblock %}
+{% block content %}
+{% include "lohnvorbereitung/_kopf.html" with ueberschrift="Übergabe "|add:periode.nummer %}
+<p class="small"><a href="{% url 'lohnvorbereitung:periode' periode.pk %}"><i class="bi bi-arrow-left"></i> {{ periode.nummer }} ({{ periode.monat|date:"m/Y" }}, Version {{ periode.version }})</a></p>
+<div class="alert alert-light border small"><i class="bi bi-info-circle"></i> {{ hinweis_recht }} Die Übergabedaten werden hier vollständig angezeigt und erst nach ausdrücklicher Bestätigung als unveränderliche Exportdatei (SHA-256) archiviert.</div>
+{% if bisher %}<div class="alert alert-info py-2 small">Für diese Periode wurde bereits übergeben: {% for u in bisher %}{{ u.nummer }} ({{ u.profil.bezeichnung }}, {{ u.freigegeben_am|date:"d.m.Y H:i" }}){% if not forloop.last %}, {% endif %}{% endfor %}.</div>{% endif %}
+
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-auto"><label class="form-label small mb-1">Übergabeformat (Exportprofil)</label>{{ form.profil }}</div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i> Anzeigen</button></div>
+</form>
+
+{% if profil %}
+{% if profil.format == "LODAS" %}<div class="alert alert-warning py-2 small">Format „DATEV-LODAS-ähnlich“: nicht von DATEV zertifiziert. Lohnartennummern, Bearbeitungsschlüssel, Berater- und Mandantennummer vor der ersten Übergabe mit dem Lohnbüro abstimmen.</div>{% endif %}
+<h2 class="h6">Zu übergebende Bewegungen ({{ zeilen|length }})</h2>
+<table class="table table-sm small tabelle-karten">
+  <thead><tr><th>Personalnr.</th><th>Name</th><th>Lohnart-Nr.</th><th>Lohnart</th><th>Einheit</th><th class="text-end">Wert</th>{% if profil.mit_kostenstelle %}<th>Kostenstelle</th>{% endif %}</tr></thead>
+  <tbody>{% for z in zeilen %}
+    <tr><td data-label="Personalnr.">{{ z.personalnummer }}</td><td data-label="Name">{{ z.name }}</td>
+      <td data-label="Lohnart-Nr.">{{ z.schluessel }}</td><td data-label="Lohnart">{{ z.lohnart }}</td>
+      <td data-label="Einheit">{{ z.einheit }}</td><td data-label="Wert" class="text-end">{{ z.wert }}</td>
+      {% if profil.mit_kostenstelle %}<td data-label="Kostenstelle">{{ z.kostenstelle }}</td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">Keine übergebbaren Bewegungen.</td></tr>{% endfor %}</tbody></table>
+
+{% if ohne %}
+<h2 class="h6 mt-3">Nicht übergeben (Lohnart ohne Lohnartennummer, {{ ohne|length }})</h2>
+<ul class="small">{% for p in ohne %}<li>{{ p.mitarbeiter.personalnummer }} {{ p.mitarbeiter.name }}: {{ p.lohnart_bezeichnung }} {{ p.menge }} {{ p.get_einheit_display }}</li>{% endfor %}</ul>
+{% endif %}
+
+<h2 class="h6 mt-3">Vorschau der Exportdatei{% if zeilen|length > 30 %} (erste 30 Bewegungen){% endif %}</h2>
+<pre class="border rounded bg-light p-2 small" style="max-height: 20rem; overflow: auto;">{{ vorschau }}</pre>
+
+<form method="post" class="card card-body small mt-3">{% csrf_token %}
+  <input type="hidden" name="profil" value="{{ profil.pk }}">
+  <div class="form-check mb-2">{{ form.bestaetigt }} <label class="form-check-label" for="{{ form.bestaetigt.id_for_label }}">{{ form.bestaetigt.label }}</label></div>
+  <label class="form-label mb-1" for="{{ form.bestaetigung.id_for_label }}">{{ form.bestaetigung.label }}</label>
+  {{ form.bestaetigung }}
+  {% if form.bestaetigung.help_text %}<div class="form-text">{{ form.bestaetigung.help_text }}</div>{% endif %}
+  <div class="mt-2"><button class="btn btn-sm btn-success" {% if not zeilen %}disabled{% endif %}><i class="bi bi-send-check"></i> Übergabe freigeben und archivieren</button></div>
+</form>
+{% else %}<p class="text-muted">Kein aktives Exportprofil vorhanden.</p>{% endif %}
+{% endblock %}
