@@ -17,7 +17,9 @@ ALLE = AKTION_CODES
 
 # Sonderschlüssel: "*" = alle Module, "*-verwaltung" = alle außer Verwaltung, Lohndaten (akkord) und
 # personenbezogenen Zeitdaten (zeitdaten), Umsatzsteuer-Meldungen (ustva, nur Buchhaltung/Leitung) und
-# KI-Anbindung (ki: Einrichtung und Übermittlungsprotokoll mit Benutzernamen – Administrator, Leitung lesend)
+# KI-Anbindung (ki: Einrichtung und Übermittlungsprotokoll mit Benutzernamen – Administrator, Leitung lesend).
+# Der lesende KI-Assistent (assistent, P6 B2) ist in „Nur Lesen" enthalten (Recht „lesen" = Assistent nutzen);
+# das Anfrageprotokoll aller Benutzer (assistent: freigeben) haben nur Administrator und Leitung.
 PROFILE = {
     "Administrator": ("Vollzugriff auf alle Module inkl. Verwaltung von Benutzern, Gruppen und Rechten",
                       {"*": ALLE}),
@@ -30,37 +32,39 @@ PROFILE = {
                  "intrastat": [L, F], "paketversand": [L], "ustva": [L, F], "instandhaltung": [L, F],
                  "gefahrgut": [L, F], "preise": ALLE, "pruefmittel": [L, F],
                  "aenderungswesen": [L, F], "portale": [L], "vertraege": [L, F], "kalkulation": [L, F],
-                 "hallenmonitor": [L, F], "schichtbuch": [L, F]}),
+                 "hallenmonitor": [L, F], "schichtbuch": [L, F], "assistent": [L, F]}),
     "Sachbearbeiter Einkauf": ("Einkauf, Lieferanten- und Artikelpflege, Bestellungen",
                                {"stammdaten": [L, A, AE], "einkauf": ALLE, "wareneingang": [L, A], "lager": [L],
                                 "belege": [L, A, AE, F], "reporting": [L], "dms": [L, A], "postfach": [L, A],
                                 "qualitaet": ALLE, "projekte": [L], "workflows": [L], "druck": [L, A], "etiketten": [L, A],
                                 "rma": [L], "intrastat": [L], "pruefmittel": ALLE,
                                 "portale": [L, A, AE, F], "vertraege": [L, A, AE], "kalkulation": [L],
-                                "engpassradar": [L]}),
+                                "engpassradar": [L], "assistent": [L]}),
     "Vertrieb": ("Kundenbetreuung, Angebote, Aufträge, Rechnungen",
                  {"stammdaten": [L, A, AE], "vertrieb": ALLE, "belege": [L, A, AE, F, D], "versand": [L],
                   "edi": ALLE, "shopapi": [L, A, AE], "lager": [L], "produktion": [L, A], "reporting": [L],
                   "dms": [L], "postfach": [L, A], "projekte": [L, A, AE], "workflows": [L], "druck": [L, A], "etiketten": [L, A],
                   "rma": [L, A, D], "intrastat": [L], "paketversand": [L, A], "gefahrgut": [L], "preise": [L],
-                  "portale": [L, A, AE], "vertraege": [L, A, AE], "kalkulation": [L, A], "engpassradar": [L]}),
+                  "portale": [L, A, AE], "vertraege": [L, A, AE], "kalkulation": [L, A], "engpassradar": [L],
+                  "assistent": [L]}),
     "Produktion": ("Fertigungsaufträge, Rückmeldungen, Stücklisten, Arbeitspläne, Stempel-Terminal",
                    {"stammdaten": [L, A, AE], "produktion": ALLE, "bde": [L, A], "wareneingang": [L],
                     "lager": [L, A], "druck": [L, A], "etiketten": [L, A], "instandhaltung": [L, A],
                     "pruefmittel": [L, A], "aenderungswesen": [L, A], "kalkulation": [L],
-                    "kennzahlen": [L], "hallenmonitor": [L], "schichtbuch": [L, A, AE], "engpassradar": [L]}),
+                    "kennzahlen": [L], "hallenmonitor": [L], "schichtbuch": [L, A, AE], "engpassradar": [L],
+                    "assistent": [L]}),
     "Fertigungsleitung": ("Meister/Fertigungsleitung: Produktion, Stempelkorrektur und Akkordauswertung",
                           {"stammdaten": [L, A, AE], "produktion": ALLE, "bde": ALLE, "akkord": ALLE,
                            "lager": [L, A], "wareneingang": [L], "einkauf": [L], "reporting": [L], "qualitaet": [L],
                            "zeiterfassung": [L, A, AE], "zeitdaten": [L], "druck": [L, A], "etiketten": [L, A],
                            "instandhaltung": ALLE, "pruefmittel": [L, A, AE],
                            "aenderungswesen": [L, F], "kennzahlen": [L], "hallenmonitor": ALLE,
-                           "schichtbuch": ALLE, "engpassradar": [L]}),
+                           "schichtbuch": ALLE, "engpassradar": [L], "assistent": [L]}),
     "Instandhaltung": ("Instandhalter/Wartungsplanung: Wartungspläne, Wartungsaufträge, Störmeldungen, Zähler, "
                        "Ersatzteilentnahme",
                        {"instandhaltung": ALLE, "stammdaten": [L], "lager": [L, A], "produktion": [L],
                         "anlagen": [L], "druck": [L, A], "etiketten": [L, A], "dms": [L, A],
-                        "hallenmonitor": [L], "schichtbuch": [L, A, AE]}),
+                        "hallenmonitor": [L], "schichtbuch": [L, A, AE], "assistent": [L]}),
     "Gefahrgutbeauftragter": ("Gefahrgut/Gefahrstoffe: UN-Nummern und Gefahrgutdaten pflegen, Sicherheitsdatenblätter, "
                               "1000-Punkte-Prüfung, Beförderungspapiere, Gefahrgut-Freigaben der Dienstleister",
                               {"gefahrgut": ALLE, "stammdaten": [L], "lager": [L], "vertrieb": [L], "versand": [L],
@@ -75,12 +79,12 @@ PROFILE = {
                                "einkauf": [L], "wareneingang": [L], "lager": [L], "produktion": [L], "vertrieb": [L],
                                "dms": [L, A], "druck": [L, A], "etiketten": [L, A], "reporting": [L],
                                "aenderungswesen": [L, A], "kennzahlen": [L], "hallenmonitor": [L],
-                               "schichtbuch": [L, A, AE]}),
+                               "schichtbuch": [L, A, AE], "assistent": [L]}),
     "Arbeitsvorbereitung": ("Arbeitsvorbereitung/Konstruktion: Stücklisten- und Arbeitsplanrevisionen über "
                             "Änderungsanträge (ECO) beantragen; Freigabe durch Fertigungsleitung bzw. Leitung",
                             {"aenderungswesen": [L, A, AE], "stammdaten": [L, A, AE], "produktion": [L],
                              "einkauf": [L], "lager": [L], "reporting": [L], "druck": [L, A], "dms": [L, A],
-                             "kennzahlen": [L], "hallenmonitor": [L, A, AE], "engpassradar": [L]}),
+                             "kennzahlen": [L], "hallenmonitor": [L, A, AE], "engpassradar": [L], "assistent": [L]}),
     "Portalverwaltung": ("Kunden-/Lieferantenportal: Portalbenutzer anlegen, einladen, sperren, "
                          "Lieferantenbestätigungen übernehmen, Zugriffsprotokoll",
                          {"portale": ALLE, "stammdaten": [L], "vertrieb": [L], "einkauf": [L], "belege": [L],
@@ -99,7 +103,7 @@ PROFILE = {
                  {"stammdaten": [L], "lager": ALLE, "wareneingang": ALLE, "versand": ALLE, "einkauf": [L],
                   "belege": [L], "vertrieb": [L], "reporting": [L], "dms": [L, A], "qualitaet": [L, A],
                   "druck": [L, A], "etiketten": [L, A], "rma": [L, A], "paketversand": [L, A, D],
-                  "instandhaltung": [L], "gefahrgut": [L, A], "pruefmittel": [L, A]}),
+                  "instandhaltung": [L], "gefahrgut": [L, A], "pruefmittel": [L, A], "assistent": [L]}),
     "Buchhaltung": ("Finanzbuchhaltung, Belegprüfung und Festschreibung",
                     {"stammdaten": [L, AE], "fibu": ALLE, "fibu_bank": ALLE, "fibu_mahnwesen": ALLE,
                      "fibu_sepa": ALLE, "fibu_abschluss": ALLE, "belege": [L, F], "reporting": [L], "lager": [L],
@@ -107,7 +111,7 @@ PROFILE = {
                      "postfach": [L, A, AE], "anlagen": ALLE, "projekte": [L],
                      "workflows": [L], "intercompany": ALLE, "druck": [L, A], "etiketten": [L, A], "rma": [L],
                      "intrastat": ALLE, "ustva": ALLE, "portale": [L], "vertraege": [L], "kalkulation": ALLE,
-                     "kennzahlen": [L]}),
+                     "kennzahlen": [L], "assistent": [L]}),
     "Nur Lesen": ("Lesezugriff auf alle Fachmodule (ohne Verwaltung, Lohndaten und personenbezogene Zeitdaten)",
                   {"*-verwaltung": [L]}),
     "Betriebsrat": ("Mitbestimmung (§ 80, § 87 BetrVG): anonymisierte Arbeitszeit-Auswertung, Betriebsvereinbarungen, "
