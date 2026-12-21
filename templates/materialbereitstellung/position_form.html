@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ titel }} – {{ liste.nummer }}/{{ position.position }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-box-arrow-right"></i> {{ titel }}</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'materialbereitstellung:liste' liste.pk %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+<div class="card mb-3"><div class="card-body py-2 small">
+  <strong>{{ liste.nummer }} / Pos. {{ position.position }}</strong> · FA {{ liste.fertigungsauftrag.nummer }} · Ziel {{ liste.ziel_text }}<br>
+  Material <strong>{{ position.artikel.artikelnummer }}</strong> {{ position.artikel.bezeichnung }}{% if position.artikel.chargenpflicht %} <span class="badge text-bg-light border">chargenpflichtig</span>{% endif %}<br>
+  Bedarf {{ position.bedarf_menge|menge }} · bereitgestellt {{ m.bereitgestellt|menge }} · verbraucht {{ m.verbraucht|menge }} · an der Linie {{ m.an_linie|menge }} · <span class="{% if m.fehlmenge > 0 %}text-danger fw-bold{% endif %}">Fehlmenge {{ m.fehlmenge|menge }}</span> {{ position.artikel.einheit.code }}
+</div></div>
+<form method="post">{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  <button class="btn btn-primary"><i class="bi bi-check2"></i> Buchen</button>
+  <p class="form-text mt-2">
+  {% if zusatz == "kommissionieren" %}Gebucht wird eine Lager-Umbuchung (frei → frei, ohne Werteffekt) vom Quellbestand an den Bereitstellort; Charge und Lagerplatz werden ins Lager- und Bereitstelljournal übernommen.
+  {% elif zusatz == "ruecklagern" %}Gebucht wird eine Lager-Umbuchung vom Bereitstellort zurück an den gewählten Lagerort.
+  {% else %}Gebucht wird eine Materialentnahme zum Fertigungsauftrag (Lagerabgang zum gleitenden Durchschnittspreis) aus dem Bestand am Bereitstellort – mit Charge für die Rückverfolgung.{% endif %}
+  </p>
+</form>
+{% endblock %}

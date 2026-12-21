@@ -277,6 +277,8 @@ def seiten(page, basis):
               "/schichtbuch/uebergaben/neu/"]
     # Produktions-Engpassradar (A4): Übersicht (Standardzeitraum und mit Aufträgen ohne Befund)
     liste += ["/engpassradar/", "/engpassradar/?alle=on"]
+    # Materialbereitstellung (A5): Bereitstelllisten, Fehlteilübersicht, Anlage
+    liste += ["/materialbereitstellung/", "/materialbereitstellung/fehlteile/", "/materialbereitstellung/listen/neu/"]
     # KI-Anbindung (B1): Anbieterliste mit Kategorienmatrix, Erfassung, Übermittlungsprotokoll
     liste += ["/ki/", "/ki/anbieter/neu/", "/ki/protokoll/"]
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant

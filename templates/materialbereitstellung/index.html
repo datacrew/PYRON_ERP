@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Materialbereitstellung{% endblock %}
+{% block content %}
+{% include "materialbereitstellung/_kopf.html" %}
+<form method="get" action="{% url 'materialbereitstellung:scan' %}" class="card mb-3"><div class="card-body py-2">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-6 col-xl-4"><label class="form-label small mb-0" for="{{ scan_form.code.id_for_label }}"><i class="bi bi-upc-scan"></i> Barcode scannen (Position oder Liste)</label>{{ scan_form.code }}</div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> Öffnen</button></div>
+  </div>
+</div></form>
+{% if ohne_liste %}
+<div class="card mb-3"><div class="card-header py-1 small"><i class="bi bi-hourglass-split"></i> Offene Aufträge mit Material ohne Bereitstellliste (nach Bedarfstermin)</div>
+  <ul class="list-group list-group-flush small">{% for z in ohne_liste %}
+    <li class="list-group-item py-1 d-flex flex-wrap gap-2 align-items-center">
+      <span><strong>{{ z.auftrag.nummer }}</strong> {{ z.auftrag.artikel.artikelnummer }} {{ z.auftrag.artikel.bezeichnung }}</span>
+      <span class="text-muted">Bedarf {{ z.bedarfstermin|date:"d.m.Y" }}{% if z.bedarfstermin < heute %} <span class="text-danger">(überfällig)</span>{% endif %} · {{ z.positionen }} Position{{ z.positionen|pluralize:"en" }} offen</span>
+      <a class="btn btn-sm btn-outline-primary py-0 ms-auto" href="{% url 'materialbereitstellung:liste_neu' %}?fa={{ z.auftrag.pk }}"><i class="bi bi-plus-lg"></i> Liste anlegen</a>
+    </li>{% endfor %}</ul></div>
+{% endif %}
+<form method="get" class="card mb-3"><div class="card-body py-2">
+  <div class="row g-2 align-items-end">
+    {% for feld in form.visible_fields %}
+    <div class="col-6 col-md-3 col-xl">{% if feld.widget_type == "checkbox" %}<div class="form-check">{{ feld }} <label class="form-check-label small" for="{{ feld.id_for_label }}">{{ feld.label }}</label></div>{% else %}<label class="form-label small mb-0" for="{{ feld.id_for_label }}">{{ feld.label }}</label>{{ feld }}{% endif %}</div>
+    {% endfor %}
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> Filtern</button></div>
+  </div>
+</div></form>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Nummer</th><th>Fertigungsauftrag</th><th>Artikel</th><th>Bereitstellort</th><th>Bedarfstermin</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for l in listen %}
+    <tr>
+      <td data-label="Nummer"><a href="{% url 'materialbereitstellung:liste' l.pk %}">{{ l.nummer }}</a>{% if l.mit_abweichung %} <i class="bi bi-exclamation-triangle text-warning" title="Mit Abweichung quittiert"></i>{% endif %}</td>
+      <td data-label="Fertigungsauftrag"><a href="{% url 'produktion:detail' l.fertigungsauftrag_id %}">{{ l.fertigungsauftrag.nummer }}</a></td>
+      <td data-label="Artikel">{{ l.fertigungsauftrag.artikel.artikelnummer }} {{ l.fertigungsauftrag.artikel.bezeichnung }}</td>
+      <td data-label="Bereitstellort">{{ l.bereitstellort.code }} <span class="small text-muted">({{ l.ziel_text }})</span></td>
+      <td data-label="Bedarfstermin">{{ l.bedarfstermin|date:"d.m.Y" }}{% if l.ueberfaellig %} <span class="badge text-bg-danger">überfällig</span>{% endif %}</td>
+      <td data-label="Status">{% include "materialbereitstellung/_status.html" with s=l.status %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6" class="text-muted">Keine Bereitstelllisten für diese Auswahl.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

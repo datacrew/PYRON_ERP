@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Fehlteilübersicht – Materialbereitstellung{% endblock %}
+{% block content %}
+{% include "materialbereitstellung/_kopf.html" with ueberschrift="Fehlteilübersicht je Auftrag" %}
+<p class="text-muted small">Noch nicht bereitgestellte Mengen aller aktiven Bereitstelllisten. <strong>Frei im Lager</strong> = frei verfügbarer Bestand außerhalb der Bereitstellorte ohne gesperrte Chargen; er wird in Reihenfolge der Bedarfstermine zugeteilt. <strong>Fehlbestand</strong> = Menge, die auch aus dem Lager nicht gedeckt werden kann (Beschaffung bzw. Engpassradar prüfen).</p>
+<form method="get" class="mb-2"><div class="form-check"><input class="form-check-input" type="checkbox" name="nur_fehlbestand" value="1" id="nf" {% if nur_fehlbestand %}checked{% endif %} onchange="this.form.submit()"><label class="form-check-label small" for="nf">nur Aufträge mit Fehlbestand</label></div></form>
+{% for g in gruppen %}
+<div class="card mb-3"><div class="card-header py-1 d-flex flex-wrap gap-2 align-items-center">
+  <a href="{% url 'materialbereitstellung:liste' g.liste.pk %}"><strong>{{ g.liste.nummer }}</strong></a>
+  <span>FA <a href="{% url 'produktion:detail' g.liste.fertigungsauftrag_id %}">{{ g.liste.fertigungsauftrag.nummer }}</a> {{ g.liste.fertigungsauftrag.artikel.artikelnummer }}</span>
+  <span class="text-muted small">Bedarf {{ g.liste.bedarfstermin|date:"d.m.Y" }}</span>
+  {% include "materialbereitstellung/_status.html" with s=g.liste.status %}
+  {% if g.fehlbestand %}<span class="badge text-bg-danger ms-auto">Fehlbestand</span>{% else %}<span class="badge text-bg-success ms-auto">aus Lager deckbar</span>{% endif %}
+</div>
+<table class="table table-sm mb-0 tabelle-karten">
+  <thead><tr><th>Pos.</th><th>Material</th><th class="text-end">Bedarf</th><th class="text-end">Bereitgestellt</th><th class="text-end">Fehlmenge</th><th class="text-end">Frei im Lager</th><th class="text-end">Fehlbestand</th></tr></thead>
+  <tbody>{% for z in g.zeilen %}{% with p=z.position %}
+    <tr>
+      <td data-label="Pos.">{{ p.position }}</td>
+      <td data-label="Material">{{ p.artikel.artikelnummer }} {{ p.artikel.bezeichnung }}{% if p.artikel.chargenpflicht %} <span class="badge text-bg-light border">Charge</span>{% endif %}</td>
+      <td data-label="Bedarf" class="text-end">{{ z.bedarf|menge }} {{ p.artikel.einheit.code }}</td>
+      <td data-label="Bereitgestellt" class="text-end">{{ z.bereitgestellt|menge }}</td>
+      <td data-label="Fehlmenge" class="text-end fw-bold">{{ z.fehlmenge|menge }}</td>
+      <td data-label="Frei im Lager" class="text-end">{{ z.frei|menge }}</td>
+      <td data-label="Fehlbestand" class="text-end {% if z.fehlbestand > 0 %}text-danger fw-bold{% endif %}">{{ z.fehlbestand|menge }}</td>
+    </tr>{% endwith %}{% endfor %}</tbody>
+</table></div>
+{% empty %}
+<div class="alert alert-success">Keine Fehlteile auf aktiven Bereitstelllisten.</div>
+{% endfor %}
+{% endblock %}
