@@ -34,6 +34,8 @@ class AnbieterForm(ErpModelForm):
         self.fields["api_schluessel"].required = False
         self.fields["api_schluessel"].help_text = ("Gespeichert – leer lassen, um den Schlüssel zu behalten." if gesetzt
                                                    else "Wird verschlüsselt gespeichert und nie angezeigt.")
+        if not gesetzt:
+            del self.fields["schluessel_loeschen"]  # nur anbieten, wenn ein Schlüssel gespeichert ist
         self.fields["datenkategorien"].widget.attrs.pop("class", None)  # Checkboxen ohne form-control
         self._alt_schluessel = self.instance.api_schluessel if self.instance.pk else ""
         self._alt_verbindung = ({f: getattr(self.instance, f) for f in ("art", "basis_url", "modell", "api_version",

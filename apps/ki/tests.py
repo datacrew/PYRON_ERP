@@ -421,6 +421,9 @@ class OberflaecheTests(Basis):
         return daten
 
     def test_anlegen_ist_inaktiv_und_schluessel_nicht_im_html(self):
+        self.assertNotContains(self.client.get(reverse("ki:anbieter_neu")), 'name="schluessel_loeschen"')
+        self.assertContains(self.client.get(reverse("ki:anbieter_bearbeiten", args=[self.openai.pk])),
+                            'name="schluessel_loeschen"')
         r = self.client.post(reverse("ki:anbieter_neu"), {
             "name": "Azure Prod", "art": "AZURE_OPENAI", "basis_url": "https://firma.openai.azure.com",
             "modell": "gpt-4o", "api_version": "2024-10-21", "api_schluessel": "azure-geheim-123",

@@ -21,7 +21,7 @@ anderen Funktionen normal weiter.
 
 ## Anbieter einrichten
 
-1. **Neuer Anbieter** öffnen, Bezeichnung und Anbieterart wählen.
+1. **Anbieter anlegen** wählen, Bezeichnung und Anbieterart wählen.
 2. **Verbindung:** Adresse (leer = Standard der Art), Modell bzw. bei Azure den Deployment-Namen. Den API-Schlüssel
    eintragen – er wird verschlüsselt gespeichert und nie wieder angezeigt. Leer lassen beim Bearbeiten heißt:
    gespeicherten Schlüssel behalten. Alternativ den Namen einer Umgebungsvariablen angeben (empfohlen für den
@@ -30,7 +30,7 @@ anderen Funktionen normal weiter.
    **Datenkategorien** ankreuzen, die übermittelt werden dürfen. Ohne Haken wird gar nichts übermittelt – nur der
    Verbindungstest ist möglich.
 4. Speichern. Der Anbieter ist zunächst **nicht freigegeben**.
-5. In der Liste **Testen** wählen. Der Test sendet eine feste Prüffrage ohne ERP-Daten.
+5. In der Liste **Verbindung testen** wählen. Der Test sendet eine feste Prüffrage ohne ERP-Daten.
 6. Ist der Test erfolgreich, **Freigeben**. Erst dann erhält der Anbieter Anfragen.
 
 Unter **Erweitert** stehen Zeitlimit (Standard 30 Sekunden), Höchstlänge der Antwort und Temperatur – die

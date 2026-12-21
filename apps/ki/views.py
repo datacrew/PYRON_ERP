@@ -67,7 +67,8 @@ def _speichern(request, anbieter):
         messages.success(request, f"KI-Anbieter „{obj.name}“ gespeichert."
                          + (" Nächster Schritt: Verbindung testen und freigeben." if neu else ""))
         return redirect("ki:index")
-    gruppen = [(titel, hinweis, [form[f] for f in felder], eingeklappt) for titel, hinweis, felder, eingeklappt in GRUPPEN]
+    gruppen = [(titel, hinweis, [form[f] for f in felder if f in form.fields], eingeklappt)
+               for titel, hinweis, felder, eingeklappt in GRUPPEN]
     return render(request, "ki/anbieter_form.html", _kontext(request, form=form, anbieter=anbieter, gruppen=gruppen,
                                                              kategorien=K.KATEGORIEN, aktiv="anbieter"))
 

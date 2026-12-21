@@ -3104,9 +3104,9 @@ Im ERP dann Adresse `http://ollama:11434` (Docker) bzw. `http://localhost:11434`
 
 ### Einrichtung nach dem Update
 
-1. Als Administrator **KI-Anbindung → Neuer Anbieter**; Verbindungsdaten und freigegebene Datenkategorien
+1. Als Administrator **KI-Anbindung → Anbieter anlegen**; Verbindungsdaten und freigegebene Datenkategorien
    eintragen (Standard: keine Kategorie). Neue Anbieter sind **inaktiv**.
-2. **Testen** (feste Prüffrage ohne ERP-Daten) und bei Erfolg **Freigeben**. Ändern sich später Verbindungsdaten,
+2. **Verbindung testen** (feste Prüffrage ohne ERP-Daten) und bei Erfolg **Freigeben**. Ändern sich später Verbindungsdaten,
    wird der Anbieter automatisch deaktiviert und muss neu getestet und freigegeben werden.
 3. **Datenschutz:** Personenbezogene Kategorien (Belege, Geschäftspartner, Finanzen, Dokumente & E-Mails) an
    externe Dienste erst nach geprüfter Auftragsverarbeitung (AVV, ggf. Drittlandtransfer/DSFA) freigeben – das
