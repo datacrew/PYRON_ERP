@@ -993,6 +993,28 @@ Baut auf B1 (KI-Anbindung), A1 (Kennzahlen) und A4 (Engpassradar) auf.
 - offen/Grenzen: kein Chatverlauf/Streaming, keine Embeddings/RAG (Stichwort-/Nummernsuche), keine DMS-/E-Mail-,
   Finanz- oder Personaldaten, keine REST-API/MCP, nur gegen gemockte KI getestet, keine Löschfrist fürs Protokoll
 
+### P6 / B3 – MCP-Schnittstelle (**umgesetzt** auf Branch `feature/b3-mcp-schnittstelle`)
+
+Neue App `apps/mcp` (Menü **MCP-Schnittstelle**, Endpunkt `POST /mcp/api/`); Umfang laut
+`docs/Feature_Agenda_P6.md`, Abschnitt B3. Details in [MCP.md](MCP.md), Datenmodell in [DATENMODELL.md](DATENMODELL.md),
+Betrieb in `deploy/INSTALLATION.md` Abschnitt 58, Hilfe `hilfe/mcp.md`. Baut auf B1 (Datenkategorien) und B2 (feste
+Quellen, schreibgeschützte Transaktion) auf.
+
+- ✅ Nur lesende Abfragen: 7 feste Werkzeuge (Hilfe, Artikel/Bestand, Fertigungsauftrag, Kundenauftrag, Bestellung,
+  Engpassradar, Kennzahlen), strenges Eingabeschema, keine freie SQL, Schreibversuch scheitert an der DB (Test)
+- ✅ Authentifizierung per Bearer-Token je Zugang (nur SHA-256 gespeichert, einmalige Anzeige, Ablaufdatum,
+  erlaubte Netze, Origin-Prüfung, Fehlanmelde-Sperre je IP, Client-IP hinter dem Proxy)
+- ✅ Benutzerrechte durchgesetzt: Zugang gehört einem ERP-Benutzer (kein Superuser), Recht *MCP lesen* plus
+  Modul-Leserecht je Werkzeug bei jeder Anfrage – über MCP nicht mehr sichtbar als regulär
+- ✅ Administrative Freigabe einzelner Funktionen und Datenbereiche; Personal, Finanzen, Dokumente/E-Mail und
+  Geschäftspartnerstamm nicht freigebbar; *Belege* nur mit Datenschutzprüfung; `tools/list` zeigt nur Freigegebenes
+- ✅ Zugriff widerrufen: pausieren, Token erneuern, endgültig widerrufen (Trigger, kein Löschen)
+- ✅ Sicherheitsrelevante Ereignisse im unveränderlichen MCP-Protokoll (Trigger, `erp_pruefen`: 101), Limits je
+  Benutzer, Notschalter `ERP_MCP_AKTIV` (Standard aus); 47 Tests
+- offen/Grenzen: keine Schreibfunktionen (B4), kein SSE/GET-Strom, keine Stapelanfragen, keine Ressourcen/Prompts,
+  kein OAuth 2.1, nur Abfragen über exakte Nummern bzw. feste Filter, nur mit dem Django-Testclient getestet, keine
+  Löschfrist fürs Protokoll
+
 ### P6 / C1 – Personalstammdaten und Vertragsverläufe (**umgesetzt** auf Branch `feature/personalstammdaten`, PR #50)
 
 Neue App `apps/personal` (Menü **Personal**, Mitarbeiterbereich **Meine Personaldaten**); Umfang laut
