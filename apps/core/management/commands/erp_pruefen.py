@@ -91,6 +91,7 @@ PFLICHT_TRIGGER = {
     "schichtbuch_uebergabe_gobd": "schichtbuch_uebergabe",
     "schichtbuch_punkt_gobd": "schichtbuch_uebergabepunkt",
     "ki_protokoll_unveraenderlich": "ki_kiprotokoll",
+    "assistent_anfrage_unveraenderlich": "assistent_assistentanfrage",
 }
 
 

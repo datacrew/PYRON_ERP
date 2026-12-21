@@ -121,6 +121,7 @@ ERP_APPS = [
     "apps.schichtbuch",
     "apps.engpassradar",
     "apps.ki",
+    "apps.assistent",
 ]
 
 INSTALLED_APPS = [
@@ -356,6 +357,16 @@ ERP_KI_AKTIV = _env_bool("ERP_KI_AKTIV", True)
 ERP_KI_SCHLUESSEL = _env_oder_datei("ERP_KI_SCHLUESSEL")
 ERP_KI_SPERRE_SEKUNDEN = int(os.environ.get("ERP_KI_SPERRE_SEKUNDEN") or 60)
 ERP_KI_MAX_ZEICHEN = int(os.environ.get("ERP_KI_MAX_ZEICHEN") or 50000)
+
+# Lesender KI-Assistent (P6 Feature B2, Modul „assistent"): nutzt nur freigegebene KI-Anbieter (siehe oben).
+# ERP_ASSISTENT_LIMIT_MINUTE / _TAG: Anfragen je Benutzer (0 = ohne Grenze). ERP_ASSISTENT_MAX_FRAGE: Zeichen je
+# Frage. ERP_ASSISTENT_MAX_QUELLEN: höchstens so viele Quellen je Antwort. ERP_ASSISTENT_FRAGEN_SPEICHERN=1 legt den
+# Fragetext im Anfrageprotokoll ab (Standard: nur SHA-256-Prüfsumme und Länge).
+ERP_ASSISTENT_LIMIT_MINUTE = int(os.environ.get("ERP_ASSISTENT_LIMIT_MINUTE") or 10)
+ERP_ASSISTENT_LIMIT_TAG = int(os.environ.get("ERP_ASSISTENT_LIMIT_TAG") or 200)
+ERP_ASSISTENT_MAX_FRAGE = int(os.environ.get("ERP_ASSISTENT_MAX_FRAGE") or 1000)
+ERP_ASSISTENT_MAX_QUELLEN = int(os.environ.get("ERP_ASSISTENT_MAX_QUELLEN") or 12)
+ERP_ASSISTENT_FRAGEN_SPEICHERN = _env_bool("ERP_ASSISTENT_FRAGEN_SPEICHERN", False)
 
 # Hintergrundaufträge (Modul „jobs“): Warteschlange in PostgreSQL, abgearbeitet von „manage.py erp_worker“.
 # Ein laufender Auftrag ohne Lebenszeichen gilt nach ERP_JOBS_VERWAIST_MINUTEN als verwaist und wird erneut
