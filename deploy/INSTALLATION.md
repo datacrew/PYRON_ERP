@@ -3518,3 +3518,128 @@ Hinweise:
 - **Grenzen:** keine automatische Optimierung/Besetzungsvorschläge, kein Self-Service-Urlaubsantrag (Erfassung durch
   die Personalverwaltung), ein Tausch je Einsatz, Plan höchstens 62 Tage, keine Lohn-/Zuschlagsberechnung, keine
   REST-API, keine E-Mail-Benachrichtigungen, Trigger nur für PostgreSQL.
+
+## 57. Lohnvorbereitung und externe Übergabe (P6 / Feature C4)
+
+Die neue App **Lohnvorbereitung** (`apps/lohnvorbereitung`, Menü **Lohnvorbereitung**, `/lohnvorbereitung/`) bereitet
+je Monat die abrechnungsrelevanten Daten auf und übergibt sie an das Lohnbüro bzw. den Steuerberater: **Lohnperiode**
+mit dem Ablauf *anlegen → ermitteln → Prüfung abschließen → freigeben* (Vier-Augen-Prinzip, danach unveränderlich mit
+SHA-256-Prüfsumme, Korrekturen über neue Versionen), **Bewegungen** je Person und Lohnart (Arbeitsstunden aus
+abgeschlossenen Anwesenheiten der Zeiterfassung, Nacht-/Sonntags-/Feiertagszuschläge minutengenau, Akkordmehrverdienst
+aus der Akkordauswertung, Fehlzeiten aus genehmigten Abwesenheiten der Schichtplanung, Monatsgehalt anteilig aus der
+Personalakte, manuell erfasste Prämien/Zulagen), **Mindestlohnprüfung** mit zeitlich gültigen, freigegebenen
+Regelständen (tageweise), **Lohnarten** mit fachlich freigegebener Anrechenbarkeitsregel (Nachtzuschlag nie
+anrechenbar), konfigurierbare **Exportprofile** (CSV, DATEV-LODAS-ähnlich) und die **Übergabe** (Vorschau, ausdrückliche
+Freigabe, unveränderlich archivierte Exportdatei mit SHA-256) sowie ein **unveränderliches Lohnprotokoll**
+(Hash-Kette). **Es wird keine Lohnabrechnung erstellt** – keine Lohnsteuer, keine Sozialversicherung, keine
+Nettobeträge. Anwenderhilfe: `hilfe/lohnvorbereitung.md`; Datenmodell: `docs/DATENMODELL.md`, Abschnitt
+„Lohnvorbereitung und externe Übergabe".
+
+**Migrationen:** `lohnvorbereitung.0001_initial` (Tabellen `lohnvorbereitung_mindestlohnsatz`,
+`lohnvorbereitung_lohnart`, `lohnvorbereitung_exportprofil`, `lohnvorbereitung_erfassung`,
+`lohnvorbereitung_lohnperiode`, `lohnvorbereitung_lohnposition`, `lohnvorbereitung_personenergebnis`,
+`lohnvorbereitung_uebergabe`, `lohnvorbereitung_lohnprotokoll`), `lohnvorbereitung.0002_gobd_trigger` (PostgreSQL-Trigger
+`lohnvorbereitung_mindestlohn_gobd`, `lohnvorbereitung_lohnperiode_gobd`, `lohnvorbereitung_lohnposition_gobd`,
+`lohnvorbereitung_personenergebnis_gobd`, `lohnvorbereitung_uebergabe_unveraenderlich`,
+`lohnvorbereitung_protokoll_unveraenderlich`; `erp_pruefen` prüft sie als Pflicht-Trigger, danach **99 Pflicht-Trigger**,
+außerdem Hash-Kette, Prüfsummen freigegebener Regelstände und Perioden sowie die SHA-256 der archivierten
+Exportdateien) und `lohnvorbereitung.0003_grunddaten` (Nummernkreise `LOHNPERIODE` „LP-" und `LOHNUEBERGABE` „LU-",
+jahresbezogen; 13 gesetzliche Mindestlohnsätze 2015–2027 als freigegebene Regelstände; 12 Standard-Lohnarten; die
+Exportprofile „CSV Lohnbüro" und „LODAS-ähnlich" – jeweils nur, wenn noch nicht vorhanden). `erp_grunddaten` ergänzt
+die Nummernkreise ebenfalls. Abhängigkeiten (alle in `main`): `personal` (C1, Vertragsstände), `zeiterfassung`
+(Anwesenheiten, Betriebsvereinbarung, Feiertage), `produktion` (Akkordauswertung), `schichtplanung` (C3, genehmigte
+Abwesenheiten), `stammdaten` (Mitarbeiter). **Keine neuen Pakete**, **keine neuen API-Endpunkte** (`docs/schema.yml`
+unverändert), **keine neuen `.env`-Variablen** (Feiertage über das bestehende `ERP_FEIERTAGE_LAND`; der bisherige
+Festwert `ERP_MINDESTLOHN` der Personalakte bleibt für C1 unverändert, die Lohnvorbereitung nutzt ausschließlich die
+Regelstände).
+
+**Gesetzlicher Mindestlohn (Grunddaten, Quelle BMAS / MiLoV5, BGBl. 2025 I Nr. 268):** 8,50 € (01.01.2015), 8,84 €
+(01.01.2017), 9,19 € (01.01.2019), 9,35 € (01.01.2020), 9,50 € (01.01.2021), 9,60 € (01.07.2021), 9,82 € (01.01.2022),
+10,45 € (01.07.2022), 12,00 € (01.10.2022), 12,41 € (01.01.2024), 12,82 € (01.01.2025), 13,90 € (01.01.2026), 14,60 €
+(01.01.2027). Künftige Sätze unter *Lohnvorbereitung → Mindestlohn* als Entwurf erfassen und von einer zweiten Person
+freigeben lassen – **vor Beginn des Abrechnungszeitraums**. Rückwirkende Sätze für bereits freigegebene Perioden werden
+abgewiesen.
+
+**Standard-Lohnarten (Vorschlag, mit dem Lohnbüro abzustimmen):**
+
+| Nr. | Lohnart | Einheit | Zuschlag | auf Mindestlohn anrechenbar |
+|---|---|---|---|---|
+| 100 | Arbeitsstunden | Stunden | – | ja |
+| 110 | Akkordmehrverdienst | Euro | – | ja |
+| 200 | Monatsgehalt (anteilig) | Euro | – | ja |
+| 300 | Nachtzuschlag (23–6 Uhr) | Stunden | 25 % | nie (§ 6 Abs. 5 ArbZG, BAG 5 AZR 135/16; DB-Constraint) |
+| 310 | Sonntagszuschlag | Stunden | 50 % | nein |
+| 320 | Feiertagszuschlag | Stunden | 125 % | nein |
+| 400/410/420/430/440 | Urlaub, Arbeitsunfähigkeit, Schulung/Dienstreise, Freizeitausgleich, Sonstige | Tage | – | nein |
+| 500 | Prämie (manuell) | Euro | – | nein |
+
+Das Rechte-Modul *Lohnvorbereitung* (`lohnvorbereitung`) legt der Modulabgleich beim `migrate` an; `erp_grunddaten`
+(bzw. `erp_profile`) ergänzt die Profile. Es enthält Entgeltdaten und ist daher **nicht** in *Nur Lesen* enthalten:
+
+| Profil | *Lohnvorbereitung* |
+|---|---|
+| Administrator, Personalverwaltung | alle |
+| Leitung | lesen, freigeben |
+| Buchhaltung | lesen |
+| alle anderen (inkl. Fertigungsleitung, Produktion, Terminal, Nur Lesen, Betriebsrat) | keine |
+
+Rechte: *lesen* = Perioden, Bewegungen und Prüfergebnisse je Person, Regelstände, Lohnarten, manuelle Bewegungen,
+Exportprofile, Übergabeliste; *anlegen* = Perioden anlegen und ermitteln, manuelle Bewegungen und Mindestlohn-Entwürfe
+erfassen; *ändern* = Klärungsvermerke, Prüfung abschließen, Korrekturversion, Lohnarten, Exportprofile, Entwürfe;
+*freigeben* = Perioden, Regelstände und Lohnart-Regeln freigeben, Übergabe freigeben und Dateien herunterladen, Abgleich
+mit aktuellen Quelldaten, Lohnprotokoll; *löschen* = offene Perioden, Mindestlohn-Entwürfe, manuelle Bewegungen.
+Das Vier-Augen-Prinzip wird fachlich erzwungen (Freigebende ≠ Ermittelnde/Prüfende; Freigebende eines Regelstands ≠
+Erfassende) – für den Betrieb also **mindestens zwei Personen** mit den passenden Rechten einplanen.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # lohnvorbereitung 0001–0003
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten   # Profilrechte, Nummernkreise LP-/LU-
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen --ohne-pdf   # erwartet „Trigger: 99/99"
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build                # migrate läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen --ohne-pdf
+```
+
+### Einrichtung nach dem Update
+
+1. Verantwortliche über ihr Profil berechtigen (siehe Tabelle); angepasste Profile erhalten das neue Modul nur, wenn es
+   für sie noch nie konfiguriert wurde – sonst unter Verwaltung → Gruppen ergänzen.
+2. Mit dem **Lohnbüro** abstimmen und unter *Lohnarten* bzw. *Exportprofile* eintragen: Zielsystem und Format (CSV oder
+   LODAS-ähnlich), **Lohnartennummern**, Zuschlagsprozente, Einheiten, bei LODAS **Berater-/Mandantennummer** und
+   **Bearbeitungsschlüssel** (Voreinstellung 1 = Stunden, 2 = Tage, 4 = Betrag). Jede Regeländerung muss danach fachlich
+   freigegeben werden. Vor dem Echtbetrieb eine **Testdatei** vom Lohnbüro einspielen lassen.
+3. **Anrechenbarkeit** der Zulagen fachlich (Lohnbüro bzw. Fachberatung) bestätigen lassen; Voreinstellung: Stunden,
+   Gehalt, Akkord anrechenbar; Nacht nie; Sonntag, Feiertag und Prämien nicht.
+4. **Personalakten** mit freigegebenen Vertragsständen (Entgeltart, Stundenlohn/Monatsgehalt, Wochenstunden,
+   Kostenstelle) pflegen; ohne Akte wird der Stundenlohn des Mitarbeiterstamms mit Hinweis verwendet.
+5. Abwesenheiten in der Schichtplanung genehmigen und offene Anwesenheiten der Zeiterfassung abschließen, bevor ein
+   Monat ermittelt wird.
+6. **Datensicherung**: Die archivierten Exportdateien liegen unter `MEDIA_ROOT/lohnvorbereitung/uebergaben/` (nicht
+   öffentlich ausgeliefert, Download nur über die rechtegeprüfte Ansicht) – dieses Verzeichnis in die Sicherung
+   aufnehmen; `erp_pruefen` meldet fehlende oder veränderte Dateien.
+
+### Datenschutz und Grenzen
+
+- **Personenbezug:** Entgelt- und Lohndaten sind Beschäftigtendaten (Art. 88 DSGVO, § 26 BDSG). Sie stehen nicht im
+  allgemeinen Audit-Log (Ausschluss aller Lohnvorbereitungs-Modelle), sondern im Lohnprotokoll – dort ohne
+  Entgeltbeträge einzelner Personen. KI-Datenkategorie *Personal* (nur lokale Anbieter, §52); der KI-Assistent (§53) hat
+  keine Quelle für dieses Modul.
+- **Keine Lohnabrechnung:** keine Lohnsteuer, keine Sozialversicherung, kein Netto, keine Meldungen (DEÜV, eAU),
+  keine Pfändungen, keine Steuerfreiheit nach § 3b EStG – die Beträge dienen nur der Plausibilitäts- und
+  Mindestlohnprüfung. Die Mindestlohnprüfung ist ein Hinweis zur Klärung, **keine rechtliche Prüfung**; Branchen-
+  oder tarifliche Mindestlöhne, Arbeitszeitkonten (§ 2 Abs. 2 MiLoG) und Fälligkeitsregeln sind nicht abgebildet.
+- **LODAS:** Das Format ist an die DATEV-LODAS-ASCII-Schnittstelle angelehnt, aber **nicht zertifiziert**; die
+  Übermittlung erfolgt außerhalb des ERP.
+- **Unveränderlichkeit:** Trigger sperren freigegebene Regelstände, freigegebene/ersetzte Perioden samt Positionen und
+  Ergebnissen (einzige Ausnahme: Übergang *Freigegeben → Ersetzt* durch eine freigegebene Korrekturversion), alle
+  Übergaben und das Protokoll.
+- **Rückbau:** `migrate lohnvorbereitung zero` entfernt Tabellen und Trigger (nur vor Produktivnutzung; freigegebene
+  Perioden und Übergaben sind aufbewahrungspflichtig) – danach erwartet `erp_pruefen` wieder 93 Trigger nur mit dem alten
+  Stand.
