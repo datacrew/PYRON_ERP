@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Schulung {{ s.nummer }} abschließen{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-check2-all"></i> Schulung {{ s.nummer }} abschließen</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'qualifikationen:schulung' s.pk %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+<p class="small">{{ s.titel }} am {{ s.termin|date:"d.m.Y" }}. Für jede erfolgreiche Teilnahme entsteht ein freigegebener Nachweis „{{ s.qualifikation.bezeichnung }}“, gültig ab {{ s.termin|date:"d.m.Y" }} {% if vorschlag %}bis {{ vorschlag|date:"d.m.Y" }}{% else %}unbefristet{% endif %}. Danach sind Schulung, Inhalt und Teilnehmerliste unveränderlich.</p>
+<form method="post">{% csrf_token %}
+<table class="table table-sm tabelle-karten"><thead><tr><th>Teilnehmer/in</th><th>Ergebnis</th></tr></thead><tbody>
+{% for t, feld in form.zeilen %}<tr><td data-label="Teilnehmer/in">{{ t.mitarbeiter.nachname }}, {{ t.mitarbeiter.vorname }} <span class="text-muted">{{ t.mitarbeiter.personalnummer }}</span></td><td data-label="Ergebnis">{{ feld }}</td></tr>
+{% empty %}<tr><td colspan="2" class="text-muted">Keine Teilnehmenden – bitte zuerst eintragen.</td></tr>{% endfor %}
+</tbody></table>
+<button class="btn btn-primary" onclick="return confirm('Schulung endgültig abschließen?')"><i class="bi bi-check2-all"></i> Abschließen und Nachweise erzeugen</button>
+</form>
+{% endblock %}

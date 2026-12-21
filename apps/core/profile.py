@@ -23,6 +23,10 @@ ALLE = AKTION_CODES
 # Personal (P6 C1): personal, personal_entgelt und personal_unterlagen sind ebenfalls nicht in „*-verwaltung“
 # enthalten. Vollzugriff hat das Profil „Personalverwaltung“; Leitung liest Akten und Entgelt, aber keine
 # Personalunterlagen (Datensparsamkeit, gesondert vergeben).
+# Qualifikationen (P6 C2): personenbezogen, daher ebenfalls nicht in „*-verwaltung". Personalverwaltung pflegt alles,
+# Fertigungsleitung plant Schulungen und schließt sie ab, Qualitätsbeauftragter erfasst Nachweise, Leitung liest und
+# gibt frei. Produktion, Terminal und Hallenmonitor erhalten kein Recht: sie sehen nur den eigenen Hinweis am Terminal
+# bzw. die anonyme Abdeckung im Monitor-Widget.
 PROFILE = {
     "Administrator": ("Vollzugriff auf alle Module inkl. Verwaltung von Benutzern, Gruppen und Rechten",
                       {"*": ALLE}),
@@ -36,7 +40,7 @@ PROFILE = {
                  "gefahrgut": [L, F], "preise": ALLE, "pruefmittel": [L, F],
                  "aenderungswesen": [L, F], "portale": [L], "vertraege": [L, F], "kalkulation": [L, F],
                  "hallenmonitor": [L, F], "schichtbuch": [L, F], "assistent": [L, F],
-                 "personal": [L], "personal_entgelt": [L], "personal_unterlagen": []}),
+                 "personal": [L], "personal_entgelt": [L], "personal_unterlagen": [], "qualifikationen": [L, F]}),
     "Sachbearbeiter Einkauf": ("Einkauf, Lieferanten- und Artikelpflege, Bestellungen",
                                {"stammdaten": [L, A, AE], "einkauf": ALLE, "wareneingang": [L, A], "lager": [L],
                                 "belege": [L, A, AE, F], "reporting": [L], "dms": [L, A], "postfach": [L, A],
@@ -63,7 +67,8 @@ PROFILE = {
                            "zeiterfassung": [L, A, AE], "zeitdaten": [L], "druck": [L, A], "etiketten": [L, A],
                            "instandhaltung": ALLE, "pruefmittel": [L, A, AE],
                            "aenderungswesen": [L, F], "kennzahlen": [L], "hallenmonitor": ALLE,
-                           "schichtbuch": ALLE, "engpassradar": [L], "assistent": [L]}),
+                           "schichtbuch": ALLE, "engpassradar": [L], "assistent": [L],
+                           "qualifikationen": [L, A, AE, F]}),
     "Instandhaltung": ("Instandhalter/Wartungsplanung: Wartungspläne, Wartungsaufträge, Störmeldungen, Zähler, "
                        "Ersatzteilentnahme",
                        {"instandhaltung": ALLE, "stammdaten": [L], "lager": [L, A], "produktion": [L],
@@ -83,7 +88,7 @@ PROFILE = {
                                "einkauf": [L], "wareneingang": [L], "lager": [L], "produktion": [L], "vertrieb": [L],
                                "dms": [L, A], "druck": [L, A], "etiketten": [L, A], "reporting": [L],
                                "aenderungswesen": [L, A], "kennzahlen": [L], "hallenmonitor": [L],
-                               "schichtbuch": [L, A, AE], "assistent": [L]}),
+                               "schichtbuch": [L, A, AE], "assistent": [L], "qualifikationen": [L, A, AE]}),
     "Arbeitsvorbereitung": ("Arbeitsvorbereitung/Konstruktion: Stücklisten- und Arbeitsplanrevisionen über "
                             "Änderungsanträge (ECO) beantragen; Freigabe durch Fertigungsleitung bzw. Leitung",
                             {"aenderungswesen": [L, A, AE], "stammdaten": [L, A, AE], "produktion": [L],
@@ -99,7 +104,7 @@ PROFILE = {
                             "workflows": [L], "reporting": [L]}),
     "Personalverwaltung": ("Personalabteilung: Personalakten, historisierte Vertrags- und Entgeltstände mit Freigabe, "
                            "Personalunterlagen und Fristen, Änderungsprotokoll, Abgleich mit dem Mitarbeiterstamm",
-                           {"personal": ALLE, "personal_entgelt": ALLE, "personal_unterlagen": ALLE,
+                           {"personal": ALLE, "personal_entgelt": ALLE, "personal_unterlagen": ALLE, "qualifikationen": ALLE,
                             "stammdaten": [L, A, AE], "kalkulation": [L], "zeiterfassung": [L], "reporting": [L]}),
     "Terminal": ("Stempel-Terminal (Kiosk-Benutzer an der Fertigungsstation) und Störmeldung",
                  {"bde": [L, A], "instandhaltung": [L, A]}),
@@ -131,7 +136,7 @@ PROFILE = {
 
 # nicht in „*-verwaltung“ enthalten (s. o.)
 AUSGENOMMEN = ("verwaltung", "akkord", "zeitdaten", "ustva", "ki", "personal", "personal_entgelt",
-               "personal_unterlagen")
+               "personal_unterlagen", "qualifikationen")
 
 
 def standardrechte(name, modul_codes):

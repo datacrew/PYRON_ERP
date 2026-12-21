@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ titel }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-easel"></i> {{ titel }}</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% if s.pk %}{% url 'qualifikationen:schulung' s.pk %}{% else %}{% url 'qualifikationen:schulungen' %}{% endif %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+<form method="post" action="{% if s.pk %}{% url 'qualifikationen:schulung_bearbeiten' s.pk %}{% else %}{% url 'qualifikationen:schulung_neu' %}{% endif %}">{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  <button class="btn btn-primary"><i class="bi bi-save"></i> Speichern</button>
+  <p class="form-text mt-2">Die Schulung erhält beim ersten Speichern eine Nummer. Nach dem Termin wird sie mit den Ergebnissen je Teilnehmer abgeschlossen; für erfolgreiche Teilnahmen entstehen dann automatisch freigegebene Nachweise. Danach sind Schulung und Teilnehmerliste unveränderlich.</p>
+</form>
+{% endblock %}

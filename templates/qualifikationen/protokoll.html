@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Qualifikationsprotokoll{% endblock %}
+{% block content %}
+{% include "qualifikationen/_kopf.html" with ueberschrift="Qualifikationsprotokoll" %}
+{% if ma %}<p class="small">Gefiltert auf <a href="{% url 'qualifikationen:mitarbeiter' ma.pk %}">{{ ma }}</a> · <a href="{% url 'qualifikationen:protokoll' %}">alle anzeigen</a></p>{% endif %}
+<p class="small text-muted">Unveränderliches Protokoll (Datenbank-Trigger, SHA-256-Hash-Kette, geprüft von <code>erp_pruefen</code>).</p>
+<table class="table table-sm small tabelle-karten">
+  <thead><tr><th>#</th><th>Zeitpunkt</th><th>Mitarbeiter</th><th>Aktion</th><th>Objekt</th><th>Daten</th><th>Benutzer</th></tr></thead>
+  <tbody>
+  {% for p in page_obj %}
+    <tr><td data-label="#">{{ p.pk }}</td><td data-label="Zeitpunkt">{{ p.zeitpunkt|date:"d.m.Y H:i:s" }}</td>
+      <td data-label="Mitarbeiter">{% if p.mitarbeiter %}{{ p.mitarbeiter.personalnummer }} {{ p.mitarbeiter.nachname }}{% else %}–{% endif %}</td>
+      <td data-label="Aktion">{{ p.get_aktion_display }}</td><td data-label="Objekt">{{ p.objekt }}</td>
+      <td data-label="Daten">{% for k, v in p.daten.items %}<div><span class="text-muted">{{ k }}:</span> {% if v is None %}–{% else %}{{ v }}{% endif %}</div>{% endfor %}{% if p.grund %}<div class="fst-italic">{{ p.grund }}</div>{% endif %}</td>
+      <td data-label="Benutzer">{{ p.benutzername }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">Noch keine Einträge.</td></tr>{% endfor %}
+  </tbody></table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

@@ -2109,3 +2109,98 @@ gleicht den heute gültigen Stand in `stammdaten_mitarbeiter` ab (`lohngruppe` =
 nur bei Entgeltart Stundenlohn, `aktiv` nach Beschäftigungszeitraum). Personalakte, Vertragsstand, Unterlage und
 Protokoll sind vom Audit-Log ausgenommen (eigenes Protokoll). Rechte-Module `personal`, `personal_entgelt`,
 `personal_unterlagen` (Zeilen in `core_modul` per Modulabgleich bei `migrate`).
+
+### Qualifikationsmatrix und Unterweisungen (P6 / Feature C2, `apps/qualifikationen`)
+
+Katalog (`Qualifikation`) mit Standard-Gültigkeit und Vorlauf, **Anforderungen je Arbeitsplatz**
+(`stammdaten_arbeitsplatz`) und **Nachweise je Person** (`stammdaten_mitarbeiter`) mit Gültigkeitszeitraum. Der Status
+einer Person für eine Qualifikation an einem Stichtag wird aus den wirksamen Nachweisen abgeleitet, nie gespeichert:
+*gültig*, *läuft ab* (Ablauf innerhalb `vorlauf_tage`), *abgelaufen*, *fehlt*. Wirksam = freigegeben, Art
+`ERTEILUNG` oder `KORREKTUR` und nicht durch eine freigegebene Korrektur ersetzt; ein freigegebener `WIDERRUF`
+kürzt die Gültigkeit des betroffenen Nachweises auf den Tag vor `gueltig_ab` des Widerrufs. Bei mehreren gleichzeitig
+gültigen Nachweisen zählt der am längsten gültige (Verlängerung = neuer Nachweis).
+
+```mermaid
+erDiagram
+    Arbeitsplatz ||--o{ Anforderung : "qualifikationsanforderungen (CASCADE)"
+    Qualifikation ||--o{ Anforderung : "PROTECT"
+    Qualifikation ||--o{ Nachweis : "PROTECT"
+    Qualifikation ||--o{ Schulung : "PROTECT"
+    Mitarbeiter ||--o{ Nachweis : "qualifikationsnachweise (PROTECT)"
+    Mitarbeiter ||--o{ Teilnahme : "schulungsteilnahmen (PROTECT)"
+    Schulung ||--o{ Teilnahme : "teilnahmen"
+    Teilnahme |o--o| Nachweis : "erzeugter Nachweis"
+    Schulung |o--o{ Nachweis : "Quelle Schulung"
+    Nachweis o|--o{ Nachweis : "korrektur_von"
+    Mitarbeiter |o--o{ Qualifikationsprotokoll : ""
+    Qualifikation {
+        string code UK
+        string bezeichnung
+        string art "QUALIFIKATION | UNTERWEISUNG | BERECHTIGUNG"
+        int gueltigkeit_monate "leer = unbefristet"
+        int vorlauf_tage "Standard 60"
+        bool aktiv
+    }
+    Anforderung {
+        bool pflicht
+        int mindestanzahl "für die Abdeckungsampel"
+        string bemerkung
+    }
+    Nachweis {
+        string nummer "QN-JJJJ-nnnnn, erst bei Freigabe"
+        string status "ENTWURF | FREIGEGEBEN"
+        string art "ERTEILUNG | KORREKTUR | WIDERRUF"
+        string quelle "SCHULUNG | EXTERN | ZEUGNIS | UEBERNAHME | KORREKTUR | SONSTIGE"
+        string quelle_text "Beleg/Aussteller bzw. Grund"
+        date erworben_am
+        date gueltig_ab
+        date gueltig_bis "leer = unbefristet"
+        file datei "MEDIA_ROOT/qualifikationen"
+        string sha256
+        datetime freigegeben_am
+        string pruefsumme "SHA-256"
+    }
+    Schulung {
+        string nummer "SCH-JJJJ-nnnnn"
+        string titel
+        date termin
+        decimal dauer_stunden
+        string ort_referent_inhalt
+        string status "GEPLANT | DURCHGEFUEHRT | ABGESAGT"
+        datetime abgeschlossen_am
+    }
+    Teilnahme {
+        string ergebnis "ANGEMELDET | ERFOLGREICH | NICHT_BESTANDEN | NICHT_ERSCHIENEN"
+    }
+    Qualifikationsprotokoll {
+        datetime zeitpunkt
+        string aktion
+        string objekt
+        json daten
+        string grund
+        string benutzername
+        string vorgaenger_pruefsumme
+        string pruefsumme
+    }
+```
+
+Tabellen `qualifikationen_qualifikation`, `qualifikationen_anforderung` (eindeutig je Arbeitsplatz und
+Qualifikation), `qualifikationen_schulung`, `qualifikationen_teilnahme` (eindeutig je Schulung und Mitarbeiter),
+`qualifikationen_nachweis` (Check-Constraints: `gueltig_bis` ≥ `gueltig_ab`; freigegeben nur mit Nummer und
+Prüfsumme), `qualifikationen_qualifikationsprotokoll` (Migrationen `qualifikationen.0001_initial`,
+`qualifikationen.0002_gobd_trigger`, `qualifikationen.0003_grunddaten`). Trigger (Pflicht-Trigger in `erp_pruefen`):
+
+- `qualifikationen_nachweis_gobd`: freigegebene Nachweise weder änderbar noch löschbar; bei Freigabe müssen Nummer
+  und SHA-256 über alle fachlichen Felder passen (gleiche Berechnung wie `services.pruefsumme_nachweis`).
+- `qualifikationen_schulung_gobd`: durchgeführte oder abgesagte Schulungen weder änderbar noch löschbar.
+- `qualifikationen_teilnahme_gobd`: Teilnehmerliste nach Abschluss/Absage unveränderlich (kein Einfügen, Ändern,
+  Löschen).
+- `qualifikationen_protokoll_unveraenderlich`: Anfügetabelle (zusätzlich ORM-Sperre für `save()`/`delete()`),
+  Hash-Kette `vorgaenger_pruefsumme` → `pruefsumme`, serialisiert per `pg_advisory_xact_lock`.
+
+Nummernkreise `QUALINACHWEIS` (QN-) und `SCHULUNG` (SCH-) über `apps/core/nummernkreise.py`. Der Abschluss einer
+Schulung erzeugt für erfolgreiche Teilnahmen je einen freigegebenen Nachweis (Quelle `SCHULUNG`, gültig ab Termin,
+`gueltig_bis` aus `gueltigkeit_monate`). Nachweis, Schulung, Teilnahme und Protokoll sind vom Audit-Log ausgenommen
+(eigenes Protokoll); Katalog und Anforderungen nicht. Der Hallenmonitor (Widget `qualifikationsabdeckung`) und das
+BDE-Terminal lesen nur über `services.abdeckung` (anonyme Zahlen) bzw. `services.hinweise_fuer` (eigene Person).
+Rechte-Modul `qualifikationen` (Zeile in `core_modul` per Modulabgleich bei `migrate`).

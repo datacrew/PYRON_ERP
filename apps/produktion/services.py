@@ -400,6 +400,28 @@ def arbzg_hinweise(ma):
     return terminal_hinweise(ma)
 
 
+def qualifikations_hinweise(ma):
+    """Qualifikationshinweise (P6 C2) nach einer Terminalbuchung für die buchende Person: fehlende, abgelaufene oder
+    bald ablaufende Pflichtqualifikationen des Arbeitsplatzes, an dem sie gerade angestempelt ist. Nur Hinweis – die
+    Buchung ist zu diesem Zeitpunkt bereits gespeichert und wird nie verhindert; Fehler werden nur protokolliert."""
+    from django.apps import apps as django_apps
+
+    if not django_apps.is_installed("apps.qualifikationen"):
+        return []
+    try:
+        st = offene_stempelung(ma)
+        if st is None or not st.arbeitsgang.arbeitsplatz_id:
+            return []
+        from apps.qualifikationen.services import hinweise_fuer
+
+        return hinweise_fuer(ma, st.arbeitsgang.arbeitsplatz_id)
+    except Exception:  # noqa: BLE001 – ein Hinweis darf die Terminalanzeige nie stören
+        import logging
+
+        logging.getLogger(__name__).exception("Qualifikationshinweise für %s fehlgeschlagen", ma.pk)
+        return []
+
+
 AKTIONEN = {"kommen", "gehen", "ruesten", "start", "unterbrechung", "ende", "auto"}
 
 

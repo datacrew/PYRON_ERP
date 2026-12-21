@@ -1,6 +1,6 @@
 """Integritätsprüfung nach Wiederherstellung oder Update.
 
-Prüft: GoBD-/Schichtbuch-/Personal-/KI-Protokoll-/Sicherheitsprotokoll-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
+Prüft: GoBD-/Schichtbuch-/Personal-/Qualifikations-/KI-Protokoll-/Sicherheitsprotokoll-/Lagerjournal-/Inventur-/Zoll-/SEPA-Sperr-/DMS-/Versandprotokoll-/Paketversand-Trigger vorhanden und aktiv, Hash-Kette der Belege (inkl.
 Archiv-PDFs), der Fibu-Buchungen und des Sicherheitsprotokolls sowie die SHA-256-Siegel aller DMS-Dateiversionen. Exit-Code 1 bei Fehlern.
 
     python manage.py erp_pruefen [--ohne-pdf]
@@ -96,6 +96,11 @@ PFLICHT_TRIGGER = {
     "personal_vertragsstand_gobd": "personal_vertragsstand",
     "personal_protokoll_unveraenderlich": "personal_personalprotokoll",
     "personal_unterlage_gobd": "personal_personalunterlage",
+    # P6 C2: Qualifikationsnachweise, Schulungen/Unterweisungen und Qualifikationsprotokoll
+    "qualifikationen_nachweis_gobd": "qualifikationen_nachweis",
+    "qualifikationen_schulung_gobd": "qualifikationen_schulung",
+    "qualifikationen_teilnahme_gobd": "qualifikationen_teilnahme",
+    "qualifikationen_protokoll_unveraenderlich": "qualifikationen_qualifikationsprotokoll",
 }
 
 
@@ -152,7 +157,10 @@ class Command(BaseCommand):
         from apps.personal.services import integritaet_pruefen as personal_pruefen
 
         anzahl_p, fp = personal_pruefen()
-        fehler += fb + ff + fz + fs + fsb + fp
+        from apps.qualifikationen.services import integritaet_pruefen as qualifikationen_pruefen
+
+        anzahl_q, fq = qualifikationen_pruefen()
+        fehler += fb + ff + fz + fs + fsb + fp + fq
         if not opt["ohne_pdf"]:
             from apps.dms.services import integritaet_pruefen
 
@@ -165,6 +173,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Hash-Kette Sicherheitsprotokoll: {anzahl_s} geprüft, {len(fs)} Fehler")
         self.stdout.write(f"Prüfsummen Schichtübergabebuch: {anzahl_sb} geprüft, {len(fsb)} Fehler")
         self.stdout.write(f"Prüfsummen/Hash-Kette Personal: {anzahl_p} geprüft, {len(fp)} Fehler")
+        self.stdout.write(f"Prüfsummen/Hash-Kette Qualifikationen: {anzahl_q} geprüft, {len(fq)} Fehler")
         if fehler:
             for f in fehler[:50]:
                 self.stderr.write(f"  FEHLER: {f}")

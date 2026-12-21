@@ -125,6 +125,7 @@ ERP_APPS = [
     "apps.personal",
     "apps.personal_entgelt",
     "apps.personal_unterlagen",
+    "apps.qualifikationen",
 ]
 
 INSTALLED_APPS = [

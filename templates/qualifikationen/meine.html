@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Meine Qualifikationen{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3"><i class="bi bi-mortarboard"></i> Meine Qualifikationen</h1>
+{% if not ma %}<div class="alert alert-info">Ihr Benutzerkonto ist mit keinem Mitarbeiter verknüpft. Bitte wenden Sie sich an die Personalabteilung.</div>
+{% else %}
+<p class="small text-muted">Auskunft über Ihre eigenen Qualifikationen, Nachweise und geplanten Schulungen (Art. 15 DSGVO). Fehlt etwas oder ist etwas falsch, wenden Sie sich bitte an Ihre Vorgesetzte / Ihren Vorgesetzten.</p>
+<div class="card mb-3"><div class="card-header py-2">Aktueller Stand</div>
+<table class="table table-sm mb-0 tabelle-karten"><thead><tr><th>Qualifikation</th><th>Status</th><th>Gültig bis</th><th>Geplante Schulung</th></tr></thead><tbody>
+{% for z in status %}<tr><td data-label="Qualifikation">{{ z.qualifikation.bezeichnung }}</td><td data-label="Status">{% include "qualifikationen/_status.html" %} {{ z.text }}</td>
+  <td data-label="Gültig bis">{{ z.bis|date:"d.m.Y"|default:"unbefristet" }}</td><td data-label="Geplante Schulung">{{ z.geplant|date:"d.m.Y"|default:"–" }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-muted">Keine Nachweise hinterlegt.</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="card mb-3"><div class="card-header py-2">Geplante Schulungen und Unterweisungen</div><ul class="list-group list-group-flush small">
+{% for t in geplant %}<li class="list-group-item">{{ t.schulung.termin|date:"d.m.Y" }} – {{ t.schulung.titel }}{% if t.schulung.ort %} ({{ t.schulung.ort }}){% endif %}</li>
+{% empty %}<li class="list-group-item text-muted">Keine geplanten Termine.</li>{% endfor %}</ul></div>
+<div class="card mb-3"><div class="card-header py-2">Nachweise</div>
+<table class="table table-sm mb-0 small tabelle-karten"><thead><tr><th>Nummer</th><th>Qualifikation</th><th>Art</th><th>Gültig</th><th>Datei</th></tr></thead><tbody>
+{% for n in nachweise %}<tr><td data-label="Nummer">{{ n.nummer }}</td><td data-label="Qualifikation">{{ n.qualifikation.bezeichnung }}</td><td data-label="Art">{{ n.get_art_display }}</td>
+  <td data-label="Gültig">{% if n.art == "WIDERRUF" %}widerrufen ab {{ n.gueltig_ab|date:"d.m.Y" }}{% else %}{{ n.gueltig_ab|date:"d.m.Y" }} – {{ n.gueltig_bis|date:"d.m.Y"|default:"unbefristet" }}{% endif %}</td>
+  <td data-label="Datei">{% if n.datei %}<a href="{% url 'qualifikationen:meine_datei' n.pk %}"><i class="bi bi-download"></i> {{ n.dateiname }}</a>{% else %}–{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted">Keine Nachweise.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Nachweis {{ n.nummer|default:"Entwurf" }}{% endblock %}
+{% block content %}
+{% include "qualifikationen/_kopf.html" with ueberschrift="Qualifikationsnachweis" %}
+<div class="card mb-3"><div class="card-header py-2 d-flex flex-wrap gap-2 align-items-center">
+  <strong>{{ n.nummer|default:"Entwurf" }}</strong> · {{ n.get_art_display }}
+  {% if n.ist_freigegeben %}<span class="badge text-bg-success">freigegeben</span>{% else %}<span class="badge text-bg-secondary">Entwurf</span>{% endif %}
+  <div class="ms-auto d-flex flex-wrap gap-2">
+  {% if not n.ist_freigegeben %}
+    {% if r.aendern %}<a class="btn btn-sm btn-outline-secondary py-0" href="{% url 'qualifikationen:nachweis_bearbeiten' n.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}
+    {% if r.freigeben %}<form method="post" action="{% url 'qualifikationen:nachweis_freigeben' n.pk %}">{% csrf_token %}<button class="btn btn-sm btn-primary py-0"><i class="bi bi-check2-circle"></i> Freigeben</button></form>{% endif %}
+    {% if r.loeschen %}<form method="post" action="{% url 'qualifikationen:nachweis_loeschen' n.pk %}" onsubmit="return confirm('Entwurf löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger py-0"><i class="bi bi-trash"></i> Löschen</button></form>{% endif %}
+  {% elif r.freigeben and n.art != "WIDERRUF" and not folge_freigegeben %}
+    <form method="post" action="{% url 'qualifikationen:nachweis_korrektur' n.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary py-0"><i class="bi bi-pencil-square"></i> Korrektur</button></form>
+    <form method="post" action="{% url 'qualifikationen:nachweis_widerruf' n.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger py-0"><i class="bi bi-x-octagon"></i> Widerruf</button></form>
+  {% endif %}
+  </div></div>
+<div class="card-body small"><dl class="row mb-0">
+  <dt class="col-sm-3">Mitarbeiter</dt><dd class="col-sm-9"><a href="{% url 'qualifikationen:mitarbeiter' n.mitarbeiter_id %}">{{ n.mitarbeiter.name }}</a> ({{ n.mitarbeiter.personalnummer }})</dd>
+  <dt class="col-sm-3">Qualifikation</dt><dd class="col-sm-9">{{ n.qualifikation.bezeichnung }} <span class="text-muted">{{ n.qualifikation.get_art_display }}</span></dd>
+  {% if n.korrektur_von %}<dt class="col-sm-3">Betrifft</dt><dd class="col-sm-9"><a href="{% url 'qualifikationen:nachweis' n.korrektur_von_id %}">{{ n.korrektur_von.nummer }}</a></dd>{% endif %}
+  {% if n.art == "WIDERRUF" %}<dt class="col-sm-3">Widerruf wirksam ab</dt><dd class="col-sm-9">{{ n.gueltig_ab|date:"d.m.Y" }}</dd>
+  {% else %}<dt class="col-sm-3">Erworben am</dt><dd class="col-sm-9">{{ n.erworben_am|date:"d.m.Y" }}</dd>
+  <dt class="col-sm-3">Gültig</dt><dd class="col-sm-9">ab {{ n.gueltig_ab|date:"d.m.Y" }} {% if n.gueltig_bis %}bis {{ n.gueltig_bis|date:"d.m.Y" }}{% else %}unbefristet{% endif %}</dd>{% endif %}
+  <dt class="col-sm-3">Quelle / Beleg</dt><dd class="col-sm-9">{{ n.get_quelle_display }}{% if n.quelle_text %}: {{ n.quelle_text }}{% endif %}{% if n.schulung %} · <a href="{% url 'qualifikationen:schulung' n.schulung_id %}">{{ n.schulung.nummer }}</a>{% endif %}</dd>
+  {% if n.bemerkung %}<dt class="col-sm-3">Bemerkung</dt><dd class="col-sm-9">{{ n.bemerkung }}</dd>{% endif %}
+  {% if n.datei %}<dt class="col-sm-3">Datei</dt><dd class="col-sm-9"><a href="{% url 'qualifikationen:nachweis_datei' n.pk %}"><i class="bi bi-download"></i> {{ n.dateiname }}</a> <span class="text-muted">SHA-256 {{ n.sha256 }}</span></dd>{% endif %}
+  <dt class="col-sm-3">Erfasst</dt><dd class="col-sm-9">{{ n.erstellt_am|date:"d.m.Y H:i" }} {{ n.erstellt_von|default:"" }}</dd>
+  {% if n.ist_freigegeben %}<dt class="col-sm-3">Freigegeben</dt><dd class="col-sm-9">{{ n.freigegeben_am|date:"d.m.Y H:i" }} {{ n.freigegeben_von|default:"System" }}</dd>
+  <dt class="col-sm-3">Prüfsumme</dt><dd class="col-sm-9"><code>{{ n.pruefsumme|truncatechars:20 }}</code> {% if pruefsumme_ok %}<span class="badge text-bg-success">geprüft</span>{% else %}<span class="badge text-bg-danger">abweichend</span>{% endif %}</dd>{% endif %}
+</dl></div></div>
+{% if folge %}<div class="card mb-3"><div class="card-header py-2">Korrekturen und Widerrufe</div><ul class="list-group list-group-flush small">
+{% for f in folge %}<li class="list-group-item"><a href="{% url 'qualifikationen:nachweis' f.pk %}">{{ f.nummer|default:"Entwurf" }}</a> {{ f.get_art_display }} – {{ f.quelle_text }}{% if f.ist_freigegeben %} (freigegeben {{ f.freigegeben_am|date:"d.m.Y" }}){% endif %}</li>{% endfor %}
+</ul></div>{% endif %}
+{% endblock %}

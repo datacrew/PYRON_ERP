@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Verlängerungsplanung{% endblock %}
+{% block content %}
+{% include "qualifikationen/_kopf.html" with ueberschrift="Fristen und Verlängerungsplanung" %}
+<form class="row g-2 align-items-end mb-2" method="get">
+  <div class="col-auto"><label class="form-label small mb-1" for="id_tage">Vorlauf (Tage)</label>{{ form.tage }}</div>
+  <div class="col-auto"><label class="form-label small mb-1" for="id_qualifikation">Qualifikation</label>{{ form.qualifikation }}</div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Anzeigen</button></div>
+</form>
+<p class="small text-muted">Nachweise aktiver Mitarbeiter, die {% if tage %}in den nächsten {{ tage }} Tagen{% else %}innerhalb des Vorlaufs der jeweiligen Qualifikation{% endif %} ablaufen oder bereits abgelaufen sind (ohne neueren gültigen Nachweis).{% if r.anlegen %} Über „Schulung planen“ werden alle markierten Personen einer Qualifikation in eine neue Schulung übernommen.{% endif %}</p>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Gültig bis</th><th>Status</th><th>Mitarbeiter</th><th>Qualifikation</th><th>Nachweis</th><th>Geplant</th>{% if r.anlegen %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for e in eintraege %}
+    <tr{% if e.code == "ABGELAUFEN" %} class="table-danger"{% endif %}><td data-label="Gültig bis">{{ e.bis|date:"d.m.Y" }}</td>
+      <td data-label="Status">{% include "qualifikationen/_status.html" with z=e %} {% if e.tage >= 0 %}noch {{ e.tage }} Tag{{ e.tage|pluralize:"e" }}{% else %}seit {{ e.tage_abs }} Tag{{ e.tage_abs|pluralize:"en" }}{% endif %}</td>
+      <td data-label="Mitarbeiter"><a href="{% url 'qualifikationen:mitarbeiter' e.ma.pk %}">{{ e.ma.nachname }}, {{ e.ma.vorname }}</a></td>
+      <td data-label="Qualifikation">{{ e.qualifikation.bezeichnung }}</td>
+      <td data-label="Nachweis"><a href="{% url 'qualifikationen:nachweis' e.nachweis.pk %}">{{ e.nachweis.nummer }}</a></td>
+      <td data-label="Geplant">{% if e.geplant %}<i class="bi bi-calendar-check text-primary"></i> {{ e.geplant|date:"d.m.Y" }}{% else %}–{% endif %}</td>
+      {% if r.anlegen %}<td>{% if not e.geplant %}<a class="btn btn-sm btn-outline-primary py-0" href="{% url 'qualifikationen:schulung_neu' %}?qualifikation={{ e.qualifikation.pk }}&mitarbeiter={% for x in eintraege %}{% if x.qualifikation.pk == e.qualifikation.pk and not x.geplant %}{{ x.ma.pk }},{% endif %}{% endfor %}">Schulung planen</a>{% endif %}</td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">Keine ablaufenden oder abgelaufenen Nachweise.</td></tr>{% endfor %}
+  </tbody></table>
+{% endblock %}

@@ -1,0 +1,17 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0"><i class="bi bi-mortarboard"></i> {{ ueberschrift|default:"Qualifikationen" }}</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'qualifikationen:index' %}"><i class="bi bi-grid-3x3"></i> Matrix</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'qualifikationen:abdeckung' %}"><i class="bi bi-diagram-3"></i> Abdeckung</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'qualifikationen:fristen' %}"><i class="bi bi-calendar-event"></i> Fristen</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'qualifikationen:nachweise' %}"><i class="bi bi-patch-check"></i> Nachweise</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'qualifikationen:schulungen' %}"><i class="bi bi-easel"></i> Schulungen</a>
+    <div class="dropdown"><button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" type="button"><i class="bi bi-sliders"></i> Grunddaten</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{% url 'qualifikationen:katalog_liste' %}">Qualifikationskatalog</a></li>
+        <li><a class="dropdown-item" href="{% url 'qualifikationen:anforderungen_liste' %}">Anforderungen je Arbeitsplatz</a></li>
+      </ul></div>
+    {% if r.freigeben %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'qualifikationen:protokoll' %}"><i class="bi bi-shield-lock"></i> Protokoll</a>{% endif %}
+    {% if r.anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'qualifikationen:nachweis_neu' %}"><i class="bi bi-plus-lg"></i> Nachweis</a>{% endif %}
+  </div>
+</div>

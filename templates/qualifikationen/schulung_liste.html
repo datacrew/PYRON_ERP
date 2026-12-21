@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Teilnehmerliste {{ s.nummer }}</title>
+<style>body{font-family:sans-serif;font-size:11pt;margin:2cm}table{width:100%;border-collapse:collapse}td,th{border:1px solid #444;padding:6px 8px;text-align:left}td.u{height:28px;width:35%}h1{font-size:15pt}.k{color:#555;font-size:9pt}@media print{.np{display:none}}</style></head>
+<body>
+<p class="np"><button onclick="window.print()">Drucken</button></p>
+<h1>{% if s.qualifikation.art == "UNTERWEISUNG" %}Unterweisungsnachweis{% else %}Teilnehmerliste{% endif %} {{ s.nummer }}</h1>
+<p><strong>{{ s.titel }}</strong> ({{ s.qualifikation.bezeichnung }})<br>
+Termin: {{ s.termin|date:"d.m.Y" }}{% if s.dauer_stunden %} · Dauer {{ s.dauer_stunden|floatformat:"-2" }} h{% endif %}{% if s.ort %} · Ort: {{ s.ort }}{% endif %}<br>
+Referent/in bzw. Unterweisende/r: {{ s.referent|default:"________________________" }}</p>
+<p><strong>Inhalt / Themen:</strong><br>{{ s.inhalt|default:"–"|linebreaksbr }}</p>
+<table><thead><tr><th>Personalnr.</th><th>Name</th><th>Unterschrift (Inhalt verstanden)</th></tr></thead><tbody>
+{% for t in teilnahmen %}<tr><td>{{ t.mitarbeiter.personalnummer }}</td><td>{{ t.mitarbeiter.nachname }}, {{ t.mitarbeiter.vorname }}</td><td class="u"></td></tr>{% endfor %}
+{% for i in "1234" %}<tr><td>&nbsp;</td><td></td><td class="u"></td></tr>{% endfor %}
+</tbody></table>
+<p style="margin-top:2em">Ort, Datum: ____________________ &nbsp; Unterschrift Referent/in: ____________________</p>
+<p class="k">Die unterschriebene Liste bitte aufbewahren; das Ergebnis wird beim Abschluss der Schulung im ERP dokumentiert.</p>
+</body></html>

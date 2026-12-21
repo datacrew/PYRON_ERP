@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Qualifikationen {{ ma.name }}{% endblock %}
+{% block content %}
+{% include "qualifikationen/_kopf.html" with ueberschrift="Qualifikationen" %}
+<h2 class="h5">{{ ma.nachname }}, {{ ma.vorname }} <span class="text-muted small">{{ ma.personalnummer }}</span>{% if not ma.aktiv %} <span class="badge text-bg-secondary">inaktiv</span>{% endif %}</h2>
+<div class="card mb-3"><div class="card-header py-2 d-flex">Aktueller Stand{% if r.anlegen %}<a class="btn btn-sm btn-outline-primary py-0 ms-auto" href="{% url 'qualifikationen:nachweis_neu' %}?mitarbeiter={{ ma.pk }}"><i class="bi bi-plus-lg"></i> Nachweis</a>{% endif %}</div>
+<table class="table table-sm mb-0 tabelle-karten"><thead><tr><th>Qualifikation</th><th>Status</th><th>Gültig ab</th><th>Gültig bis</th><th>Nachweis</th></tr></thead><tbody>
+{% for z in status %}<tr><td data-label="Qualifikation">{{ z.qualifikation.bezeichnung }} <span class="text-muted small">{{ z.qualifikation.get_art_display }}</span></td>
+  <td data-label="Status">{% include "qualifikationen/_status.html" %} {{ z.text }}</td>
+  <td data-label="Gültig ab">{{ z.ab|date:"d.m.Y"|default:"–" }}</td><td data-label="Gültig bis">{{ z.bis|date:"d.m.Y"|default:"unbefristet" }}</td>
+  <td data-label="Nachweis">{% if z.nachweis %}<a href="{% url 'qualifikationen:nachweis' z.nachweis.pk %}">{{ z.nachweis.nummer }}</a>{% else %}–{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted">Keine freigegebenen Nachweise.</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="card mb-3"><div class="card-header py-2">Alle Nachweise (Historie, unveränderlich)</div>
+<table class="table table-sm mb-0 small tabelle-karten"><thead><tr><th>Nummer</th><th>Qualifikation</th><th>Art</th><th>Gültig ab</th><th>Gültig bis</th><th>Quelle</th><th>Status</th></tr></thead><tbody>
+{% for n in nachweise %}<tr{% if n.pk in ersetzt %} class="text-decoration-line-through text-muted"{% endif %}><td data-label="Nummer"><a href="{% url 'qualifikationen:nachweis' n.pk %}">{{ n.nummer|default:"Entwurf" }}</a></td>
+  <td data-label="Qualifikation">{{ n.qualifikation.bezeichnung }}</td><td data-label="Art">{{ n.get_art_display }}{% if n.korrektur_von %} zu {{ n.korrektur_von.nummer }}{% endif %}</td>
+  <td data-label="Gültig ab">{{ n.gueltig_ab|date:"d.m.Y" }}</td><td data-label="Gültig bis">{% if n.art == "WIDERRUF" %}–{% else %}{{ n.gueltig_bis|date:"d.m.Y"|default:"unbefristet" }}{% endif %}</td>
+  <td data-label="Quelle">{{ n.get_quelle_display }}{% if n.quelle_text %}: {{ n.quelle_text }}{% endif %}</td>
+  <td data-label="Status">{% if n.ist_freigegeben %}<span class="badge text-bg-success">freigegeben</span>{% else %}<span class="badge text-bg-secondary">Entwurf</span>{% endif %}{% if n.pk in ersetzt %} <span class="badge text-bg-light border">ersetzt</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-muted">Keine Nachweise.</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="card mb-3"><div class="card-header py-2">Schulungen und Unterweisungen</div>
+<table class="table table-sm mb-0 small tabelle-karten"><thead><tr><th>Termin</th><th>Schulung</th><th>Status</th><th>Ergebnis</th></tr></thead><tbody>
+{% for t in teilnahmen %}<tr><td data-label="Termin">{{ t.schulung.termin|date:"d.m.Y" }}</td><td data-label="Schulung"><a href="{% url 'qualifikationen:schulung' t.schulung.pk %}">{{ t.schulung.nummer }}</a> {{ t.schulung.titel }}</td>
+  <td data-label="Status">{{ t.schulung.get_status_display }}</td><td data-label="Ergebnis">{{ t.get_ergebnis_display }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-muted">Keine Teilnahmen.</td></tr>{% endfor %}
+</tbody></table></div>
+{% if r.freigeben %}<a class="small" href="{% url 'qualifikationen:protokoll' %}?mitarbeiter={{ ma.pk }}"><i class="bi bi-shield-lock"></i> Protokoll zu dieser Person</a>{% endif %}
+{% endblock %}

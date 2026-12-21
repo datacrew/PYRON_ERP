@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ titel }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-patch-check"></i> {{ titel }}</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% if n.pk %}{% url 'qualifikationen:nachweis' n.pk %}{% else %}{% url 'qualifikationen:nachweise' %}{% endif %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+{% if n.korrektur_von_id %}<div class="alert alert-info py-2 small">{{ n.get_art_display }} zu {{ n.korrektur_von.nummer }} (gültig ab {{ n.korrektur_von.gueltig_ab|date:"d.m.Y" }}{% if n.korrektur_von.gueltig_bis %} bis {{ n.korrektur_von.gueltig_bis|date:"d.m.Y" }}{% endif %}). Der bisherige Nachweis bleibt unverändert gespeichert; {% if n.art == "WIDERRUF" %}seine Gültigkeit endet mit der Freigabe am Tag vor „Widerruf wirksam ab“.{% else %}er wird mit der Freigabe dieser Korrektur ersetzt.{% endif %}</div>{% endif %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}
+    {% if n.dateiname %}<p class="small mb-0">Hinterlegte Datei: {{ n.dateiname }} <span class="text-muted">(SHA-256 {{ n.sha256|truncatechars:17 }})</span></p>{% endif %}</div></div>
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-outline-secondary" name="speichern" value="1"><i class="bi bi-save"></i> Als Entwurf speichern</button>
+    {% if r.freigeben %}<button class="btn btn-primary" name="freigeben" value="1"><i class="bi bi-check2-circle"></i> Speichern und freigeben</button>{% endif %}
+  </div>
+  <p class="form-text mt-2">Bleibt „Gültig bis“ leer, wird die Standard-Gültigkeit der Qualifikation eingesetzt (unbefristet, wenn dort keine hinterlegt ist). Ein freigegebener Nachweis erhält eine Nummer und ist danach unveränderlich (Datenbank-Trigger mit Prüfsumme); Fehler werden über „Korrektur“, ein Entzug über „Widerruf“ erfasst.</p>
+</form>
+{% endblock %}
