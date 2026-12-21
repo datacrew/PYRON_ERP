@@ -955,7 +955,7 @@ Neue App `apps/engpassradar` (Menü **Engpassradar**); Details und Entwickleranl
   Entwürfe nur mit Freigabeprüfung, Verantwortlichkeit nur über Ersteller/Freigebende/Vertriebszuständige,
   Schichtbuch und Prüfmittel nicht ausgewertet, max. 500 Aufträge, keine Benachrichtigung/Export/REST-API
 
-### P6 / B1 – KI-Anbieteranbindung (**umgesetzt** auf Branch `feature/ki-anbieter`)
+### P6 / B1 – KI-Anbieteranbindung (**umgesetzt** auf Branch `feature/ki-anbieter`, PR #48)
 
 Neue App `apps/ki` (Menü **KI-Anbindung**); Details und Entwickleranleitung in [KI.md](KI.md), Betrieb in
 `deploy/INSTALLATION.md` Abschnitt 52, Hilfe `hilfe/ki.md`. Grundlage für B2 (Assistent), B3 (Belegextraktion)
