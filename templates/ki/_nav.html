@@ -1,0 +1,5 @@
+<ul class="nav nav-tabs small mb-3">
+  <li class="nav-item"><a class="nav-link {% if aktiv == 'anbieter' %}active{% endif %}" href="{% url 'ki:index' %}">Anbieter &amp; Freigaben</a></li>
+  <li class="nav-item"><a class="nav-link {% if aktiv == 'protokoll' %}active{% endif %}" href="{% url 'ki:protokoll' %}">Übermittlungsprotokoll</a></li>
+</ul>
+{% if not ki_eingeschaltet %}<div class="alert alert-warning py-2 small"><i class="bi bi-power"></i> Die KI-Anbindung ist systemweit abgeschaltet (<code>ERP_KI_AKTIV=0</code>). Es werden keine Daten an KI-Dienste übermittelt; alle übrigen ERP-Funktionen arbeiten normal.</div>{% endif %}

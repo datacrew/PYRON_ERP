@@ -16,7 +16,8 @@ L, A, AE, F, D = AKTION_CODES  # lesen, anlegen, aendern, freigeben, loeschen
 ALLE = AKTION_CODES
 
 # Sonderschlüssel: "*" = alle Module, "*-verwaltung" = alle außer Verwaltung, Lohndaten (akkord) und
-# personenbezogenen Zeitdaten (zeitdaten) sowie Umsatzsteuer-Meldungen (ustva, nur Buchhaltung/Leitung)
+# personenbezogenen Zeitdaten (zeitdaten), Umsatzsteuer-Meldungen (ustva, nur Buchhaltung/Leitung) und
+# KI-Anbindung (ki: Einrichtung und Übermittlungsprotokoll mit Benutzernamen – Administrator, Leitung lesend)
 PROFILE = {
     "Administrator": ("Vollzugriff auf alle Module inkl. Verwaltung von Benutzern, Gruppen und Rechten",
                       {"*": ALLE}),
@@ -122,7 +123,7 @@ def standardrechte(name, modul_codes):
     if "*" in vorgabe:
         rechte = {code: list(vorgabe["*"]) for code in modul_codes}
     elif "*-verwaltung" in vorgabe:
-        rechte = {code: list(vorgabe["*-verwaltung"]) for code in modul_codes if code not in ("verwaltung", "akkord", "zeitdaten", "ustva")}
+        rechte = {code: list(vorgabe["*-verwaltung"]) for code in modul_codes if code not in ("verwaltung", "akkord", "zeitdaten", "ustva", "ki")}
     rechte.update({code: list(akt) for code, akt in vorgabe.items() if not code.startswith("*")})
     return {code: akt for code, akt in rechte.items() if code in modul_codes}
 

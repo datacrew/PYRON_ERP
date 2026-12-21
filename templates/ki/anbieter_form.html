@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}KI-Anbieter{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 m-0">{% if anbieter.pk %}KI-Anbieter: {{ anbieter.name }}{% else %}KI-Anbieter anlegen{% endif %}</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'ki:index' %}"><i class="bi bi-arrow-left"></i> Zur Liste</a>
+</div>
+{% if anbieter.pk and anbieter.aktiv %}<div class="alert alert-info py-2 small">Dieser Anbieter ist freigegeben. Änderungen an den Verbindungsdaten (Art, Adresse, Modell, Schlüssel, Verarbeitungsort) nehmen die Freigabe zurück – danach erneut testen und freigeben.</div>{% endif %}
+<form method="post" autocomplete="off">{% csrf_token %}
+{% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+{% for titel, hinweis, felder, eingeklappt in gruppen %}
+{% if eingeklappt %}<details class="card mb-3"><summary class="card-header bg-white fw-semibold">{{ titel }}</summary>{% else %}<div class="card mb-3"><div class="card-header bg-white fw-semibold">{{ titel }}</div>{% endif %}
+  <div class="card-body">{% if hinweis %}<p class="small text-muted">{{ hinweis }}</p>{% endif %}
+  <div class="row g-3">{% for feld in felder %}
+    {% if feld.name == "datenkategorien" %}
+    <div class="col-12"><div class="form-label small mb-1">{{ feld.label }}</div>
+      <div class="row g-1">{% for k in kategorien %}<div class="col-md-6"><div class="form-check">
+        <input class="form-check-input" type="checkbox" name="datenkategorien" value="{{ k.code }}" id="kat_{{ k.code }}" {% if k.code in feld.value %}checked{% endif %}>
+        <label class="form-check-label small" for="kat_{{ k.code }}">{{ k.name }}{% if k.personenbezogen %} <span class="badge text-bg-light border">personenbezogen</span>{% endif %}{% if k.nur_lokal %} <span class="badge text-bg-light border">nur lokal</span>{% endif %}{% if k.nicht_vertrauenswuerdig %} <span class="badge text-bg-light border">externe Inhalte</span>{% endif %}<br><span class="text-muted">{{ k.beschreibung }}</span></label></div></div>{% endfor %}</div>
+      <div class="form-text">{{ feld.help_text }}</div>{% for e in feld.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% elif feld.widget_type == "checkbox" %}
+    <div class="col-sm-6 col-lg-4 d-flex align-items-end"><div class="form-check">{{ feld }} <label class="form-check-label" for="{{ feld.id_for_label }}">{{ feld.label }}</label>{% if feld.help_text %}<div class="form-text">{{ feld.help_text }}</div>{% endif %}{% for e in feld.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div></div>
+    {% else %}
+    <div class="{% if feld.name == 'datenschutz_hinweis' %}col-12{% else %}col-sm-6 col-lg-4{% endif %}"><label class="form-label small mb-1" for="{{ feld.id_for_label }}">{{ feld.label }}{% if feld.field.required %} *{% endif %}</label>{{ feld }}
+      {% if feld.help_text %}<div class="form-text">{{ feld.help_text }}</div>{% endif %}{% for e in feld.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% endif %}{% endfor %}</div></div>
+{% if eingeklappt %}</details>{% else %}</div>{% endif %}
+{% endfor %}
+<button class="btn btn-primary"><i class="bi bi-save"></i> Speichern</button>
+</form>
+{% endblock %}

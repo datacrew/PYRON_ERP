@@ -19,3 +19,14 @@ class KiConfig(AppConfig):
     label = "ki"
     verbose_name = "KI-Anbindung"
     default_auto_field = "django.db.models.BigAutoField"
+    erp_modul = {
+        "code": "ki",
+        "name": "KI-Anbindung",
+        "beschreibung": "Optionale KI-Dienste (Ollama lokal, OpenAI, Azure OpenAI): Anbieter einrichten, testen, "
+                        "freigeben und deaktivieren; Freigabe der Datenkategorien je Anbieter und "
+                        "Übermittlungsprotokoll ohne Inhalte",
+        "icon": "bi-robot",
+        "reihenfolge": 89,
+        "url_name": "ki:index",
+        "geplant": [],
+    }

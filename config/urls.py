@@ -51,6 +51,7 @@ urlpatterns = [
     path("hallenmonitor/", include("apps.hallenmonitor.urls")),
     path("schichtbuch/", include("apps.schichtbuch.urls")),
     path("engpassradar/", include("apps.engpassradar.urls")),
+    path("ki/", include("apps.ki.urls")),
     path("fibu/sepa/", include("apps.fibu_sepa.urls")),
     path("fibu/", include("apps.fibu.urls")),
     path("vertrieb/", include("apps.vertrieb.urls")),
