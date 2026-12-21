@@ -974,7 +974,7 @@ und B4 (Prognose-Erklärungen).
 - offen/Grenzen: keine Anwenderfunktion (B2–B4), kein Streaming, keine Embeddings/RAG, keine REST-API, nur gegen
   Attrappen getestet, keine Kostenerfassung, Azure nur per API-Schlüssel, keine Löschfrist für das Protokoll
 
-### P6 / B2 – Lesender ERP-KI-Assistent (**umgesetzt** auf Branch `feature/b2-ki-assistent`)
+### P6 / B2 – Lesender ERP-KI-Assistent (**umgesetzt** auf Branch `feature/b2-ki-assistent`, PR #49)
 
 Neue App `apps/assistent` (Menü **KI-Assistent**); Umfang laut `docs/Feature_Agenda_P6.md`, Abschnitt B2. Details in
 [KI.md](KI.md) („KI-Assistent (B2)“), Betrieb in `deploy/INSTALLATION.md` Abschnitt 53, Hilfe `hilfe/assistent.md`.
