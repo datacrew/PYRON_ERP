@@ -74,6 +74,9 @@ NUMMERNKREISE = [
     ("SCHULUNG", "Schulungen und Unterweisungen", "SCH-", True, 5),
     # Schicht- und Personalplanung (P6 Feature C3)
     ("SCHICHTPLAN", "Schichtpläne", "SP-", True, 5),
+    # Lohnvorbereitung und externe Übergabe (P6 Feature C4)
+    ("LOHNPERIODE", "Lohnperioden", "LP-", True, 5),
+    ("LOHNUEBERGABE", "Lohnübergaben", "LU-", True, 5),
 ]
 
 
