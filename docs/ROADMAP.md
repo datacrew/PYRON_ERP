@@ -1065,6 +1065,35 @@ aus `apps/zeiterfassung` und – falls installiert – Pflichtqualifikationen au
   Tarifabweichungen und Ausnahmen §§ 10–15 ArbZG, kein Jugend-/Mutterschutz, ein Tausch je Einsatz, Plan höchstens
   62 Tage, keine Zuschlags-/Lohnberechnung (C4), keine REST-API; Betriebsrat/DSFA vor Produktivbetrieb
 
+### P6 / C4 – Lohnvorbereitung und externe Übergabe (**umgesetzt** auf Branch `feature/lohnvorbereitung`, PR #XX)
+
+Neue App `apps/lohnvorbereitung` (Menü **Lohnvorbereitung**); Umfang laut `docs/Feature_Agenda_P6.md`, Abschnitt C4.
+Datenmodell in [DATENMODELL.md](DATENMODELL.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 57, Hilfe
+`hilfe/lohnvorbereitung.md`. Nutzt Vertragsstände aus `apps/personal` (C1), Anwesenheiten/Betriebsvereinbarung/Feiertage
+aus `apps/zeiterfassung` bzw. `apps/produktion`, die Akkordauswertung der Produktion und genehmigte Abwesenheiten aus
+`apps/schichtplanung` (C3). **Keine Lohnabrechnung** (keine Lohnsteuer, keine Sozialversicherung, kein Netto).
+
+- ✅ Lohnperiode je Monat (Nummernkreis LP-) mit Ablauf anlegen → ermitteln → Prüfung abschließen → freigeben;
+  Vier-Augen-Prinzip (Freigebende ≠ Ermittelnde/Prüfende); SHA-256-Prüfsumme und DB-Trigger nach Freigabe
+- ✅ Bewegungen je Person und Lohnart: Arbeitsstunden (abgeschlossene Anwesenheiten), Nacht- (23–6 Uhr), Sonntags- und
+  Feiertagszuschläge minutengenau, Akkordmehrverdienst, Monatsgehalt anteilig, Fehlzeiten in Tagen, manuelle
+  Prämien/Zulagen; je Person nachvollziehbar mit Quelle, Satz, Erläuterung und Stunden je Tag
+- ✅ Mindestlohnprüfung mit zeitlich gültigen, freigegebenen Regelständen (tageweise; 13 gesetzliche Sätze 2015–2027,
+  Quelle BMAS/MiLoV5, BGBl. 2025 I Nr. 268); neue Sätze als Entwurf mit Vier-Augen-Freigabe, rückwirkende Sätze für
+  freigegebene Perioden gesperrt; Akkord-Stundenverdienst gegen tatsächliche Akkordstunden mit sichtbarer Differenz
+- ✅ Lohnarten mit fachlich freigegebener Anrechenbarkeitsregel je Zulagenart (Nachtzuschlag nie anrechenbar,
+  DB-Constraint); Regeländerung hebt die Freigabe auf; Positionen speichern die Regel als Momentaufnahme
+- ✅ Korrekturen über Korrekturversionen (V2, V3 …) mit Begründung und Differenzanzeige; Vorversion bleibt erhalten und
+  wird erst bei Freigabe der Korrektur „ersetzt"; Abgleich freigegebener Perioden mit aktuellen Quelldaten
+- ✅ Konfigurierbare Exportprofile (CSV, DATEV-LODAS-ähnlich, nicht zertifiziert); Übergabedaten werden vor dem Export
+  angezeigt und explizit freigegeben; Exportdatei unveränderlich archiviert (Nummernkreis LU-, SHA-256)
+- ✅ Unveränderliches Lohnprotokoll mit Hash-Kette; 6 neue Pflicht-Trigger (`erp_pruefen`: 99, inkl. Prüfung der
+  Exportdateien); Recht `lohnvorbereitung` nicht in „Nur Lesen", kein Audit-Log-Klartext, nur lokale KI; 31 Tests
+- offen/Grenzen: keine Lohnabrechnung, keine Meldungen, keine Steuerfreiheit § 3b EStG, keine Branchen-/Tarifmindestlöhne
+  und Arbeitszeitkonten (§ 2 Abs. 2 MiLoG); Zeiterfassung ohne eigene Freigabe (abgeschlossene Anwesenheiten gelten als
+  freigegeben); LODAS-Format und Lohnartennummern mit dem Lohnbüro abzustimmen; keine direkte Übermittlung, keine
+  REST-API; fachliche Abnahme durch Lohnbüro/Fachberatung vor Produktivbetrieb
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

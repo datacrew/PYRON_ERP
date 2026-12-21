@@ -389,6 +389,19 @@ das Modul enthält bewusst keine Auswertungen je Person.
 
 **Abhängigkeit:** C1 und C3 abgeschlossen.
 
+**Status:** umgesetzt auf Branch `feature/lohnvorbereitung`, PR #XX (App `apps/lohnvorbereitung`, siehe
+`docs/ROADMAP.md` und `deploy/INSTALLATION.md` Abschnitt 57). Abhängigkeiten geprüft: C1 (Personalakte), C2 und C3
+(Schichtplanung mit Abwesenheiten) sind in `main`. Die offenen Punkte „Vor Umsetzung klären" sind mit Defaults gelöst,
+die der Betrieb vor dem Produktivbetrieb mit dem Lohnbüro bestätigen muss: **Zielsystem/Format** – konfigurierbare
+Exportprofile CSV und DATEV-LODAS-ähnlich (nicht zertifiziert), Lohnartennummern 100–500 und Bearbeitungsschlüssel
+1/2/4 als Vorschlag; **Abnahme** – das Modul kennzeichnet sich als Vorbereitung, nicht als Lohnabrechnung, eine
+fachliche Abnahme durch das Lohnbüro ist Voraussetzung; **Zulagenarten** – Stunden, Gehalt und Akkord anrechenbar,
+Nachtzuschlag nie, Sonn-/Feiertagszuschläge und Prämien standardmäßig nicht (änderbar nur mit erneuter fachlicher
+Regelfreigabe). Weitere Defaults: Die Zeiterfassung hat keine eigene Freigabe – abgeschlossene Anwesenheiten gelten als
+freigegeben, offene werden gemeldet; Nachtzeit 23–6 Uhr, Feiertag hat Vorrang vor Sonntag; Fehlzeiten in Tagen Mo–Fr
+ohne Feiertage; Gehaltsempfänger ohne Zeiterfassung mit Wochenstunden × 13/3. **C4 ist keine vollständige
+Lohnabrechnung.**
+
 ---
 
 ### C5 – Eigene Lohn- und Gehaltsabrechnung (separates Großprojekt)
