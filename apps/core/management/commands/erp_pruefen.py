@@ -115,6 +115,10 @@ PFLICHT_TRIGGER = {
     # P6 B3: MCP-Protokoll unveränderlich, MCP-Zugänge nie löschbar und nach Widerruf unveränderlich
     "mcp_protokoll_unveraenderlich": "mcp_mcpprotokoll",
     "mcp_zugang_widerruf_endgueltig": "mcp_mcpzugang",
+    # P6 A5: Materialbereitstellung – quittierte/stornierte Listen und Positionen fest, Journal unveränderlich
+    "mb_liste_gobd": "materialbereitstellung_bereitstellliste",
+    "mb_position_gobd": "materialbereitstellung_bereitstellposition",
+    "mb_buchung_unveraenderlich": "materialbereitstellung_bereitstellbuchung",
 }
 
 
