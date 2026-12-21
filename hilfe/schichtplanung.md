@@ -12,7 +12,7 @@ Sie finden das Modul im Menü unter **[Schichtplanung](url:schichtplanung:index)
 
 ## Grunddaten
 
-Die **Schichten** (Früh, Spät, Nacht mit Beginn und Ende) stammen aus dem [Schichtübergabebuch](url:schichtbuch:schichten), die **Linien** und ihre Arbeitsplätze aus dem [Hallenmonitor](url:hallenmonitor:linien). Feiertage kommen aus dem gesetzlichen Kalender (`ERP_FEIERTAGE_LAND`) und dem Betriebskalender der Produktion; Tage der Betriebsruhe gelten als arbeitsfrei.
+Die **Schichten** (Früh, Spät, Nacht mit Beginn und Ende) stammen aus dem [Schichtübergabebuch](url:schichtbuch:schichten_liste), die **Linien** und ihre Arbeitsplätze aus dem [Hallenmonitor](url:hallenmonitor:linien_liste). Feiertage kommen aus dem gesetzlichen Kalender (`ERP_FEIERTAGE_LAND`) und dem Betriebskalender der Produktion; Tage der Betriebsruhe gelten als arbeitsfrei.
 
 Unter *Grunddaten* pflegen Sie:
 
