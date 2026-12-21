@@ -28,6 +28,10 @@ class Datenkategorie:
 # Interne Kategorie des Verbindungstests: feste Prüfanfrage ohne ERP-Daten, immer erlaubt, nicht konfigurierbar.
 TEST = "TEST"
 
+# Codes als Konstanten für Aufrufer (z. B. ``kategorien=[K.HILFE]``)
+HILFE, ARTIKEL, PRODUKTION, LAGER = "HILFE", "ARTIKEL", "PRODUKTION", "LAGER"
+BELEGE, PARTNER, FINANZEN, PERSONAL, DOKUMENTE = "BELEGE", "PARTNER", "FINANZEN", "PERSONAL", "DOKUMENTE"
+
 KATEGORIEN = [
     Datenkategorie("HILFE", "Hilfetexte & Dokumentation",
                    "Inhalte der ERP-Hilfe und Bedienungsanleitungen – keine Geschäftsdaten."),
