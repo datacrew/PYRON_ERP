@@ -1018,7 +1018,7 @@ Neue App `apps/personal` (Menü **Personal**, Mitarbeiterbereich **Meine Persona
   festzulegen (Vorschlag in INSTALLATION §54); keine Anonymisierung/Löschung ganzer Akten, keine Anträge im
   Mitarbeiterbereich, kein Nachtlauf für den Abgleich künftiger Stände, keine REST-API, keine Lohnabrechnung
 
-### P6 / C2 – Qualifikationsmatrix und Unterweisungen (**umgesetzt** auf Branch `feature/qualifikationen`)
+### P6 / C2 – Qualifikationsmatrix und Unterweisungen (**umgesetzt** auf Branch `feature/qualifikationen`, PR #51)
 
 Neue App `apps/qualifikationen` (Menü **Qualifikationen**, Mitarbeiterbereich **Meine Qualifikationen**);
 Umfang laut `docs/Feature_Agenda_P6.md`, Abschnitt C2. Datenmodell in [DATENMODELL.md](DATENMODELL.md), Betrieb in

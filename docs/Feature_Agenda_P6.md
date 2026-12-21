@@ -303,7 +303,7 @@ unveränderliche Protokollierung und einen Vorschlag für das Löschkonzept (INS
 
 **Abhängigkeit:** C1 abgeschlossen; bestehende Instandhaltungs- und Prüfmittelfunktionen vorab prüfen.
 
-**Status:** umgesetzt auf Branch `feature/qualifikationen` (App `apps/qualifikationen`, siehe `docs/ROADMAP.md` und
+**Status:** umgesetzt auf Branch `feature/qualifikationen`, PR #51 (App `apps/qualifikationen`, siehe `docs/ROADMAP.md` und
 `deploy/INSTALLATION.md` Abschnitt 55). Abhängigkeit geprüft: C1 ist in `main` (PR #50); Instandhaltung und
 Prüfmittel verwalten nur Geräte (Wartung, Kalibrierung) und enthielten keine Personenqualifikationen – keine
 Überschneidung, keine Migration nötig. Die Schichtplanung (C3) kann die anonyme Abdeckung bzw. den Status je Person
