@@ -3296,3 +3296,113 @@ Hinweise:
 - **Grenzen:** keine Lohnabrechnung (C4/C5), keine Anträge im Mitarbeiterbereich (nur Anzeige), kein automatischer
   Nachtlauf für den Abgleich, keine REST-API, keine Anonymisierung ausgeschiedener Mitarbeiter, Trigger nur für
   PostgreSQL.
+
+## 55. Qualifikationsmatrix und Unterweisungen (P6 / Feature C2)
+
+Die neue App **Qualifikationen** (`apps/qualifikationen`, Menü **Qualifikationen**, `/qualifikationen/`) führt einen
+**Katalog** aus Qualifikationen, Pflichtunterweisungen und Berechtigungen mit Standard-Gültigkeit, **Anforderungen je
+Arbeitsplatz** (Pflicht/empfohlen, Mindestanzahl), **Nachweise je Person** mit Gültigkeitszeitraum (Entwurf →
+Freigabe → unveränderlich; Korrektur und Widerruf nur als neuer Nachweis), die **Qualifikationsmatrix**, die
+**Verlängerungsplanung** (Fristen), **Schulungen und Unterweisungen** mit Teilnehmerliste, druckbarer
+Unterschriftenliste und Abschluss (erzeugt die Nachweise), ein **unveränderliches Qualifikationsprotokoll**
+(Hash-Kette) und den Mitarbeiterbereich **Meine Qualifikationen** (`/qualifikationen/meine/`, ohne Modulrecht).
+Anwenderhilfe: `hilfe/qualifikationen.md`; Datenmodell: `docs/DATENMODELL.md`, Abschnitt „Qualifikationsmatrix und
+Unterweisungen".
+
+**Migrationen:** `qualifikationen.0001_initial` (Tabellen `qualifikationen_qualifikation`,
+`qualifikationen_anforderung`, `qualifikationen_schulung`, `qualifikationen_teilnahme`, `qualifikationen_nachweis`,
+`qualifikationen_qualifikationsprotokoll`), `qualifikationen.0002_gobd_trigger` (PostgreSQL-Trigger
+`qualifikationen_nachweis_gobd`, `qualifikationen_schulung_gobd`, `qualifikationen_teilnahme_gobd`,
+`qualifikationen_protokoll_unveraenderlich`; `erp_pruefen` prüft sie als Pflicht-Trigger, danach **90
+Pflicht-Trigger**) und `qualifikationen.0003_grunddaten` (Nummernkreise `QUALINACHWEIS` „QN-" und `SCHULUNG` „SCH-",
+jahresbezogen; Beispielkatalog, nur wenn der Katalog leer ist). `erp_grunddaten` ergänzt die beiden Nummernkreise
+ebenfalls. Abhängigkeit: `personal` (C1, Team-Filter der Matrix). **Keine neuen Pakete**, **keine neuen
+API-Endpunkte** (`docs/schema.yml` unverändert), **keine neuen `.env`-Variablen**.
+
+**Beispielkatalog (Standardwerte, vom Betrieb zu prüfen):**
+
+| Code | Bezeichnung | Art | Gültigkeit | Vorlauf |
+|---|---|---|---|---|
+| `UW-ARBSCH` | Unterweisung Arbeitsschutz (jährlich; § 12 ArbSchG, DGUV V1) | Pflichtunterweisung | 12 Monate | 30 Tage |
+| `EH` | Ersthelfer/in (DGUV V1 § 26) | Qualifikation | 24 Monate | 60 Tage |
+| `STAPLER` | Fahrausweis Flurförderzeuge (Stapler, DGUV G 308-001) | Berechtigung | unbefristet | 60 Tage |
+| `UW-STAPLER` | Unterweisung Flurförderzeuge (jährlich, DGUV V68) | Pflichtunterweisung | 12 Monate | 30 Tage |
+| `BSH` | Brandschutzhelfer/in (ASR A2.2) | Qualifikation | 36 Monate | 60 Tage |
+
+Die Fristen sind übliche Richtwerte, **keine Rechtsauskunft**; maßgeblich sind Gefährdungsbeurteilung, Fachkraft für
+Arbeitssicherheit und Berufsgenossenschaft. Einträge können geändert oder deaktiviert werden (Qualifikationen →
+Grunddaten → Qualifikationskatalog); Anforderungen je Arbeitsplatz legt der Betrieb selbst an (es werden keine vorbelegt).
+
+Das Rechte-Modul *Qualifikationen* (`qualifikationen`) legt der Modulabgleich beim `migrate` an; `erp_grunddaten`
+(bzw. `erp_profile`) ergänzt die Profile. Es ist personenbezogen und daher **nicht** in *Nur Lesen* enthalten:
+
+| Profil | *Qualifikationen* (`qualifikationen`) |
+|---|---|
+| Administrator, Personalverwaltung | alle |
+| Fertigungsleitung | lesen, anlegen, ändern, freigeben (Schulungen planen und abschließen) |
+| Qualitätsbeauftragter | lesen, anlegen, ändern (Nachweise erfassen, Freigabe durch Berechtigte) |
+| Leitung | lesen, freigeben |
+| alle anderen (inkl. Produktion, Terminal, Hallenmonitor, Nur Lesen, Betriebsrat) | keine |
+
+Rechte: *lesen* = Matrix, Fristen, Nachweise, Schulungen; *anlegen* = Nachweis-Entwürfe, Schulungen planen, Katalogeinträge und
+Anforderungen anlegen; *ändern* = Katalog, Anforderungen, Entwürfe/geplante Schulungen, Absage; *freigeben* = Nachweise freigeben/korrigieren/widerrufen,
+Schulungen abschließen, Protokoll einsehen; *löschen* = Nachweis-Entwürfe und unbenutzte Katalogeinträge/Anforderungen löschen. Bestehende Benutzer
+erhalten das Modul nur über ihr Profil; für **Meine Qualifikationen** muss der Benutzer im Mitarbeiterstamm
+zugeordnet sein.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # qualifikationen 0001–0003
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten   # Profilrechte, Nummernkreise
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen --ohne-pdf   # erwartet „Trigger: 90/90"
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build                # migrate läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen --ohne-pdf
+```
+
+### Einrichtung nach dem Update
+
+1. Verantwortliche über ihr Profil berechtigen (siehe Tabelle); angepasste Profile erhalten das neue Modul nur, wenn
+   es für sie noch nie konfiguriert wurde – sonst unter Verwaltung → Gruppen ergänzen.
+2. **Katalog** (Grunddaten → Qualifikationskatalog) prüfen (Gültigkeit und Vorlauf an die eigene Gefährdungsbeurteilung anpassen, eigene Einträge
+   ergänzen).
+3. **Anforderungen je Arbeitsplatz** anlegen (Pflicht/empfohlen, Mindestanzahl für die Abdeckungsampel).
+4. **Bestehende Nachweise** übernehmen: je Person und Qualifikation einen Nachweis mit Quelle *Übernahme aus Altdaten*,
+   dem tatsächlichen Erwerbs- und Ablaufdatum und ggf. dem Scan erfassen und freigeben.
+5. Optional im **Hallenmonitor** das Widget *Qualifikationsabdeckung* hinzufügen (anonym, ohne Namen).
+
+### Datenschutz, Betriebsrat, Produktion
+
+- **Personenbezug:** Qualifikationen und Unterweisungsnachweise sind Beschäftigtendaten (§ 26 BDSG). Die Matrix ist
+  nur mit dem Recht *Qualifikationen* sichtbar; Dateiabrufe werden protokolliert. Nachweise, Schulungen und Protokoll
+  stehen nicht im allgemeinen Audit-Log, sondern nur im Qualifikationsprotokoll.
+- **Produktionsanzeige nur das Nötige:** Der Hallenmonitor zeigt je Arbeitsplatz nur die *Anzahl* einsetzbarer Personen
+  gegen die Mindestanzahl (ohne Namen, ohne Ablaufdaten). Das BDE-Terminal zeigt nach einer Buchung nur der buchenden
+  Person selbst einen Hinweis, wenn für den angestempelten Arbeitsplatz eine Pflichtqualifikation fehlt, abgelaufen ist
+  oder bald abläuft – **die Buchung wird nie verhindert** (keine automatische Sperre; Fehler im Hinweis werden nur
+  protokolliert).
+- **KI:** Qualifikationsdaten gehören zur KI-Datenkategorie *Personal* (nur lokale Anbieter, §52); der KI-Assistent
+  (§53) hat keine Quelle für dieses Modul.
+- **Betriebsrat:** Die Qualifikationsmatrix ist kein Instrument der Leistungs- oder Verhaltenskontrolle; Einführung,
+  Terminal-Hinweis und Hallenmonitor-Widget sind dennoch mit dem Betriebsrat abzustimmen (§ 87 Abs. 1 Nr. 6 und 7,
+  § 96 ff. BetrVG – Berufsbildung). Das Profil *Betriebsrat* erhält standardmäßig keinen Zugriff.
+- **Aufbewahrung:** Freigegebene Nachweise und abgeschlossene Schulungen sind per Trigger nicht löschbar
+  (Nachweispflicht über Unterweisungen, GoBD-analog). Eine Löschung/Anonymisierung nach Austritt ist noch nicht
+  umgesetzt und im Löschkonzept (§54) zu regeln.
+
+Hinweise:
+
+- **Unveränderlichkeit:** Der Trigger prüft bei der Freigabe Nachweisnummer und SHA-256-Prüfsumme über alle
+  fachlichen Felder; danach sind Nachweise weder änderbar noch löschbar. Schulungen und ihre Teilnehmerliste sind nach
+  Abschluss oder Absage unveränderlich.
+- **Dateien:** Nachweisdateien (höchstens 20 MB) liegen unter `MEDIA_ROOT/qualifikationen/` und werden nur über die
+  rechtegeprüfte Ansicht ausgeliefert; das Verzeichnis ist Teil der Media-Sicherung (§6 Datensicherung).
+- **Grenzen:** keine Schichtplanung (C3 nutzt später `services.abdeckung`/`status_am`), keine Sperre am Terminal,
+  keine automatischen E-Mails an Mitarbeiter (Hinweise auf Startseite und in der Fristenübersicht), keine Wirksamkeits-
+  kontrolle/E-Learning, keine REST-API, keine Löschung nach Austritt, Trigger nur für PostgreSQL.
