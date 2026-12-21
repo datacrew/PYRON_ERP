@@ -161,6 +161,9 @@ Dieses Dokument ist die Übergabe an spätere Implementierungs-Chats. Im Brainst
 
 **Abhängigkeit:** Lager-, Chargen- und Produktionsabläufe vorab prüfen.
 
+**Status:** umgesetzt auf Branch `feature/materialbereitstellung`, PR #55 (App `apps/materialbereitstellung`, siehe
+`docs/Materialbereitstellung.md`, `docs/ROADMAP.md` und `deploy/INSTALLATION.md` Abschnitt 59).
+
 ---
 
 ## 4. Phase B – KI und Integration

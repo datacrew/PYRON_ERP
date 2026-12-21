@@ -955,7 +955,7 @@ Neue App `apps/engpassradar` (Menü **Engpassradar**); Details und Entwickleranl
   Entwürfe nur mit Freigabeprüfung, Verantwortlichkeit nur über Ersteller/Freigebende/Vertriebszuständige,
   Schichtbuch und Prüfmittel nicht ausgewertet, max. 500 Aufträge, keine Benachrichtigung/Export/REST-API
 
-### P6 / A5 – Materialbereitstellung für die Fertigung (**umgesetzt** auf Branch `feature/materialbereitstellung`)
+### P6 / A5 – Materialbereitstellung für die Fertigung (**umgesetzt** auf Branch `feature/materialbereitstellung`, PR #55)
 
 Neue App `apps/materialbereitstellung` (Menü **Materialbereitstellung**); Details und Entwickleranleitung in
 [Materialbereitstellung.md](Materialbereitstellung.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 59, Hilfe
