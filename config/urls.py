@@ -55,6 +55,7 @@ urlpatterns = [
     path("schichtplanung/", include("apps.schichtplanung.urls")),
     path("lohnvorbereitung/", include("apps.lohnvorbereitung.urls")),
     path("engpassradar/", include("apps.engpassradar.urls")),
+    path("materialbereitstellung/", include("apps.materialbereitstellung.urls")),
     path("ki/", include("apps.ki.urls")),
     path("assistent/", include("apps.assistent.urls")),
     path("mcp/", include("apps.mcp.urls")),

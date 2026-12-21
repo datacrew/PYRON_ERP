@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Bereitstellliste {{ liste.nummer }}{% endblock %}
+{% block content %}
+{% include "materialbereitstellung/_kopf.html" with ueberschrift="Bereitstellliste "|add:liste.nummer %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-body py-2 small">
+    <table class="table table-sm table-borderless mb-0">
+      <tr><th class="text-muted fw-normal" style="width:11rem">Status</th><td>{% include "materialbereitstellung/_status.html" with s=liste.status %}{% if liste.ueberfaellig %} <span class="badge text-bg-danger">überfällig</span>{% endif %}{% if liste.mit_abweichung %} <span class="badge text-bg-warning">mit Abweichung quittiert</span>{% endif %}</td></tr>
+      <tr><th class="text-muted fw-normal">Fertigungsauftrag</th><td><a href="{% url 'produktion:detail' liste.fertigungsauftrag_id %}">{{ liste.fertigungsauftrag.nummer }}</a> – {{ liste.fertigungsauftrag.artikel.artikelnummer }} {{ liste.fertigungsauftrag.artikel.bezeichnung }} ({{ liste.fertigungsauftrag.get_status_display }})</td></tr>
+      <tr><th class="text-muted fw-normal">Bereitstellort</th><td>{{ liste.bereitstellort }} → Lager <strong>{{ liste.ziel_text }}</strong></td></tr>
+      <tr><th class="text-muted fw-normal">Bedarfstermin</th><td>{{ liste.bedarfstermin|date:"d.m.Y" }}</td></tr>
+      <tr><th class="text-muted fw-normal">Angelegt</th><td>{{ liste.erstellt_am|date:"d.m.Y H:i" }}{% if liste.erstellt_von %} · {{ liste.erstellt_von.get_full_name|default:liste.erstellt_von.username }}{% endif %}</td></tr>
+      {% if liste.bereitgestellt_am %}<tr><th class="text-muted fw-normal">Bereitgestellt</th><td>{{ liste.bereitgestellt_am|date:"d.m.Y H:i" }}{% if liste.bereitgestellt_von %} · {{ liste.bereitgestellt_von.get_full_name|default:liste.bereitgestellt_von.username }}{% endif %}</td></tr>{% endif %}
+      {% if liste.quittiert_am %}<tr><th class="text-muted fw-normal">Quittiert</th><td>{{ liste.quittiert_am|date:"d.m.Y H:i" }}{% if liste.quittiert_von %} · {{ liste.quittiert_von.get_full_name|default:liste.quittiert_von.username }}{% endif %}{% if liste.quittung_bemerkung %}<br><em>{{ liste.quittung_bemerkung }}</em>{% endif %}<br><span class="text-muted">Prüfsumme <code>{{ liste.pruefsumme|truncatechars:20 }}</code></span></td></tr>{% endif %}
+      {% if liste.storniert_am %}<tr><th class="text-muted fw-normal">Storniert</th><td>{{ liste.storniert_am|date:"d.m.Y H:i" }} – {{ liste.storno_grund }}</td></tr>{% endif %}
+      {% if liste.bemerkung %}<tr><th class="text-muted fw-normal">Bemerkung</th><td>{{ liste.bemerkung }}</td></tr>{% endif %}
+    </table></div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-body py-2 d-flex flex-column gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'materialbereitstellung:liste_pdf' liste.pk %}" target="_blank"><i class="bi bi-printer"></i> Bereitstellliste drucken (mit Barcodes)</a>
+    {% if aendern and liste.ist_kommissionierbar %}<form method="post" action="{% url 'materialbereitstellung:abschliessen' liste.pk %}">{% csrf_token %}
+      <button class="btn btn-sm btn-primary w-100" {% if fehlmengen %}onclick="return confirm('Es gibt noch Fehlmengen. Trotzdem als bereitgestellt melden?')"{% endif %}><i class="bi bi-check2-square"></i> Bereitstellung abschließen</button></form>{% endif %}
+    {% if freigeben and liste.status == "BEREITGESTELLT" %}<a class="btn btn-sm btn-success" href="{% url 'materialbereitstellung:quittieren' liste.pk %}"><i class="bi bi-clipboard-check"></i> Erhalt quittieren</a>{% endif %}
+    {% if loeschen and liste.ist_aktiv %}<form method="post" action="{% url 'materialbereitstellung:stornieren' liste.pk %}" class="d-flex gap-1">{% csrf_token %}
+      <input type="text" name="grund" class="form-control form-control-sm" placeholder="Stornogrund" required maxlength="300">
+      <button class="btn btn-sm btn-outline-danger text-nowrap" {% if an_linie %}disabled title="Zuerst Material zurücklagern"{% endif %}><i class="bi bi-x-circle"></i> Stornieren</button></form>{% endif %}
+    {% if liste.status == "QUITTIERT" %}<div class="small text-muted">Quittierte Listen sind festgeschrieben. Restmaterial am Bereitstellort kann weiter verbraucht oder zurückgelagert werden.</div>{% endif %}
+  </div></div></div>
+</div>
+<h2 class="h6">Positionen</h2>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Pos.</th><th>Material</th><th class="text-end">Bedarf</th><th class="text-end">Bereitgestellt</th><th class="text-end">Verbraucht</th><th class="text-end">An der Linie</th><th class="text-end">Fehlmenge</th>{% if liste.ist_aktiv %}<th class="text-end">Frei im Lager</th>{% endif %}{% if liste.status == "QUITTIERT" %}<th class="text-end">Quittiert</th>{% endif %}<th></th></tr></thead>
+  <tbody>
+  {% for p in positionen %}
+    <tr>
+      <td data-label="Pos.">{{ p.position }}</td>
+      <td data-label="Material">{{ p.artikel.artikelnummer }} {{ p.artikel.bezeichnung }}{% if p.artikel.chargenpflicht %} <span class="badge text-bg-light border">Charge</span>{% endif %}<div class="small text-muted">{{ p.code }}</div></td>
+      <td data-label="Bedarf" class="text-end">{{ p.bedarf_menge|menge }} {{ p.artikel.einheit.code }}</td>
+      <td data-label="Bereitgestellt" class="text-end">{{ p.m.bereitgestellt|menge }}{% if p.m.mehrmenge > 0 %} <span class="badge text-bg-warning" title="Mehr als Bedarf bereitgestellt">+{{ p.m.mehrmenge|menge }}</span>{% endif %}</td>
+      <td data-label="Verbraucht" class="text-end">{{ p.m.verbraucht|menge }}</td>
+      <td data-label="An der Linie" class="text-end">{{ p.m.an_linie|menge }}</td>
+      <td data-label="Fehlmenge" class="text-end {% if p.m.fehlmenge > 0 %}text-danger fw-bold{% endif %}">{{ p.m.fehlmenge|menge }}</td>
+      {% if liste.ist_aktiv %}<td data-label="Frei im Lager" class="text-end">{{ p.frei|default:0|menge }}</td>{% endif %}
+      {% if liste.status == "QUITTIERT" %}<td data-label="Quittiert" class="text-end">{{ p.quittiert_menge|menge }}{% if p.abweichung_quittung %} <span class="badge text-bg-warning">{{ p.abweichung_quittung|menge }}</span>{% endif %}</td>{% endif %}
+      <td class="text-end text-nowrap">
+        {% if aendern and liste.ist_aktiv %}<a class="btn btn-sm btn-outline-primary py-0" href="{% url 'materialbereitstellung:kommissionieren' p.pk %}" title="Kommissionieren"><i class="bi bi-box-arrow-right"></i></a>{% endif %}
+        {% if aendern and p.m.an_linie > 0 %}<a class="btn btn-sm btn-outline-secondary py-0" href="{% url 'materialbereitstellung:ruecklagern' p.pk %}" title="Rücklagern"><i class="bi bi-box-arrow-in-left"></i></a>
+        {% if darf_verbrauch %}<a class="btn btn-sm btn-outline-success py-0" href="{% url 'materialbereitstellung:verbrauchen' p.pk %}" title="Verbrauch (Materialentnahme)"><i class="bi bi-gear"></i></a>{% endif %}{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2 class="h6">Bereitstelljournal <span class="small text-muted fw-normal">(unveränderlich, jede Zeile = eine Lagerbewegung)</span></h2>
+<table class="table table-sm tabelle-karten small">
+  <thead><tr><th>Zeitpunkt</th><th>Pos.</th><th>Art</th><th class="text-end">Menge</th><th>Charge</th><th>Von</th><th>Nach</th><th>Lagerbewegung</th><th>Benutzer</th></tr></thead>
+  <tbody>
+  {% for b in journal %}
+    <tr>
+      <td data-label="Zeitpunkt">{{ b.zeitpunkt|date:"d.m.Y H:i" }}{% if b.gescannt %} <i class="bi bi-upc-scan text-muted" title="per Barcode erfasst"></i>{% endif %}</td>
+      <td data-label="Pos.">{{ b.position.position }}</td>
+      <td data-label="Art">{{ b.get_art_display }}</td>
+      <td data-label="Menge" class="text-end">{{ b.menge|menge }}</td>
+      <td data-label="Charge">{{ b.charge.chargennummer|default:"–" }}</td>
+      <td data-label="Von">{{ b.von_text }}</td>
+      <td data-label="Nach">{{ b.nach_text }}</td>
+      <td data-label="Lagerbewegung">#{{ b.lagerbewegung_id }}{% if b.materialentnahme %} · Entnahme #{{ b.materialentnahme_id }}{% endif %}</td>
+      <td data-label="Benutzer">{{ b.benutzer.username|default:"–" }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="9" class="text-muted">Noch keine Buchungen.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

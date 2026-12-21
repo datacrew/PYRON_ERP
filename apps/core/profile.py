@@ -38,6 +38,9 @@ ALLE = AKTION_CODES
 # MCP-Schnittstelle (P6 B3): externe KI-Clients lesen ERP-Daten mit den Rechten des gebundenen Benutzers, daher nicht
 # in „*-verwaltung". Administrator verwaltet Zugänge (lesen + freigeben), Leitung sieht ihre eigenen Zugänge; das Recht
 # „lesen" erhalten Client-Benutzer gezielt durch die Administration.
+# Materialbereitstellung (P6 A5): Lagerist kommissioniert und hat Vollzugriff; Produktion und Fertigungsleitung legen
+# Listen an, buchen Verbrauch/Rücklagerung und quittieren den Erhalt; Leitung liest und quittiert, Arbeitsvorbereitung
+# und Einkauf lesen (Fehlteile). Über „*-verwaltung" lesen auch „Nur Lesen" und Leitung.
 PROFILE = {
     "Administrator": ("Vollzugriff auf alle Module inkl. Verwaltung von Benutzern, Gruppen und Rechten",
                       {"*": ALLE}),
@@ -50,7 +53,7 @@ PROFILE = {
                  "intrastat": [L, F], "paketversand": [L], "ustva": [L, F], "instandhaltung": [L, F],
                  "gefahrgut": [L, F], "preise": ALLE, "pruefmittel": [L, F],
                  "aenderungswesen": [L, F], "portale": [L], "vertraege": [L, F], "kalkulation": [L, F],
-                 "hallenmonitor": [L, F], "schichtbuch": [L, F], "assistent": [L, F],
+                 "hallenmonitor": [L, F], "schichtbuch": [L, F], "assistent": [L, F], "materialbereitstellung": [L, F],
                  "personal": [L], "personal_entgelt": [L], "personal_unterlagen": [], "qualifikationen": [L, F],
                  "schichtplanung": [L, F], "schichtplanung_abwesenheit": [L], "lohnvorbereitung": [L, F],
                  "mcp": [L]}),
@@ -60,7 +63,7 @@ PROFILE = {
                                 "qualitaet": ALLE, "projekte": [L], "workflows": [L], "druck": [L, A], "etiketten": [L, A],
                                 "rma": [L], "intrastat": [L], "pruefmittel": ALLE,
                                 "portale": [L, A, AE, F], "vertraege": [L, A, AE], "kalkulation": [L],
-                                "engpassradar": [L], "assistent": [L]}),
+                                "engpassradar": [L], "materialbereitstellung": [L], "assistent": [L]}),
     "Vertrieb": ("Kundenbetreuung, Angebote, Aufträge, Rechnungen",
                  {"stammdaten": [L, A, AE], "vertrieb": ALLE, "belege": [L, A, AE, F, D], "versand": [L],
                   "edi": ALLE, "shopapi": [L, A, AE], "lager": [L], "produktion": [L, A], "reporting": [L],
@@ -73,14 +76,14 @@ PROFILE = {
                     "lager": [L, A], "druck": [L, A], "etiketten": [L, A], "instandhaltung": [L, A],
                     "pruefmittel": [L, A], "aenderungswesen": [L, A], "kalkulation": [L],
                     "kennzahlen": [L], "hallenmonitor": [L], "schichtbuch": [L, A, AE], "engpassradar": [L],
-                    "assistent": [L]}),
+                    "materialbereitstellung": [L, A, AE, F], "assistent": [L]}),
     "Fertigungsleitung": ("Meister/Fertigungsleitung: Produktion, Stempelkorrektur und Akkordauswertung",
                           {"stammdaten": [L, A, AE], "produktion": ALLE, "bde": ALLE, "akkord": ALLE,
                            "lager": [L, A], "wareneingang": [L], "einkauf": [L], "reporting": [L], "qualitaet": [L],
                            "zeiterfassung": [L, A, AE], "zeitdaten": [L], "druck": [L, A], "etiketten": [L, A],
                            "instandhaltung": ALLE, "pruefmittel": [L, A, AE],
                            "aenderungswesen": [L, F], "kennzahlen": [L], "hallenmonitor": ALLE,
-                           "schichtbuch": ALLE, "engpassradar": [L], "assistent": [L],
+                           "schichtbuch": ALLE, "engpassradar": [L], "materialbereitstellung": ALLE, "assistent": [L],
                            "qualifikationen": [L, A, AE, F], "schichtplanung": ALLE}),
     "Instandhaltung": ("Instandhalter/Wartungsplanung: Wartungspläne, Wartungsaufträge, Störmeldungen, Zähler, "
                        "Ersatzteilentnahme",
@@ -106,7 +109,8 @@ PROFILE = {
                             "Änderungsanträge (ECO) beantragen; Freigabe durch Fertigungsleitung bzw. Leitung",
                             {"aenderungswesen": [L, A, AE], "stammdaten": [L, A, AE], "produktion": [L],
                              "einkauf": [L], "lager": [L], "reporting": [L], "druck": [L, A], "dms": [L, A],
-                             "kennzahlen": [L], "hallenmonitor": [L, A, AE], "engpassradar": [L], "assistent": [L]}),
+                             "kennzahlen": [L], "hallenmonitor": [L, A, AE], "engpassradar": [L], "materialbereitstellung": [L],
+                             "assistent": [L]}),
     "Portalverwaltung": ("Kunden-/Lieferantenportal: Portalbenutzer anlegen, einladen, sperren, "
                          "Lieferantenbestätigungen übernehmen, Zugriffsprotokoll",
                          {"portale": ALLE, "stammdaten": [L], "vertrieb": [L], "einkauf": [L], "belege": [L],
@@ -130,7 +134,8 @@ PROFILE = {
                  {"stammdaten": [L], "lager": ALLE, "wareneingang": ALLE, "versand": ALLE, "einkauf": [L],
                   "belege": [L], "vertrieb": [L], "reporting": [L], "dms": [L, A], "qualitaet": [L, A],
                   "druck": [L, A], "etiketten": [L, A], "rma": [L, A], "paketversand": [L, A, D],
-                  "instandhaltung": [L], "gefahrgut": [L, A], "pruefmittel": [L, A], "assistent": [L]}),
+                  "instandhaltung": [L], "gefahrgut": [L, A], "pruefmittel": [L, A], "assistent": [L],
+                  "materialbereitstellung": ALLE}),
     "Buchhaltung": ("Finanzbuchhaltung, Belegprüfung und Festschreibung",
                     {"stammdaten": [L, AE], "fibu": ALLE, "fibu_bank": ALLE, "fibu_mahnwesen": ALLE,
                      "fibu_sepa": ALLE, "fibu_abschluss": ALLE, "belege": [L, F], "reporting": [L], "lager": [L],

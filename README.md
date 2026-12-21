@@ -2271,6 +2271,23 @@ Gefährdete Fertigungsaufträge früh erkennen – mit Ursache, Datenquelle und 
 - Entwicklerdoku: [docs/Engpassradar.md](docs/Engpassradar.md); Hilfe: `hilfe/engpassradar.md`;
   Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 51.
 
+### Materialbereitstellung (P6 / Feature A5, `apps/materialbereitstellung`, Menü **Materialbereitstellung**)
+
+Material freigegebener Fertigungsaufträge transparent an Linie/Arbeitsplatz bereitstellen und quittieren.
+
+- **Bereitstelllisten** je Fertigungsauftrag aus dem offenen Auftragsmaterial (Stückliste), Nummernkreis
+  `BEREITSTELLUNG` (`BS-…`), Bedarfstermin und Bereitstellort werden vorgeschlagen (Arbeitsplatz/Linie des ersten
+  Arbeitsgangs, geplanter Start); Status Offen → In Kommissionierung → Bereitgestellt → Quittiert (bzw. Storniert).
+- **Kommissionierung** als Umbuchung im bestehenden Lager (FEFO-Quellen, Barcode-Scan der Charge, gesperrte und
+  abgelaufene Chargen ausgeschlossen); **Verbrauch** über die Materialentnahme der Produktion, **Rücklagerung**
+  ins Lager – Lagerjournal, Inventursperre und Chargenrückverfolgung bleiben unverändert wirksam.
+- **Fehlteilübersicht** je Auftrag (Fehlmenge, frei im Lager, echter Fehlbestand); **Quittierung** durch Produktion
+  oder Lager mit Abweichungsanzeige, Bemerkungspflicht und SHA-256-Prüfsumme; PDF-Bereitstellliste mit Barcodes.
+- GoBD: 3 PostgreSQL-Trigger (quittierte/stornierte Listen unveränderlich, Bereitstelljournal nur fortschreibbar),
+  `erp_pruefen` gleicht Prüfsummen und Bereitstell- mit Lagerjournal ab; keine Auswertungen je Person.
+- Entwicklerdoku: [docs/Materialbereitstellung.md](docs/Materialbereitstellung.md); Hilfe:
+  `hilfe/materialbereitstellung.md`; Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 59.
+
 ### KI-Anbieteranbindung (P6 / Feature B1, `apps/ki`, Menü **KI-Anbindung**)
 
 Gemeinsame, abschaltbare Anbindung von Sprachmodellen – Grundlage für spätere KI-Funktionen (B2–B4). Das ERP
@@ -2674,6 +2691,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - [docs/Dashboards.md](docs/Dashboards.md) – Produktions-Dashboards/Hallenmonitor: Aufbau, Konfiguration, neue Widgets
 - [docs/Schichtbuch.md](docs/Schichtbuch.md) – Schichtübergabebuch: Datenmodell, Sichtbarkeit, GoBD-Schutz, Übergabelogik
 - [docs/Engpassradar.md](docs/Engpassradar.md) – Produktions-Engpassradar: Prüfregeln, Datenhinweise, Standardwerte, neue Regeln
+- [docs/Materialbereitstellung.md](docs/Materialbereitstellung.md) – Materialbereitstellung: Datenmodell, Mengenformeln, Lager-/Chargenbezug, GoBD-Schutz, Standardwerte
 - [docs/KI.md](docs/KI.md) – KI-Anbieteranbindung und lesender KI-Assistent: Schnittstelle für KI-Funktionen, Datenkategorien, Adapter, Quellenregeln, Sicherheitsregeln
 - [docs/MCP.md](docs/MCP.md) – MCP-Schnittstelle: Endpunkt, Anmeldung, Werkzeuge, Client-Konfiguration, Schutzmaßnahmen
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)

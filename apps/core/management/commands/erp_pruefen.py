@@ -115,6 +115,10 @@ PFLICHT_TRIGGER = {
     # P6 B3: MCP-Protokoll unveränderlich, MCP-Zugänge nie löschbar und nach Widerruf unveränderlich
     "mcp_protokoll_unveraenderlich": "mcp_mcpprotokoll",
     "mcp_zugang_widerruf_endgueltig": "mcp_mcpzugang",
+    # P6 A5: Materialbereitstellung – quittierte/stornierte Listen und Positionen fest, Journal unveränderlich
+    "mb_liste_gobd": "materialbereitstellung_bereitstellliste",
+    "mb_position_gobd": "materialbereitstellung_bereitstellposition",
+    "mb_buchung_unveraenderlich": "materialbereitstellung_bereitstellbuchung",
 }
 
 
@@ -180,7 +184,10 @@ class Command(BaseCommand):
         from apps.lohnvorbereitung.services import integritaet_pruefen as lohn_pruefen
 
         anzahl_lv, flv = lohn_pruefen(mit_dateien=not opt["ohne_pdf"])
-        fehler += fb + ff + fz + fs + fsb + fp + fq + fsp + flv
+        from apps.materialbereitstellung.services import integritaet_pruefen as bereitstellung_pruefen
+
+        anzahl_mb, fmb = bereitstellung_pruefen()
+        fehler += fb + ff + fz + fs + fsb + fp + fq + fsp + flv + fmb
         if not opt["ohne_pdf"]:
             from apps.dms.services import integritaet_pruefen
 
@@ -196,6 +203,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Prüfsummen/Hash-Kette Qualifikationen: {anzahl_q} geprüft, {len(fq)} Fehler")
         self.stdout.write(f"Prüfsummen/Hash-Kette Schichtplanung: {anzahl_sp} geprüft, {len(fsp)} Fehler")
         self.stdout.write(f"Prüfsummen/Hash-Kette/Exportdateien Lohnvorbereitung: {anzahl_lv} geprüft, {len(flv)} Fehler")
+        self.stdout.write(f"Prüfsummen/Lagerabgleich Materialbereitstellung: {anzahl_mb} geprüft, {len(fmb)} Fehler")
         if fehler:
             for f in fehler[:50]:
                 self.stderr.write(f"  FEHLER: {f}")

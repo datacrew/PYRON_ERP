@@ -122,6 +122,8 @@ WEITERE_LISTEN = [
     "/schichtbuch/", "/schichtbuch/?status=", "/schichtbuch/uebergaben/", "/schichtbuch/schichten/",
     "/schichtbuch/linienzuordnungen/",
     "/engpassradar/", "/engpassradar/?alle=on&von=2026-01-01&bis=2026-03-31",
+    "/materialbereitstellung/", "/materialbereitstellung/?status=", "/materialbereitstellung/fehlteile/",
+    "/materialbereitstellung/bereitstellorte/", "/materialbereitstellung/listen/neu/",
     "/ki/", "/ki/protokoll/", "/ki/protokoll/?status=FEHLER",
     "/personal/", "/personal/unterlagen/", "/personal/fristen/", "/personal/protokoll/", "/personal/teams/",
     "/personal/arbeitszeitmodelle/", "/personal/lohngruppen/",

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 14mm 14mm 16mm 16mm;
+    @bottom-left { content: "{{ mandant.name }} · Bereitstellliste {{ liste.nummer }} · gedruckt {{ jetzt|date:'d.m.Y H:i' }}";
+      font-family: "DejaVu Sans", Arial, sans-serif; font-size: 7pt; color: #555; }
+    @bottom-right { content: "Seite " counter(page) " von " counter(pages);
+      font-family: "DejaVu Sans", Arial, sans-serif; font-size: 7pt; color: #555; } }
+  body { font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif; font-size: 9pt; color: #111; }
+  h1 { font-size: 15pt; margin: 0; }
+  .kopf { display: flex; justify-content: space-between; align-items: flex-start; }
+  .bc { text-align: center; } .bc img { height: 15mm; }
+  .klartext { font-family: "DejaVu Sans Mono", monospace; font-size: 11pt; font-weight: bold; }
+  table { width: 100%; border-collapse: collapse; }
+  table.info td { padding: .7mm 2mm .7mm 0; vertical-align: top; } table.info td.l { color: #555; width: 30mm; }
+  table.pos { margin-top: 5mm; } table.pos th { text-align: left; font-size: 8pt; border-bottom: .6pt solid #111; padding: 1mm; }
+  table.pos td { border-bottom: .3pt solid #aaa; padding: 1.2mm 1mm; vertical-align: middle; font-size: 8pt; }
+  table.pos img { height: 10mm; width: 38mm; } .code { font-family: "DejaVu Sans Mono", monospace; font-size: 7pt; }
+  .r { text-align: right; white-space: nowrap; } .feld { border: .5pt solid #777; height: 7mm; width: 16mm; }
+  .fehl { color: #b00; font-weight: bold; } .quelle { font-size: 7pt; color: #444; }
+  .wasserzeichen { position: fixed; top: 110mm; left: 10mm; font-size: 70pt; color: rgba(200,0,0,.12); transform: rotate(-30deg); }
+  .unterschrift { margin-top: 12mm; display: flex; gap: 20mm; } .unterschrift div { border-top: .5pt solid #111; width: 70mm; padding-top: 1mm; font-size: 8pt; }
+</style></head><body>
+{% if storniert %}<div class="wasserzeichen">STORNIERT</div>{% endif %}
+<div class="kopf">
+  <div><div style="font-size:8pt;color:#555">{{ mandant.name }}</div><h1>Bereitstellliste</h1>
+    <table class="info" style="width:110mm;margin-top:2mm">
+      <tr><td class="l">Liste</td><td><b>{{ liste.nummer }}</b> ({{ liste.get_status_display }})</td></tr>
+      <tr><td class="l">Auftrag</td><td><b>{{ fa.nummer }}</b> {{ fa.artikel.artikelnummer }} {{ fa.artikel.bezeichnung }} – {{ fa.menge|menge }} {{ fa.artikel.einheit.code }}</td></tr>
+      <tr><td class="l">Bereitstellort</td><td><b>{{ liste.bereitstellort.code }}</b> {{ liste.bereitstellort.bezeichnung }} (Lager {{ liste.ziel_text }})</td></tr>
+      <tr><td class="l">Bedarfstermin</td><td><b>{{ liste.bedarfstermin|date:"d.m.Y" }}</b></td></tr>
+      {% if liste.bemerkung %}<tr><td class="l">Bemerkung</td><td>{{ liste.bemerkung }}</td></tr>{% endif %}
+    </table></div>
+  <div class="bc"><img src="{{ barcode }}" alt=""><div class="klartext">{{ liste.nummer }}</div></div>
+</div>
+<table class="pos">
+  <thead><tr><th>Pos.</th><th>Material</th><th class="r">Bedarf</th><th class="r">Bereitgest.</th><th class="r">Fehlmenge</th><th>Lagerplatz / Charge (FEFO)</th><th>Barcode</th><th>Ist</th></tr></thead>
+  <tbody>{% for p in positionen %}
+    <tr>
+      <td>{{ p.position }}</td>
+      <td><b>{{ p.artikel.artikelnummer }}</b><br>{{ p.artikel.bezeichnung }}{% if p.artikel.chargenpflicht %}<br><i>chargenpflichtig</i>{% endif %}</td>
+      <td class="r">{{ p.bedarf_menge|menge }} {{ p.artikel.einheit.code }}</td>
+      <td class="r">{{ p.m.bereitgestellt|menge }}</td>
+      <td class="r {% if p.m.fehlmenge > 0 %}fehl{% endif %}">{{ p.m.fehlmenge|menge }}</td>
+      <td class="quelle">{% for b in p.quellen %}{{ b.lagerplatz|default:b.lagerort.code }}{% if b.charge %} · {{ b.charge.chargennummer }}{% endif %} ({{ b.menge|menge }})<br>{% empty %}–{% endfor %}</td>
+      <td><img src="{{ p.barcode }}" alt=""><div class="code">{{ p.code }}</div></td>
+      <td><div class="feld"></div></td>
+    </tr>{% endfor %}</tbody>
+</table>
+<div class="unterschrift"><div>Bereitgestellt (Lager) – Datum, Zeichen</div><div>Erhalten (Produktion) – Datum, Zeichen</div></div>
+</body></html>

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Quittieren {{ liste.nummer }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-clipboard-check"></i> Erhalt quittieren – {{ liste.nummer }}</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'materialbereitstellung:liste' liste.pk %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+<p class="small text-muted">FA {{ liste.fertigungsauftrag.nummer }} · Bereitstellort {{ liste.ziel_text }}. Bitte die tatsächlich erhaltene Menge je Position bestätigen. Weicht sie von der bereitgestellten Menge ab, ist eine Bemerkung Pflicht. Nach der Quittierung ist die Liste festgeschrieben (Prüfsumme).</p>
+{% if fehler %}<div class="alert alert-danger py-2">{{ fehler }}</div>{% endif %}
+<form method="post">{% csrf_token %}
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>Pos.</th><th>Material</th><th class="text-end">Bedarf</th><th class="text-end">Bereitgestellt</th><th class="text-end">Fehlmenge</th><th style="width:10rem">Erhalten</th></tr></thead>
+  <tbody>{% for p in positionen %}
+    <tr>
+      <td data-label="Pos.">{{ p.position }}</td>
+      <td data-label="Material">{{ p.artikel.artikelnummer }} {{ p.artikel.bezeichnung }}</td>
+      <td data-label="Bedarf" class="text-end">{{ p.bedarf_menge|menge }} {{ p.artikel.einheit.code }}</td>
+      <td data-label="Bereitgestellt" class="text-end">{{ p.m.bereitgestellt|menge }}</td>
+      <td data-label="Fehlmenge" class="text-end {% if p.m.fehlmenge > 0 %}text-danger fw-bold{% endif %}">{{ p.m.fehlmenge|menge }}</td>
+      <td data-label="Erhalten"><input type="text" inputmode="decimal" class="form-control form-control-sm text-end" name="menge_{{ p.pk }}" value="{{ p.eingabe }}"></td>
+    </tr>{% endfor %}</tbody>
+</table>
+<div class="mb-3"><label class="form-label small mb-1" for="bem">Bemerkung (Pflicht bei Mengenabweichung)</label><input id="bem" type="text" name="bemerkung" maxlength="300" class="form-control" value="{{ eingaben.bemerkung|default:'' }}"></div>
+<button class="btn btn-success"><i class="bi bi-clipboard-check"></i> Quittieren und festschreiben</button>
+</form>
+{% endblock %}
