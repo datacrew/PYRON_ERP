@@ -311,7 +311,7 @@ class TriggerTests(Basis):
         out = StringIO()
         call_command("erp_pruefen", "--ohne-pdf", stdout=out, stderr=StringIO())
         self.assertIn("Prüfsummen/Hash-Kette Schichtplanung", out.getvalue())
-        self.assertIn("Trigger: 93/93", out.getvalue())
+        self.assertIn("Trigger: 99/99", out.getvalue())
 
 
 class TauschTests(Basis):
