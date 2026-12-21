@@ -69,7 +69,7 @@ def zugang_neu(request):
             zugang.save()
             server.protokollieren(E.ANGELEGT, zugang=zugang, erfolgreich=True, ausgefuehrt_von=zugang.erstellt_von,
                                   kennungen=zugang.werkzeuge, kategorien=zugang.datenkategorien,
-                                  ip=server.sicherheit.ip_aus(request), meldung=f"gültig bis {zugang.gueltig_bis:%d.%m.%Y}")
+                                  ip=server.client_ip(request), meldung=f"gültig bis {zugang.gueltig_bis:%d.%m.%Y}")
         return _token_seite(request, zugang, klartext)
     return render(request, "mcp/zugang_form.html", _kontext(request, form=form, zugang=None, aktiv="zugaenge"))
 
@@ -103,7 +103,7 @@ def zugang_bearbeiten(request, pk):
             geaendert = [n for n, a, b in zip(namen, vorher, nachher) if a != b]
             server.protokollieren(E.GEAENDERT, zugang=zugang, erfolgreich=True,
                                   ausgefuehrt_von=request.user.get_username(), kennungen=zugang.werkzeuge,
-                                  kategorien=zugang.datenkategorien, ip=server.sicherheit.ip_aus(request),
+                                  kategorien=zugang.datenkategorien, ip=server.client_ip(request),
                                   meldung="Geändert: " + (", ".join(geaendert) or "Beschreibung/Name"))
         messages.success(request, f"MCP-Zugang „{zugang.name}“ gespeichert.")
         return redirect("mcp:zugang_detail", pk=pk)
@@ -117,7 +117,7 @@ def zugang_aktion(request, pk, aktion):
     if zugang.widerrufen:
         messages.error(request, "Der Zugang ist widerrufen – ein Widerruf ist endgültig.")
         return redirect("mcp:zugang_detail", pk=pk)
-    wer, ip = request.user.get_username(), server.sicherheit.ip_aus(request)
+    wer, ip = request.user.get_username(), server.client_ip(request)
     with transaction.atomic():
         if aktion == "pausieren":
             zugang.aktiv = False

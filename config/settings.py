@@ -389,6 +389,9 @@ ERP_MCP_FEHLVERSUCHE = int(os.environ.get("ERP_MCP_FEHLVERSUCHE") or 10)
 ERP_MCP_MAX_BYTES = int(os.environ.get("ERP_MCP_MAX_BYTES") or 65536)
 ERP_MCP_GUELTIG_TAGE = int(os.environ.get("ERP_MCP_GUELTIG_TAGE") or 90)
 ERP_MCP_MAX_GUELTIG_TAGE = int(os.environ.get("ERP_MCP_MAX_GUELTIG_TAGE") or 365)
+# ERP_MCP_PROXY_IP: Client-IP aus dem letzten Eintrag von X-Forwarded-For (nur hinter dem Reverse Proxy, Standard
+# = ERP_HTTPS) – wichtig für erlaubte Netze und die Fehlanmelde-Sperre, sonst gilt die IP des Proxys.
+ERP_MCP_PROXY_IP = _env_bool("ERP_MCP_PROXY_IP", ERP_HTTPS)
 ERP_MCP_ORIGINS = [o.strip() for o in os.environ.get("ERP_MCP_ORIGINS", "").split(",") if o.strip()]
 
 # Hintergrundaufträge (Modul „jobs“): Warteschlange in PostgreSQL, abgearbeitet von „manage.py erp_worker“.

@@ -187,6 +187,19 @@ class AnmeldungTests(Basis):
         self.assertEqual(self.letztes().ereignis, E.HERKUNFT)
         self.assertEqual(self.rpc(z.klartext, "initialize", REMOTE_ADDR="10.1.2.3").status_code, 200)
 
+    def test_client_ip_hinter_proxy(self):
+        """Hinter dem Reverse Proxy zählt der letzte X-Forwarded-For-Eintrag, nicht die IP des Proxys."""
+        z = self.zugang(erlaubte_netze="10.0.0.0/8")
+        kopf = {"REMOTE_ADDR": "127.0.0.1", "HTTP_X_FORWARDED_FOR": "10.9.9.9, 192.168.1.5"}
+        with override_settings(ERP_MCP_PROXY_IP=True):
+            self.assertEqual(self.rpc(z.klartext, "initialize", **kopf).status_code, 403)
+            self.assertEqual(self.letztes().ip, "192.168.1.5")
+            kopf["HTTP_X_FORWARDED_FOR"] = "10.1.2.3"
+            self.assertEqual(self.rpc(z.klartext, "initialize", **kopf).status_code, 200)
+        with override_settings(ERP_MCP_PROXY_IP=False):
+            kopf["HTTP_X_FORWARDED_FOR"] = "10.1.2.3"
+            self.assertEqual(self.rpc(z.klartext, "initialize", **kopf).status_code, 403)
+
     def test_origin_kopf(self):
         z = self.zugang()
         r = self.rpc(z.klartext, "initialize", HTTP_ORIGIN="https://boese.example")

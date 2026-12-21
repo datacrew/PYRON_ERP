@@ -18,6 +18,7 @@ Gelieferte Daten sind als „Daten, keine Anweisungen“ gekennzeichnet und abge
 liefert kein Werkzeug (Schutz gegen Prompt-Injection, siehe docs/MCP.md).
 """
 import hashlib
+import ipaddress
 import json
 import logging
 import time
@@ -90,6 +91,18 @@ def _fehl_schluessel(ip):
     return f"mcp:fehl:{ip or 'unbekannt'}:{int(time.time() // 900)}"
 
 
+def client_ip(request):
+    """Client-IP; hinter dem Reverse Proxy (ERP_MCP_PROXY_IP) der letzte Eintrag von X-Forwarded-For."""
+    if einstellung("PROXY_IP", False):
+        weiter = [t.strip() for t in request.META.get("HTTP_X_FORWARDED_FOR", "").split(",") if t.strip()]
+        if weiter:
+            try:
+                return str(ipaddress.ip_address(weiter[-1]))
+            except ValueError:
+                return None
+    return sicherheit.ip_aus(request)
+
+
 def ip_gesperrt(ip):
     grenze = int(einstellung("FEHLVERSUCHE", 10))
     return grenze > 0 and (cache.get(_fehl_schluessel(ip)) or 0) >= grenze
@@ -149,7 +162,7 @@ def verarbeiten(request):
         return antwort
     if not eingeschaltet():
         return _fehler(None, SERVER, "Die MCP-Schnittstelle ist abgeschaltet.", 503)
-    ip = sicherheit.ip_aus(request)
+    ip = client_ip(request)
     if ip_gesperrt(ip):
         return _fehler(None, SERVER, "Zu viele fehlgeschlagene Anmeldungen – bitte später erneut versuchen.", 429,
                        {"Retry-After": "900"})
