@@ -121,6 +121,7 @@ WEITERE_LISTEN = [
     "/hallenmonitor/", "/hallenmonitor/linien/", "/hallenmonitor/vorlagen/", "/hallenmonitor/anweisungen/",
     "/schichtbuch/", "/schichtbuch/?status=", "/schichtbuch/uebergaben/", "/schichtbuch/schichten/",
     "/schichtbuch/linienzuordnungen/",
+    "/engpassradar/", "/engpassradar/?alle=on&von=2026-01-01&bis=2026-03-31",
 ]
 
 

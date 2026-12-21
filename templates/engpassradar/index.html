@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block title %}Engpassradar{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0"><i class="bi bi-radar"></i> Engpassradar</h1>
+  <span class="text-muted small">Gefährdete Fertigungsaufträge mit Ursache und Datenquelle – das Radar zeigt nur an und verändert keine Planungsdaten.</span>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    {% if darf_produktion %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'produktion:kapazitaet' %}"><i class="bi bi-speedometer"></i> Kapazitätsübersicht</a>{% endif %}
+    <a class="btn btn-sm btn-outline-secondary" href="{{ neu_url }}" title="Ergebnis sofort neu berechnen"><i class="bi bi-arrow-clockwise"></i> Neu berechnen</a>
+  </div>
+</div>
+
+<form method="get" class="card mb-3"><div class="card-body py-2">
+  <div class="row g-2 align-items-end">
+    {% for feld in form.visible_fields %}
+    <div class="col-6 col-md-3 col-xl">{% if feld.widget_type == "checkbox" %}<div class="form-check" title="{{ feld.help_text }}">{{ feld }} <label class="form-check-label small" for="{{ feld.id_for_label }}">{{ feld.label }}</label></div>{% else %}<label class="form-label small mb-0" for="{{ feld.id_for_label }}">{{ feld.label }}</label>{{ feld }}{% endif %}
+      {% for fehler in feld.errors %}<div class="small text-danger">{{ fehler }}</div>{% endfor %}</div>
+    {% endfor %}
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> Filtern</button></div>
+  </div>
+</div></form>
+
+<p class="small text-muted mb-2">
+  Zeitraum {{ filter.von|date:"d.m.Y" }} – {{ filter.bis|date:"d.m.Y" }} · {{ geprueft }} Auftr{{ geprueft|pluralize:"ag,äge" }} geprüft
+  · Stand {{ stand|date:"d.m.Y H:i" }} Uhr
+  · Mindestpuffer {{ puffer_tage }} Tag{{ puffer_tage|pluralize:"e" }}, Planstand veraltet nach {{ veraltet_tage }} Tagen
+</p>
+{% if abgeschnitten %}<div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-triangle"></i> Mehr als {{ max_auftraege }} Aufträge im Zeitraum – ausgewertet wurden die {{ max_auftraege }} mit dem frühesten Endtermin. Bitte Zeitraum, Linie oder Auftrag eingrenzen.</div>{% endif %}
+
+<div class="d-flex flex-wrap gap-2 mb-3" id="radar-summe">
+  <span class="badge text-bg-danger">{{ summe.kritisch }} kritisch</span>
+  <span class="badge text-bg-warning">{{ summe.warnung }} Warnung{{ summe.warnung|pluralize:"en" }}</span>
+  {% for a in summe.arten %}<span class="badge text-bg-light border"><i class="bi {{ a.icon }}"></i> {{ a.label }}: {{ a.anzahl }}</span>{% endfor %}
+  {% if summe.unvollstaendig %}<span class="badge text-bg-secondary">{{ summe.unvollstaendig }} mit unvollständigen Daten</span>{% endif %}
+  {% if summe.veraltet %}<span class="badge text-bg-secondary">{{ summe.veraltet }} mit veralteten Daten</span>{% endif %}
+</div>
+
+<table class="table table-sm tabelle-karten align-top">
+  <thead><tr><th>Auftrag</th><th>Erzeugnis</th><th>Termine</th><th>Ursachen und Datenquellen</th></tr></thead>
+  <tbody>
+  {% for z in zeilen %}
+    <tr class="{% if z.schwere == 'kritisch' %}table-danger{% elif z.schwere == 'warnung' %}table-warning{% endif %}">
+      <td data-label="Auftrag">
+        {% if darf_produktion %}<a href="{% url 'produktion:detail' z.fa_id %}">{{ z.nummer }}</a>{% else %}{{ z.nummer }}{% endif %}
+        <div class="small text-muted">{{ z.status_label }}</div>
+        {% if z.schwere %}<span class="badge {% if z.schwere == 'kritisch' %}text-bg-danger{% else %}text-bg-warning{% endif %}">{% if z.schwere == 'kritisch' %}Kritisch{% else %}Warnung{% endif %}</span>{% elif not z.hinweise %}<span class="badge text-bg-success">kein Engpass</span>{% endif %}
+      </td>
+      <td data-label="Erzeugnis">{{ z.artikel }}<div class="small text-muted">{{ z.artikel_bezeichnung }} · {{ z.menge|zahl:3 }} {{ z.einheit }}</div></td>
+      <td data-label="Termine" class="small text-nowrap">
+        Start: {{ z.starttermin|date:"d.m.Y"|default:"–" }}<br>
+        Ende: {% if z.termin %}{{ z.termin|date:"d.m.Y" }}{% else %}<span class="text-danger">fehlt</span>{% endif %}<br>
+        {% if z.plan_ende %}Plan: {{ z.plan_start|date:"d.m. H:i" }} – {{ z.plan_ende|date:"d.m. H:i" }}{% else %}<span class="text-muted">nicht terminiert</span>{% endif %}
+      </td>
+      <td data-label="Ursachen">
+        <ul class="list-unstyled mb-0 small">
+        {% for b in z.befunde %}
+          <li class="mb-1">
+            <span class="badge {% if b.schwere == 'kritisch' %}text-bg-danger{% else %}text-bg-warning{% endif %}"><i class="bi {{ b.icon }}"></i> {{ b.art_label }}</span>
+            {{ b.text }}
+            {% if b.veraltet %}<span class="badge text-bg-secondary" title="Datengrundlage überholt">veraltet</span>{% endif %}
+            <div class="text-muted">Quelle: {{ b.quelle }}{% if b.datenstand %} · Datenstand {{ b.datenstand|date:"d.m.Y H:i" }}{% endif %}
+              {% for l in b.links %} · {% if l.href %}<a href="{{ l.href }}">{{ l.text }}</a>{% else %}{{ l.text }}{% endif %}{% endfor %}</div>
+          </li>
+        {% endfor %}
+        {% for art, anzahl in z.weitere.items %}<li class="text-muted">… {{ anzahl }} weitere Befunde zu {{ art }}</li>{% endfor %}
+        {% for h in z.hinweise %}
+          <li class="mb-1"><span class="badge text-bg-secondary"><i class="bi bi-question-diamond"></i> Daten {{ h.label }}</span> {{ h.text }}</li>
+        {% endfor %}
+        </ul>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4" class="text-muted">Keine gefährdeten Aufträge für diese Auswahl.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

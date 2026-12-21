@@ -13,3 +13,13 @@ class EngpassradarConfig(AppConfig):
     label = "engpassradar"
     verbose_name = "Produktions-Engpassradar"
     default_auto_field = "django.db.models.BigAutoField"
+    erp_modul = {
+        "code": "engpassradar",
+        "name": "Engpassradar",
+        "beschreibung": "Gefährdete Fertigungsaufträge früh erkennen: fehlendes Material, Kapazitätskonflikte, offene "
+                        "Freigaben und kritische Liefertermine mit Ursache, Datenquelle und Datenstand (nur lesend)",
+        "icon": "bi-radar",
+        "reihenfolge": 30,
+        "url_name": "engpassradar:index",
+        "geplant": [],
+    }
