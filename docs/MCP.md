@@ -142,6 +142,7 @@ allgemeinen Audit-Log ausgenommen (eigene, unveränderliche Tabelle).
 | `ERP_MCP_GUELTIG_TAGE` | `90` | Vorschlag für „gültig bis“ neuer Zugänge |
 | `ERP_MCP_MAX_GUELTIG_TAGE` | `365` | Höchste zulässige Gültigkeit |
 | `ERP_MCP_ORIGINS` | leer | Kommagetrennte zulässige `Origin`-Werte (leer = Anfragen mit Origin-Kopf ablehnen) |
+| `ERP_MCP_PROXY_IP` | = `ERP_HTTPS` | Client-IP aus dem letzten `X-Forwarded-For`-Eintrag (hinter dem Reverse Proxy) |
 
 Limits und Fehlversuchszähler nutzen den Django-Cache; bei mehreren Gunicorn-Prozessen einen gemeinsamen Cache
 (z. B. Redis/Datenbank-Cache) verwenden, sonst gelten sie je Prozess.
