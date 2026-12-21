@@ -3741,3 +3741,82 @@ Hinweise:
   Django-Testclient getestet; Trigger und Schreibschutz nur für PostgreSQL.
 - **Rückbau:** `migrate mcp zero` entfernt Tabellen und Trigger (nur vor Produktivnutzung, das Protokoll ist
   nachweisrelevant) – danach erwartet `erp_pruefen` mit dem alten Stand wieder 99 Trigger.
+
+## 59. Materialbereitstellung (P6 / Feature A5)
+
+Die neue App **Materialbereitstellung** (`apps/materialbereitstellung`, Menü **Materialbereitstellung**,
+`/materialbereitstellung/`) stellt das Material freigegebener Fertigungsaufträge über **Bereitstelllisten** an Linie
+bzw. Arbeitsplatz bereit: Kommissionierung (auch per Barcode/Charge), Fehlteilübersicht je Auftrag, Quittierung
+durch Produktion oder Lager mit Abweichungen, Verbrauch über die Materialentnahme und Rücklagerung. **Alle
+Bestandsänderungen laufen über die bestehenden Lager- und Produktionsabläufe** (Umbuchung im Lagerjournal,
+Materialentnahme mit Charge); Lagerjournal, Inventursperre und Chargenrückverfolgung gelten unverändert.
+Entwicklerdoku: `docs/Materialbereitstellung.md`, Anwenderhilfe: `hilfe/materialbereitstellung.md`.
+
+**Migrationen:** `materialbereitstellung.0001_initial` (Tabellen `materialbereitstellung_bereitstellort`,
+`…_bereitstellliste`, `…_bereitstellposition`, `…_bereitstellbuchung`), `materialbereitstellung.0002_gobd_trigger`
+(PostgreSQL-Trigger `mb_liste_gobd`, `mb_position_gobd`, `mb_buchung_unveraenderlich` – quittierte/stornierte Listen
+unveränderlich, Quittierung nur mit Prüfsumme, Bereitstelljournal nur fortschreibbar) und
+`materialbereitstellung.0003_grunddaten` (Nummernkreis **BEREITSTELLUNG**, Präfix `BS-`, jahresbezogen).
+`erp_pruefen` prüft die drei Trigger als Pflicht-Trigger, danach **104 Pflicht-Trigger**, und gleicht
+Prüfsummen sowie Bereitstelljournal ↔ Lagerjournal ab. **Keine neuen Pakete**, keine neuen `.env`-Variablen,
+`docs/schema.yml` unverändert (keine REST-Endpunkte). Das Rechte-Modul **Materialbereitstellung**
+(`materialbereitstellung`) legt der Modulabgleich beim `migrate` an; `erp_grunddaten` (bzw. `erp_profile`) ergänzt
+die Profile:
+
+| Profil | Rechte *Materialbereitstellung* |
+|---|---|
+| Administrator, Fertigungsleitung, Lagerist | alle |
+| Produktion | lesen, anlegen, ändern, freigeben (quittieren) |
+| Leitung | lesen, freigeben |
+| Sachbearbeiter Einkauf, Arbeitsvorbereitung, *Nur Lesen* | lesen |
+| Terminal, Hallenmonitor, Betriebsrat | keine |
+
+Bedeutung: *lesen* = ansehen/drucken, *anlegen* = Listen und Bereitstellorte anlegen, *ändern* = kommissionieren,
+abschließen, zurücklagern, *freigeben* = quittieren, *löschen* = stornieren. **Verbrauch** buchen erfordert
+zusätzlich *Produktion – ändern*.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # materialbereitstellung 0001–0003
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten   # Profilrechte
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen --ohne-pdf   # erwartet „Trigger: 104/104"
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build                # migrate läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen --ohne-pdf
+```
+
+### Einrichtung nach dem Update
+
+Bereitstellorte werden **nicht automatisch angelegt** (Standard), weil sie zur Lagerstruktur des Betriebs passen
+müssen:
+
+1. **Lagerort je Bereitstellfläche** anlegen (Lager → Lagerorte), z. B. `PV-L1` „Produktionsversorgung Linie 1“,
+   optional mit Lagerplätzen. Diesen Lagerort ausschließlich für die Bereitstellung verwenden – Bestände dort gelten
+   als bereitgestellt und sind keine Quelle für weitere Kommissionierungen.
+2. **Bereitstellort** anlegen (Materialbereitstellung → Bereitstellorte → Neu): Lagerort (und ggf. Lagerplatz)
+   zuordnen, optional **Arbeitsplatz** bzw. **Produktionslinie** (A2) für den automatischen Vorschlag; genau einen
+   Bereitstellort als **Standard** markieren.
+3. Probe: zu einem freigegebenen Fertigungsauftrag eine Bereitstellliste anlegen, eine Position kommissionieren und
+   im Lagerjournal die Umbuchung mit Belegnummer `BS-…` prüfen.
+
+Hinweise:
+
+- **Werte und Inventur:** Die Bereitstellung ist eine Umbuchung ohne Werteffekt; Material an der Linie bleibt
+  Lagerbestand und wird bei der Inventur des Bereitstell-Lagerorts mitgezählt. Eine laufende Inventur sperrt die
+  Bereitstellung auf den betroffenen Lagerorten.
+- **Chargen:** Gesperrte und abgelaufene Chargen werden nicht bereitgestellt. Die Charge läuft über
+  Bereitstellbuchung, Lagerbewegung und Materialentnahme – die Chargenrückverfolgung bleibt vollständig.
+- **Datenschutz/Betriebsrat:** Benutzer erscheinen nur als Beleg- und Journalangabe (wer hat gebucht/quittiert);
+  es gibt keine Auswertungen oder Kennzahlen je Person.
+- **Grenzen:** keine Reservierung des Lagerbestands, keine automatische Listenanlage bei Freigabe, keine
+  Nachschub-/Kanban-Steuerung, nur erste Stücklistenebene, kein Etikettendruck über den Druckdienst, keine REST-API;
+  Trigger nur für PostgreSQL.
+- **Rückbau:** `migrate materialbereitstellung zero` entfernt Tabellen und Trigger (nur vor Produktivnutzung,
+  quittierte Listen sind Belege; vorher Material von den Bereitstellorten zurücklagern) – danach erwartet
+  `erp_pruefen` mit dem alten Stand wieder 101 Trigger.
