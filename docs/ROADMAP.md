@@ -993,7 +993,7 @@ Baut auf B1 (KI-Anbindung), A1 (Kennzahlen) und A4 (Engpassradar) auf.
 - offen/Grenzen: kein Chatverlauf/Streaming, keine Embeddings/RAG (Stichwort-/Nummernsuche), keine DMS-/E-Mail-,
   Finanz- oder Personaldaten, keine REST-API/MCP, nur gegen gemockte KI getestet, keine Löschfrist fürs Protokoll
 
-### P6 / B3 – MCP-Schnittstelle (**umgesetzt** auf Branch `feature/b3-mcp-schnittstelle`)
+### P6 / B3 – MCP-Schnittstelle (**umgesetzt** auf Branch `feature/b3-mcp-schnittstelle`, PR #54)
 
 Neue App `apps/mcp` (Menü **MCP-Schnittstelle**, Endpunkt `POST /mcp/api/`); Umfang laut
 `docs/Feature_Agenda_P6.md`, Abschnitt B3. Details in [MCP.md](MCP.md), Datenmodell in [DATENMODELL.md](DATENMODELL.md),

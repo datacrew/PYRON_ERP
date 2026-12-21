@@ -231,6 +231,11 @@ Dieses Dokument ist die Übergabe an spätere Implementierungs-Chats. Im Brainst
 
 **Abhängigkeit:** Sicherheits- und Berechtigungskonzept muss vorher feststehen.
 
+**Status:** umgesetzt auf Branch `feature/b3-mcp-schnittstelle`, PR #54 (App `apps/mcp`, siehe `docs/MCP.md`,
+`docs/ROADMAP.md` und `deploy/INSTALLATION.md` Abschnitt 58). Das Sicherheits- und Berechtigungskonzept folgt B1/B2:
+Zugang je Client gebunden an einen ERP-Benutzer, dessen Modulrechte gelten; Freigabe je Funktion und Datenbereich
+durch Benutzer mit *MCP freigeben*; Personal-/Finanzdaten nicht freigebbar; unveränderliches Protokoll.
+
 ---
 
 ### B4 – KI-gestützte Entwürfe und freigabepflichtige Aktionen
