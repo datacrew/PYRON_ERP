@@ -3124,3 +3124,80 @@ Hinweise:
 - **Grenzen:** noch keine Anwenderfunktion (B2–B4), kein Streaming, keine Embeddings/RAG, keine REST-API; nur gegen
   Attrappen getestet (nicht gegen echte Dienste); keine Kostenerfassung; Azure nur mit API-Schlüssel (keine
   Entra-ID); Trigger nur für PostgreSQL.
+
+## 53. Lesender KI-Assistent (P6 / Feature B2)
+
+Die neue App **KI-Assistent** (`apps/assistent`, Menü **KI-Assistent**, `/assistent/`) beantwortet Fragen in
+natürlicher Sprache zur Hilfe und zu ERP-Daten, die der angemeldete Benutzer ohnehin lesen darf – mit
+Quellenverweisen, Datenstand und Kennzeichnung unbelegter Aussagen. Der Assistent ist **rein lesend** (keine
+Buchungen/Statuswechsel, keine freie SQL) und sendet nur über die KI-Anbindung (§52) an **freigegebene Anbieter** in
+deren **freigegebenen Datenkategorien**. Ohne freigegebenen Anbieter zeigt er nur die gefundenen Quellen.
+Entwicklerdoku: `docs/KI.md` (Abschnitt „KI-Assistent (B2)“), Anwenderhilfe: `hilfe/assistent.md`.
+
+**Migrationen:** `assistent.0001_initial` (Tabelle `assistent_assistentanfrage`) und `assistent.0002_anfrage_trigger`
+(PostgreSQL-Trigger `assistent_anfrage_unveraenderlich`; `erp_pruefen` prüft ihn als Pflicht-Trigger, danach
+83 Pflicht-Trigger). **Keine neuen Pakete**, **keine neuen API-Endpunkte** (`docs/schema.yml` unverändert), kein
+Nummernkreis. Das Rechte-Modul **KI-Assistent** (`assistent`; Aktionen *lesen*, *freigeben*) legt der Modulabgleich
+beim `migrate` an; `erp_grunddaten` (bzw. `erp_profile`) ergänzt die Profile:
+
+| Profil | Rechte *KI-Assistent* |
+|---|---|
+| Administrator | alle |
+| Leitung | lesen, freigeben (Anfrageprotokoll aller Benutzer) |
+| Sachbearbeiter Einkauf, Vertrieb, Produktion, Fertigungsleitung, Instandhaltung, Qualitätsbeauftragter, Arbeitsvorbereitung, Lagerist, Buchhaltung, Nur Lesen | lesen |
+| Terminal, Hallenmonitor, Betriebsrat, Portal-, Gefahrgut-, Preis- und Vertragsverwaltung | keine |
+
+Was der Assistent liest, hängt zusätzlich von den **Fachmodulrechten** ab (z. B. Kundenaufträge nur mit *Vertrieb
+lesen*). Bestehende Benutzer mit individuellen Rechten erhalten das Modul nicht automatisch – bei Bedarf unter
+Verwaltung → Benutzer/Gruppen zuweisen.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # assistent 0001 + 0002
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen --ohne-pdf
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build                # migrate läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen --ohne-pdf
+```
+
+Neue, optionale Variablen in `.env` (siehe `deploy/.env.example`):
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_ASSISTENT_LIMIT_MINUTE` | `10` | Fragen je Benutzer und Minute (0 = ohne Grenze) |
+| `ERP_ASSISTENT_LIMIT_TAG` | `200` | Fragen je Benutzer und Tag (0 = ohne Grenze) |
+| `ERP_ASSISTENT_MAX_FRAGE` | `1000` | Höchstlänge einer Frage in Zeichen |
+| `ERP_ASSISTENT_MAX_QUELLEN` | `12` | höchstens so viele Quellen je Antwort |
+| `ERP_ASSISTENT_FRAGEN_SPEICHERN` | `0` | `1` = Fragetext im Anfrageprotokoll speichern; sonst nur SHA-256 und Länge |
+
+### Einrichtung nach dem Update
+
+1. Unter **KI-Anbindung** (§52) einen Anbieter freigeben und die Datenkategorien festlegen, die der Assistent nutzen
+   darf: *Hilfetexte* (Hilfefragen), *Artikel*, *Produktion*, *Lager* (Fertigung, Engpassradar, Kennzahlen,
+   Kalkulation), *Belege* (Kunden-/Bestellaufträge, Retouren – personenbezogen, extern nur mit AVV). Finanzen,
+   Personal und Dokumente/E-Mails nutzt der Assistent nicht.
+2. Fehlt einem Anbieter eine Kategorie, übermittelt der Assistent nur die erlaubten Quellen (Hinweis in der
+   Antwort) oder gar nichts und zeigt dann nur die Quellen an.
+3. **Datenschutz/Betriebsrat:** Das Anfrageprotokoll enthält Benutzer, Zeitpunkt und verwendete Quellen
+   (Leistungs-/Verhaltenskontrolle denkbar, § 87 Abs. 1 Nr. 6 BetrVG). Einsicht in alle Anfragen nur mit Recht
+   *freigeben*; Fragetexte werden standardmäßig nicht gespeichert. Einführung mit Betriebsrat und
+   Datenschutzbeauftragtem abstimmen.
+
+Hinweise:
+
+- **Rate-Limit:** liegt im Django-Cache (`ERP_CACHE_BACKEND`, §13). Mit Datei- oder Redis-Cache gilt es für alle
+  Worker gemeinsam, mit dem lokalen Cache je Prozess.
+- **Schreibschutz:** Die Quellensammlung läuft auf PostgreSQL in einer schreibgeschützten Transaktion; geschrieben
+  werden nur das Anfrageprotokoll und das KI-Übermittlungsprotokoll.
+- **Protokoll:** `assistent_assistentanfrage` ist unveränderlich (Trigger) und wächst mit jeder Frage; keine
+  automatische Löschung – Aufbewahrungsfrist fachlich festlegen.
+- **Grenzen:** Einzelfragen ohne Chatverlauf/Streaming; Quellensuche über Stichworte, Nummern und feste Regeln (keine
+  Embeddings); keine DMS-/E-Mail-, Finanz- oder Personaldaten; keine REST-API; nur gegen gemockte KI getestet –
+  Antwortqualität hängt vom Modell ab; Trigger und Schreibschutz nur für PostgreSQL.
