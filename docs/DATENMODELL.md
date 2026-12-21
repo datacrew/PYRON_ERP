@@ -2022,6 +2022,61 @@ Trigger `assistent_anfrage_unveraenderlich`: Einträge können weder geändert n
 ausgenommen (eigenes Protokoll). Kein Nummernkreis. Der Fragetext wird standardmäßig nicht gespeichert, Antworttexte
 und Quellinhalte nie. Rechte-Modul `assistent` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
 
+### MCP-Schnittstelle (P6 / Feature B3, `apps/mcp`)
+
+Details in [MCP.md](MCP.md). Die Werkzeuge lesen ausschließlich über das ORM aus vorhandenen Tabellen (dieselben
+Quellen wie der KI-Assistent: Hilfeartikel, `stammdaten_artikel`, `lager_bestand`, `produktion_fertigungsauftrag`,
+`vertrieb_auftrag`/`vertrieb_auftragposition`, `einkauf_bestellung`, Engpassradar- und Kennzahlenauswertung) und
+schreiben nur das eigene Protokoll sowie Zeitpunkt/IP der letzten Nutzung am Zugang.
+
+```mermaid
+erDiagram
+    User ||--o{ McpZugang : "Benutzer des Zugangs (PROTECT)"
+    McpZugang ||--o{ McpProtokoll : "protokolle (PROTECT, optional)"
+    User ||--o{ McpProtokoll : "Benutzer (PROTECT, optional)"
+    McpZugang {
+        string name "eindeutig"
+        string token_praefix "erste 16 Zeichen, Anzeige"
+        string token_sha256 "eindeutig – Klartext nie gespeichert"
+        json werkzeuge "freigegebene Funktionen"
+        json datenkategorien "freigegebene Datenbereiche (Hilfe, Artikel, Produktion, Lager, Belege)"
+        bool datenschutz_geprueft "Pflicht für Belege"
+        string erlaubte_netze "IP-Adressen/Netze, optional"
+        date gueltig_bis
+        bool aktiv "false = pausiert"
+        datetime token_erneuert_am
+        datetime widerrufen_am "gesetzt = endgültig"
+        string widerrufen_von
+        string widerruf_grund
+        datetime letzte_nutzung_am
+        string letzte_ip
+    }
+    McpProtokoll {
+        datetime zeitpunkt
+        string ereignis "ANMELDUNG | WERKZEUGLISTE | AUFRUF | VERWEIGERT | UNGUELTIG | LIMIT | AUTH_FEHLER | HERKUNFT | FEHLER | ANGELEGT | GEAENDERT | TOKEN_NEU | PAUSIERT | REAKTIVIERT | WIDERRUFEN"
+        bool erfolgreich
+        string zugang_name "Kopie"
+        string benutzer_name "Kopie"
+        string ausgefuehrt_von "Verwaltungsaktionen"
+        string methode
+        string werkzeug
+        string argumente_sha256
+        json kennungen "gelieferte Datensätze – keine Inhalte"
+        json kategorien "gelieferte Datenbereiche"
+        string ip
+        string client
+        string meldung
+        int dauer_ms
+    }
+```
+
+Tabellen `mcp_mcpzugang`, `mcp_mcpprotokoll` (Migrationen `mcp.0001_initial`, `mcp.0002_trigger`). Trigger
+`mcp_protokoll_unveraenderlich`: Protokolleinträge können weder geändert noch gelöscht werden; Trigger
+`mcp_zugang_widerruf_endgueltig`: Zugänge können nie gelöscht und nach dem Widerruf nicht mehr geändert werden (beide
+Pflicht-Trigger in `erp_pruefen`, danach 101). Das ORM verhindert zusätzlich `save()` auf vorhandenen
+Protokolleinträgen und `delete()` beider Modelle. Das Protokoll ist vom Audit-Log ausgenommen, `token_sha256` im
+Audit-Log maskiert. Kein Nummernkreis. Rechte-Modul `mcp` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
+
 ### Personalstammdaten und Vertragsverläufe (P6 / Feature C1, `apps/personal`)
 
 Personalakte 1:1 zum Mitarbeiterstamm (`stammdaten_mitarbeiter`, Personalnummer bleibt dort). Der Vertrag ist eine
