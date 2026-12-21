@@ -2021,3 +2021,91 @@ Trigger `assistent_anfrage_unveraenderlich`: Einträge können weder geändert n
 `erp_pruefen`); das ORM verhindert zusätzlich `save()` auf vorhandenen Einträgen und `delete()`. Vom Audit-Log
 ausgenommen (eigenes Protokoll). Kein Nummernkreis. Der Fragetext wird standardmäßig nicht gespeichert, Antworttexte
 und Quellinhalte nie. Rechte-Modul `assistent` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
+
+### Personalstammdaten und Vertragsverläufe (P6 / Feature C1, `apps/personal`)
+
+Personalakte 1:1 zum Mitarbeiterstamm (`stammdaten_mitarbeiter`, Personalnummer bleibt dort). Der Vertrag ist eine
+Folge **historisierter Vertragsstände**: Jeder Stand gilt ab `gueltig_ab` bis zum Tag vor dem nächsten wirksamen
+Stand („gültig bis“ wird abgeleitet, nie gespeichert). Wirksam = freigegeben und nicht durch eine freigegebene
+Korrektur ersetzt. Über `freigegeben_am` lässt sich zusätzlich der **Wissensstand** zu einem Zeitpunkt rekonstruieren
+(Korrekturen, die danach freigegeben wurden, bleiben unberücksichtigt).
+
+```mermaid
+erDiagram
+    Mitarbeiter ||--o| Personalakte : "1:1 (PROTECT)"
+    Personalakte ||--o{ Vertragsstand : "Verlauf (PROTECT)"
+    Personalakte ||--o{ Personalunterlage : "Unterlagen (PROTECT)"
+    Personalakte ||--o{ Personalprotokoll : "Änderungen (PROTECT)"
+    Vertragsstand o|--o{ Vertragsstand : "korrektur_von"
+    Vertragsstand }o--o| Arbeitszeitmodell : ""
+    Vertragsstand }o--o| Team : ""
+    Vertragsstand }o--o| Kostenstelle : "kalkulation"
+    Vertragsstand }o--o| Lohngruppe : ""
+    Arbeitszeitmodell }o--o| Schichtmodell : "stammdaten"
+    Personalakte {
+        date geburtsdatum
+        string strasse_plz_ort_land
+        string telefon_email "privat"
+        string notfallkontakt
+    }
+    Vertragsstand {
+        string nummer "PV-JJJJ-nnnnn, erst bei Freigabe"
+        string status "ENTWURF | FREIGEGEBEN"
+        date gueltig_ab
+        string art "EINTRITT | AENDERUNG | ENTGELT | VERSETZUNG | VERLAENGERUNG | AUSTRITT | KORREKTUR"
+        string quelle "ARBEITSVERTRAG | AENDERUNGSVERTRAG | TARIF | BETRIEBSVEREINBARUNG | GESETZ | ..."
+        string quelle_text "Beleg/Referenz"
+        string beschaeftigungsart
+        date eintritt
+        date austritt
+        date befristet_bis
+        date probezeit_bis
+        decimal wochenstunden
+        string taetigkeit
+        string entgeltart "STUNDENLOHN | MONATSGEHALT"
+        decimal stundenlohn
+        decimal monatsgehalt
+        string mindestlohn_begruendung
+        datetime freigegeben_am
+        string pruefsumme "SHA-256"
+    }
+    Personalunterlage {
+        string nummer "PU-JJJJ-nnnnn"
+        string kategorie
+        string titel
+        file datei "MEDIA_ROOT/personal"
+        string sha256
+        date frist
+        bool frist_erledigt
+        date aufbewahren_bis "leer = unbefristet"
+        bool fuer_mitarbeiter
+    }
+    Personalprotokoll {
+        datetime zeitpunkt
+        string aktion
+        json vorher
+        json nachher
+        string grund
+        string benutzername
+        string vorgaenger_pruefsumme
+        string pruefsumme
+    }
+```
+
+Tabellen `personal_team`, `personal_arbeitszeitmodell`, `personal_lohngruppe`, `personal_personalakte`,
+`personal_vertragsstand`, `personal_personalunterlage`, `personal_personalprotokoll` (Migrationen
+`personal.0001_initial`, `personal.0002_gobd_trigger`, `personal.0003_grunddaten`). Trigger (Pflicht-Trigger in
+`erp_pruefen`):
+
+- `personal_vertragsstand_gobd`: freigegebene Stände weder änderbar noch löschbar; bei Freigabe müssen Nummer und
+  SHA-256 über alle fachlichen Felder passen (gleiche Berechnung wie `services.pruefsumme_stand`).
+- `personal_protokoll_unveraenderlich`: Anfügetabelle (zusätzlich ORM-Sperre für `save()`/`delete()`), Hash-Kette
+  `vorgaenger_pruefsumme` → `pruefsumme`, serialisiert per `pg_advisory_xact_lock`.
+- `personal_unterlage_gobd`: Datei-/Kopffelder unveränderlich, `aufbewahren_bis` nicht in die Vergangenheit, Löschen
+  erst nach Ablauf von `aufbewahren_bis`.
+
+Nummernkreise `PERSONALVORGANG` (PV-) und `PERSONALUNTERLAGE` (PU-) über `apps/core/nummernkreise.py`. Die Freigabe
+gleicht den heute gültigen Stand in `stammdaten_mitarbeiter` ab (`lohngruppe` = Code der Lohngruppe, `stundenlohn`
+nur bei Entgeltart Stundenlohn, `aktiv` nach Beschäftigungszeitraum). Personalakte, Vertragsstand, Unterlage und
+Protokoll sind vom Audit-Log ausgenommen (eigenes Protokoll). Rechte-Module `personal`, `personal_entgelt`,
+`personal_unterlagen` (Zeilen in `core_modul` per Modulabgleich bei `migrate`).

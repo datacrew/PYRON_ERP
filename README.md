@@ -2310,6 +2310,24 @@ zwischen Vor- und Nachkalkulation von FA-…“.
 - Entwicklerdoku: [docs/KI.md](docs/KI.md), Abschnitt „KI-Assistent (B2)“; Hilfe: `hilfe/assistent.md`;
   Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 53.
 
+### Personalstammdaten und Vertragsverläufe (P6 / Feature C1, `apps/personal`, Menü **Personal**)
+
+Personalakten zum Mitarbeiterstamm mit historisiertem Vertragsverlauf – nachvollziehbar zu jedem Stichtag.
+
+- **Vertragsstände** mit „gültig ab“, Art und Quelle der Änderung: Beschäftigungszeitraum (Eintritt, Austritt,
+  Befristung, Probezeit), Wochenarbeitszeit und Arbeitszeitmodell, Team, Kostenstelle, Tätigkeit, Lohngruppe,
+  Stundenlohn oder Monatsgehalt. Entwurf → Freigabe (Nummernkreis `PERSONALVORGANG`, PV-) → unveränderlich
+  (DB-Trigger mit Prüfsumme); Korrekturen als neuer Stand.
+- **Stichtag und Wissensstand:** gültiger Stand an einem Datum, optional so, wie er zu einem Zeitpunkt bekannt war.
+- **Mindestlohnprüfung** gegen `ERP_MINDESTLOHN` (Standard 13,90 €/h, Monatsgehalt umgerechnet); Freigabe darunter
+  nur mit Begründung. Die Freigabe gleicht Lohngruppe, Stundenlohn und Aktiv-Kennzeichen in den Mitarbeiterstamm ab.
+- **Personalunterlagen** (Nummernkreis `PERSONALUNTERLAGE`, SHA-256, unveränderlich) mit Fristen und
+  Aufbewahrungsfrist; Downloads protokolliert; Fristenübersicht (Befristung, Probezeit, Austritt, Unterlagen).
+- **Unveränderliches Personalprotokoll** (Hash-Kette, `erp_pruefen`); Mitarbeiterbereich **Meine Personaldaten**.
+- Gesonderte Rechte `personal`, `personal_entgelt`, `personal_unterlagen`; Profil *Personalverwaltung*; Personaldaten
+  nur für lokale KI-Anbieter; 35 Tests.
+- Hilfe: `hilfe/personal.md`; Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 54.
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)
