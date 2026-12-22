@@ -1196,7 +1196,7 @@ Dashboard-Registry.
   Quelle, Fehlteile nur für 100 FA je Lauf, Zuständigkeit bei Fehlteilen = Ersteller, keine REST-API/MCP, Trigger nur
   für PostgreSQL
 
-### P6 / D4 – Audit- und Datenqualitäts-Cockpit (**umgesetzt** auf Branch `feature/audit-datenqualitaet`)
+### P6 / D4 – Audit- und Datenqualitäts-Cockpit (**umgesetzt** auf Branch `feature/audit-datenqualitaet`, PR #59)
 
 Neue App `apps/datenqualitaet` (Menü **Datenqualität**); Details und Entwickleranleitung in
 [Datenqualitaet.md](Datenqualitaet.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 63, Hilfe
