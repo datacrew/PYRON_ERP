@@ -1175,7 +1175,7 @@ Verbrauchswerkzeuge mit Mengenbestand im Lager.
   Mengenführung, kein Etikettendruck, Nutzung nur manuell bei Rückgabe, keine Kosten, keine eigene REST-API/MCP,
   Trigger nur für PostgreSQL
 
-### P6 / D3 – Benachrichtigungszentrale (**umgesetzt** auf Branch `feature/benachrichtigungszentrale`)
+### P6 / D3 – Benachrichtigungszentrale (**umgesetzt** auf Branch `feature/benachrichtigungszentrale`, PR #58)
 
 Neue App `apps/benachrichtigungen` (Menü **Benachrichtigungen**, Glocke in der Kopfzeile); Details und
 Entwickleranleitung in [Benachrichtigungen.md](Benachrichtigungen.md), Betrieb in `deploy/INSTALLATION.md`
