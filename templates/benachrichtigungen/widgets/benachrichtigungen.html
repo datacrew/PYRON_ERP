@@ -1,0 +1,20 @@
+<div class="d-flex flex-wrap gap-2 small mb-2">
+  <a class="badge {% if offen %}text-bg-warning{% else %}text-bg-success{% endif %} text-decoration-none" href="{{ liste_url }}">{{ offen }} offen</a>
+  {% if ungelesen %}<span class="badge text-bg-primary">{{ ungelesen }} ungelesen</span>{% endif %}
+  {% if dringend %}<span class="badge text-bg-danger">{{ dringend }} dringend</span>{% endif %}
+</div>
+{% if zeilen %}
+<ul class="list-unstyled small mb-2">
+  {% for z in zeilen %}
+  <li class="d-flex align-items-center gap-2 py-1 border-bottom">
+    <span class="badge text-bg-{{ z.stufe }}">&nbsp;</span>
+    <a class="text-truncate flex-grow-1{% if not z.gelesen %} fw-semibold{% endif %}" href="{{ z.url }}" title="{{ z.text }}">{{ z.titel }}</a>
+    {% if z.mir %}<i class="bi bi-person-check text-primary" title="Ihnen zugewiesen"></i>{% endif %}
+    <span class="text-nowrap text-muted">{{ z.faellig|date:"d.m." }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="small text-muted mb-2">Keine offenen Hinweise.</p>
+{% endif %}
+<a class="small" href="{{ liste_url }}">Zur Benachrichtigungszentrale →</a>

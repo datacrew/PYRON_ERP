@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Benachrichtigungen{% endblock %}
+{% block content %}
+{% include "benachrichtigungen/_kopf.html" with ueberschrift="Benachrichtigungen" %}
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><a class="text-decoration-none" href="?status=offen"><div class="card"><div class="card-body py-2"><div class="small text-muted">Offen</div><div class="h5 mb-0">{{ k.offen }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><a class="text-decoration-none" href="?status=ungelesen"><div class="card"><div class="card-body py-2"><div class="small text-muted">Ungelesen</div><div class="h5 mb-0{% if k.ungelesen %} text-primary{% endif %}">{{ k.ungelesen }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="small text-muted">Dringend</div><div class="h5 mb-0{% if k.dringend %} text-danger{% endif %}">{{ k.dringend }}</div></div></div></div>
+  <div class="col-6 col-md-3"><a class="text-decoration-none" href="?status=offen&amp;zugewiesen=1"><div class="card"><div class="card-body py-2"><div class="small text-muted">Mir zugewiesen</div><div class="h5 mb-0">{{ k.zugewiesen }}</div></div></div></a></div>
+</div>
+<div class="d-flex flex-wrap gap-1 mb-2">
+  <a class="btn btn-sm {% if not kategorie %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?status={{ status }}{% if zugewiesen %}&amp;zugewiesen=1{% endif %}">Alle Kategorien</a>
+  {% for code, text, icon, n in kategorien %}
+  <a class="btn btn-sm {% if kategorie == code %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?status={{ status }}&amp;kategorie={{ code }}{% if zugewiesen %}&amp;zugewiesen=1{% endif %}"><i class="bi {{ icon }}"></i> {{ text }}{% if n %} <span class="badge text-bg-light border">{{ n }}</span>{% endif %}</a>
+  {% endfor %}
+</div>
+<form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  {% if kategorie %}<input type="hidden" name="kategorie" value="{{ kategorie }}">{% endif %}
+  <label class="small text-muted" for="id_status">Status</label>
+  <select name="status" id="id_status" class="form-select form-select-sm w-auto">{% for code, text in status_auswahl.items %}<option value="{{ code }}"{% if code == status %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+  <div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="zugewiesen" value="1" id="id_zugewiesen"{% if zugewiesen %} checked{% endif %}><label class="form-check-label small" for="id_zugewiesen">nur mir zugewiesene</label></div>
+  <button class="btn btn-sm btn-primary"><i class="bi bi-funnel"></i> Filtern</button>
+</form>
+{% if darf_aendern and k.ungelesen %}
+<form method="post" action="{% url 'benachrichtigungen:gelesen' %}" class="mb-2">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-secondary"><i class="bi bi-check2-all"></i> Alle als gelesen markieren</button></form>
+{% endif %}
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Stufe</th><th>Hinweis</th><th>Zuständig</th><th>Fällig</th><th>Gemeldet</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for b in page_obj %}
+    <tr{% if b.offen and not b.gelesen_am %} class="fw-semibold"{% endif %}>
+      <td data-label="Stufe"><span class="badge text-bg-{{ b.stufe }}">{{ b.get_stufe_display }}</span></td>
+      <td data-label="Hinweis">
+        <div class="small text-muted fw-normal">{% for code, text in kategorie_text.items %}{% if code == b.kategorie %}{{ text }}{% endif %}{% endfor %}</div>
+        {% if b.url %}<a href="{% url 'benachrichtigungen:oeffnen' b.pk %}">{{ b.titel }}</a>{% else %}{{ b.titel }}{% endif %}
+        {% if b.text %}<div class="small text-muted fw-normal">{{ b.text }}</div>{% endif %}
+      </td>
+      <td data-label="Zuständig" class="fw-normal">{{ b.zustaendig_text|default:"–" }}{% if b.mir_zugewiesen %} <span class="badge text-bg-primary">Ihnen zugewiesen</span>{% endif %}</td>
+      <td data-label="Fällig" class="fw-normal">{{ b.faellig_am|date:"d.m.Y"|default:"–" }}</td>
+      <td data-label="Gemeldet" class="fw-normal small">{{ b.erstmals_am|date:"d.m.Y H:i" }}{% if b.aktualisiert_am != b.erstmals_am %}<div class="text-muted">zuletzt {{ b.aktualisiert_am|date:"d.m.Y H:i" }}</div>{% endif %}</td>
+      <td data-label="Status" class="fw-normal small">
+        {% if b.erledigt_am %}<span class="badge text-bg-success">Erledigt</span><div class="text-muted">{{ b.get_erledigung_display }}, {{ b.erledigt_am|date:"d.m.Y H:i" }}</div>
+        {% elif b.gelesen_am %}<span class="badge text-bg-light border">Gelesen</span>
+        {% else %}<span class="badge text-bg-primary">Neu</span>{% endif %}
+      </td>
+      <td data-label="" class="text-end fw-normal">
+        {% if darf_aendern %}
+          {% if b.offen %}<form method="post" action="{% url 'benachrichtigungen:ausblenden' b.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-secondary" title="Für mich ausblenden"><i class="bi bi-eye-slash"></i></button></form>
+          {% elif b.erledigung == "MANUELL" %}<form method="post" action="{% url 'benachrichtigungen:einblenden' b.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-secondary" title="Wieder einblenden"><i class="bi bi-eye"></i></button></form>{% endif %}
+        {% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="text-muted">{% if status == "erledigt" %}Keine erledigten Hinweise.{% else %}Keine offenen Hinweise – alles erledigt.{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+<p class="small text-muted mt-2">Hinweise werden aus den Fachmodulen abgeleitet, für die Sie berechtigt sind{% if einst.abgeglichen_am %} – letzter Abgleich {{ einst.abgeglichen_am|date:"d.m.Y H:i" }}{% endif %}. Erledigte Vorgänge werden beim Abgleich automatisch als erledigt gekennzeichnet.</p>
+{% endblock %}

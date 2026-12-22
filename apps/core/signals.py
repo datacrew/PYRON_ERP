@@ -30,6 +30,10 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   "ausschuss.befundprotokoll",
                   # P6 D2: das Werkzeugprotokoll ist selbst ein unveränderliches Protokoll
                   "werkzeuge.werkzeugprotokoll",
+                  # P6 D3: Benachrichtigungen sind abgeleitete, persönliche Hinweise mit eigenem unveränderlichem
+                  # Protokoll – kein Audit-Log je Abgleich (keine Auswertung des Leseverhaltens)
+                  "benachrichtigungen.benachrichtigung", "benachrichtigungen.einstellung",
+                  "benachrichtigungen.protokoll",
                   # P6 C1: Personaldaten haben ein eigenes unveränderliches Personalprotokoll (Hash-Kette, Entgelt nur
                   # mit Recht „personal_entgelt“ sichtbar) – keine zweite Kopie im allgemein lesbaren Audit-Log
                   "personal.personalprotokoll", "personal.personalakte", "personal.vertragsstand",

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Benachrichtigungen – Einstellungen{% endblock %}
+{% block content %}
+{% include "benachrichtigungen/_kopf.html" with ueberschrift="Einstellungen" %}
+<form method="post" class="card"><div class="card-body">
+  {% csrf_token %}
+  <h2 class="h6">Quellen</h2>
+  <p class="small text-muted">Angezeigt werden nur Quellen, für die Sie das nötige Recht haben. Abgewählte Quellen erscheinen nicht mehr in Ihrer Zentrale; offene Hinweise daraus werden beim nächsten Abgleich geschlossen.</p>
+  <table class="table table-sm tabelle-karten">
+    <thead><tr><th>Aktiv</th><th>Quelle</th><th>Beschreibung</th></tr></thead>
+    <tbody>
+    {% for q, aktiv in zeilen %}
+      <tr>
+        <td data-label="Aktiv"><input class="form-check-input" type="checkbox" name="quellen" value="{{ q.code }}" id="q_{{ q.code }}"{% if aktiv %} checked{% endif %}{% if not darf_aendern %} disabled{% endif %}></td>
+        <td data-label="Quelle"><label for="q_{{ q.code }}">{{ q.titel }}</label><div class="small text-muted">{{ q.kategorie_text }}</div></td>
+        <td data-label="Beschreibung" class="small">{{ q.beschreibung }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="3" class="text-muted">Für Ihre Rechte stehen keine Quellen zur Verfügung.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if gesperrt %}<p class="small text-muted">Ohne Recht nicht verfügbar: {% for q in gesperrt %}{{ q.titel }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="nur_zugewiesen" id="id_nur_zugewiesen"{% if einst.nur_zugewiesen %} checked{% endif %}{% if not darf_aendern %} disabled{% endif %}>
+    <label class="form-check-label" for="id_nur_zugewiesen">Nur mir zugewiesene Hinweise</label>
+    <div class="form-text">Hinweise, für die jemand anderes (oder niemand) zuständig ist, werden ausgeblendet. Freigaben, eigene Qualifikationen und Schichtbuch-Einträge sind immer persönlich.</div></div>
+  <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="mail" id="id_mail"{% if einst.mail %} checked{% endif %}{% if not darf_aendern %} disabled{% endif %}>
+    <label class="form-check-label" for="id_mail">E-Mail-Zusammenfassung für neue dringende, mir zugewiesene Hinweise</label>
+    <div class="form-text">{% if not mail_aktiv %}Derzeit ohne Wirkung: kein aktives Versandpostfach bzw. E-Mail-Versand der Zentrale abgeschaltet.{% elif not hat_email %}Ihr Benutzerkonto hat keine E-Mail-Adresse.{% else %}Versand über das Standard-Versandpostfach, höchstens eine E-Mail je Abgleich.{% endif %}</div></div>
+  {% if darf_aendern %}<button class="btn btn-primary"><i class="bi bi-check-lg"></i> Speichern</button>{% else %}<p class="small text-muted mb-0">Zum Ändern der Einstellungen ist das Recht „Benachrichtigungen – ändern“ nötig.</p>{% endif %}
+</div></form>
+{% endblock %}
