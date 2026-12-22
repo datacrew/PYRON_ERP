@@ -307,11 +307,11 @@ class TriggerTests(Basis):
     def test_erp_pruefen(self):
         from apps.core.management.commands.erp_pruefen import PFLICHT_TRIGGER
 
-        self.assertEqual(len(PFLICHT_TRIGGER), 104)
+        self.assertEqual(len(PFLICHT_TRIGGER), 107)
         out = StringIO()
         call_command("erp_pruefen", "--ohne-pdf", stdout=out, stderr=StringIO())
         self.assertIn("Prüfsummen/Hash-Kette Schichtplanung", out.getvalue())
-        self.assertIn("Trigger: 104/104", out.getvalue())
+        self.assertIn("Trigger: 107/107", out.getvalue())
 
 
 class TauschTests(Basis):
