@@ -1,7 +1,7 @@
 """Oberfläche der Szenarioplanung (P6 D5): Szenarien, Annahmen, Simulationsläufe (Vergleich Basis ↔ Szenario) und
 Protokoll. Jede Seite trägt das Banner „Simulation“; produktive Planungsdaten werden nirgends geändert.
 Rechte über das Modul „szenarioplanung“ (siehe ``apps.py``)."""
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib import messages
 from django.core.paginator import Paginator
@@ -55,7 +55,8 @@ def index(request):
 
 @recht_erforderlich(MODUL, "aendern")
 def neu(request):
-    form = SzenarioForm(request.POST or None)
+    heute = date.today()
+    form = SzenarioForm(request.POST or None, initial={"von": heute, "bis": heute + timedelta(days=27)})
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         try:
