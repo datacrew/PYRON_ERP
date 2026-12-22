@@ -77,6 +77,8 @@ NUMMERNKREISE = [
     # Lohnvorbereitung und externe Übergabe (P6 Feature C4)
     ("LOHNPERIODE", "Lohnperioden", "LP-", True, 5),
     ("LOHNUEBERGABE", "Lohnübergaben", "LU-", True, 5),
+    # Szenarioplanung (P6 Feature D5)
+    ("SZENARIO", "Szenarien (Szenarioplanung)", "SZ-", True, 4),
 ]
 
 

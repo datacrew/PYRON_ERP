@@ -136,6 +136,12 @@ PFLICHT_TRIGGER = {
     "dq_protokoll_unveraenderlich": "datenqualitaet_protokoll",
     "dq_lauf_unveraenderlich": "datenqualitaet_lauf",
     "dq_befund_schutz": "datenqualitaet_befund",
+    # P6 D5: Szenarioplanung – Protokoll und Simulationsläufe unveränderlich; Nummer fest, Szenarien nicht löschbar,
+    # abgeschlossene Szenarien unveränderlich; Annahmen nur im Entwurf änderbar
+    "sz_protokoll_unveraenderlich": "szenarioplanung_protokoll",
+    "sz_lauf_unveraenderlich": "szenarioplanung_lauf",
+    "sz_szenario_schutz": "szenarioplanung_szenario",
+    "sz_annahme_schutz": "szenarioplanung_annahme",
 }
 
 
