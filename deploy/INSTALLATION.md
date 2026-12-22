@@ -4065,3 +4065,80 @@ Hinweise:
 - **Rückbau:** `migrate benachrichtigungen zero` (Hinweise werden aus den Quellmodulen jederzeit neu erzeugt; das
   Protokoll geht dabei verloren), Zeitplan „Benachrichtigungen abgleichen“ deaktivieren – danach erwartet
   `erp_pruefen` mit dem alten Stand wieder 110 Trigger.
+
+## 63. Audit- und Datenqualitäts-Cockpit (P6 / Feature D4)
+
+Die neue App **Datenqualität** (`apps/datenqualitaet`, Menü **Datenqualität**, `/datenqualitaet/`) zeigt
+**fehlende oder widersprüchliche Stammdaten und Einstellungen** (z. B. Artikel ohne Einkaufs-/Verkaufspreis,
+doppelte EAN, Partner ohne Adresse, EU-Kunde ohne USt-IdNr., unvollständige Firmendaten, fehlende Nummernkreise,
+kein Versandpostfach, kein aktiver Worker) und **bündelt die Ergebnisse der bestehenden Prüfkommandos**
+(`erp_pruefen`: GoBD-Pflicht-Trigger, Hash-Ketten, Prüfsummen der Module). Jeder Hinweis ist ein *Befund* mit
+**Ursache** und **Verweis auf die betroffene Stelle**; **Zuständigkeit** und **Bearbeitungsstatus** (offen, in
+Bearbeitung, akzeptiert, behoben) werden im Cockpit geführt. Das Cockpit liest die Fachmodule nur und korrigiert
+nichts – GoBD-geschützte Daten, Trigger und Hash-Ketten bleiben unverändert. Entwicklerdoku:
+`docs/Datenqualitaet.md`, Anwenderhilfe: `hilfe/datenqualitaet.md`.
+
+**Migrationen:** `datenqualitaet.0001_initial` (Tabellen `datenqualitaet_befund`, `datenqualitaet_lauf`,
+`datenqualitaet_protokoll`), `datenqualitaet.0002_trigger` (PostgreSQL-Trigger `dq_protokoll_unveraenderlich` und
+`dq_lauf_unveraenderlich` – nur fortschreibbar – sowie `dq_befund_schutz` – Regel, Schlüssel und erste Meldung
+unveränderlich, kein Löschen). `erp_pruefen` prüft alle drei als Pflicht-Trigger, danach **115 Pflicht-Trigger**.
+**Kein Nummernkreis**, **keine neuen Pakete**. Neue optionale `.env`-Variablen: `ERP_DQ_INTEGRITAET` (Standard `1`,
+Hash-Ketten und Prüfsummen im Prüflauf) und `ERP_DQ_WORKER_MINUTEN` (Standard `10`, ab wann ein Worker-Lebenszeichen
+als veraltet gilt). Neuer Standard-Zeitplan **„Datenqualität prüfen“** (Jobtyp `datenqualitaet.pruefung`, täglich,
+aktiv), neues Ereignis `datenqualitaet.pruefung_abgeschlossen` für Webhooks. Das Rechte-Modul **Datenqualität**
+(`datenqualitaet`) legt der Modulabgleich beim `migrate` an; `erp_grunddaten` (bzw. `erp_profile`) ergänzt Profile
+und Zeitplan:
+
+| Profil | Rechte *Datenqualität* |
+|---|---|
+| Administrator | alle |
+| Leitung | lesen, ändern, freigeben |
+| Sachbearbeiter Einkauf, Vertrieb, Fertigungsleitung, Qualitätsbeauftragter, Arbeitsvorbereitung, Lagerist, Buchhaltung, Personalverwaltung | lesen, ändern |
+| *Nur Lesen* | lesen |
+| Produktion, Instandhaltung, Terminal, Hallenmonitor, Betriebsrat, übrige Spezialprofile | keine (gezielt vergebbar) |
+
+Bedeutung: *lesen* = Cockpit, Befunde, Prüfregeln, Prüfläufe und Verlauf ansehen; *ändern* = Befund übernehmen,
+zuweisen, Status offen/in Bearbeitung, Notiz, „Jetzt prüfen“ und „Erneut prüfen“; *freigeben* = Befund als Ausnahme
+**akzeptieren** (mit Begründung) und Integritätsbefunde sehen; *anlegen*, *löschen* = nicht verwendet. Befunde
+erscheinen nur, wenn zusätzlich das Recht im Quellmodul besteht (z. B. *Stammdaten – lesen* für Artikel und
+Partner, *Verwaltung – lesen* für Firmendaten, Nummernkreise und Integrität, *Hintergrundaufträge – lesen* für den
+Worker). *Behoben* setzt ausschließlich der Prüflauf.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # datenqualitaet 0001–0002
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten   # Profilrechte, Zeitplan
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen --ohne-pdf   # erwartet „Trigger: 115/115"
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build                # migrate läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen --ohne-pdf
+```
+
+### Einrichtung nach dem Update
+
+1. **Worker** muss laufen (`erp-worker` bzw. Compose-Dienst `worker`); unter *Hintergrundaufträge → Zeitpläne*
+   prüfen, dass „Datenqualität prüfen“ aktiv ist. Ohne Worker läuft „Jetzt prüfen“ direkt im Browser-Request.
+2. Bestehende, selbst angelegte Gruppen erhalten das Recht nicht automatisch – unter *Verwaltung → Benutzer &
+   Rechte* das Modul *Datenqualität* (lesen, ändern; für Verantwortliche zusätzlich freigeben) ergänzen.
+3. Erste Prüfung: als Leitung *Datenqualität → Jetzt prüfen*; Befunde nach Stufe *kritisch* zuerst bearbeiten,
+   Zuständige zuweisen. Bewusste Ausnahmen (z. B. Lieferant ohne IBAN bei Lastschrift) mit Begründung akzeptieren.
+
+Hinweise:
+
+- **Laufzeit:** Der Prüflauf liest Stammdaten und – mit `ERP_DQ_INTEGRITAET=1` – alle Hash-Ketten; bei großen
+  Datenbeständen kann das einige Minuten dauern. Dann `ERP_DQ_INTEGRITAET=0` setzen und die Ketten weiter über
+  `erp_pruefen` prüfen; die GoBD-Trigger-Prüfung läuft immer.
+- **Datenschutz:** Befunde nennen keine Personendaten außer Partnernamen; Zuständigkeit und Bearbeitung werden im
+  unveränderlichen Verlauf protokolliert. Der Betriebsrat erhält keinen Zugriff.
+- **Grenzen:** keine automatische Korrektur, keine Prüfung von Archiv-PDFs, DMS- und Lohn-Exportdateien (bleibt bei
+  `erp_pruefen` ohne `--ohne-pdf` bzw. `dms_worm_pruefen`), Dubletten nur bei exakt gleichem Namen, USt-IdNr. nur
+  auf Vorhandensein, keine E-Mail zu neuen Befunden; Trigger nur für PostgreSQL.
+- **Rückbau:** Zeitplan „Datenqualität prüfen“ deaktivieren, `migrate datenqualitaet zero` (Befunde werden bei der
+  nächsten Prüfung neu erzeugt; Verlauf, Zuständigkeiten und Akzeptanzen gehen verloren) – danach erwartet
+  `erp_pruefen` mit dem alten Stand wieder 112 Trigger.
