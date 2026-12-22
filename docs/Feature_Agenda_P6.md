@@ -488,6 +488,8 @@ Auswirkungen verspäteter Materialien, zusätzlicher Schichten oder Maschinenaus
 
 **Abhängigkeit:** Verlässliche Kapazitäts- und Auftragsdaten; sinnvoll erst nach A4.
 
+**Status:** umgesetzt auf Branch `feature/szenarioplanung`, PR #60 (App `apps/szenarioplanung`, siehe `docs/Szenarioplanung.md`, `docs/ROADMAP.md` und `deploy/INSTALLATION.md` Abschnitt 64).
+
 ---
 
 ### D6 – Energie- und Medienverbrauch

@@ -1214,7 +1214,7 @@ aus `erp_pruefen` (Hash-Ketten, Prüfsummen), Nummernkreis-Referenz aus `erp_gru
 - offen/Grenzen: keine automatische Korrektur, keine Prüfung von Archiv-PDFs/DMS-/Lohndateien, Dubletten nur bei
   exakt gleichem Namen, USt-IdNr. nur auf Vorhandensein, keine E-Mail zu neuen Befunden, Trigger nur für PostgreSQL
 
-### P6 / D5 – Szenarioplanung (**umgesetzt** auf Branch `feature/szenarioplanung`, PR #NN)
+### P6 / D5 – Szenarioplanung (**umgesetzt** auf Branch `feature/szenarioplanung`, PR #60)
 
 Neue App `apps/szenarioplanung` (Menü **Szenarioplanung**); Details und Entwickleranleitung in
 [Szenarioplanung.md](Szenarioplanung.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 64, Hilfe
