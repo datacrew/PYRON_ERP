@@ -2428,6 +2428,23 @@ die Rückmeldungen der Fertigung.
 - Entwicklerdoku: [docs/Ausschussanalyse.md](docs/Ausschussanalyse.md); Hilfe: `hilfe/ausschuss.md`;
   Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 60.
 
+### Werkzeug- und Vorrichtungsverwaltung (P6 / Feature D2, `apps/werkzeuge`, Menü **Werkzeugverwaltung**)
+
+Einzeln identifizierbare Werkzeuge, Vorrichtungen und Formen verwalten – **Prüffristen und Wartung bleiben in der
+Instandhaltung maßgeblich** (Werkzeug als zusätzliches Wartungsobjekt neben Arbeitsplatz und Anlage).
+
+- **Bestand** mit Kennzahlen, Filtern und Scan-Suche; Nummernkreis `WERKZEUG` (WZ-nnnnn) oder eigene Nummer.
+- **Einsatzort** (Lager mit Stammplatz, Arbeitsplatz, extern) und **Zustand** nur über Aktionen: Ausgabe, Umsetzung,
+  Übergabe extern, Rückgabe (mit Nutzung als Zählerstand der Instandhaltung und optionaler Störmeldung), Sperren,
+  Ausmustern.
+- **Verfügbarkeit** je Zeitraum (Standard 14 Tage) und **Reservierung für Fertigungsaufträge** ohne Überschneidung;
+  der Fertigungsauftrag zeigt seine reservierten Werkzeuge.
+- **Prüffristen/Standzeit** aus Wartungsplänen und Zählern der Instandhaltung (Ampel); überschrittene Frist oder
+  erreichte Standmenge sperrt die Ausgabe.
+- Unveränderliches Werkzeugprotokoll; 3 PostgreSQL-Trigger; Recht `werkzeuge`.
+- Entwicklerdoku: [docs/Werkzeugverwaltung.md](docs/Werkzeugverwaltung.md); Hilfe: `hilfe/werkzeuge.md`;
+  Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 61.
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)
@@ -2709,6 +2726,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - [docs/Engpassradar.md](docs/Engpassradar.md) – Produktions-Engpassradar: Prüfregeln, Datenhinweise, Standardwerte, neue Regeln
 - [docs/Materialbereitstellung.md](docs/Materialbereitstellung.md) – Materialbereitstellung: Datenmodell, Mengenformeln, Lager-/Chargenbezug, GoBD-Schutz, Standardwerte
 - [docs/Ausschussanalyse.md](docs/Ausschussanalyse.md) – Ausschuss- und Nacharbeitsanalyse: Rechenregeln, Befunde, 8D-Verknüpfung, Trigger, Standardwerte, Grenzen
+- [docs/Werkzeugverwaltung.md](docs/Werkzeugverwaltung.md) – Werkzeug- und Vorrichtungsverwaltung: Abgrenzung zu Instandhaltung/Prüfmittel/Lager, Datenmodell, Reservierung, Trigger, Standardwerte, Grenzen
 - [docs/KI.md](docs/KI.md) – KI-Anbieteranbindung und lesender KI-Assistent: Schnittstelle für KI-Funktionen, Datenkategorien, Adapter, Quellenregeln, Sicherheitsregeln
 - [docs/MCP.md](docs/MCP.md) – MCP-Schnittstelle: Endpunkt, Anmeldung, Werkzeuge, Client-Konfiguration, Schutzmaßnahmen
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)
