@@ -123,6 +123,7 @@ ERP_APPS = [
     "apps.materialbereitstellung",
     "apps.ausschuss",
     "apps.werkzeuge",
+    "apps.benachrichtigungen",
     "apps.ki",
     "apps.assistent",
     "apps.personal",
@@ -492,6 +493,10 @@ ERP_BASIS_URL = os.environ.get("ERP_BASIS_URL", "")
 # Verträge (P5 Feature E9): E-Mail-Erinnerung an den Verantwortlichen bei fälligen Vertragsfristen über das
 # Standard-Versandpostfach (0 = nur Dashboard-Hinweise und Fristenkalender).
 ERP_VERTRAEGE_MAIL = os.environ.get("ERP_VERTRAEGE_MAIL", "1").lower() in ("1", "true", "ja", "yes")
+# Benachrichtigungszentrale (P6 D3): E-Mail-Zusammenfassung grundsätzlich erlauben (jeder Benutzer schaltet sie
+# zusätzlich selbst ein) und Alter des persönlichen Abgleichs, ab dem die Zentrale beim Öffnen neu abgleicht.
+ERP_BENACHRICHTIGUNG_MAIL = os.environ.get("ERP_BENACHRICHTIGUNG_MAIL", "1").lower() in ("1", "true", "ja", "yes")
+ERP_BENACHRICHTIGUNG_AKTUALISIEREN_MINUTEN = int(os.environ.get("ERP_BENACHRICHTIGUNG_AKTUALISIEREN_MINUTEN") or 5)
 
 # Zeiterfassungs-Compliance (P4 Feature 11): Mindestgruppengröße anonymisierter Auswertungen, solange keine
 # Betriebsvereinbarung in Kraft ist (die Vereinbarung überschreibt den Wert), und Rückschau des täglichen
