@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Prüfregeln – Datenqualität{% endblock %}
+{% block content %}
+{% include "datenqualitaet/_kopf.html" with ueberschrift="Prüfregeln" %}
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Bereich</th><th>Prüfregel</th><th>Stufe</th><th>Offene Befunde</th></tr></thead>
+  <tbody>
+  {% for r, n in zeilen %}
+    <tr>
+      <td data-label="Bereich">{{ r.get_bereich_display }}</td>
+      <td data-label="Prüfregel">{{ r.titel }}{% if not r.aktiv %} <span class="badge text-bg-light border">abgeschaltet (ERP_DQ_INTEGRITAET)</span>{% endif %}<div class="small text-muted">{{ r.beschreibung }}</div></td>
+      <td data-label="Stufe"><span class="badge text-bg-{{ r.stufe }}">{{ r.get_stufe_display }}</span></td>
+      <td data-label="Offene Befunde">{% if n %}<a href="{% url 'datenqualitaet:index' %}?regel={{ r.code }}">{{ n }}</a>{% else %}0{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4" class="text-muted">Keine Prüfregeln für Ihre Rechte.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if ausgeblendet %}<p class="small text-muted">{{ ausgeblendet }} weitere Prüfregel(n) betreffen Module, für die Sie kein Leserecht haben.</p>{% endif %}
+{% endblock %}

@@ -34,6 +34,9 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   # Protokoll – kein Audit-Log je Abgleich (keine Auswertung des Leseverhaltens)
                   "benachrichtigungen.benachrichtigung", "benachrichtigungen.einstellung",
                   "benachrichtigungen.protokoll",
+                  # P6 D4: Befunde, Prüfläufe und Datenqualitätsprotokoll – Bearbeitung und Abgleich werden im eigenen
+                  # unveränderlichen Protokoll geführt
+                  "datenqualitaet.befund", "datenqualitaet.lauf", "datenqualitaet.protokoll",
                   # P6 C1: Personaldaten haben ein eigenes unveränderliches Personalprotokoll (Hash-Kette, Entgelt nur
                   # mit Recht „personal_entgelt“ sichtbar) – keine zweite Kopie im allgemein lesbaren Audit-Log
                   "personal.personalprotokoll", "personal.personalakte", "personal.vertragsstand",

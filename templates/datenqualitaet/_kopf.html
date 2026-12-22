@@ -1,0 +1,10 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0"><i class="bi bi-clipboard-check"></i> {{ ueberschrift }}</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'datenqualitaet:index' %}"><i class="bi bi-list-check"></i> Befunde</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'datenqualitaet:regeln' %}"><i class="bi bi-rulers"></i> Prüfregeln</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'datenqualitaet:laeufe' %}"><i class="bi bi-clock-history"></i> Prüfläufe</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'datenqualitaet:protokoll' %}"><i class="bi bi-journal-text"></i> Protokoll</a>
+    {% if darf_aendern %}<form method="post" action="{% url 'datenqualitaet:pruefen' %}" class="m-0">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Jetzt prüfen</button></form>{% endif %}
+  </div>
+</div>

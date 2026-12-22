@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Befund – Datenqualität{% endblock %}
+{% block content %}
+{% include "datenqualitaet/_kopf.html" with ueberschrift="Befund" %}
+<div class="row g-3">
+  <div class="col-12 col-lg-7">
+    <div class="card mb-3"><div class="card-body">
+      <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+        <span class="badge text-bg-{{ b.stufe }}">{{ b.get_stufe_display }}</span>
+        <span class="badge text-bg-light border">{{ b.get_bereich_display }}</span>
+        <span class="badge text-bg-secondary">{{ b.get_status_display }}</span>
+      </div>
+      <h2 class="h5">{{ b.titel }}</h2>
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Betroffene Stelle</dt>
+        <dd class="col-sm-8">{% if verweis_ok %}<a href="{{ b.url }}"><i class="bi bi-box-arrow-up-right"></i> {{ b.objekt_text|default:b.url }}</a>{% else %}{{ b.objekt_text|default:"–" }}{% endif %}</dd>
+        <dt class="col-sm-4">Ursache</dt><dd class="col-sm-8">{{ b.ursache }}</dd>
+        {% if regel %}<dt class="col-sm-4">Prüfregel</dt><dd class="col-sm-8">{{ regel.titel }}<div class="small text-muted">{{ regel.beschreibung }}</div></dd>{% endif %}
+        <dt class="col-sm-4">Erstmals festgestellt</dt><dd class="col-sm-8">{{ b.erstmals_am|date:"d.m.Y H:i" }}</dd>
+        <dt class="col-sm-4">Zuletzt festgestellt</dt><dd class="col-sm-8">{{ b.zuletzt_am|date:"d.m.Y H:i" }}</dd>
+        {% if b.behoben_am %}<dt class="col-sm-4">Behoben</dt><dd class="col-sm-8">{{ b.behoben_am|date:"d.m.Y H:i" }}</dd>{% endif %}
+        <dt class="col-sm-4">Zuständig</dt><dd class="col-sm-8">{% if b.zustaendig %}{{ b.zustaendig.get_full_name|default:b.zustaendig.username }}{% else %}–{% endif %}</dd>
+        {% if b.notiz %}<dt class="col-sm-4">Notiz</dt><dd class="col-sm-8" style="white-space: pre-line">{{ b.notiz }}</dd>{% endif %}
+      </dl>
+    </div></div>
+    <h2 class="h6">Verlauf</h2>
+    <table class="table table-sm tabelle-karten">
+      <thead><tr><th>Zeitpunkt</th><th>Aktion</th><th>Benutzer</th><th>Änderung</th></tr></thead>
+      <tbody>
+      {% for p in protokoll %}
+        <tr>
+          <td data-label="Zeitpunkt">{{ p.zeitpunkt|date:"d.m.Y H:i" }}</td>
+          <td data-label="Aktion">{{ p.get_aktion_display }}</td>
+          <td data-label="Benutzer">{% if p.benutzer %}{{ p.benutzer.get_full_name|default:p.benutzer.username }}{% else %}Prüflauf{% endif %}</td>
+          <td data-label="Änderung" class="small">{% if p.vorher or p.nachher %}{{ p.vorher|default:"–" }} → {{ p.nachher|default:"–" }}{% endif %}{% if p.text %}<div class="text-muted">{{ p.text }}</div>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="text-muted">Kein Verlauf.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="col-12 col-lg-5">
+  {% if darf_aendern %}
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6">Bearbeiten</h2>
+      <form method="post" action="{% url 'datenqualitaet:befund_aktion' b.pk %}" class="d-flex flex-wrap gap-2 mb-3">{% csrf_token %}
+        {% if b.status != "BEHOBEN" and b.zustaendig_id != request.user.pk %}<button name="aktion" value="uebernehmen" class="btn btn-sm btn-primary"><i class="bi bi-person-check"></i> Übernehmen</button>{% endif %}
+        <button name="aktion" value="erneut" class="btn btn-sm btn-outline-primary" title="Prüft nur diese Regel sofort erneut"><i class="bi bi-arrow-repeat"></i> Erneut prüfen</button>
+      </form>
+      {% if b.status != "BEHOBEN" %}
+      <form method="post" action="{% url 'datenqualitaet:befund_aktion' b.pk %}" class="mb-3">{% csrf_token %}<input type="hidden" name="aktion" value="status">
+        <label class="form-label small mb-1" for="id_status">Status</label>
+        <select name="status" id="id_status" class="form-select form-select-sm mb-1">{% for code, text in status_auswahl %}<option value="{{ code }}"{% if code == b.status %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+        <input type="text" name="text" maxlength="500" class="form-control form-control-sm mb-1" placeholder="Begründung (Pflicht bei „akzeptiert“)" aria-label="Begründung">
+        <button class="btn btn-sm btn-outline-secondary">Status speichern</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{% url 'datenqualitaet:befund_aktion' b.pk %}" class="mb-3">{% csrf_token %}<input type="hidden" name="aktion" value="zuweisen">
+        <label class="form-label small mb-1" for="id_zustaendig">Zuständig</label>
+        <select name="zustaendig" id="id_zustaendig" class="form-select form-select-sm mb-1"><option value="">– niemand –</option>{% for u in zustaendige %}<option value="{{ u.pk }}"{% if u.pk == b.zustaendig_id %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select>
+        <button class="btn btn-sm btn-outline-secondary">Zuweisen</button>
+      </form>
+      <form method="post" action="{% url 'datenqualitaet:befund_aktion' b.pk %}">{% csrf_token %}<input type="hidden" name="aktion" value="notiz">
+        <label class="form-label small mb-1" for="id_notiz">Notiz</label>
+        <textarea name="notiz" id="id_notiz" rows="3" class="form-control form-control-sm mb-1">{{ b.notiz }}</textarea>
+        <button class="btn btn-sm btn-outline-secondary">Notiz speichern</button>
+      </form>
+    </div></div>
+  {% endif %}
+    <p class="small text-muted">Behoben ist ein Befund, sobald die Prüfregel ihn nicht mehr meldet – nach der Korrektur in der betroffenen Stelle „Erneut prüfen“ wählen. „Akzeptiert“ kennzeichnet eine bewusste, begründete Ausnahme. Das Cockpit verändert keine Fachdaten und keine GoBD-geschützten Daten.</p>
+  </div>
+</div>
+{% endblock %}

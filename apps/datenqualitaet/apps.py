@@ -24,4 +24,14 @@ class DatenqualitaetConfig(AppConfig):
     label = "datenqualitaet"
     verbose_name = "Datenqualität"
     default_auto_field = "django.db.models.BigAutoField"
-    # Modul, Rechte und Menü werden zusammen mit den Views registriert (erp_modul folgt mit der Oberfläche).
+    erp_modul = {
+        "code": "datenqualitaet",
+        "name": "Datenqualität",
+        "beschreibung": "Audit- und Datenqualitäts-Cockpit: fehlende oder widersprüchliche Stammdaten und "
+                        "Einstellungen, gebündelte Ergebnisse der Integritätsprüfungen (GoBD-Trigger, Hash-Ketten) – "
+                        "je Befund Ursache, Verweis, Zuständigkeit und Bearbeitungsstatus",
+        "icon": "bi-clipboard-check",
+        "reihenfolge": 35,
+        "url_name": "datenqualitaet:index",
+        "geplant": [],
+    }

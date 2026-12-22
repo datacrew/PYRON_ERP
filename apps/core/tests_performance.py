@@ -131,6 +131,8 @@ WEITERE_LISTEN = [
     "/werkzeuge/reservierungen/?status=alle", "/werkzeuge/protokoll/",
     "/benachrichtigungen/", "/benachrichtigungen/?status=erledigt", "/benachrichtigungen/?status=alle&kategorie=wartung",
     "/benachrichtigungen/einstellungen/", "/benachrichtigungen/protokoll/", "/benachrichtigungen/protokoll/?alle=1",
+    "/datenqualitaet/", "/datenqualitaet/?status=alle", "/datenqualitaet/?status=BEHOBEN", "/datenqualitaet/regeln/",
+    "/datenqualitaet/laeufe/", "/datenqualitaet/protokoll/",
     "/ki/", "/ki/protokoll/", "/ki/protokoll/?status=FEHLER",
     "/personal/", "/personal/unterlagen/", "/personal/fristen/", "/personal/protokoll/", "/personal/teams/",
     "/personal/arbeitszeitmodelle/", "/personal/lohngruppen/",

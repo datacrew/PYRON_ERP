@@ -153,6 +153,23 @@ def befunde_fuer(user):
     return qs
 
 
+def befund_sichtbar(user, b):
+    return hat_recht(user, MODUL, "lesen") and hat_recht(user, b.quellmodul, "lesen") and (
+        b.bereich != Bereich.INTEGRITAET or darf_integritaet(user))
+
+
+def darf_bearbeiten(user, b):
+    return befund_sichtbar(user, b) and hat_recht(user, MODUL, "aendern")
+
+
+def moegliche_zustaendige(b):
+    """Aktive Benutzer, die den Befund sehen und bearbeiten dürfen (Auswahl „zuständig“)."""
+    from django.contrib.auth import get_user_model
+
+    benutzer = get_user_model().objects.filter(is_active=True).order_by("last_name", "first_name", "username")
+    return [u for u in benutzer if darf_bearbeiten(u, b)]
+
+
 def regel_sichtbar(user, r):
     return hat_recht(user, r.quellmodul, "lesen") and (r.bereich != Bereich.INTEGRITAET or darf_integritaet(user))
 
@@ -203,6 +220,9 @@ def status_setzen(befund, status, benutzer, text=""):
 @transaction.atomic
 def zuweisen(befund, zustaendig, benutzer):
     b = _sperren(befund)
+    if zustaendig is not None and not darf_bearbeiten(zustaendig, b):
+        raise DQFehler(f"{_name(zustaendig)} darf diesen Befund nicht bearbeiten (Recht „Datenqualität ändern“ "
+                       "und Leserecht im Quellmodul erforderlich).")
     if b.zustaendig_id == (zustaendig.pk if zustaendig else None):
         return b
     vorher = _name(b.zustaendig)
