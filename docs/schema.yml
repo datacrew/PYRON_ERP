@@ -8672,6 +8672,12 @@ paths:
           Werte mit Komma.'
         schema:
           type: string
+      - name: werkzeug
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
       tags:
       - instandhaltung
       security:
@@ -9027,6 +9033,12 @@ paths:
           Zulässig: code, letzte_ausfuehrung.'
         schema:
           type: string
+      - name: werkzeug
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
       - name: zaehler
         required: false
         in: query
@@ -9355,6 +9367,12 @@ paths:
         description: ja/nein.
         schema:
           type: boolean
+      - name: werkzeug
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
       tags:
       - instandhaltung
       security:
@@ -9487,7 +9505,7 @@ paths:
   /api/v1/instandhaltung/zaehler/:
     get:
       operationId: instandhaltung_zaehler_list
-      description: Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage (Grundlage
+      description: Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage/Werkzeug (Grundlage
         zählerbasierter Wartung).
       parameters:
       - name: aktiv
@@ -9541,6 +9559,12 @@ paths:
           Zulässig: bezeichnung, stand.'
         schema:
           type: string
+      - name: werkzeug
+        required: false
+        in: query
+        description: ID. Mehrere Werte mit Komma.
+        schema:
+          type: string
       tags:
       - instandhaltung
       security:
@@ -9556,7 +9580,7 @@ paths:
           description: ''
     post:
       operationId: instandhaltung_zaehler_create
-      description: Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage (Grundlage
+      description: Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage/Werkzeug (Grundlage
         zählerbasierter Wartung).
       tags:
       - instandhaltung
@@ -9586,7 +9610,7 @@ paths:
   /api/v1/instandhaltung/zaehler/{id}/:
     get:
       operationId: instandhaltung_zaehler_retrieve
-      description: Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage (Grundlage
+      description: Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage/Werkzeug (Grundlage
         zählerbasierter Wartung).
       parameters:
       - in: path
@@ -9610,7 +9634,7 @@ paths:
           description: ''
     put:
       operationId: instandhaltung_zaehler_update
-      description: Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage (Grundlage
+      description: Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage/Werkzeug (Grundlage
         zählerbasierter Wartung).
       parameters:
       - in: path
@@ -9646,7 +9670,7 @@ paths:
           description: ''
     patch:
       operationId: instandhaltung_zaehler_partial_update
-      description: Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage (Grundlage
+      description: Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage/Werkzeug (Grundlage
         zählerbasierter Wartung).
       parameters:
       - in: path
@@ -9687,8 +9711,8 @@ paths:
       - name: quelle
         required: false
         in: query
-        description: 'Zulässig: MANUELL, MOBIL, API, ERLEDIGUNG. Mehrere Werte mit
-          Komma.'
+        description: 'Zulässig: MANUELL, MOBIL, API, ERLEDIGUNG, WERKZEUG. Mehrere
+          Werte mit Komma.'
         schema:
           type: string
       - name: seite
@@ -35700,6 +35724,12 @@ components:
         anlage:
           type: integer
           nullable: true
+        werkzeug:
+          type: integer
+          nullable: true
+          title: Werkzeug / Vorrichtung
+          description: Prüffristen, Wartung und Standzeit eines Werkzeugs werden hier
+            geführt; die Werkzeugverwaltung liest sie.
         prioritaet:
           allOf:
           - $ref: '#/components/schemas/IHPrioritaetEnum'
@@ -49123,6 +49153,12 @@ components:
         anlage:
           type: integer
           nullable: true
+        werkzeug:
+          type: integer
+          nullable: true
+          title: Werkzeug / Vorrichtung
+          description: Prüffristen, Wartung und Standzeit eines Werkzeugs werden hier
+            geführt; die Werkzeugverwaltung liest sie.
         objekt_text:
           type: string
           readOnly: true
@@ -49294,6 +49330,12 @@ components:
         anlage:
           type: integer
           nullable: true
+        werkzeug:
+          type: integer
+          nullable: true
+          title: Werkzeug / Vorrichtung
+          description: Prüffristen, Wartung und Standzeit eines Werkzeugs werden hier
+            geführt; die Werkzeugverwaltung liest sie.
         objekt_text:
           type: string
           readOnly: true
@@ -53542,6 +53584,12 @@ components:
         anlage:
           type: integer
           nullable: true
+        werkzeug:
+          type: integer
+          nullable: true
+          title: Werkzeug / Vorrichtung
+          description: Prüffristen, Wartung und Standzeit eines Werkzeugs werden hier
+            geführt; die Werkzeugverwaltung liest sie.
         objekt_text:
           type: string
           readOnly: true
@@ -56628,6 +56676,13 @@ components:
           type: integer
           readOnly: true
           nullable: true
+        werkzeug:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Werkzeug / Vorrichtung
+          description: Prüffristen, Wartung und Standzeit eines Werkzeugs werden hier
+            geführt; die Werkzeugverwaltung liest sie.
         objekt_text:
           type: string
           readOnly: true
@@ -56785,6 +56840,7 @@ components:
       - stornogrund
       - stunden_je_tag
       - titel
+      - werkzeug
       - zaehlerstand_erledigung
       - zustaendig
     WartungsauftragArtEnum:
@@ -56843,6 +56899,12 @@ components:
         anlage:
           type: integer
           nullable: true
+        werkzeug:
+          type: integer
+          nullable: true
+          title: Werkzeug / Vorrichtung
+          description: Prüffristen, Wartung und Standzeit eines Werkzeugs werden hier
+            geführt; die Werkzeugverwaltung liest sie.
         objekt_text:
           type: string
           readOnly: true
@@ -57277,6 +57339,12 @@ components:
         anlage:
           type: integer
           nullable: true
+        werkzeug:
+          type: integer
+          nullable: true
+          title: Werkzeug / Vorrichtung
+          description: Prüffristen, Wartung und Standzeit eines Werkzeugs werden hier
+            geführt; die Werkzeugverwaltung liest sie.
         objekt_text:
           type: string
           readOnly: true
@@ -57355,12 +57423,14 @@ components:
       - MOBIL
       - API
       - ERLEDIGUNG
+      - WERKZEUG
       type: string
       description: |-
         * `MANUELL` - Manuell
         * `MOBIL` - Mobil / Werker
         * `API` - Schnittstelle
         * `ERLEDIGUNG` - Bei Auftragserledigung
+        * `WERKZEUG` - Werkzeugrückgabe
     Zeile:
       type: object
       properties:
