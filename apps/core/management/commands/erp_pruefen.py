@@ -123,6 +123,11 @@ PFLICHT_TRIGGER = {
     "ausschuss_befund_schutz": "ausschuss_befund",
     "ausschuss_protokoll_unveraenderlich": "ausschuss_befundprotokoll",
     "ausschuss_fehlerart_schutz": "ausschuss_fehlerart",
+    # P6 D2: Werkzeugverwaltung – Werkzeuge nie löschbar, Nummer fest; Reservierungen ohne Überschneidung,
+    # abgeschlossen fest; Werkzeugprotokoll unveränderlich
+    "wz_werkzeug_schutz": "werkzeuge_werkzeug",
+    "wz_reservierung_schutz": "werkzeuge_reservierung",
+    "wz_protokoll_unveraenderlich": "werkzeuge_werkzeugprotokoll",
 }
 
 
