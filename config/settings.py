@@ -125,6 +125,7 @@ ERP_APPS = [
     "apps.werkzeuge",
     "apps.benachrichtigungen",
     "apps.datenqualitaet",
+    "apps.szenarioplanung",
     "apps.ki",
     "apps.assistent",
     "apps.personal",
