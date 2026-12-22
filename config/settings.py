@@ -504,6 +504,11 @@ ERP_BENACHRICHTIGUNG_AKTUALISIEREN_MINUTEN = int(os.environ.get("ERP_BENACHRICHT
 # das Cockpit „kein aktiver Worker“ meldet.
 ERP_DQ_INTEGRITAET = os.environ.get("ERP_DQ_INTEGRITAET", "1").lower() in ("1", "true", "ja", "yes")
 ERP_DQ_WORKER_MINUTEN = max(int(os.environ.get("ERP_DQ_WORKER_MINUTEN") or 10), 1)
+# Szenarioplanung (P6 D5): Höchstzahl offener Fertigungsaufträge je Simulation (Schutz vor überlangen Requests),
+# längster Betrachtungs-/Annahmezeitraum in Tagen und Höchstzahl Annahmen je Szenario.
+ERP_SZENARIO_MAX_AUFTRAEGE = max(int(os.environ.get("ERP_SZENARIO_MAX_AUFTRAEGE") or 2000), 1)
+ERP_SZENARIO_MAX_TAGE = max(int(os.environ.get("ERP_SZENARIO_MAX_TAGE") or 366), 1)
+ERP_SZENARIO_MAX_ANNAHMEN = max(int(os.environ.get("ERP_SZENARIO_MAX_ANNAHMEN") or 50), 1)
 
 # Zeiterfassungs-Compliance (P4 Feature 11): Mindestgruppengröße anonymisierter Auswertungen, solange keine
 # Betriebsvereinbarung in Kraft ist (die Vereinbarung überschreibt den Wert), und Rückschau des täglichen
