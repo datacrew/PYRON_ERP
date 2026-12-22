@@ -287,6 +287,8 @@ def seiten(page, basis):
               "/werkzeuge/neu/"]
     # Benachrichtigungszentrale (D3): Hinweise, Einstellungen, Protokoll
     liste += ["/benachrichtigungen/", "/benachrichtigungen/einstellungen/", "/benachrichtigungen/protokoll/"]
+    # Datenqualitäts-Cockpit (D4): Befunde, Prüfregeln, Prüfläufe, Protokoll
+    liste += ["/datenqualitaet/", "/datenqualitaet/regeln/", "/datenqualitaet/laeufe/", "/datenqualitaet/protokoll/"]
     # KI-Anbindung (B1): Anbieterliste mit Kategorienmatrix, Erfassung, Übermittlungsprotokoll
     liste += ["/ki/", "/ki/anbieter/neu/", "/ki/protokoll/"]
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant

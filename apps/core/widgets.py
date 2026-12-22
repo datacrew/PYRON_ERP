@@ -38,7 +38,8 @@ TYPEN = {"kpi": "Kennzahl", "diagramm": "Diagramm", "liste": "Liste/Aufgaben", "
 GROESSEN = {"klein": "Klein", "mittel": "Mittel", "gross": "Groß"}
 # Bootstrap-Raster: bei 768 px (md) höchstens zwei Spalten, damit nichts horizontal scrollt
 SPALTEN = {"klein": "col-12 col-md-6 col-xl-4", "mittel": "col-12 col-xl-6", "gross": "col-12"}
-MAX_WIDGETS = 30
+# Höchstzahl je Dashboard; muss über der Zahl registrierter Widgets liegen (mit D2/D3 sind es 31)
+MAX_WIDGETS = 40
 
 # Eingebauter Standard für Benutzer ohne eigenes Layout und ohne Rollen-Standard (entspricht der bisherigen
 # Startseite). Nicht berechtigte Widgets fallen bei der Anzeige automatisch heraus.

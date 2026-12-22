@@ -131,6 +131,11 @@ PFLICHT_TRIGGER = {
     # P6 D3: Benachrichtigungszentrale – Protokoll unveränderlich; Empfänger, Vorgang und erste Meldung fest
     "bn_protokoll_unveraenderlich": "benachrichtigungen_protokoll",
     "bn_benachrichtigung_schutz": "benachrichtigungen_benachrichtigung",
+    # P6 D4: Datenqualitäts-Cockpit – Protokoll und Prüfläufe unveränderlich; Regel, Schlüssel und erste
+    # Feststellung eines Befunds fest, Befunde nicht löschbar
+    "dq_protokoll_unveraenderlich": "datenqualitaet_protokoll",
+    "dq_lauf_unveraenderlich": "datenqualitaet_lauf",
+    "dq_befund_schutz": "datenqualitaet_befund",
 }
 
 

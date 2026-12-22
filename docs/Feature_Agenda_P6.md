@@ -475,6 +475,9 @@ Fehlende oder widersprüchliche Stammdaten und Einstellungen anzeigen; Ergebniss
 
 **Abnahme:** Jeder Hinweis enthält Ursache und Verweis auf die betroffene Stelle.
 
+**Status:** umgesetzt auf Branch `feature/audit-datenqualitaet`, PR #59 (App `apps/datenqualitaet`, siehe
+`docs/Datenqualitaet.md`, `docs/ROADMAP.md` und `deploy/INSTALLATION.md` Abschnitt 63).
+
 ---
 
 ### D5 – Szenarioplanung

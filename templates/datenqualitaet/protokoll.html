@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Protokoll – Datenqualität{% endblock %}
+{% block content %}
+{% include "datenqualitaet/_kopf.html" with ueberschrift="Datenqualitätsprotokoll" %}
+<form method="get" class="card mb-3"><div class="card-body py-2"><div class="row g-2 align-items-end">
+  <div class="col-12 col-sm-6 col-lg-4"><label class="form-label small mb-1" for="id_aktion">Aktion</label>
+    <select name="aktion" id="id_aktion" class="form-select"><option value="">Alle</option>{% for code, text in aktionen %}<option value="{{ code }}"{% if code == aktion %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div class="col-12 col-lg-auto"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Filtern</button></div>
+</div></div></form>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Zeitpunkt</th><th>Befund</th><th>Aktion</th><th>Benutzer</th><th>Änderung</th></tr></thead>
+  <tbody>
+  {% for p in page_obj %}
+    <tr>
+      <td data-label="Zeitpunkt">{{ p.zeitpunkt|date:"d.m.Y H:i" }}</td>
+      <td data-label="Befund"><a href="{% url 'datenqualitaet:befund' p.befund_id %}">{{ p.befund.titel }}</a><div class="small text-muted">{{ p.befund.objekt_text }}</div></td>
+      <td data-label="Aktion">{{ p.get_aktion_display }}</td>
+      <td data-label="Benutzer">{% if p.benutzer %}{{ p.benutzer.get_full_name|default:p.benutzer.username }}{% else %}Prüflauf{% endif %}</td>
+      <td data-label="Änderung" class="small">{% if p.vorher or p.nachher %}{{ p.vorher|default:"–" }} → {{ p.nachher|default:"–" }}{% endif %}{% if p.text %}<div class="text-muted">{{ p.text }}</div>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5" class="text-muted">Keine Protokolleinträge.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+<p class="small text-muted">Das Protokoll ist unveränderlich und zeigt nur Befunde, die Sie sehen dürfen.</p>
+{% endblock %}

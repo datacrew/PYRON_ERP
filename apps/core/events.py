@@ -86,6 +86,8 @@ EREIGNISSE = {
     "versand.lvs_rueckmeldung": "Kommissionier-Rückmeldung aus dem LVS verarbeitet (lieferung, benutzer)",
     "benachrichtigungen.neu": "Neue Hinweise in der Benachrichtigungszentrale eines Empfängers (empfaenger, anzahl) "
                               "– P6 D3",
+    "datenqualitaet.pruefung_abgeschlossen": "Prüflauf des Datenqualitäts-Cockpits abgeschlossen (lauf, neu, offen) "
+                                             "– P6 D4",
 }
 
 

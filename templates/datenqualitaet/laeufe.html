@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Prüfläufe – Datenqualität{% endblock %}
+{% block content %}
+{% include "datenqualitaet/_kopf.html" with ueberschrift="Prüfläufe" %}
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Zeitpunkt</th><th>Ausgelöst von</th><th>Regeln</th><th>Neu</th><th>Wieder</th><th>Behoben</th><th>Offen</th><th>Dauer</th><th>Fehler</th></tr></thead>
+  <tbody>
+  {% for l in page_obj %}
+    <tr>
+      <td data-label="Zeitpunkt">{{ l.zeitpunkt|date:"d.m.Y H:i" }}</td>
+      <td data-label="Ausgelöst von">{% if l.benutzer %}{{ l.benutzer.get_full_name|default:l.benutzer.username }}{% else %}System (Zeitplan){% endif %}</td>
+      <td data-label="Regeln">{{ l.regeln }}</td>
+      <td data-label="Neu">{{ l.neu }}</td>
+      <td data-label="Wieder">{{ l.wieder }}</td>
+      <td data-label="Behoben">{{ l.behoben }}</td>
+      <td data-label="Offen">{{ l.offen }}</td>
+      <td data-label="Dauer">{{ l.dauer_ms }} ms</td>
+      <td data-label="Fehler" class="small">{% for f in l.fehler %}<div class="text-danger">{{ f }}</div>{% empty %}–{% endfor %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="9" class="text-muted">Noch keine Prüfläufe.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+<p class="small text-muted">Prüfläufe sind unveränderlich. Die Summen umfassen alle Befunde unabhängig von Ihren Rechten.</p>
+{% endblock %}

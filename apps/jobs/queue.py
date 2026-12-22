@@ -293,6 +293,9 @@ STANDARD_ZEITPLAENE = [
      "Gleicht alle 15 Minuten die Benachrichtigungszentrale aller berechtigten Benutzer mit Fehlteilen, Freigaben, "
      "Wartungen, Qualifikationen, Vertragsfristen und Schichtbuch ab (P6 Feature D3). Ohne Empfänger ohne "
      "Wirkung."),
+    ("Datenqualität prüfen", "datenqualitaet.pruefung", 1440, True,
+     "Führt täglich alle Prüfregeln des Datenqualitäts-Cockpits aus – Stammdaten, Einstellungen, GoBD-Trigger und "
+     "Hash-Ketten – und schließt behobene Befunde automatisch (P6 Feature D4). Ändert keine Fachdaten."),
 ]
 
 

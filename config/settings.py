@@ -124,6 +124,7 @@ ERP_APPS = [
     "apps.ausschuss",
     "apps.werkzeuge",
     "apps.benachrichtigungen",
+    "apps.datenqualitaet",
     "apps.ki",
     "apps.assistent",
     "apps.personal",
@@ -497,6 +498,11 @@ ERP_VERTRAEGE_MAIL = os.environ.get("ERP_VERTRAEGE_MAIL", "1").lower() in ("1", 
 # zusätzlich selbst ein) und Alter des persönlichen Abgleichs, ab dem die Zentrale beim Öffnen neu abgleicht.
 ERP_BENACHRICHTIGUNG_MAIL = os.environ.get("ERP_BENACHRICHTIGUNG_MAIL", "1").lower() in ("1", "true", "ja", "yes")
 ERP_BENACHRICHTIGUNG_AKTUALISIEREN_MINUTEN = int(os.environ.get("ERP_BENACHRICHTIGUNG_AKTUALISIEREN_MINUTEN") or 5)
+# Datenqualitäts-Cockpit (P6 D4): Hash-Ketten und Prüfsummen im Prüflauf mitprüfen (0 = nur Stammdaten,
+# Einstellungen und GoBD-Trigger, z. B. bei sehr großen Ketten) und Alter des Worker-Lebenszeichens in Minuten, ab dem
+# das Cockpit „kein aktiver Worker“ meldet.
+ERP_DQ_INTEGRITAET = os.environ.get("ERP_DQ_INTEGRITAET", "1").lower() in ("1", "true", "ja", "yes")
+ERP_DQ_WORKER_MINUTEN = max(int(os.environ.get("ERP_DQ_WORKER_MINUTEN") or 10), 1)
 
 # Zeiterfassungs-Compliance (P4 Feature 11): Mindestgruppengröße anonymisierter Auswertungen, solange keine
 # Betriebsvereinbarung in Kraft ist (die Vereinbarung überschreibt den Wert), und Rückschau des täglichen

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Datenqualität{% endblock %}
+{% block content %}
+{% include "datenqualitaet/_kopf.html" with ueberschrift="Audit- und Datenqualitäts-Cockpit" %}
+<p class="small text-muted mb-2">{% if letzter_lauf %}Letzte Prüfung: {{ letzter_lauf.zeitpunkt|date:"d.m.Y H:i" }} ({% if letzter_lauf.benutzer %}{{ letzter_lauf.benutzer.get_full_name|default:letzter_lauf.benutzer.username }}{% else %}Zeitplan{% endif %}){% if letzter_lauf.fehler %} – <span class="text-danger">{{ letzter_lauf.fehler|length }} Regel(n) fehlgeschlagen</span>{% endif %}.{% else %}Noch keine Prüfung durchgeführt{% if darf_aendern %} – „Jetzt prüfen“ startet die erste Prüfung{% endif %}.{% endif %}
+Das Cockpit liest die Fachmodule nur; Korrekturen erfolgen über den Verweis in der betroffenen Stelle.</p>
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md"><a class="text-decoration-none" href="?status=aktiv"><div class="card"><div class="card-body py-2"><div class="small text-muted">Offen</div><div class="h5 mb-0">{{ k.offen }}</div></div></div></a></div>
+  <div class="col-6 col-md"><a class="text-decoration-none" href="?status=aktiv&amp;stufe=danger"><div class="card"><div class="card-body py-2"><div class="small text-muted">Kritisch</div><div class="h5 mb-0{% if k.kritisch %} text-danger{% endif %}">{{ k.kritisch }}</div></div></div></a></div>
+  <div class="col-6 col-md"><a class="text-decoration-none" href="?status=IN_BEARBEITUNG"><div class="card"><div class="card-body py-2"><div class="small text-muted">In Bearbeitung</div><div class="h5 mb-0">{{ k.in_bearbeitung }}</div></div></div></a></div>
+  <div class="col-6 col-md"><a class="text-decoration-none" href="?status=aktiv&amp;zustaendig=keiner"><div class="card"><div class="card-body py-2"><div class="small text-muted">Ohne Zuständigkeit</div><div class="h5 mb-0{% if k.ohne_zustaendig %} text-warning{% endif %}">{{ k.ohne_zustaendig }}</div></div></div></a></div>
+  <div class="col-12 col-md"><a class="text-decoration-none" href="?status=AKZEPTIERT"><div class="card"><div class="card-body py-2"><div class="small text-muted">Akzeptierte Ausnahmen</div><div class="h5 mb-0">{{ k.akzeptiert }}</div></div></div></a></div>
+</div>
+<div class="d-flex flex-wrap gap-1 mb-2">
+  <a class="btn btn-sm {% if not bereich %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?status={{ status }}">Alle Bereiche</a>
+  {% for code, text, n in bereiche %}
+  <a class="btn btn-sm {% if bereich == code %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?status={{ status }}&amp;bereich={{ code }}">{{ text }}{% if n %} <span class="badge text-bg-light border">{{ n }}</span>{% endif %}</a>
+  {% endfor %}
+</div>
+<form method="get" class="card mb-3"><div class="card-body py-2"><div class="row g-2 align-items-end">
+  {% if bereich %}<input type="hidden" name="bereich" value="{{ bereich }}">{% endif %}
+  <div class="col-12 col-sm-6 col-lg-2"><label class="form-label small mb-1" for="id_status">Status</label>
+    <select name="status" id="id_status" class="form-select form-select-sm">{% for code, text in status_auswahl.items %}<option value="{{ code }}"{% if code == status %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div class="col-12 col-sm-6 col-lg-2"><label class="form-label small mb-1" for="id_stufe">Stufe</label>
+    <select name="stufe" id="id_stufe" class="form-select form-select-sm"><option value="">Alle</option>{% for code, text in stufen %}<option value="{{ code }}"{% if code == stufe %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div class="col-12 col-sm-6 col-lg-3"><label class="form-label small mb-1" for="id_regel">Prüfregel</label>
+    <select name="regel" id="id_regel" class="form-select form-select-sm"><option value="">Alle</option>{% for r in regeln %}<option value="{{ r.code }}"{% if r.code == regel %} selected{% endif %}>{{ r.titel }}</option>{% endfor %}</select></div>
+  <div class="col-12 col-sm-6 col-lg-2"><label class="form-label small mb-1" for="id_zustaendig">Zuständig</label>
+    <select name="zustaendig" id="id_zustaendig" class="form-select form-select-sm"><option value="">Alle</option><option value="mir"{% if zustaendig == "mir" %} selected{% endif %}>Mir zugewiesen</option><option value="keiner"{% if zustaendig == "keiner" %} selected{% endif %}>Niemand</option>{% for u in zustaendige %}<option value="{{ u.pk }}"{% if zustaendig == u.pk|stringformat:"d" %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select></div>
+  <div class="col-12 col-sm-8 col-lg-2"><label class="form-label small mb-1" for="id_q">Suche</label><input type="search" name="q" id="id_q" value="{{ suche }}" class="form-control form-control-sm"></div>
+  <div class="col-12 col-sm-4 col-lg-1"><button class="btn btn-sm btn-primary w-100"><i class="bi bi-funnel"></i> Filtern</button></div>
+</div></div></form>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Stufe</th><th>Befund</th><th>Ursache</th><th>Status</th><th>Zuständig</th><th>Festgestellt</th></tr></thead>
+  <tbody>
+  {% for b in page_obj %}
+    <tr>
+      <td data-label="Stufe"><span class="badge text-bg-{{ b.stufe }}">{{ b.get_stufe_display }}</span></td>
+      <td data-label="Befund">
+        <div class="small text-muted">{{ b.get_bereich_display }}</div>
+        <a href="{% url 'datenqualitaet:befund' b.pk %}">{{ b.titel }}</a>
+        {% if b.objekt_text %}<div class="small">{% if b.url %}<a href="{{ b.url }}" title="Betroffene Stelle öffnen"><i class="bi bi-box-arrow-up-right"></i> {{ b.objekt_text }}</a>{% else %}{{ b.objekt_text }}{% endif %}</div>{% endif %}
+      </td>
+      <td data-label="Ursache" class="small">{{ b.ursache }}</td>
+      <td data-label="Status">{{ b.get_status_display }}</td>
+      <td data-label="Zuständig">{% if b.zustaendig %}{{ b.zustaendig.get_full_name|default:b.zustaendig.username }}{% else %}<span class="text-muted">–</span>{% endif %}</td>
+      <td data-label="Festgestellt" class="small">{{ b.erstmals_am|date:"d.m.Y" }}{% if b.behoben_am %}<div class="text-success">behoben {{ b.behoben_am|date:"d.m.Y" }}</div>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6" class="text-muted">Keine Befunde für diese Auswahl.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

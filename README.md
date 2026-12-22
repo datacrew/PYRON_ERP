@@ -2464,6 +2464,26 @@ und automatischer Erledigt-Erkennung, ohne eigene Fachdaten (die Hinweise werden
 - Entwicklerdoku: [docs/Benachrichtigungen.md](docs/Benachrichtigungen.md); Hilfe: `hilfe/benachrichtigungen.md`;
   Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 62.
 
+### Audit- und Datenqualitäts-Cockpit (P6 / Feature D4, `apps/datenqualitaet`, Menü **Datenqualität**)
+
+Fehlende oder widersprüchliche **Stammdaten und Einstellungen** sowie die Ergebnisse der bestehenden
+**Prüfkommandos** (`erp_pruefen`) an einer Stelle – jeder Hinweis mit **Ursache** und **Verweis** auf die betroffene
+Stelle, mit Zuständigkeit und Bearbeitungsstatus. Das Cockpit liest nur und korrigiert nichts; GoBD-Daten bleiben
+unberührt.
+
+- **28 Prüfregeln:** Stammdaten (Artikel ohne EK/VK, ohne Stückliste/Arbeitsplan, doppelte EAN, Netto > Brutto,
+  Ursprung außerhalb der EU ohne Zolltarif, Partner ohne Adresse/Zahlungsbedingung/IBAN, EU-Kunde ohne USt-IdNr.,
+  Namensdubletten, Arbeitsplatz ohne Kostensatz), Einstellungen (Firmendaten, fehlende Nummernkreise,
+  Versandpostfach, Worker) und Integrität (GoBD-Pflicht-Trigger, Hash-Ketten und Prüfsummen der Module).
+- **Befunde** mit Stufe, Zuständigkeit und Status offen / in Bearbeitung / akzeptiert (bewusste Ausnahme mit
+  Begründung) / behoben; der Prüflauf erkennt behobene und wieder auftretende Mängel selbst.
+- Sichtbarkeit nach Recht im Quellmodul; Integritätsbefunde nur für Verwaltung bzw. *Datenqualität – freigeben*.
+- Täglicher Zeitplan „Datenqualität prüfen“ (Jobtyp `datenqualitaet.pruefung`), „Jetzt prüfen“ und „Erneut prüfen“
+  je Regel, Ereignis `datenqualitaet.pruefung_abgeschlossen`.
+- Unveränderliche Prüfläufe und Verlauf; 3 PostgreSQL-Trigger; Recht `datenqualitaet`.
+- Entwicklerdoku: [docs/Datenqualitaet.md](docs/Datenqualitaet.md); Hilfe: `hilfe/datenqualitaet.md`;
+  Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 63.
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)
@@ -2747,6 +2767,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - [docs/Ausschussanalyse.md](docs/Ausschussanalyse.md) – Ausschuss- und Nacharbeitsanalyse: Rechenregeln, Befunde, 8D-Verknüpfung, Trigger, Standardwerte, Grenzen
 - [docs/Werkzeugverwaltung.md](docs/Werkzeugverwaltung.md) – Werkzeug- und Vorrichtungsverwaltung: Abgrenzung zu Instandhaltung/Prüfmittel/Lager, Datenmodell, Reservierung, Trigger, Standardwerte, Grenzen
 - [docs/Benachrichtigungen.md](docs/Benachrichtigungen.md) – Benachrichtigungszentrale: Quellen, Berechtigung, Abgleich und Erledigt-Erkennung, Trigger, Datenschutz, neue Quellen, Grenzen
+- [docs/Datenqualitaet.md](docs/Datenqualitaet.md) – Audit- und Datenqualitäts-Cockpit: Prüfregeln, Abgleich, Bearbeitung, Berechtigung, Trigger, Standardwerte, neue Regeln, Grenzen
 - [docs/KI.md](docs/KI.md) – KI-Anbieteranbindung und lesender KI-Assistent: Schnittstelle für KI-Funktionen, Datenkategorien, Adapter, Quellenregeln, Sicherheitsregeln
 - [docs/MCP.md](docs/MCP.md) – MCP-Schnittstelle: Endpunkt, Anmeldung, Werkzeuge, Client-Konfiguration, Schutzmaßnahmen
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)
