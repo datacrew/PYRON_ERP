@@ -2445,6 +2445,25 @@ Instandhaltung maßgeblich** (Werkzeug als zusätzliches Wartungsobjekt neben Ar
 - Entwicklerdoku: [docs/Werkzeugverwaltung.md](docs/Werkzeugverwaltung.md); Hilfe: `hilfe/werkzeuge.md`;
   Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 61.
 
+### Benachrichtigungszentrale (P6 / Feature D3, `apps/benachrichtigungen`, Menü **Benachrichtigungen**)
+
+Hinweise zu Fehlteilen, Freigaben, Wartungen und Qualifikationen **nach Berechtigung gebündelt** – mit Zuständigkeit
+und automatischer Erledigt-Erkennung, ohne eigene Fachdaten (die Hinweise werden live aus den Fachmodulen abgeleitet).
+
+- **12 Quellen:** Freigaben (Workflow-Engine inkl. Vertretung/Eskalation), Fehlteile in Fertigungsaufträgen,
+  Fehlbestand in Bereitstelllisten, Mindestbestand, Wartungsaufträge, neue Störmeldungen, Werkzeug-Prüffristen,
+  Prüfmittel-Kalibrierung, Qualifikationsfristen, eigene Qualifikationen, Vertragsfristen, zugewiesene
+  Schichtbuch-Einträge – jeweils nur mit Recht im Quellmodul.
+- **Zuständigkeit** aus dem Fachmodul und Kennzeichen „Ihnen zugewiesen“; erledigte Vorgänge werden automatisch
+  erkannt (Vorgang erledigt / kein Recht mehr / ausgeblendet), wieder auftauchende erneut geöffnet.
+- **Glocke** in der Kopfzeile (ungelesene Hinweise), Dashboard-Widget, Filter, persönliche Einstellungen (Quellen
+  abbestellen, nur zugewiesene, E-Mail-Zusammenfassung neuer dringender Hinweise über das Versandpostfach).
+- Abgleich beim Öffnen (nach 5 Min.) und per Zeitplan alle 15 Min. (Jobtyp `benachrichtigungen.abgleich`), Ereignis
+  `benachrichtigungen.neu`; keine Lesezeit-Auswertung.
+- Unveränderliches Protokoll; 2 PostgreSQL-Trigger; Recht `benachrichtigungen`.
+- Entwicklerdoku: [docs/Benachrichtigungen.md](docs/Benachrichtigungen.md); Hilfe: `hilfe/benachrichtigungen.md`;
+  Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 62.
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)
@@ -2727,6 +2746,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - [docs/Materialbereitstellung.md](docs/Materialbereitstellung.md) – Materialbereitstellung: Datenmodell, Mengenformeln, Lager-/Chargenbezug, GoBD-Schutz, Standardwerte
 - [docs/Ausschussanalyse.md](docs/Ausschussanalyse.md) – Ausschuss- und Nacharbeitsanalyse: Rechenregeln, Befunde, 8D-Verknüpfung, Trigger, Standardwerte, Grenzen
 - [docs/Werkzeugverwaltung.md](docs/Werkzeugverwaltung.md) – Werkzeug- und Vorrichtungsverwaltung: Abgrenzung zu Instandhaltung/Prüfmittel/Lager, Datenmodell, Reservierung, Trigger, Standardwerte, Grenzen
+- [docs/Benachrichtigungen.md](docs/Benachrichtigungen.md) – Benachrichtigungszentrale: Quellen, Berechtigung, Abgleich und Erledigt-Erkennung, Trigger, Datenschutz, neue Quellen, Grenzen
 - [docs/KI.md](docs/KI.md) – KI-Anbieteranbindung und lesender KI-Assistent: Schnittstelle für KI-Funktionen, Datenkategorien, Adapter, Quellenregeln, Sicherheitsregeln
 - [docs/MCP.md](docs/MCP.md) – MCP-Schnittstelle: Endpunkt, Anmeldung, Werkzeuge, Client-Konfiguration, Schutzmaßnahmen
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)

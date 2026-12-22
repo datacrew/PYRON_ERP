@@ -2625,3 +2625,62 @@ PostgreSQL-Trigger (Pflicht-Trigger in `erp_pruefen`, insgesamt 110):
 
 Das Werkzeugprotokoll ist vom Audit-Log ausgenommen (eigenes Protokoll). Nummernkreis `WERKZEUG` über
 `apps/core/nummernkreise.py`. Rechte-Modul `werkzeuge` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
+
+## Benachrichtigungszentrale (`apps/benachrichtigungen`, P6 / Feature D3)
+
+Migrationen `benachrichtigungen.0001_initial` (Tabellen) und `benachrichtigungen.0002_trigger` (Trigger). Quellen,
+Abgleich und Standardwerte in [Benachrichtigungen.md](Benachrichtigungen.md).
+
+```mermaid
+erDiagram
+    User ||--o{ Benachrichtigung : "benachrichtigungen (CASCADE)"
+    User ||--o| Einstellung : "benachrichtigung_einstellung (CASCADE)"
+    User |o--o{ Protokoll : "benutzer / empfaenger (SET_NULL)"
+    Benachrichtigung {
+        string quelle "Code der Quelle, z. B. wartung"
+        string kategorie "fehlteile | freigaben | wartung | qualifikationen | fristen | schichtbuch"
+        string schluessel "eindeutig je Empfänger, z. B. wartung:42; unveränderlich"
+        string stufe "danger | warning | info"
+        string titel
+        string text
+        string url "lokaler Pfad im Quellmodul"
+        string zustaendig_text
+        bool mir_zugewiesen
+        date faellig_am
+        datetime erstmals_am "unveränderlich"
+        datetime aktualisiert_am
+        datetime gelesen_am
+        datetime erledigt_am
+        string erledigung "AUTOMATISCH | KEIN_RECHT | MANUELL"
+    }
+    Einstellung {
+        json quellen_aus "abbestellte Quellen"
+        bool nur_zugewiesen
+        bool mail
+        datetime abgeglichen_am
+    }
+    Protokoll {
+        datetime zeitpunkt
+        string aktion "ABGLEICH | GELESEN | AUSGEBLENDET | WIEDER | EINSTELLUNG | MAIL"
+        int neu
+        int aktualisiert
+        int erledigt
+        string text
+    }
+```
+
+`benachrichtigungen_benachrichtigung` (`empfaenger_id` → `auth_user`, Unique `(empfaenger_id, schluessel)`, Indizes
+`(empfaenger_id, erledigt_am, gelesen_am)` und `schluessel`), `benachrichtigungen_einstellung` (`benutzer_id` 1:1),
+`benachrichtigungen_protokoll` (`benutzer_id`, `empfaenger_id` – NULL bei Gesamtläufen). **Keine Fachdaten:** Inhalt,
+Stufe und Zuständigkeit werden beim Abgleich aus den Quellmodulen (Workflows, Produktion, Materialbereitstellung,
+Lager, Instandhaltung, Werkzeuge, Prüfmittel, Qualifikationen, Verträge, Schichtbuch) abgeleitet; keine
+Fremdschlüssel auf deren Tabellen, nur der Vorgangsschlüssel.
+
+PostgreSQL-Trigger (Pflicht-Trigger in `erp_pruefen`, insgesamt 112):
+
+- `bn_benachrichtigung_schutz`: `empfaenger_id`, `schluessel` und `erstmals_am` unveränderlich (Löschen nur mit dem
+  Benutzerkonto).
+- `bn_protokoll_unveraenderlich`: Protokoll nur fortschreibbar.
+
+Alle drei Tabellen sind vom Audit-Log ausgenommen (eigenes Protokoll, keine Auswertung je Person). Kein
+Nummernkreis. Rechte-Modul `benachrichtigungen` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
