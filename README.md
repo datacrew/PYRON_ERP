@@ -2412,6 +2412,22 @@ Monatsdaten prüfen, Mindestlohn kontrollieren und an das Lohnbüro übergeben �
 - Unveränderliches Lohnprotokoll (Hash-Kette, `erp_pruefen`); Recht `lohnvorbereitung`; nur lokale KI; 31 Tests.
 - Hilfe: `hilfe/lohnvorbereitung.md`; Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 57.
 
+### Ausschuss- und Nacharbeitsanalyse (P6 / Feature D1, `apps/ausschuss`, Menü **Ausschussanalyse**)
+
+Ausschuss und Nacharbeit auswerten und Ursachen strukturiert klären – **ohne Doppelführung**: einzige Mengenquelle sind
+die Rückmeldungen der Fertigung.
+
+- **Analyse** nach Artikel, Produktionslinie (A2), Arbeitsplatz, Fertigungsauftrag, Ausschussgrund, Fehlerart oder
+  Tag/Kalenderwoche/Monat mit Ausschuss- und Nacharbeitsquote (gleiche Formel wie Kennzahl „Ausschussquote"),
+  Pareto (Anteil, kumuliert), Drilldown bis zur Rückmeldung und CSV-Export; Standardzeitraum 30 Tage.
+- **Befund** je Rückmeldung mit Fehlerart (Fehlerkatalog unter den festen Ausschussgründen, 15 Standard-Fehlerarten),
+  Ursache und Maßnahme; Abschluss mit Pflichtfeldern, Wiedereröffnen mit Grund, unveränderliches Befundprotokoll.
+- **Verknüpfung** mit 8D-Reports (E6, auch Anlage eines internen 8D aus dem Befund) und Lieferantenreklamationen.
+- 3 PostgreSQL-Trigger (Befunde nicht löschbar, abgeschlossene Befunde und Protokoll unveränderlich); Recht
+  `ausschuss`; keine Auswertungen je Person.
+- Entwicklerdoku: [docs/Ausschussanalyse.md](docs/Ausschussanalyse.md); Hilfe: `hilfe/ausschuss.md`;
+  Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 60.
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)
@@ -2692,6 +2708,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - [docs/Schichtbuch.md](docs/Schichtbuch.md) – Schichtübergabebuch: Datenmodell, Sichtbarkeit, GoBD-Schutz, Übergabelogik
 - [docs/Engpassradar.md](docs/Engpassradar.md) – Produktions-Engpassradar: Prüfregeln, Datenhinweise, Standardwerte, neue Regeln
 - [docs/Materialbereitstellung.md](docs/Materialbereitstellung.md) – Materialbereitstellung: Datenmodell, Mengenformeln, Lager-/Chargenbezug, GoBD-Schutz, Standardwerte
+- [docs/Ausschussanalyse.md](docs/Ausschussanalyse.md) – Ausschuss- und Nacharbeitsanalyse: Rechenregeln, Befunde, 8D-Verknüpfung, Trigger, Standardwerte, Grenzen
 - [docs/KI.md](docs/KI.md) – KI-Anbieteranbindung und lesender KI-Assistent: Schnittstelle für KI-Funktionen, Datenkategorien, Adapter, Quellenregeln, Sicherheitsregeln
 - [docs/MCP.md](docs/MCP.md) – MCP-Schnittstelle: Endpunkt, Anmeldung, Werkzeuge, Client-Konfiguration, Schutzmaßnahmen
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)
