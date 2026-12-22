@@ -289,7 +289,8 @@ def reservieren(werkzeug, *, von, bis, auftrag=None, arbeitsgang=None, arbeitspl
 def reservierung_aendern(reservierung, *, von, bis, arbeitsplatz=None, zweck=None, benutzer=None):
     with transaction.atomic():
         w = _sperren(reservierung.werkzeug)
-        r = Reservierung.objects.select_for_update(of=("self",)).select_related("auftrag", "arbeitsgang").get(pk=reservierung.pk)
+        r = (Reservierung.objects.select_for_update(of=("self",)).select_related("auftrag", "arbeitsgang")
+             .get(pk=reservierung.pk))
         if not r.ist_aktiv:
             raise WZFehler(f"Die Reservierung ist {r.get_status_display().lower()} und kann nicht geändert werden.")
         if r.status == RStatus.AUSGEGEBEN and von != r.von:
@@ -311,7 +312,8 @@ def reservierung_stornieren(reservierung, grund, benutzer=None):
         raise WZFehler("Bitte einen Stornogrund angeben.")
     with transaction.atomic():
         w = _sperren(reservierung.werkzeug)
-        r = Reservierung.objects.select_for_update(of=("self",)).select_related("auftrag", "arbeitsgang").get(pk=reservierung.pk)
+        r = (Reservierung.objects.select_for_update(of=("self",)).select_related("auftrag", "arbeitsgang")
+             .get(pk=reservierung.pk))
         if r.status != RStatus.RESERVIERT:
             raise WZFehler(f"Nur offene Reservierungen können storniert werden (Status „{r.get_status_display()}“"
                            + (" – bitte zuerst zurückgeben)." if r.status == RStatus.AUSGEGEBEN else ")."))
@@ -339,8 +341,8 @@ def ausgeben(werkzeug, *, arbeitsplatz=None, reservierung=None, benutzer=None, h
             raise WZFehler(f"Werkzeug {w.nummer} kann nicht ausgegeben werden: {'; '.join(gruende)}.")
         r = None
         if reservierung is not None:
-            r = (Reservierung.objects.select_for_update(of=("self",)).select_related("auftrag", "arbeitsgang__arbeitsplatz")
-                 .get(pk=reservierung.pk))
+            r = (Reservierung.objects.select_for_update(of=("self",))
+                 .select_related("auftrag", "arbeitsgang__arbeitsplatz").get(pk=reservierung.pk))
             if r.werkzeug_id != w.pk:
                 raise WZFehler("Die Reservierung gehört zu einem anderen Werkzeug.")
             if r.status != RStatus.RESERVIERT:
