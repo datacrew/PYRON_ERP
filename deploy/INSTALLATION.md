@@ -3895,3 +3895,89 @@ Hinweise:
 - **Rückbau:** `migrate ausschuss zero` entfernt Tabellen und Trigger (nur vor Produktivnutzung, Befunde sind
   Qualitätsnachweise; vorher mit 8D-Reports verknüpfte Befunde prüfen) – danach erwartet `erp_pruefen` mit dem alten
   Stand wieder 104 Trigger.
+
+## 61. Werkzeug- und Vorrichtungsverwaltung (P6 / Feature D2)
+
+Die neue App **Werkzeugverwaltung** (`apps/werkzeuge`, Menü **Werkzeugverwaltung**, `/werkzeuge/`) verwaltet einzeln
+identifizierbare Werkzeuge, Vorrichtungen und Formen: Bestand, Stammplatz und aktueller **Einsatzort** (Lager,
+Arbeitsplatz, extern), **Zustand**, Status (aktiv/gesperrt/ausgemustert), **Verfügbarkeit** je Zeitraum und
+**Reservierungen für Fertigungsaufträge** (ohne Überschneidung). Jede Ortsänderung, Reservierung, Sperre und Nutzung
+steht im unveränderlichen **Werkzeugprotokoll**. **Prüffristen, Wartung und Standzeitzähler bleiben in der
+Instandhaltung maßgeblich**: Das Werkzeug ist dort ein zusätzliches Wartungsobjekt (neben Arbeitsplatz und Anlage);
+die Werkzeugverwaltung liest Fristen und Zählerstände nur und sperrt bei überschrittener Frist oder erreichter
+Standmenge die Ausgabe. Messende Prüfmittel bleiben im Modul Prüfmittel, Verbrauchswerkzeuge mit Mengenbestand im
+Lager. Entwicklerdoku: `docs/Werkzeugverwaltung.md`, Anwenderhilfe: `hilfe/werkzeuge.md`.
+
+**Migrationen:** `werkzeuge.0001_initial` (Tabellen `werkzeuge_werkzeug`, `werkzeuge_reservierung`,
+`werkzeuge_werkzeugprotokoll`), `werkzeuge.0002_trigger` (PostgreSQL-Trigger `wz_werkzeug_schutz`,
+`wz_reservierung_schutz`, `wz_protokoll_unveraenderlich` – Werkzeuge und Reservierungen nicht löschbar, Nummer fest,
+ausgemusterte Werkzeuge sowie erledigte/stornierte Reservierungen unveränderlich, keine Überschneidung aktiver
+Reservierungen, Protokoll nur fortschreibbar), `werkzeuge.0003_grunddaten` (neuer Nummernkreis **`WERKZEUG`**,
+Präfix `WZ-`, 5 Stellen, nicht jahresbezogen; vorhandener Kreis bleibt unverändert) und
+`instandhaltung.0004_werkzeug_als_objekt` (Feld `werkzeug` an Zähler, Wartungsplan, Wartungsauftrag und Störmeldung,
+Constraint „mindestens ein Objekt" um Werkzeug erweitert, neue Zählerstand-Quelle „Werkzeugrückgabe"; bestehende
+Wartungsdaten bleiben unverändert). `erp_pruefen` prüft die drei Trigger als Pflicht-Trigger, danach **110
+Pflicht-Trigger**. **Keine neuen Pakete**, keine neuen `.env`-Variablen. `docs/schema.yml` wurde neu erzeugt: die
+Instandhaltungs-API kennt Feld und Filter `werkzeug` (keine eigenen REST-Endpunkte für Werkzeuge). Das Rechte-Modul
+**Werkzeugverwaltung** (`werkzeuge`) legt der Modulabgleich beim `migrate` an; `erp_grunddaten` (bzw. `erp_profile`)
+ergänzt die Profile:
+
+| Profil | Rechte *Werkzeugverwaltung* |
+|---|---|
+| Administrator | alle |
+| Fertigungsleitung, Instandhaltung | lesen, anlegen, ändern, freigeben |
+| Produktion, Lagerist | lesen, anlegen, ändern |
+| Arbeitsvorbereitung | lesen, anlegen |
+| Leitung | lesen, freigeben |
+| Qualitätsbeauftragter, *Nur Lesen* | lesen |
+| Terminal, Hallenmonitor, Betriebsrat | keine |
+
+Bedeutung: *lesen* = Liste, Verfügbarkeit, Reservierungen, Details mit Prüffristen, Protokoll sowie **Störung
+melden**, *anlegen* = Werkzeuge anlegen und reservieren, *ändern* = Stammdaten, Ausgabe, Umsetzung, Übergabe extern,
+Rückgabe, Zustand, Reservierungen ändern/stornieren, *freigeben* = sperren, entsperren, ausmustern, *löschen* = nicht
+verwendet. Wartungspläne und Zähler für Werkzeuge pflegt weiterhin die Instandhaltung (Rechte des Moduls
+*Instandhaltung*).
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # werkzeuge 0001–0003, instandhaltung 0004
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten   # Profilrechte
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen --ohne-pdf   # erwartet „Trigger: 110/110"
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build                # migrate läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen --ohne-pdf
+```
+
+### Einrichtung nach dem Update
+
+1. **Stammplätze** prüfen: Lagerorte/-plätze für Werkzeuge (z. B. Werkzeugregal) im Lager anlegen – sie dienen nur
+   als Anzeige, es werden keine Lagerbewegungen gebucht.
+2. **Werkzeuge anlegen** (Werkzeugverwaltung → Neu): Nummer leer lassen (Vergabe `WZ-00001` …) oder eigene
+   Nummer (z. B. Kundenwerkzeugnummer) eintragen; Art, Stammplatz, optional Werkzeugtyp (Artikel der Art „Werkzeug"),
+   Erzeugnis, Eigentümer, Anlage (Inventarnummer) und Standmenge.
+3. **Prüffristen und Standzeit** in der **Instandhaltung** einrichten: im Werkzeugdetail die Schaltflächen „Wartungsplan" bzw.
+   „Zähler" (Objekt ist vorbelegt), z. B. Zähler „Hübe" und Wartungsplan „Überholung alle 50 000 Hübe" oder
+   „Sichtprüfung alle 6 Monate". Erst dann erscheinen Ampel und Fristen in der Werkzeugverwaltung.
+4. Probe: ein Werkzeug für einen Fertigungsauftrag reservieren (Fertigungsauftrag → „Werkzeug reservieren"), ausgeben,
+   mit Nutzung zurückgeben und im Werkzeugprotokoll sowie am Zählerstand der Instandhaltung kontrollieren.
+
+Hinweise:
+
+- **Keine Doppelführung:** Fristen, Intervalle, Zählerstände, Wartungsaufträge und Nachweise bleiben in der
+  Instandhaltung; die Nutzung bei der Rückgabe wird als Zählerstand dort gebucht, Störungen als Störmeldung.
+  Ausmustern deaktiviert Wartungspläne **nicht** automatisch.
+- **Standardwerte:** Hinweis „Frist bald fällig" 14 Tage vorher bzw. im Zählervorlauf; Verfügbarkeitsübersicht
+  14 Tage (höchstens 92); Reservierung trotz Frist/Zustand mit Hinweis erlaubt, Ausgabe gesperrt; Nutzung auf den
+  ersten aktiven Zähler des Werkzeugs.
+- **Grenzen:** Reservierung tagesgenau, keine automatische Reservierung aus Arbeitsplan oder Kapazitätsplanung, keine
+  Mengenführung, kein Etikettendruck, Nutzung nur manuell bei der Rückgabe, keine Kosten, keine eigene REST-API/MCP;
+  Trigger nur für PostgreSQL.
+- **Rückbau:** zuerst Wartungsdaten mit Objekt Werkzeug in der Instandhaltung entfernen bzw. umhängen, dann
+  `migrate instandhaltung 0003` und `migrate werkzeuge zero` (nur vor Produktivnutzung – Werkzeugprotokoll und
+  Reservierungen sind Nachweise) – danach erwartet `erp_pruefen` mit dem alten Stand wieder 107 Trigger.
