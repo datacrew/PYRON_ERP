@@ -449,6 +449,9 @@ Bestand, Einsatzort, Zustand, Verfügbarkeit und Prüffristen verwalten; Reservi
 
 **Abnahme:** Verfügbarkeit und Zuordnung nachvollziehbar; bestehende Wartungsdaten bleiben maßgeblich.
 
+**Status:** umgesetzt auf Branch `feature/werkzeugverwaltung`, PR #57 (App `apps/werkzeuge`, siehe
+`docs/Werkzeugverwaltung.md`, `docs/ROADMAP.md` und `deploy/INSTALLATION.md` Abschnitt 61).
+
 ---
 
 ### D3 – Benachrichtigungszentrale

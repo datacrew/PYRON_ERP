@@ -1153,7 +1153,7 @@ Neue App `apps/ausschuss` (Menü **Ausschussanalyse**); Details und Entwickleran
   Arbeitsplatz-Zuordnung (Mehrfachanzeige), keine Kostenbewertung, keine Diagramme/Benachrichtigung, keine REST-API,
   Trigger nur für PostgreSQL
 
-### P6 / D2 – Werkzeug- und Vorrichtungsverwaltung (**umgesetzt** auf Branch `feature/werkzeugverwaltung`)
+### P6 / D2 – Werkzeug- und Vorrichtungsverwaltung (**umgesetzt** auf Branch `feature/werkzeugverwaltung`, PR #57)
 
 Neue App `apps/werkzeuge` (Menü **Werkzeugverwaltung**); Details und Entwickleranleitung in
 [Werkzeugverwaltung.md](Werkzeugverwaltung.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 61, Hilfe
