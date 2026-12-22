@@ -128,6 +128,9 @@ PFLICHT_TRIGGER = {
     "wz_werkzeug_schutz": "werkzeuge_werkzeug",
     "wz_reservierung_schutz": "werkzeuge_reservierung",
     "wz_protokoll_unveraenderlich": "werkzeuge_werkzeugprotokoll",
+    # P6 D3: Benachrichtigungszentrale – Protokoll unveränderlich; Empfänger, Vorgang und erste Meldung fest
+    "bn_protokoll_unveraenderlich": "benachrichtigungen_protokoll",
+    "bn_benachrichtigung_schutz": "benachrichtigungen_benachrichtigung",
 }
 
 
