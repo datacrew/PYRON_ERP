@@ -131,7 +131,7 @@ def auftrag_aus_plan(plan, f=None, benutzer=None, heute=None):
             raise IHFehler(f"Für den Wartungsplan {plan.code} gibt es bereits einen offenen Auftrag.")
         a = _auftrag_erzeugen(
             art=Wartungsauftrag.Art.PLAN, titel=plan.bezeichnung, benutzer=benutzer, plan=plan,
-            arbeitsplatz=plan.arbeitsplatz, anlage=plan.anlage, beschreibung=plan.beschreibung,
+            arbeitsplatz=plan.arbeitsplatz, anlage=plan.anlage, werkzeug=plan.werkzeug, beschreibung=plan.beschreibung,
             faellig_am=f.datum if f.datum else heute, faellig_zaehlerstand=f.stand,
             prioritaet=Prioritaet.MITTEL, zustaendig=plan.verantwortlich,
             checkliste=[{"text": t, "erledigt": False} for t in plan.checkliste],
@@ -196,17 +196,17 @@ def _status_pruefen(a, erlaubt, was):
         raise IHFehler(f"Wartungsauftrag {a.nummer} ({a.get_status_display()}) kann nicht {was} werden.")
 
 
-def auftrag_anlegen(*, titel, arbeitsplatz=None, anlage=None, benutzer=None, art=Wartungsauftrag.Art.SONSTIG,
-                    **felder):
-    if not (arbeitsplatz or anlage):
-        raise IHFehler("Bitte einen Arbeitsplatz oder eine Anlage angeben.")
+def auftrag_anlegen(*, titel, arbeitsplatz=None, anlage=None, werkzeug=None, benutzer=None,
+                    art=Wartungsauftrag.Art.SONSTIG, **felder):
+    if not (arbeitsplatz or anlage or werkzeug):
+        raise IHFehler("Bitte einen Arbeitsplatz, eine Anlage oder ein Werkzeug angeben.")
     if not (titel or "").strip():
         raise IHFehler("Bitte einen Titel angeben.")
     checkliste = felder.pop("checkliste", None) or []
     if isinstance(checkliste, str):
         checkliste = [{"text": z.strip(), "erledigt": False} for z in checkliste.splitlines() if z.strip()]
     return _auftrag_erzeugen(art=art, titel=titel.strip(), benutzer=benutzer, arbeitsplatz=arbeitsplatz,
-                             anlage=anlage, checkliste=checkliste, **felder)
+                             anlage=anlage, werkzeug=werkzeug, checkliste=checkliste, **felder)
 
 
 def einplanen(auftrag, von, bis=None, stunden_je_tag=None, benutzer=None):
@@ -398,17 +398,18 @@ def stornieren(auftrag, grund, benutzer=None):
 
 # ------------------------------------------------------------------ Störmeldungen
 
-def stoerung_melden(*, beschreibung, arbeitsplatz=None, anlage=None, prioritaet=Prioritaet.MITTEL, stillstand=False,
-                    benutzer=None):
-    if not (arbeitsplatz or anlage):
-        raise IHFehler("Bitte die betroffene Maschine (Arbeitsplatz) oder Anlage angeben.")
+def stoerung_melden(*, beschreibung, arbeitsplatz=None, anlage=None, werkzeug=None, prioritaet=Prioritaet.MITTEL,
+                    stillstand=False, benutzer=None):
+    if not (arbeitsplatz or anlage or werkzeug):
+        raise IHFehler("Bitte die betroffene Maschine (Arbeitsplatz), Anlage oder das Werkzeug angeben.")
     if not (beschreibung or "").strip():
         raise IHFehler("Bitte die Störung beschreiben.")
     if stillstand:
         prioritaet = Prioritaet.STILLSTAND
     with transaction.atomic():
         m = Stoermeldung.objects.create(nummer=_nummer("STOERUNG"), beschreibung=beschreibung.strip(),
-                                        arbeitsplatz=arbeitsplatz, anlage=anlage, prioritaet=prioritaet,
+                                        arbeitsplatz=arbeitsplatz, anlage=anlage, werkzeug=werkzeug,
+                                        prioritaet=prioritaet,
                                         stillstand=bool(stillstand), gemeldet_von=_benutzer(benutzer))
         protokollieren(Aktion.STOERUNG, f"{m.get_prioritaet_display()}: {m.beschreibung[:200]}", stoermeldung=m,
                        benutzer=benutzer)
@@ -425,7 +426,8 @@ def stoerung_uebernehmen(meldung, benutzer=None, zustaendig=None, titel=""):
         a = _auftrag_erzeugen(art=Wartungsauftrag.Art.STOERUNG, benutzer=benutzer,
                               titel=(titel or f"Störung {m.nummer}: {m.beschreibung.splitlines()[0]}")[:200],
                               beschreibung=m.beschreibung, stoermeldung=m, arbeitsplatz=m.arbeitsplatz,
-                              anlage=m.anlage, prioritaet=m.prioritaet, faellig_am=timezone.localdate(),
+                              anlage=m.anlage, werkzeug=m.werkzeug, prioritaet=m.prioritaet,
+                              faellig_am=timezone.localdate(),
                               zustaendig=zustaendig)
         m.status = Stoermeldung.Status.IN_ARBEIT
         m.save(update_fields=["status"])
@@ -484,7 +486,8 @@ def uebersicht(heute=None):
         ueberfaellig=Count("pk", filter=Q(status__in=Wartungsauftrag.OFFENE_STATI, faellig_am__lt=heute)),
         in_arbeit=Count("pk", filter=Q(status=Status.IN_ARBEIT)))
     auftraege["stoerungen_neu"] = Stoermeldung.objects.filter(status=Stoermeldung.Status.NEU).count()
-    plaene = list(Wartungsplan.objects.filter(aktiv=True).select_related("zaehler", "arbeitsplatz", "anlage"))
+    plaene = list(Wartungsplan.objects.filter(aktiv=True).select_related("zaehler", "arbeitsplatz", "anlage",
+                                                                               "werkzeug"))
     offen = set(Wartungsauftrag.objects.filter(status__in=Wartungsauftrag.OFFENE_STATI, plan__isnull=False)
                 .values_list("plan_id", flat=True))
     vorschau = []

@@ -18,7 +18,7 @@ from .forms import (
 from .models import IHFehler, IHProtokoll, Stoermeldung, Wartungsauftrag, Wartungsplan, Zaehler, Zaehlerstand
 
 MODUL = "instandhaltung"
-OBJEKT = ("arbeitsplatz", "anlage")
+OBJEKT = ("arbeitsplatz", "anlage", "werkzeug")
 
 
 def _nav(request, aktiv):
@@ -70,7 +70,8 @@ def melden(request):
                 if form.is_valid():
                     d = form.cleaned_data
                     m = services.stoerung_melden(beschreibung=d["beschreibung"], arbeitsplatz=d["arbeitsplatz"],
-                                                 anlage=d["anlage"], prioritaet=d["prioritaet"],
+                                                 anlage=d["anlage"], werkzeug=d["werkzeug"],
+                                                 prioritaet=d["prioritaet"],
                                                  stillstand=d["stillstand"], benutzer=request.user)
                     messages.success(request, f"Störung {m.nummer} gemeldet – die Instandhaltung ist informiert.")
                     return redirect("instandhaltung:melden")
@@ -122,7 +123,8 @@ def auftraege(request):
         qs = qs.filter(art=f["art"])
     if f["q"]:
         qs = qs.filter(Q(nummer__icontains=f["q"]) | Q(titel__icontains=f["q"]) |
-                       Q(arbeitsplatz__code__icontains=f["q"]) | Q(anlage__inventarnummer__icontains=f["q"]))
+                       Q(arbeitsplatz__code__icontains=f["q"]) | Q(anlage__inventarnummer__icontains=f["q"]) |
+                       Q(werkzeug__nummer__icontains=f["q"]))
     seite = Paginator(qs, 50).get_page(request.GET.get("page"))
     return render(request, "instandhaltung/auftraege.html", {
         **_nav(request, "auftraege"), "page_obj": seite, "f": f, "stati": Wartungsauftrag.Status.choices,

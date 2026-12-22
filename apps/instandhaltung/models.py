@@ -1,6 +1,7 @@
 """Instandhaltung / Wartungsplanung (P5 Feature E3).
 
-* ``Zaehler`` / ``Zaehlerstand`` – Betriebsstunden-, Stück- oder km-Zähler je Arbeitsplatz/Anlage; Ablesungen sind
+* Objekt jeder Wartung ist ein Arbeitsplatz, eine Anlage und/oder ein Werkzeug (P6 D2, Werkzeugverwaltung).
+* ``Zaehler`` / ``Zaehlerstand`` – Betriebsstunden-, Stück- oder km-Zähler je Arbeitsplatz/Anlage/Werkzeug; Ablesungen sind
   unveränderbar (Trigger) und dürfen nicht kleiner werden.
 * ``Wartungsplan`` (+ ``WartungsplanTeil``) – zeitbasiert (Intervall in Tagen/Wochen/Monaten), zählerbasiert
   (Intervall in Zählereinheiten) oder beides („was zuerst eintritt"); Vorlauf, geplante Dauer, Checkliste,
@@ -30,11 +31,13 @@ class IHFehler(Exception):
 
 
 def _objekt_constraint(name):
-    return models.CheckConstraint(condition=Q(arbeitsplatz__isnull=False) | Q(anlage__isnull=False), name=name)
+    return models.CheckConstraint(condition=Q(arbeitsplatz__isnull=False) | Q(anlage__isnull=False)
+                                  | Q(werkzeug__isnull=False), name=name)
 
 
 class _Objekt(models.Model):
-    """Gemeinsame Felder: Bezug auf Arbeitsplatz (Kapazität) und/oder Anlage (Anlagenbuchhaltung)."""
+    """Gemeinsame Felder: Bezug auf Arbeitsplatz (Kapazität), Anlage (Anlagenbuchhaltung) und/oder Werkzeug bzw.
+    Vorrichtung (Werkzeugverwaltung, P6 D2) – mindestens eines ist Pflicht."""
 
     arbeitsplatz = models.ForeignKey("stammdaten.Arbeitsplatz", null=True, blank=True, on_delete=models.PROTECT,
                                      related_name="+", verbose_name="Arbeitsplatz",
@@ -42,6 +45,10 @@ class _Objekt(models.Model):
                                                "Kapazitätsplanung.")
     anlage = models.ForeignKey("anlagen.Anlage", null=True, blank=True, on_delete=models.PROTECT, related_name="+",
                                verbose_name="Anlage")
+    werkzeug = models.ForeignKey("werkzeuge.Werkzeug", null=True, blank=True, on_delete=models.PROTECT,
+                                 related_name="ih_%(class)s", verbose_name="Werkzeug / Vorrichtung",
+                                 help_text="Prüffristen, Wartung und Standzeit eines Werkzeugs werden hier geführt; "
+                                           "die Werkzeugverwaltung liest sie.")
 
     class Meta:
         abstract = True
@@ -53,6 +60,8 @@ class _Objekt(models.Model):
             teile.append(f"{self.arbeitsplatz.code} {self.arbeitsplatz.bezeichnung}")
         if self.anlage_id:
             teile.append(f"Anlage {self.anlage.inventarnummer} {self.anlage.bezeichnung}")
+        if self.werkzeug_id:
+            teile.append(f"Werkzeug {self.werkzeug.nummer} {self.werkzeug.bezeichnung}")
         return " · ".join(teile) or "–"
 
 
@@ -84,6 +93,7 @@ class Zaehlerstand(models.Model):
         MOBIL = "MOBIL", "Mobil / Werker"
         API = "API", "Schnittstelle"
         ERLEDIGUNG = "ERLEDIGUNG", "Bei Auftragserledigung"
+        WERKZEUG = "WERKZEUG", "Werkzeugrückgabe"
 
     zaehler = models.ForeignKey(Zaehler, on_delete=models.PROTECT, related_name="staende")
     stand = models.DecimalField("Stand", max_digits=14, decimal_places=2)
