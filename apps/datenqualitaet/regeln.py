@@ -271,8 +271,9 @@ def kunde_eu_ohne_ustid():
        beschreibung="Mehrere aktive Partner mit gleichem Namen – Dubletten führen zu getrennten Offenen Posten, "
                     "Umsätzen und Lieferantenbewertungen.")
 def partner_name_doppelt():
-    namen = (_aktive_partner().annotate(n_gross=Upper("name")).values("n_gross").annotate(n=Count("pk"))
-             .filter(n__gt=1).values_list("n_gross", flat=True))
+    # order_by() leeren, sonst gruppiert die Standardsortierung (nummer) mit und es gäbe nie Dubletten
+    namen = (_aktive_partner().order_by().annotate(n_gross=Upper("name")).values("n_gross")
+             .annotate(n=Count("pk")).filter(n__gt=1).values_list("n_gross", flat=True))
     namen = list(namen)
     if not namen:
         return
