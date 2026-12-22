@@ -1134,7 +1134,7 @@ aus `apps/zeiterfassung` bzw. `apps/produktion`, die Akkordauswertung der Produk
   freigegeben); LODAS-Format und Lohnartennummern mit dem Lohnbüro abzustimmen; keine direkte Übermittlung, keine
   REST-API; fachliche Abnahme durch Lohnbüro/Fachberatung vor Produktivbetrieb
 
-### P6 / D1 – Ausschuss- und Nacharbeitsanalyse (**umgesetzt** auf Branch `feature/ausschuss-analyse`)
+### P6 / D1 – Ausschuss- und Nacharbeitsanalyse (**umgesetzt** auf Branch `feature/ausschuss-analyse`, PR #56)
 
 Neue App `apps/ausschuss` (Menü **Ausschussanalyse**); Details und Entwickleranleitung in
 [Ausschussanalyse.md](Ausschussanalyse.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 60, Hilfe

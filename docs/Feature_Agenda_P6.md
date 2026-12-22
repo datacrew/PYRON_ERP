@@ -436,6 +436,9 @@ Gründe, Mengen und betroffene Aufträge strukturiert erfassen; Auswertungen nac
 
 **Abnahme:** Ursachen und Mengen nachvollziehbar; keine Doppelführung mit bestehender Qualitätserfassung.
 
+**Status:** umgesetzt auf Branch `feature/ausschuss-analyse`, PR #56 (App `apps/ausschuss`, siehe
+`docs/Ausschussanalyse.md`, `docs/ROADMAP.md` und `deploy/INSTALLATION.md` Abschnitt 60).
+
 ---
 
 ### D2 – Werkzeug- und Vorrichtungsverwaltung
