@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Werkzeugreservierungen{% endblock %}
+{% block content %}
+{% include "werkzeuge/_kopf.html" with ueberschrift="Reservierungen" %}
+<form method="get" class="card mb-3"><div class="card-body py-2">
+  <div class="row g-2 align-items-end">
+    {% for feld in form %}<div class="col-12 col-sm-4 col-lg">{{ feld.label_tag }}{{ feld }}</div>{% endfor %}
+    <div class="col-12 col-lg-auto"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Filtern</button></div>
+  </div>
+</div></form>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Zeitraum</th><th>Werkzeug</th><th>Auftrag / Zweck</th><th>Arbeitsplatz</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for r in page_obj %}
+    <tr>
+      <td data-label="Zeitraum" class="text-nowrap">{{ r.von|date:"d.m.Y" }} – {{ r.bis|date:"d.m.Y" }}</td>
+      <td data-label="Werkzeug"><a href="{% url 'werkzeuge:detail' r.werkzeug_id %}">{{ r.werkzeug.nummer }}</a><div class="small text-muted">{{ r.werkzeug.bezeichnung }}</div></td>
+      <td data-label="Auftrag / Zweck">{{ r.bezug_text }}{% if r.auftrag_id %}<div class="small text-muted">{{ r.auftrag.artikel.artikelnummer }} {{ r.auftrag.artikel.bezeichnung }}</div>{% endif %}{% if r.auftrag_id and r.zweck %}<div class="small">{{ r.zweck }}</div>{% endif %}</td>
+      <td data-label="Arbeitsplatz">{{ r.arbeitsplatz.code|default:"–" }}</td>
+      <td data-label="Status">{% include "werkzeuge/_res_status.html" %}</td>
+      <td data-label="">{% if darf_aendern and r.ist_aktiv %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'werkzeuge:reservierung' r.pk %}"><i class="bi bi-pencil"></i> Ändern</a>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6" class="text-muted">Keine Reservierungen.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

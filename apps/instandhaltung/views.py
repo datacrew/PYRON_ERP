@@ -250,7 +250,7 @@ def plaene(request):
 @recht_erforderlich(MODUL, "aendern")
 def plan_bearbeiten(request, pk=None):
     plan = get_object_or_404(Wartungsplan, pk=pk) if pk else None
-    form = WartungsplanForm(request.POST or None, instance=plan)
+    form = WartungsplanForm(request.POST or None, instance=plan, initial=_objekt_vorbelegung(request, plan))
     if request.method == "POST" and form.is_valid():
         neu = plan is None
         plan = form.save()
@@ -262,6 +262,13 @@ def plan_bearbeiten(request, pk=None):
     return render(request, "instandhaltung/formular.html", {
         **_nav(request, "plaene"), "form": form, "zurueck": "instandhaltung:plaene",
         "titel": f"Wartungsplan {plan.code} bearbeiten" if plan else "Wartungsplan anlegen"})
+
+
+def _objekt_vorbelegung(request, obj):
+    """Neuanlage aus der Werkzeugverwaltung: ``?werkzeug=<id>`` belegt das Wartungsobjekt vor."""
+    if obj is None and request.GET.get("werkzeug", "").isdigit():
+        return {"werkzeug": int(request.GET["werkzeug"])}
+    return None
 
 
 @recht_erforderlich(MODUL)
@@ -326,7 +333,7 @@ def zaehler(request):
 @recht_erforderlich(MODUL, "aendern")
 def zaehler_bearbeiten(request, pk=None):
     obj = get_object_or_404(Zaehler, pk=pk) if pk else None
-    form = ZaehlerForm(request.POST or None, instance=obj)
+    form = ZaehlerForm(request.POST or None, instance=obj, initial=_objekt_vorbelegung(request, obj))
     if request.method == "POST" and form.is_valid():
         obj = form.save()
         messages.success(request, f"Zähler {obj.bezeichnung} gespeichert.")

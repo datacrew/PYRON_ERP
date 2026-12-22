@@ -1,0 +1,10 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0"><i class="bi bi-tools"></i> {{ ueberschrift }}</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'werkzeuge:index' %}"><i class="bi bi-list-ul"></i> Werkzeuge</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'werkzeuge:verfuegbarkeit' %}"><i class="bi bi-calendar-range"></i> Verfügbarkeit</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'werkzeuge:reservierungen' %}"><i class="bi bi-bookmark-check"></i> Reservierungen</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'werkzeuge:protokoll' %}"><i class="bi bi-journal-text"></i> Protokoll</a>
+    {% if darf_anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'werkzeuge:neu' %}"><i class="bi bi-plus-lg"></i> Neu</a>{% endif %}
+  </div>
+</div>

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Reservierung ändern{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 m-0"><i class="bi bi-bookmark"></i> Reservierung {{ r.werkzeug.nummer }}</h1>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'werkzeuge:detail' r.werkzeug_id %}"><i class="bi bi-arrow-left"></i> Zurück</a></div>
+<p class="text-muted">{{ r.werkzeug.bezeichnung }} – {{ r.bezug_text }} – {% include "werkzeuge/_res_status.html" %}</p>
+<form method="post">{% csrf_token %}
+  <div class="card mb-3"><div class="card-body">{% include "generic/_formfelder.html" %}</div></div>
+  <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Speichern</button>
+</form>
+{% if r.status == "RESERVIERT" %}
+<form method="post" class="card mt-4 border-danger-subtle">{% csrf_token %}<input type="hidden" name="aktion" value="stornieren">
+  <div class="card-body">{% include "generic/_formfelder.html" with form=storno %}
+    <button class="btn btn-outline-danger mt-2"><i class="bi bi-x-lg"></i> Reservierung stornieren</button></div>
+</form>
+{% else %}
+<p class="form-text mt-3">Ausgegebene Reservierungen werden mit der Rückgabe des Werkzeugs erledigt.</p>
+{% endif %}
+{% endblock %}

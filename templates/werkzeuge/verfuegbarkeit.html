@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Werkzeugverfügbarkeit{% endblock %}
+{% block content %}
+{% include "werkzeuge/_kopf.html" with ueberschrift="Verfügbarkeit" %}
+<form method="get" class="card mb-3"><div class="card-body py-2">
+  <div class="row g-2 align-items-end">
+    {% for feld in form %}<div class="col-6 col-lg">{{ feld.label_tag }}{{ feld }}</div>{% endfor %}
+    <div class="col-12 col-lg-auto"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Anzeigen</button></div>
+  </div>
+  <div class="form-text">Zeitraum {{ von|date:"d.m.Y" }} – {{ bis|date:"d.m.Y" }} (Standard 14 Tage, höchstens 92 Tage). Auf dieser Seite frei: {{ frei }}.</div>
+</div></form>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Werkzeug</th><th>Einsatzort</th><th>Zustand</th><th>Wartung</th><th>Reservierungen im Zeitraum</th><th>Verfügbar</th></tr></thead>
+  <tbody>
+  {% for w, info, res, frei in zeilen %}
+    <tr>
+      <td data-label="Werkzeug"><a href="{% url 'werkzeuge:detail' w.pk %}">{{ w.nummer }}</a><div class="small text-muted">{{ w.bezeichnung }}</div></td>
+      <td data-label="Einsatzort">{{ w.ort_text }}</td>
+      <td data-label="Zustand">{% include "werkzeuge/_status.html" %}</td>
+      <td data-label="Wartung">{% include "werkzeuge/_ampel.html" %}</td>
+      <td data-label="Reservierungen" class="small">{% for r in res %}<div>{{ r.von|date:"d.m." }}–{{ r.bis|date:"d.m.Y" }}: {{ r.bezug_text }} {% include "werkzeuge/_res_status.html" %}</div>{% empty %}–{% endfor %}</td>
+      <td data-label="Verfügbar">{% if frei %}{% if info.ampel == "rot" %}<span class="badge text-bg-warning">frei, Frist klären</span>{% else %}<span class="badge text-bg-success">frei</span>{% endif %}{% if darf_anlegen %} <a class="btn btn-sm btn-outline-primary" href="{% url 'werkzeuge:reservieren' w.pk %}">Reservieren</a>{% endif %}{% else %}<span class="badge text-bg-danger">belegt / nicht nutzbar</span>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6" class="text-muted">Keine aktiven Werkzeuge gefunden.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

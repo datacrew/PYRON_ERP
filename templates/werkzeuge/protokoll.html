@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block title %}Werkzeugprotokoll{% endblock %}
+{% block content %}
+{% include "werkzeuge/_kopf.html" with ueberschrift="Werkzeugprotokoll" %}
+<form method="get" class="card mb-3"><div class="card-body py-2"><div class="row g-2 align-items-end">
+  <div class="col-12 col-sm-6 col-lg-4"><label class="form-label small mb-1" for="id_aktion">Aktion</label>
+    <select name="aktion" id="id_aktion" class="form-select"><option value="">Alle</option>{% for code, text in aktionen %}<option value="{{ code }}"{% if code == aktion %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div class="col-12 col-sm-6 col-lg-4"><label class="form-label small mb-1" for="id_q">Werkzeugnummer</label><input type="text" name="q" id="id_q" value="{{ q }}" class="form-control"></div>
+  <div class="col-12 col-lg-auto"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Filtern</button></div>
+</div></div></form>
+{% include "werkzeuge/_protokoll_tabelle.html" with eintraege=page_obj mit_werkzeug=True %}
+{% include "generic/_seiten.html" %}
+{% endblock %}

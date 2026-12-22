@@ -45,6 +45,10 @@ ALLE = AKTION_CODES
 # Fertigungsleitung erfasst, bearbeitet und schließt Befunde ab; Produktion erfasst und bearbeitet Befunde;
 # Leitung liest und schließt ab, Arbeitsvorbereitung liest. Es gibt keine Auswertung je Person – Terminal,
 # Hallenmonitor und Betriebsrat erhalten kein Recht. Über „*-verwaltung" liest auch „Nur Lesen".
+# Werkzeugverwaltung (P6 D2): Fertigungsleitung und Instandhaltung haben Vollzugriff (inkl. Sperren/Ausmustern);
+# Produktion und Lagerist reservieren, geben aus, setzen um und nehmen zurück; Arbeitsvorbereitung reserviert für
+# Aufträge; Qualitätsbeauftragter liest, Leitung liest und sperrt/mustert aus. Terminal, Hallenmonitor und
+# Betriebsrat erhalten kein Recht. Über „*-verwaltung" liest auch „Nur Lesen".
 PROFILE = {
     "Administrator": ("Vollzugriff auf alle Module inkl. Verwaltung von Benutzern, Gruppen und Rechten",
                       {"*": ALLE}),
@@ -58,7 +62,7 @@ PROFILE = {
                  "gefahrgut": [L, F], "preise": ALLE, "pruefmittel": [L, F],
                  "aenderungswesen": [L, F], "portale": [L], "vertraege": [L, F], "kalkulation": [L, F],
                  "hallenmonitor": [L, F], "schichtbuch": [L, F], "assistent": [L, F], "materialbereitstellung": [L, F],
-                 "ausschuss": [L, F],
+                 "ausschuss": [L, F], "werkzeuge": [L, F],
                  "personal": [L], "personal_entgelt": [L], "personal_unterlagen": [], "qualifikationen": [L, F],
                  "schichtplanung": [L, F], "schichtplanung_abwesenheit": [L], "lohnvorbereitung": [L, F],
                  "mcp": [L]}),
@@ -81,7 +85,8 @@ PROFILE = {
                     "lager": [L, A], "druck": [L, A], "etiketten": [L, A], "instandhaltung": [L, A],
                     "pruefmittel": [L, A], "aenderungswesen": [L, A], "kalkulation": [L],
                     "kennzahlen": [L], "hallenmonitor": [L], "schichtbuch": [L, A, AE], "engpassradar": [L],
-                    "materialbereitstellung": [L, A, AE, F], "ausschuss": [L, A, AE], "assistent": [L]}),
+                    "materialbereitstellung": [L, A, AE, F], "ausschuss": [L, A, AE], "werkzeuge": [L, A, AE],
+                    "assistent": [L]}),
     "Fertigungsleitung": ("Meister/Fertigungsleitung: Produktion, Stempelkorrektur und Akkordauswertung",
                           {"stammdaten": [L, A, AE], "produktion": ALLE, "bde": ALLE, "akkord": ALLE,
                            "lager": [L, A], "wareneingang": [L], "einkauf": [L], "reporting": [L], "qualitaet": [L],
@@ -89,10 +94,11 @@ PROFILE = {
                            "instandhaltung": ALLE, "pruefmittel": [L, A, AE],
                            "aenderungswesen": [L, F], "kennzahlen": [L], "hallenmonitor": ALLE,
                            "schichtbuch": ALLE, "engpassradar": [L], "materialbereitstellung": ALLE, "assistent": [L],
-                           "ausschuss": [L, A, AE, F], "qualifikationen": [L, A, AE, F], "schichtplanung": ALLE}),
+                           "ausschuss": [L, A, AE, F], "qualifikationen": [L, A, AE, F], "schichtplanung": ALLE,
+                           "werkzeuge": [L, A, AE, F]}),
     "Instandhaltung": ("Instandhalter/Wartungsplanung: Wartungspläne, Wartungsaufträge, Störmeldungen, Zähler, "
-                       "Ersatzteilentnahme",
-                       {"instandhaltung": ALLE, "stammdaten": [L], "lager": [L, A], "produktion": [L],
+                       "Ersatzteilentnahme, Werkzeuge und Vorrichtungen",
+                       {"instandhaltung": ALLE, "werkzeuge": [L, A, AE, F], "stammdaten": [L], "lager": [L, A], "produktion": [L],
                         "anlagen": [L], "druck": [L, A], "etiketten": [L, A], "dms": [L, A],
                         "hallenmonitor": [L], "schichtbuch": [L, A, AE], "assistent": [L]}),
     "Gefahrgutbeauftragter": ("Gefahrgut/Gefahrstoffe: UN-Nummern und Gefahrgutdaten pflegen, Sicherheitsdatenblätter, "
@@ -110,13 +116,13 @@ PROFILE = {
                                "dms": [L, A], "druck": [L, A], "etiketten": [L, A], "reporting": [L],
                                "aenderungswesen": [L, A], "kennzahlen": [L], "hallenmonitor": [L],
                                "schichtbuch": [L, A, AE], "assistent": [L], "qualifikationen": [L, A, AE],
-                               "ausschuss": ALLE}),
+                               "ausschuss": ALLE, "werkzeuge": [L]}),
     "Arbeitsvorbereitung": ("Arbeitsvorbereitung/Konstruktion: Stücklisten- und Arbeitsplanrevisionen über "
                             "Änderungsanträge (ECO) beantragen; Freigabe durch Fertigungsleitung bzw. Leitung",
                             {"aenderungswesen": [L, A, AE], "stammdaten": [L, A, AE], "produktion": [L],
                              "einkauf": [L], "lager": [L], "reporting": [L], "druck": [L, A], "dms": [L, A],
                              "kennzahlen": [L], "hallenmonitor": [L, A, AE], "engpassradar": [L], "materialbereitstellung": [L],
-                             "ausschuss": [L], "assistent": [L]}),
+                             "ausschuss": [L], "werkzeuge": [L, A], "assistent": [L]}),
     "Portalverwaltung": ("Kunden-/Lieferantenportal: Portalbenutzer anlegen, einladen, sperren, "
                          "Lieferantenbestätigungen übernehmen, Zugriffsprotokoll",
                          {"portale": ALLE, "stammdaten": [L], "vertrieb": [L], "einkauf": [L], "belege": [L],
@@ -141,7 +147,7 @@ PROFILE = {
                   "belege": [L], "vertrieb": [L], "reporting": [L], "dms": [L, A], "qualitaet": [L, A],
                   "druck": [L, A], "etiketten": [L, A], "rma": [L, A], "paketversand": [L, A, D],
                   "instandhaltung": [L], "gefahrgut": [L, A], "pruefmittel": [L, A], "assistent": [L],
-                  "materialbereitstellung": ALLE}),
+                  "materialbereitstellung": ALLE, "werkzeuge": [L, A, AE]}),
     "Buchhaltung": ("Finanzbuchhaltung, Belegprüfung und Festschreibung",
                     {"stammdaten": [L, AE], "fibu": ALLE, "fibu_bank": ALLE, "fibu_mahnwesen": ALLE,
                      "fibu_sepa": ALLE, "fibu_abschluss": ALLE, "belege": [L, F], "reporting": [L], "lager": [L],

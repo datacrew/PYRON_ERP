@@ -1,0 +1,19 @@
+{% load erp %}
+<table class="table table-sm tabelle-karten small">
+  <thead><tr><th>Zeitpunkt</th>{% if mit_werkzeug %}<th>Werkzeug</th>{% endif %}<th>Aktion</th><th>Einsatzort</th><th>Zustand</th><th>Text</th><th>Benutzer</th></tr></thead>
+  <tbody>
+  {% for p in eintraege %}
+    <tr>
+      <td data-label="Zeitpunkt" class="text-nowrap">{{ p.zeitpunkt|date:"d.m.Y H:i" }}</td>
+      {% if mit_werkzeug %}<td data-label="Werkzeug"><a href="{% url 'werkzeuge:detail' p.werkzeug_id %}">{{ p.werkzeug.nummer }}</a></td>{% endif %}
+      <td data-label="Aktion">{{ p.get_aktion_display }}{% if p.reservierung_id and p.reservierung.auftrag_id %}<div class="text-muted">{{ p.reservierung.auftrag.nummer }}</div>{% endif %}</td>
+      <td data-label="Einsatzort">{% if p.ort_vorher or p.ort_nachher %}{{ p.ort_vorher|default:"–" }}{% if p.ort_nachher and p.ort_nachher != p.ort_vorher %} → {{ p.ort_nachher }}{% endif %}{% else %}–{% endif %}</td>
+      <td data-label="Zustand">{% if p.zustand_vorher and p.zustand_nachher and p.zustand_vorher != p.zustand_nachher %}{{ p.get_zustand_vorher_display }} → {{ p.get_zustand_nachher_display }}{% else %}{{ p.get_zustand_nachher_display|default:"–" }}{% endif %}</td>
+      <td data-label="Text">{{ p.text|default:"" }}{% if p.menge is not None %} <span class="text-muted">(Nutzung {{ p.menge|menge }})</span>{% endif %}</td>
+      <td data-label="Benutzer">{{ p.benutzer.username|default:"–" }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="text-muted">Keine Einträge.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
