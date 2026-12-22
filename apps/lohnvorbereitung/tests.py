@@ -409,7 +409,7 @@ class IntegritaetTests(Basis):
         self._verboten(lambda: Lohnprotokoll.objects.all().delete())
         from apps.core.management.commands.erp_pruefen import PFLICHT_TRIGGER
 
-        self.assertEqual(len(PFLICHT_TRIGGER), 101)
+        self.assertEqual(len(PFLICHT_TRIGGER), 104)
         out = StringIO()
         call_command("erp_pruefen", "--ohne-pdf", stdout=out, stderr=StringIO())
         self.assertIn("Lohnvorbereitung", out.getvalue())
