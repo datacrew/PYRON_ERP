@@ -1196,6 +1196,24 @@ Dashboard-Registry.
   Quelle, Fehlteile nur für 100 FA je Lauf, Zuständigkeit bei Fehlteilen = Ersteller, keine REST-API/MCP, Trigger nur
   für PostgreSQL
 
+### P6 / D4 – Audit- und Datenqualitäts-Cockpit (**umgesetzt** auf Branch `feature/audit-datenqualitaet`)
+
+Neue App `apps/datenqualitaet` (Menü **Datenqualität**); Details und Entwickleranleitung in
+[Datenqualitaet.md](Datenqualitaet.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 63, Hilfe
+`hilfe/datenqualitaet.md`. Vorhandene Funktionen werden wiederverwendet: Pflicht-Trigger-Liste und Prüffunktionen
+aus `erp_pruefen` (Hash-Ketten, Prüfsummen), Nummernkreis-Referenz aus `erp_grunddaten`, Job-Queue, Event-Bus.
+
+- ✅ 28 Prüfregeln: 13 Stammdaten, 4 Einstellungen, 11 Integrität; jeder Befund mit Ursache und Verweis
+  (Abnahmetest über alle Regeln)
+- ✅ Abgleich je Prüflauf (neu, wieder offen, automatisch behoben), Fehlerisolation je Regel, „Erneut prüfen“ je Regel
+- ✅ Zuständigkeit (übernehmen, zuweisen nur an Berechtigte), Status offen/in Bearbeitung/akzeptiert (mit
+  Begründung, Recht freigeben)/behoben, Notiz, unveränderlicher Verlauf
+- ✅ Sichtbarkeit nach Recht im Quellmodul, Integritätsbefunde nur Verwaltung/freigeben; täglicher Zeitplan,
+  Ereignis `datenqualitaet.pruefung_abgeschlossen`
+- ✅ 3 neue Pflicht-Trigger (`erp_pruefen`: 115), Recht `datenqualitaet`, konstante Abfragezahl
+- offen/Grenzen: keine automatische Korrektur, keine Prüfung von Archiv-PDFs/DMS-/Lohndateien, Dubletten nur bei
+  exakt gleichem Namen, USt-IdNr. nur auf Vorhandensein, keine E-Mail zu neuen Befunden, Trigger nur für PostgreSQL
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

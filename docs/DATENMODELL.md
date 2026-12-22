@@ -2684,3 +2684,64 @@ PostgreSQL-Trigger (Pflicht-Trigger in `erp_pruefen`, insgesamt 112):
 
 Alle drei Tabellen sind vom Audit-Log ausgenommen (eigenes Protokoll, keine Auswertung je Person). Kein
 Nummernkreis. Rechte-Modul `benachrichtigungen` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
+
+## Audit- und Datenqualitäts-Cockpit (`apps/datenqualitaet`, P6 / Feature D4)
+
+Migrationen `datenqualitaet.0001_initial` (Tabellen) und `datenqualitaet.0002_trigger` (Trigger). Prüfregeln,
+Abgleich und Standardwerte in [Datenqualitaet.md](Datenqualitaet.md).
+
+```mermaid
+erDiagram
+    Befund ||--o{ Protokoll : "protokoll (PROTECT)"
+    User |o--o{ Befund : "zustaendig (SET_NULL)"
+    User |o--o{ Lauf : "benutzer (SET_NULL)"
+    User |o--o{ Protokoll : "benutzer (SET_NULL)"
+    Befund {
+        string regel "Code der Prüfregel; unveränderlich"
+        string schluessel "eindeutig, z. B. artikel_ohne_ek:42; unveränderlich"
+        string bereich "STAMMDATEN | EINSTELLUNGEN | INTEGRITAET"
+        string quellmodul "Rechte-Modul der betroffenen Stelle"
+        string stufe "danger | warning | info"
+        string titel
+        string ursache "Pflicht: Mangel, Folge, Abhilfe"
+        string url "lokaler Pfad der betroffenen Stelle"
+        string objekt_text
+        string status "OFFEN | IN_BEARBEITUNG | AKZEPTIERT | BEHOBEN"
+        text notiz
+        datetime erstmals_am "unveränderlich"
+        datetime zuletzt_am
+        datetime behoben_am
+        datetime geaendert_am
+    }
+    Lauf {
+        datetime zeitpunkt
+        int regeln
+        int neu
+        int wieder
+        int behoben
+        int offen
+        json fehler "Regelfehler"
+        int dauer_ms
+    }
+    Protokoll {
+        datetime zeitpunkt
+        string aktion "NEU | WIEDER | BEHOBEN | STATUS | ZUWEISUNG | NOTIZ"
+        string vorher
+        string nachher
+        string text
+    }
+```
+
+`datenqualitaet_befund` (Unique `schluessel`, Indizes `dq_befund_status` (status, bereich), `dq_befund_zustaendig`
+(zustaendig_id, status), `dq_befund_regel`), `datenqualitaet_lauf` (`benutzer_id` NULL = Zeitplan),
+`datenqualitaet_protokoll` (`befund_id` PROTECT, Index `dq_prot_zeit`). **Keine Fachdaten:** Titel, Ursache und
+Verweis werden bei jedem Prüflauf aus Stammdaten, Mandant, Nummernkreisen, Postfach, Jobs und den Prüffunktionen
+der GoBD-Module abgeleitet; keine Fremdschlüssel auf deren Tabellen, nur der Befundschlüssel.
+
+PostgreSQL-Trigger (Pflicht-Trigger in `erp_pruefen`, insgesamt 115):
+
+- `dq_befund_schutz`: `regel`, `schluessel` und `erstmals_am` unveränderlich, kein Löschen.
+- `dq_lauf_unveraenderlich`, `dq_protokoll_unveraenderlich`: nur fortschreibbar.
+
+Alle drei Tabellen sind vom Audit-Log ausgenommen (eigenes Protokoll). Kein Nummernkreis. Rechte-Modul
+`datenqualitaet` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
