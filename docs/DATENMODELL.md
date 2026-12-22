@@ -2497,3 +2497,58 @@ und ersetzten Perioden, ebenso die Prüfsummen freigegebener Regelstände und di
 Anrechenbarkeit als Momentaufnahme – spätere Änderungen an Lohnarten wirken nicht zurück. Nummernkreise `LOHNPERIODE`
 (LP-) und `LOHNUEBERGABE` (LU-) über `apps/core/nummernkreise.py`. Alle neun Modelle sind vom Audit-Log ausgenommen
 (eigenes Protokoll ohne Entgeltbeträge einzelner Personen). Rechte-Modul `lohnvorbereitung` (nicht in *Nur Lesen*).
+
+## Ausschuss- und Nacharbeitsanalyse (`apps/ausschuss`, P6 / Feature D1)
+
+Migrationen `ausschuss.0001_initial` (Tabellen), `ausschuss.0002_trigger` (Trigger), `ausschuss.0003_fehlerkatalog`
+(15 Standard-Fehlerarten). Rechenregeln und Standardwerte in [Ausschussanalyse.md](Ausschussanalyse.md).
+
+```mermaid
+erDiagram
+    Rueckmeldung ||--o| Befund : "befund (1:1, PROTECT)"
+    Fehlerart ||--o{ Befund : "PROTECT"
+    AchtDReport |o--o{ Befund : "ausschussbefunde (PROTECT, optional)"
+    Abweichung |o--o{ Befund : "ausschussbefunde (PROTECT, optional)"
+    Befund ||--o{ Befundprotokoll : "protokoll (PROTECT)"
+    Fehlerart {
+        string code UK
+        string bezeichnung
+        string grund "Rueckmeldung.Grund: MATERIAL | MASS | BEARBEITUNG | EINRICHTEN | BESCHAEDIGUNG | SONSTIGES"
+        text beschreibung
+        int reihenfolge
+        bool aktiv
+    }
+    Befund {
+        text ursache "Pflicht vor Abschluss"
+        text massnahme "Pflicht vor Abschluss"
+        string status "OFFEN | ABGESCHLOSSEN"
+        datetime erstellt_am
+        datetime geaendert_am
+        datetime abgeschlossen_am
+    }
+    Befundprotokoll {
+        datetime zeitpunkt
+        string aktion "ANGELEGT | GEAENDERT | ABGESCHLOSSEN | WIEDEREROEFFNET | ACHTD"
+        json aenderungen "Feld: [vorher, nachher]"
+        string text
+    }
+```
+
+`ausschuss_fehlerart` (`code` eindeutig), `ausschuss_befund` (`rueckmeldung_id` → `produktion_rueckmeldung`
+eindeutig, `fehlerart_id`, `achtd_id` → `pruefmittel_achtdreport`, `abweichung_id` → `qualitaet_abweichung`,
+`erstellt_von_id`/`abgeschlossen_von_id` → Benutzer; Index `ausschuss_befund_status`),
+`ausschuss_befundprotokoll` (`befund_id`, `benutzer_id`). **Der Befund enthält keine Mengen:** Gut-, Ausschuss- und
+Nacharbeitsmenge, Ausschussgrund, Zeitpunkt, Arbeitsgang (→ Auftrag → Artikel) und Arbeitsplatz (→ Produktionslinien
+`hallenmonitor_produktionslinie_arbeitsplaetze`) werden für jede Auswertung aus `produktion_rueckmeldung` gelesen.
+`produktion_rueckmeldung.mitarbeiter_id` wird nicht gelesen – keine personenbezogenen Auswertungen.
+
+PostgreSQL-Trigger (Pflicht-Trigger in `erp_pruefen`, insgesamt 107):
+
+- `ausschuss_befund_schutz`: Befunde nicht löschbar, `rueckmeldung_id` unveränderlich; abgeschlossene Befunde
+  unveränderlich, erlaubt ist nur der Statuswechsel zurück auf *OFFEN* ohne Inhaltsänderung.
+- `ausschuss_protokoll_unveraenderlich`: Befundprotokoll nur fortschreibbar (zusätzlich ORM-Sperre).
+- `ausschuss_fehlerart_schutz`: `code` und `grund` unveränderlich, sobald Befunde auf die Fehlerart verweisen.
+
+Das Befundprotokoll ist vom Audit-Log ausgenommen (eigenes Protokoll). Kein Nummernkreis (8D-Reports aus Befunden
+nutzen `ACHTD` über `apps/core/nummernkreise.py`). Rechte-Modul `ausschuss` (Zeile in `core_modul` per Modulabgleich
+bei `migrate`).

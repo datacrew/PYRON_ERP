@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block title %}Ausschussbefunde{% endblock %}
+{% block content %}
+{% include "ausschuss/_kopf.html" with ueberschrift="Ausschussbefunde" %}
+<div class="btn-group btn-group-sm mb-3">
+  {% for code, text in stati %}<a class="btn {% if status == code %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?status={{ code }}">{{ text }}</a>{% endfor %}
+  <a class="btn {% if status == 'alle' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?status=alle">Alle</a>
+</div>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Rückmeldung</th><th>Auftrag / Artikel</th><th class="text-end">Ausschuss</th><th class="text-end">Nacharbeit</th><th>Fehlerart</th><th>Verknüpfung</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for b in befunde %}
+    {% with rm=b.rueckmeldung fa=b.rueckmeldung.arbeitsgang.auftrag %}
+    <tr>
+      <td data-label="Rückmeldung"><a href="{% url 'ausschuss:befund' b.pk %}">{{ rm.zeitpunkt|date:"d.m.Y H:i" }}</a><div class="small text-muted">{{ rm.arbeitsgang.code }}</div></td>
+      <td data-label="Auftrag">{{ fa.nummer }}<div class="small text-muted">{{ fa.artikel.artikelnummer }} {{ fa.artikel.bezeichnung }}</div></td>
+      <td data-label="Ausschuss" class="text-end">{{ rm.ausschuss_menge|menge }}</td>
+      <td data-label="Nacharbeit" class="text-end">{{ rm.nacharbeit_menge|menge }}</td>
+      <td data-label="Fehlerart">{{ b.fehlerart }}</td>
+      <td data-label="Verknüpfung" class="small">{% if b.achtd %}8D {{ b.achtd.nummer }}{% endif %}{% if b.abweichung %} Rekl. {{ b.abweichung.nummer }}{% endif %}</td>
+      <td data-label="Status">{% include "ausschuss/_status.html" %}</td>
+    </tr>
+    {% endwith %}
+  {% empty %}
+    <tr><td colspan="7" class="text-muted">Keine Befunde.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

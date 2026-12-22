@@ -119,6 +119,10 @@ PFLICHT_TRIGGER = {
     "mb_liste_gobd": "materialbereitstellung_bereitstellliste",
     "mb_position_gobd": "materialbereitstellung_bereitstellposition",
     "mb_buchung_unveraenderlich": "materialbereitstellung_bereitstellbuchung",
+    # P6 D1: Ausschussanalyse – Befunde nie löschbar, abgeschlossen fest; Protokoll unveränderlich; Fehlerart-Code fest
+    "ausschuss_befund_schutz": "ausschuss_befund",
+    "ausschuss_protokoll_unveraenderlich": "ausschuss_befundprotokoll",
+    "ausschuss_fehlerart_schutz": "ausschuss_fehlerart",
 }
 
 

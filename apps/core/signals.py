@@ -26,6 +26,8 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   "mcp.mcpprotokoll",
                   # P6 A5: das Bereitstelljournal ist selbst ein unveränderliches Journal (verweist auf das Lagerjournal)
                   "materialbereitstellung.bereitstellbuchung",
+                  # P6 D1: das Befundprotokoll der Ausschussanalyse ist selbst ein unveränderliches Protokoll
+                  "ausschuss.befundprotokoll",
                   # P6 C1: Personaldaten haben ein eigenes unveränderliches Personalprotokoll (Hash-Kette, Entgelt nur
                   # mit Recht „personal_entgelt“ sichtbar) – keine zweite Kopie im allgemein lesbaren Audit-Log
                   "personal.personalprotokoll", "personal.personalakte", "personal.vertragsstand",

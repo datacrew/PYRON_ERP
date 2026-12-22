@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block title %}Rückmeldungen mit Ausschuss/Nacharbeit{% endblock %}
+{% block content %}
+{% include "ausschuss/_kopf.html" with ueberschrift="Rückmeldungen mit Ausschuss / Nacharbeit" %}
+{% include "ausschuss/_filter.html" %}
+<p class="small text-muted mb-2">Zeitraum {{ filter.von|date:"d.m.Y" }} – {{ filter.bis|date:"d.m.Y" }} · {{ page_obj.paginator.count }} Rückmeldung{{ page_obj.paginator.count|pluralize:"en" }} · <a href="{% url 'ausschuss:index' %}?{{ analyse_query }}">zur Analyse</a></p>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Zeitpunkt</th><th>Auftrag / Arbeitsgang</th><th>Artikel</th><th>Arbeitsplatz</th><th class="text-end">Gut</th><th class="text-end">Ausschuss</th><th>Grund</th><th class="text-end">Nacharbeit</th><th>Befund</th></tr></thead>
+  <tbody>
+  {% for rm in rueckmeldungen %}
+    {% with ag=rm.arbeitsgang fa=rm.arbeitsgang.auftrag %}
+    <tr>
+      <td data-label="Zeitpunkt" class="text-nowrap">{{ rm.zeitpunkt|date:"d.m.Y H:i" }}</td>
+      <td data-label="Auftrag">{% if darf_produktion %}<a href="{% url 'produktion:detail' fa.pk %}">{{ fa.nummer }}</a>{% else %}{{ fa.nummer }}{% endif %} / {{ ag.position }} {{ ag.bezeichnung }}</td>
+      <td data-label="Artikel">{{ fa.artikel.artikelnummer }} <span class="small text-muted">{{ fa.artikel.bezeichnung }}</span></td>
+      <td data-label="Arbeitsplatz">{{ ag.arbeitsplatz.code|default:"–" }}</td>
+      <td data-label="Gut" class="text-end">{{ rm.gut_menge|menge }}</td>
+      <td data-label="Ausschuss" class="text-end">{{ rm.ausschuss_menge|menge }}</td>
+      <td data-label="Grund">{{ rm.get_ausschuss_grund_display|default:"–" }}</td>
+      <td data-label="Nacharbeit" class="text-end">{{ rm.nacharbeit_menge|menge }}</td>
+      <td data-label="Befund">{% if rm.befund %}<a href="{% url 'ausschuss:befund' rm.befund.pk %}">{{ rm.befund.fehlerart.code }}</a> {% include "ausschuss/_status.html" with b=rm.befund %}{% elif anlegen %}<a class="btn btn-sm btn-outline-primary py-0" href="{% url 'ausschuss:befund_erfassen' rm.pk %}"><i class="bi bi-plus-lg"></i> Befund</a>{% else %}<span class="badge text-bg-secondary">ohne Befund</span>{% endif %}
+        {% if rm.bemerkung %}<div class="small text-muted">{{ rm.bemerkung }}</div>{% endif %}</td>
+    </tr>
+    {% endwith %}
+  {% empty %}
+    <tr><td colspan="9" class="text-muted">Keine Rückmeldungen für diese Auswahl.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

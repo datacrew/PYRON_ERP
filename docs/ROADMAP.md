@@ -1134,6 +1134,25 @@ aus `apps/zeiterfassung` bzw. `apps/produktion`, die Akkordauswertung der Produk
   freigegeben); LODAS-Format und Lohnartennummern mit dem Lohnbüro abzustimmen; keine direkte Übermittlung, keine
   REST-API; fachliche Abnahme durch Lohnbüro/Fachberatung vor Produktivbetrieb
 
+### P6 / D1 – Ausschuss- und Nacharbeitsanalyse (**umgesetzt** auf Branch `feature/ausschuss-analyse`, PR #56)
+
+Neue App `apps/ausschuss` (Menü **Ausschussanalyse**); Details und Entwickleranleitung in
+[Ausschussanalyse.md](Ausschussanalyse.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 60, Hilfe
+`hilfe/ausschuss.md`. Baut auf den Rückmeldungen der Produktion, der Kennzahlenbibliothek (A1), den Produktionslinien
+(A2), den 8D-Reports (E6) und den Lieferantenreklamationen auf – ohne eigene Mengenerfassung.
+
+- ✅ Auswertung nach Artikel, Produktionslinie, Arbeitsplatz, Fertigungsauftrag, Ausschussgrund, Fehlerart und
+  Tag/Woche/Monat mit Ausschuss-/Nacharbeitsquote (Formel wie Kennzahl „Ausschussquote", per Test abgeglichen),
+  Pareto, Drilldown bis zur Rückmeldung, CSV-Export; konstante Abfragezahl
+- ✅ Fehlerkatalog unter den festen Ausschussgründen (15 Standard-Fehlerarten), Befund je Rückmeldung mit Fehlerart,
+  Ursache, Maßnahme; Abschluss mit Pflichtfeldern, Wiedereröffnen mit Grund, Befundprotokoll mit Vorher/Nachher
+- ✅ Verknüpfung mit 8D-Report (bestehender oder neuer interner 8D aus dem Befund, Nummernkreis `ACHTD`) und
+  Lieferantenreklamation; Arbeitsvorrat „ohne Befund"
+- ✅ 3 neue Pflicht-Trigger (`erp_pruefen`: 107), Recht `ausschuss`, keine Auswertung je Person (per Test geprüft)
+- offen/Grenzen: ein Befund je Rückmeldung, reine Nacharbeit bis zum Befund „ungeklärt", Linie nur über
+  Arbeitsplatz-Zuordnung (Mehrfachanzeige), keine Kostenbewertung, keine Diagramme/Benachrichtigung, keine REST-API,
+  Trigger nur für PostgreSQL
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

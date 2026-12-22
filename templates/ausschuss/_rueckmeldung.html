@@ -1,0 +1,10 @@
+{% load erp %}
+<div class="card mb-3"><div class="card-body py-2 small">
+  <table class="table table-sm table-borderless mb-0">
+    <tr><th class="text-muted fw-normal" style="width:11rem">Rückmeldung</th><td>{{ rm.zeitpunkt|date:"d.m.Y H:i" }}{% if rm.bemerkung %} – <em>{{ rm.bemerkung }}</em>{% endif %}</td></tr>
+    <tr><th class="text-muted fw-normal">Fertigungsauftrag</th><td>{% if darf_produktion %}<a href="{% url 'produktion:detail' rm.arbeitsgang.auftrag_id %}">{{ rm.arbeitsgang.auftrag.nummer }}</a>{% else %}{{ rm.arbeitsgang.auftrag.nummer }}{% endif %} – {{ rm.arbeitsgang.auftrag.artikel.artikelnummer }} {{ rm.arbeitsgang.auftrag.artikel.bezeichnung }}</td></tr>
+    <tr><th class="text-muted fw-normal">Arbeitsgang</th><td>{{ rm.arbeitsgang.position }} {{ rm.arbeitsgang.bezeichnung }}{% if rm.arbeitsgang.arbeitsplatz %} · Arbeitsplatz {{ rm.arbeitsgang.arbeitsplatz }}{% endif %}</td></tr>
+    <tr><th class="text-muted fw-normal">Mengen</th><td>Gut {{ rm.gut_menge|menge }} · Ausschuss <strong>{{ rm.ausschuss_menge|menge }}</strong>{% if rm.ausschuss_grund %} ({{ rm.get_ausschuss_grund_display }}){% endif %} · Nacharbeit <strong>{{ rm.nacharbeit_menge|menge }}</strong> {{ rm.arbeitsgang.auftrag.artikel.einheit.code }}</td></tr>
+  </table>
+  <div class="form-text mt-1">Mengen und Grund stammen aus der Rückmeldung und werden hier nicht geändert (Korrekturen über die Rückmeldung in der Produktion).</div>
+</div></div>

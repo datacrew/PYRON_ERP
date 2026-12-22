@@ -3820,3 +3820,78 @@ Hinweise:
 - **Rückbau:** `migrate materialbereitstellung zero` entfernt Tabellen und Trigger (nur vor Produktivnutzung,
   quittierte Listen sind Belege; vorher Material von den Bereitstellorten zurücklagern) – danach erwartet
   `erp_pruefen` mit dem alten Stand wieder 101 Trigger.
+
+## 60. Ausschuss- und Nacharbeitsanalyse (P6 / Feature D1)
+
+Die neue App **Ausschussanalyse** (`apps/ausschuss`, Menü **Ausschussanalyse**, `/ausschuss/`) wertet Ausschuss und
+Nacharbeit nach Artikel, Produktionslinie, Arbeitsplatz, Fertigungsauftrag, Ausschussgrund, Fehlerart und Zeitraum aus
+(Quoten, Pareto, Drilldown, CSV-Export) und ergänzt die Rückmeldungen um **Befunde** (Fehlerart, Ursache, Maßnahme,
+Verknüpfung mit 8D-Report bzw. Lieferantenreklamation). **Einzige Mengenquelle sind die Rückmeldungen der
+Fertigung** – das Modul speichert keine eigenen Mengen und schreibt keine Rückmeldungen. Entwicklerdoku:
+`docs/Ausschussanalyse.md`, Anwenderhilfe: `hilfe/ausschuss.md`.
+
+**Migrationen:** `ausschuss.0001_initial` (Tabellen `ausschuss_fehlerart`, `ausschuss_befund`,
+`ausschuss_befundprotokoll`), `ausschuss.0002_trigger` (PostgreSQL-Trigger `ausschuss_befund_schutz`,
+`ausschuss_protokoll_unveraenderlich`, `ausschuss_fehlerart_schutz` – Befunde nicht löschbar, abgeschlossene Befunde
+unveränderlich, Protokoll nur fortschreibbar, Code/Grund verwendeter Fehlerarten fest) und
+`ausschuss.0003_fehlerkatalog` (Standard-Fehlerkatalog mit 15 Fehlerarten, idempotent – vorhandene Codes bleiben
+unverändert). `erp_pruefen` prüft die drei Trigger als Pflicht-Trigger, danach **107 Pflicht-Trigger**. **Keine
+neuen Pakete**, keine neuen `.env`-Variablen, kein neuer Nummernkreis (8D-Reports nutzen den bestehenden Kreis
+`ACHTD`), `docs/schema.yml` unverändert (keine REST-Endpunkte). Das Rechte-Modul **Ausschussanalyse** (`ausschuss`)
+legt der Modulabgleich beim `migrate` an; `erp_grunddaten` (bzw. `erp_profile`) ergänzt die Profile:
+
+| Profil | Rechte *Ausschussanalyse* |
+|---|---|
+| Administrator, Qualitätsbeauftragter | alle |
+| Fertigungsleitung | lesen, anlegen, ändern, freigeben |
+| Produktion | lesen, anlegen, ändern |
+| Leitung | lesen, freigeben |
+| Arbeitsvorbereitung, *Nur Lesen* | lesen |
+| Terminal, Hallenmonitor, Betriebsrat | keine |
+
+Bedeutung: *lesen* = Analyse, Befunde, CSV-Export, *anlegen* = Befunde erfassen, Fehlerarten anlegen, *ändern* =
+offene Befunde bearbeiten, Fehlerarten ändern, *freigeben* = Befunde abschließen/wiedereröffnen, *löschen* =
+Fehlerarten löschen (nur ohne Befunde). **8D-Report aus Befund** erfordert zusätzlich *Prüfmittel & QS – anlegen*.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # ausschuss 0001–0003
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten   # Profilrechte
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen --ohne-pdf   # erwartet „Trigger: 107/107"
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build                # migrate läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen --ohne-pdf
+```
+
+### Einrichtung nach dem Update
+
+1. **Fehlerkatalog prüfen** (Ausschussanalyse → Fehlerkatalog): Standard-Fehlerarten an die eigene Fertigung
+   anpassen – umbenennen, ergänzen, nicht benötigte **deaktivieren**. Jede Fehlerart gehört zu genau einem der
+   Ausschussgründe der Rückmeldung (Material, Maß, Bearbeitung, Einrichten, Beschädigung, Sonstiges).
+2. **Produktionslinien** (Produktions-Dashboards, A2) mit ihren Arbeitsplätzen pflegen – sonst erscheinen Mengen
+   in der Linien-Gruppierung unter „Keiner Linie zugeordnet".
+3. Probe: Analyse der letzten 30 Tage öffnen, Gesamt-Ausschussquote mit der Kennzahl „Ausschussquote" (Kennzahlen)
+   für denselben Zeitraum vergleichen (ohne Grund-/Fehlerartfilter identisch), unter **Ohne Befund** einen Befund
+   erfassen.
+
+Optionale Einstellungen (Django-Settings, Standardwerte in Klammern): `ERP_AUSSCHUSS_STANDARD_TAGE` (30),
+`ERP_AUSSCHUSS_MAX_ZEITRAUM_TAGE` (366), `ERP_AUSSCHUSS_MAX_ZEILEN` (200).
+
+Hinweise:
+
+- **Keine Doppelführung:** Mengen und Ausschussgrund bleiben in der Rückmeldung; Korrekturen erfolgen dort. 8D-Reports
+  und Lieferantenreklamationen werden nur verknüpft.
+- **Datenschutz/Betriebsrat:** Der Mitarbeiter der Rückmeldung wird weder angezeigt noch ausgewertet; es gibt keine
+  Auswertungen, Filter oder Exporte je Person. Benutzer an Befunden dienen nur der Nachvollziehbarkeit.
+- **Grenzen:** ein Befund je Rückmeldung, reine Nacharbeit bis zum Befund „ungeklärt", Linie nur über die
+  Arbeitsplatz-Zuordnung (Mehrfachzuordnung → Mehrfachanzeige), keine Kostenbewertung, keine Diagramme, keine
+  REST-API; Trigger nur für PostgreSQL.
+- **Rückbau:** `migrate ausschuss zero` entfernt Tabellen und Trigger (nur vor Produktivnutzung, Befunde sind
+  Qualitätsnachweise; vorher mit 8D-Reports verknüpfte Befunde prüfen) – danach erwartet `erp_pruefen` mit dem alten
+  Stand wieder 104 Trigger.

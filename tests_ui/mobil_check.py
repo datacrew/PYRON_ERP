@@ -279,6 +279,9 @@ def seiten(page, basis):
     liste += ["/engpassradar/", "/engpassradar/?alle=on"]
     # Materialbereitstellung (A5): Bereitstelllisten, Fehlteilübersicht, Anlage
     liste += ["/materialbereitstellung/", "/materialbereitstellung/fehlteile/", "/materialbereitstellung/listen/neu/"]
+    # Ausschuss- und Nacharbeitsanalyse (D1): Analyse, Rückmeldungen ohne Befund, Befunde, Fehlerkatalog
+    liste += ["/ausschuss/", "/ausschuss/rueckmeldungen/?ohne_befund=on", "/ausschuss/befunde/",
+              "/ausschuss/fehlerarten/"]
     # KI-Anbindung (B1): Anbieterliste mit Kategorienmatrix, Erfassung, Übermittlungsprotokoll
     liste += ["/ki/", "/ki/anbieter/neu/", "/ki/protokoll/"]
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant

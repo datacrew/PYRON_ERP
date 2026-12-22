@@ -1,0 +1,9 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0"><i class="bi bi-graph-down-arrow"></i> {{ ueberschrift }}</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'ausschuss:index' %}"><i class="bi bi-bar-chart"></i> Analyse</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'ausschuss:rueckmeldungen' %}?ohne_befund=on"><i class="bi bi-list-check"></i> Ohne Befund</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'ausschuss:befunde' %}"><i class="bi bi-clipboard2-pulse"></i> Befunde</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'ausschuss:fehlerarten_liste' %}"><i class="bi bi-tags"></i> Fehlerkatalog</a>
+  </div>
+</div>
