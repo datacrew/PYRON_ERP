@@ -1,0 +1,10 @@
+<form method="get" class="card mb-3"><div class="card-body py-2">
+  {% if form.non_field_errors %}<div class="alert alert-danger py-1 small">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="row g-2 align-items-end">
+    {% for feld in form.visible_fields %}
+    <div class="col-6 col-md-3 col-xl-2">{% if feld.widget_type == "checkbox" %}<div class="form-check">{{ feld }} <label class="form-check-label small" for="{{ feld.id_for_label }}">{{ feld.label }}</label></div>{% else %}<label class="form-label small mb-0" for="{{ feld.id_for_label }}">{{ feld.label }}</label>{{ feld }}{% endif %}
+      {% for fehler in feld.errors %}<div class="small text-danger">{{ fehler }}</div>{% endfor %}</div>
+    {% endfor %}
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> Auswerten</button></div>
+  </div>
+</div></form>

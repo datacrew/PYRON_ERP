@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block title %}Ausschussanalyse{% endblock %}
+{% block content %}
+{% include "ausschuss/_kopf.html" with ueberschrift="Ausschuss- und Nacharbeitsanalyse" %}
+<p class="small text-muted">Mengen ausschließlich aus den Rückmeldungen der Fertigung (Gut, Ausschuss, Nacharbeit) – Befunde ergänzen Fehlerart, Ursache und Maßnahme. Ausschussquote = Ausschuss ÷ (Gut + Ausschuss), Nacharbeitsquote = Nacharbeit ÷ (Gut + Ausschuss); Nacharbeit zählt nicht als Ausschuss. Keine Auswertungen je Person.</p>
+{% include "ausschuss/_filter.html" %}
+
+<div class="row g-2 mb-3" id="ausschuss-summe">
+  <div class="col-6 col-md-3 col-xl-2"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Gefertigt (Gut + Ausschuss)</div><div class="fs-5">{{ s.gefertigt|menge }}</div></div></div></div>
+  <div class="col-6 col-md-3 col-xl-2"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Ausschuss</div><div class="fs-5">{{ s.ausschuss|menge }}</div><div class="small">{% if s.ausschussquote is not None %}{{ s.ausschussquote|zahl:2 }} %{% else %}–{% endif %}</div></div></div></div>
+  <div class="col-6 col-md-3 col-xl-2"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Nacharbeit</div><div class="fs-5">{{ s.nacharbeit|menge }}</div><div class="small">{% if s.nacharbeitsquote is not None %}{{ s.nacharbeitsquote|zahl:2 }} %{% else %}–{% endif %}</div></div></div></div>
+  <div class="col-6 col-md-3 col-xl-2"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Rückmeldungen mit Ausschuss/Nacharbeit</div><div class="fs-5">{{ s.anzahl }}</div></div></div></div>
+  <div class="col-6 col-md-3 col-xl-2"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Ohne Befund</div><div class="fs-5"><a href="{% url 'ausschuss:rueckmeldungen' %}?{{ basis_query }}{% if basis_query %}&{% endif %}ohne_befund=on">{{ s.ohne_befund }}</a></div><div class="small">{% if s.befundquote is not None %}{{ s.befundquote|zahl:1 }} % geklärt{% endif %}</div></div></div></div>
+  <div class="col-6 col-md-3 col-xl-2"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Befunde in Klärung</div><div class="fs-5">{{ s.befunde_offen }}</div></div></div></div>
+</div>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h2 class="h6 mb-0">Nach {{ e.gruppierung_text }} · {{ filter.von|date:"d.m.Y" }} – {{ filter.bis|date:"d.m.Y" }}{% if e.gruppierung != "tag" and e.gruppierung != "woche" and e.gruppierung != "monat" %} · Pareto nach {{ e.bezug_text }}{% endif %}</h2>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{{ csv_url }}"><i class="bi bi-filetype-csv"></i> CSV-Export</a>
+</div>
+{% if e.mehrfach_linie %}<div class="alert alert-info py-1 small"><i class="bi bi-info-circle"></i> Arbeitsplätze, die mehreren Linien zugeordnet sind, erscheinen bei jeder dieser Linien. Die Summen oben enthalten jede Rückmeldung genau einmal.</div>{% endif %}
+{% if e.gruppierung == "grund" or e.gruppierung == "fehlerart" %}<p class="small text-muted mb-1">Quoten je {{ e.gruppierung_text }} beziehen sich auf die gesamte gefertigte Menge der Auswahl.</p>{% endif %}
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>{{ e.gruppierung_text }}</th><th class="text-end">Gefertigt</th><th class="text-end">Ausschuss</th><th class="text-end">Quote</th><th class="text-end">Nacharbeit</th><th class="text-end">Quote</th><th class="text-end">Rückmeldungen</th><th class="text-end">ohne Befund</th><th class="text-end">Anteil</th><th class="text-end">kumuliert</th></tr></thead>
+  <tbody>
+  {% for z in e.zeilen %}
+    <tr>
+      <td data-label="{{ e.gruppierung_text }}">{% if z.drill_query %}<a href="{% url 'ausschuss:rueckmeldungen' %}?{{ z.drill_query }}" title="Rückmeldungen anzeigen">{{ z.bezeichnung }}</a>{% else %}{{ z.bezeichnung }}{% endif %}</td>
+      <td data-label="Gefertigt" class="text-end">{{ z.gefertigt|menge }}</td>
+      <td data-label="Ausschuss" class="text-end">{{ z.ausschuss|menge }}</td>
+      <td data-label="Ausschussquote" class="text-end">{% if z.ausschussquote is not None %}{{ z.ausschussquote|zahl:2 }} %{% else %}–{% endif %}</td>
+      <td data-label="Nacharbeit" class="text-end">{{ z.nacharbeit|menge }}</td>
+      <td data-label="Nacharbeitsquote" class="text-end">{% if z.nacharbeitsquote is not None %}{{ z.nacharbeitsquote|zahl:2 }} %{% else %}–{% endif %}</td>
+      <td data-label="Rückmeldungen" class="text-end">{{ z.anzahl }}</td>
+      <td data-label="ohne Befund" class="text-end">{% if z.ohne_befund %}<span class="badge text-bg-warning">{{ z.ohne_befund }}</span>{% else %}0{% endif %}</td>
+      <td data-label="Anteil" class="text-end">{% if z.anteil is not None %}{{ z.anteil|zahl:1 }} %{% endif %}</td>
+      <td data-label="kumuliert" class="text-end">{% if z.kumuliert is not None %}{{ z.kumuliert|zahl:1 }} %{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="10" class="text-muted">Keine Rückmeldungen mit Ausschuss oder Nacharbeit für diese Auswahl.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if e.weitere %}<div class="alert alert-warning py-1 small">{{ e.weitere }} weitere Gruppen werden nicht angezeigt (höchstens {{ max_zeilen }}). Bitte die Auswahl eingrenzen.</div>{% endif %}
+{% endblock %}

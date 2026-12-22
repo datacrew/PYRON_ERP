@@ -155,38 +155,49 @@ def _gruppiert(qs, gruppierung, felder):
     return {z["gruppe"]: z for z in qs.order_by().values("gruppe").annotate(**felder)}
 
 
-def _bezeichnungen(gruppierung, schluessel):
-    """Anzeige je Gruppe (eine Abfrage für ID-Gruppierungen)."""
+def _zeitspanne(gruppierung, k):
+    tag = timezone.localtime(k).date() if hasattr(k, "hour") else k
+    if gruppierung == "woche":
+        jahr, kw, _ = tag.isocalendar()
+        return f"KW {kw:02d}/{jahr}", tag, tag + timedelta(days=6)
+    if gruppierung == "monat":
+        folge = (tag.replace(day=28) + timedelta(days=4)).replace(day=1)
+        return f"{tag:%m/%Y}", tag, folge - timedelta(days=1)
+    return f"{tag:%d.%m.%Y}", tag, tag
+
+
+def _bezeichnungen(gruppierung, schluessel, f):
+    """Anzeige und Drilldown-Parameter (für die Rückmeldungsliste) je Gruppe – höchstens eine Abfrage."""
     ids = [k for k in schluessel if k is not None]
     if gruppierung == "grund":
         namen = dict(Rueckmeldung.Grund.choices)
-        return {k: namen.get(k, UNGEKLAERT) if k else UNGEKLAERT for k in schluessel}
+        return {k: (namen.get(k, UNGEKLAERT) if k else UNGEKLAERT, {"grund": k} if k else None) for k in schluessel}
     if gruppierung in ZEIT_GRUPPIERUNGEN:
-        def text(k):
-            tag = timezone.localtime(k).date() if hasattr(k, "hour") else k
-            if gruppierung == "woche":
-                jahr, kw, _ = tag.isocalendar()
-                return f"KW {kw:02d}/{jahr}"
-            return f"{tag:%m/%Y}" if gruppierung == "monat" else f"{tag:%d.%m.%Y}"
-        return {k: text(k) for k in schluessel}
+        ergebnis = {}
+        for k in schluessel:
+            text, von, bis = _zeitspanne(gruppierung, k)
+            ergebnis[k] = (text, {"von": max(von, f.von).isoformat(), "bis": min(bis, f.bis).isoformat()})
+        return ergebnis
     namen = {}
     if gruppierung == "artikel":
         from apps.stammdaten.models import Artikel
-        namen = {a.pk: f"{a.artikelnummer} {a.bezeichnung}" for a in Artikel.objects.filter(pk__in=ids)}
+        namen = {a.pk: (f"{a.artikelnummer} {a.bezeichnung}", {"artikel": a.artikelnummer})
+                 for a in Artikel.objects.filter(pk__in=ids)}
     elif gruppierung == "arbeitsplatz":
         from apps.stammdaten.models import Arbeitsplatz
-        namen = {a.pk: str(a) for a in Arbeitsplatz.objects.filter(pk__in=ids)}
+        namen = {a.pk: (str(a), {"arbeitsplatz": a.pk}) for a in Arbeitsplatz.objects.filter(pk__in=ids)}
     elif gruppierung == "linie":
         from apps.hallenmonitor.models import Produktionslinie
-        namen = {li.pk: str(li) for li in Produktionslinie.objects.filter(pk__in=ids)}
+        namen = {li.pk: (str(li), {"linie": li.pk}) for li in Produktionslinie.objects.filter(pk__in=ids)}
     elif gruppierung == "auftrag":
         from apps.produktion.models import Fertigungsauftrag
-        namen = {fa.pk: f"{fa.nummer} – {fa.artikel.artikelnummer}"
+        namen = {fa.pk: (f"{fa.nummer} – {fa.artikel.artikelnummer}", {"auftrag": fa.nummer})
                  for fa in Fertigungsauftrag.objects.filter(pk__in=ids).select_related("artikel")}
     elif gruppierung == "fehlerart":
-        namen = {fa.pk: str(fa) for fa in Fehlerart.objects.filter(pk__in=ids)}
-    leer = {"fehlerart": UNGEKLAERT, "linie": "Keiner Linie zugeordnet"}.get(gruppierung, "–")
-    return {k: namen.get(k, f"#{k}") if k is not None else leer for k in schluessel}
+        namen = {fa.pk: (str(fa), {"fehlerart": fa.pk}) for fa in Fehlerart.objects.filter(pk__in=ids)}
+    leer = {"fehlerart": (UNGEKLAERT, {"ohne_befund": "1"}), "linie": ("Keiner Linie zugeordnet", None)}.get(
+        gruppierung, ("–", None))
+    return {k: namen.get(k, (f"#{k}", None)) if k is not None else leer for k in schluessel}
 
 
 def auswerten(f, gruppierung="artikel", bezug="ausschuss"):
@@ -243,10 +254,10 @@ def auswerten(f, gruppierung="artikel", bezug="ausschuss"):
     max_zeilen = einstellung("MAX_ZEILEN")
     weitere = max(len(zeilen) - max_zeilen, 0)
     zeilen = zeilen[:max_zeilen]
-    namen = _bezeichnungen(gruppierung, [r["schluessel"] for r in zeilen])
+    namen = _bezeichnungen(gruppierung, [r["schluessel"] for r in zeilen], f)
     basis_bezug, kumuliert = summe[bezug], NULL
     for r in zeilen:
-        r["bezeichnung"] = namen[r["schluessel"]]
+        r["bezeichnung"], r["drill"] = namen[r["schluessel"]]
         r["anteil"] = formeln.runden(formeln.quote(r[bezug], basis_bezug), 1)
         kumuliert += r[bezug]
         r["kumuliert"] = formeln.runden(formeln.quote(kumuliert, basis_bezug), 1)
