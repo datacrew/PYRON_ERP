@@ -1153,6 +1153,28 @@ Neue App `apps/ausschuss` (Menü **Ausschussanalyse**); Details und Entwickleran
   Arbeitsplatz-Zuordnung (Mehrfachanzeige), keine Kostenbewertung, keine Diagramme/Benachrichtigung, keine REST-API,
   Trigger nur für PostgreSQL
 
+### P6 / D2 – Werkzeug- und Vorrichtungsverwaltung (**umgesetzt** auf Branch `feature/werkzeugverwaltung`, PR #57)
+
+Neue App `apps/werkzeuge` (Menü **Werkzeugverwaltung**); Details und Entwickleranleitung in
+[Werkzeugverwaltung.md](Werkzeugverwaltung.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 61, Hilfe
+`hilfe/werkzeuge.md`. Abgrenzung vorab geklärt: Prüffristen, Wartung und Standzeitzähler bleiben in der
+Instandhaltung (P5 E3, Werkzeug als zusätzliches Objekt), messende Prüfmittel im Modul Prüfmittel (E6),
+Verbrauchswerkzeuge mit Mengenbestand im Lager.
+
+- ✅ Bestand mit Kennzahlen, Filtern und Scan-Suche; Nummernkreis `WERKZEUG` (WZ-, nicht jahresbezogen) oder eigene
+  Nummer; Stammplatz, Werkzeugtyp (Artikel), Erzeugnis, Eigentümer (Kundenwerkzeug), Anlage, Standmenge
+- ✅ Einsatzort (Lager/Arbeitsplatz/extern) und Zustand nur über Aktionen (Ausgabe, Umsetzung, Übergabe extern,
+  Rückgabe mit Nutzung und Störmeldung, Zustand, Sperren/Entsperren, Ausmustern); unveränderliches Werkzeugprotokoll
+  mit Vorher/Nachher
+- ✅ Verfügbarkeitsübersicht je Zeitraum, Reservierung für Fertigungsaufträge (optional Arbeitsgang/Arbeitsplatz)
+  ohne Überschneidung (Geschäftslogik und Trigger), Anzeige im Fertigungsauftrag
+- ✅ Prüffristen, Ampel und Standzeit aus Wartungsplänen/Zählern der Instandhaltung; Nutzung als Zählerstand
+  (Quelle „Werkzeugrückgabe"); überschrittene Frist oder Standmenge sperrt die Ausgabe
+- ✅ 3 neue Pflicht-Trigger (`erp_pruefen`: 110), Recht `werkzeuge`, konstante Abfragezahl, 39 neue Tests
+- offen/Grenzen: Reservierung tagesgenau, keine automatische Reservierung aus Arbeitsplan/Kapazitätsplanung, keine
+  Mengenführung, kein Etikettendruck, Nutzung nur manuell bei Rückgabe, keine Kosten, keine eigene REST-API/MCP,
+  Trigger nur für PostgreSQL
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

@@ -7,6 +7,8 @@ from apps.core.forms import ErpForm, ErpModelForm
 from apps.lager.models import Lagerort, Lagerplatz
 from apps.stammdaten.models import Arbeitsplatz, Artikel
 
+from apps.werkzeuge.models import Werkzeug
+
 from .models import Prioritaet, Wartungsauftrag, Wartungsplan, WartungsplanTeil, Zaehler
 
 
@@ -18,22 +20,28 @@ def _anlagen():
     return Anlage.objects.filter(status=Anlage.Status.AKTIV).order_by("inventarnummer")
 
 
+def _werkzeuge():
+    return Werkzeug.objects.exclude(status=Werkzeug.Status.AUSGEMUSTERT).order_by("nummer")
+
+
 def _benutzer():
     return get_user_model().objects.filter(is_active=True).order_by("username")
 
 
 class _ObjektMixin:
-    """Arbeitsplatz und/oder Anlage – mindestens eines ist Pflicht."""
+    """Arbeitsplatz, Anlage und/oder Werkzeug (P6 D2) – mindestens eines ist Pflicht."""
 
     def _objekt_felder(self):
         if "arbeitsplatz" in self.fields:
             self.fields["arbeitsplatz"].queryset = _arbeitsplaetze()
         if "anlage" in self.fields:
             self.fields["anlage"].queryset = _anlagen()
+        if "werkzeug" in self.fields:
+            self.fields["werkzeug"].queryset = _werkzeuge()
 
     def _objekt_pruefen(self, daten):
-        if not (daten.get("arbeitsplatz") or daten.get("anlage")):
-            raise forms.ValidationError("Bitte einen Arbeitsplatz (Maschine) oder eine Anlage angeben.")
+        if not (daten.get("arbeitsplatz") or daten.get("anlage") or daten.get("werkzeug")):
+            raise forms.ValidationError("Bitte einen Arbeitsplatz (Maschine), eine Anlage oder ein Werkzeug angeben.")
 
 
 class StoermeldungForm(_ObjektMixin, ErpForm):
@@ -42,6 +50,8 @@ class StoermeldungForm(_ObjektMixin, ErpForm):
     arbeitsplatz = forms.ModelChoiceField(label="Maschine / Arbeitsplatz", queryset=Arbeitsplatz.objects.none(),
                                           required=False)
     anlage = forms.ModelChoiceField(label="oder Anlage", queryset=Anlage.objects.none(), required=False)
+    werkzeug = forms.ModelChoiceField(label="oder Werkzeug / Vorrichtung", queryset=Werkzeug.objects.none(),
+                                      required=False)
     beschreibung = forms.CharField(label="Was ist passiert?", widget=forms.Textarea(attrs={"rows": 4}),
                                    max_length=4000)
     stillstand = forms.BooleanField(label="Maschine steht", required=False)
@@ -64,13 +74,13 @@ class ZaehlerstandForm(ErpForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["zaehler"].queryset = Zaehler.objects.filter(aktiv=True).select_related("arbeitsplatz", "anlage")
+        self.fields["zaehler"].queryset = Zaehler.objects.filter(aktiv=True).select_related("arbeitsplatz", "anlage", "werkzeug")
 
 
 class ZaehlerForm(_ObjektMixin, ErpModelForm):
     class Meta:
         model = Zaehler
-        fields = ["bezeichnung", "einheit", "arbeitsplatz", "anlage", "aktiv"]
+        fields = ["bezeichnung", "einheit", "arbeitsplatz", "anlage", "werkzeug", "aktiv"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -92,7 +102,7 @@ class WartungsplanForm(_ObjektMixin, ErpModelForm):
 
     class Meta:
         model = Wartungsplan
-        fields = ["code", "bezeichnung", "arbeitsplatz", "anlage", "beschreibung", "taetigkeiten", "intervall_wert",
+        fields = ["code", "bezeichnung", "arbeitsplatz", "anlage", "werkzeug", "beschreibung", "taetigkeiten", "intervall_wert",
                   "intervall_einheit", "zaehler", "intervall_zaehler", "beginn", "letzte_ausfuehrung",
                   "letzter_zaehlerstand", "vorlauf_tage", "vorlauf_zaehler", "dauer_tage", "dauer_stunden",
                   "automatisch_einplanen", "verantwortlich", "aktiv"]
@@ -136,6 +146,8 @@ class AuftragForm(_ObjektMixin, ErpForm):
                                                   (Wartungsauftrag.Art.STOERUNG, "Störungsbeseitigung")])
     arbeitsplatz = forms.ModelChoiceField(label="Arbeitsplatz", queryset=Arbeitsplatz.objects.none(), required=False)
     anlage = forms.ModelChoiceField(label="Anlage", queryset=Anlage.objects.none(), required=False)
+    werkzeug = forms.ModelChoiceField(label="Werkzeug / Vorrichtung", queryset=Werkzeug.objects.none(),
+                                      required=False)
     prioritaet = forms.ChoiceField(label="Priorität", choices=Prioritaet.choices, initial=Prioritaet.MITTEL)
     faellig_am = forms.DateField(label="Fällig am", initial=timezone.localdate, required=False)
     zustaendig = forms.ModelChoiceField(label="Zuständig", queryset=_benutzer(), required=False)

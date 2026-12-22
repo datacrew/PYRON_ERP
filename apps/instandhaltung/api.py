@@ -21,7 +21,7 @@ from .models import (IHFehler, IHProtokoll, Prioritaet, Ersatzteilentnahme, Stoe
                      Wartungsplan, WartungsplanTeil, Zaehler, Zaehlerstand)
 
 MODUL = "instandhaltung"
-OBJEKT = ("arbeitsplatz", "anlage")
+OBJEKT = ("arbeitsplatz", "anlage", "werkzeug")
 
 
 class _FachfehlerMixin:
@@ -38,8 +38,9 @@ class _ObjektSerializer(serializers.ModelSerializer):
         attrs = super().validate(attrs)
         ap = attrs.get("arbeitsplatz", getattr(self.instance, "arbeitsplatz", None))
         an = attrs.get("anlage", getattr(self.instance, "anlage", None))
-        if not (ap or an):
-            raise serializers.ValidationError("Bitte einen Arbeitsplatz oder eine Anlage angeben.")
+        wz = attrs.get("werkzeug", getattr(self.instance, "werkzeug", None))
+        if not (ap or an or wz):
+            raise serializers.ValidationError("Bitte einen Arbeitsplatz, eine Anlage oder ein Werkzeug angeben.")
         return attrs
 
 
@@ -48,7 +49,7 @@ class _ObjektSerializer(serializers.ModelSerializer):
 class ZaehlerSerializer(_ObjektSerializer):
     class Meta:
         model = Zaehler
-        fields = ["id", "bezeichnung", "arbeitsplatz", "anlage", "objekt_text", "einheit", "stand", "stand_am",
+        fields = ["id", "bezeichnung", "arbeitsplatz", "anlage", "werkzeug", "objekt_text", "einheit", "stand", "stand_am",
                   "aktiv"]
         read_only_fields = ["stand", "stand_am"]
 
@@ -88,7 +89,7 @@ class WartungsplanSerializer(_ObjektSerializer):
 
     class Meta:
         model = Wartungsplan
-        fields = ["id", "code", "bezeichnung", "beschreibung", "arbeitsplatz", "anlage", "objekt_text",
+        fields = ["id", "code", "bezeichnung", "beschreibung", "arbeitsplatz", "anlage", "werkzeug", "objekt_text",
                   "taetigkeiten", "intervall_wert", "intervall_einheit", "zaehler", "intervall_zaehler", "beginn",
                   "letzte_ausfuehrung", "letzter_zaehlerstand", "vorlauf_tage", "vorlauf_zaehler", "dauer_stunden",
                   "dauer_tage", "automatisch_einplanen", "verantwortlich", "aktiv", "teile", "naechste_faelligkeit",
@@ -114,7 +115,7 @@ class WartungsplanSerializer(_ObjektSerializer):
 class StoermeldungSerializer(_ObjektSerializer):
     class Meta:
         model = Stoermeldung
-        fields = ["id", "nummer", "arbeitsplatz", "anlage", "objekt_text", "beschreibung", "prioritaet",
+        fields = ["id", "nummer", "arbeitsplatz", "anlage", "werkzeug", "objekt_text", "beschreibung", "prioritaet",
                   "stillstand", "status", "gemeldet_von", "gemeldet_am", "ablehnungsgrund"]
         read_only_fields = ["nummer", "status", "gemeldet_von", "gemeldet_am", "ablehnungsgrund"]
 
@@ -137,7 +138,7 @@ class WartungsauftragSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Wartungsauftrag
-        fields = ["id", "nummer", "art", "titel", "beschreibung", "arbeitsplatz", "anlage", "objekt_text", "plan",
+        fields = ["id", "nummer", "art", "titel", "beschreibung", "arbeitsplatz", "anlage", "werkzeug", "objekt_text", "plan",
                   "plan_code", "stoermeldung", "stoermeldung_nummer", "prioritaet", "status", "faellig_am",
                   "faellig_zaehlerstand", "checkliste", "geplant_von", "geplant_bis", "stunden_je_tag",
                   "ausfallzeit", "zustaendig", "begonnen_am", "erledigt_am", "erledigt_von", "ausgefuehrt_von",
@@ -153,7 +154,8 @@ class AuftragAnlegenSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Wartungsauftrag
-        fields = ["titel", "beschreibung", "art", "arbeitsplatz", "anlage", "prioritaet", "faellig_am",
+        fields = ["titel", "beschreibung", "art", "arbeitsplatz", "anlage", "werkzeug", "prioritaet",
+                  "faellig_am",
                   "zustaendig", "checkliste"]
         extra_kwargs = {"art": {"default": Wartungsauftrag.Art.SONSTIG}}
 
@@ -204,13 +206,14 @@ class IHProtokollSerializer(serializers.ModelSerializer):
 # ------------------------------------------------------------------ ViewSets
 
 class ZaehlerViewSet(mixins.CreateModelMixin, mixins.UpdateModelMixin, viewsets.ReadOnlyModelViewSet):
-    """Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage (Grundlage zählerbasierter Wartung)."""
+    """Betriebsstunden-/Stückzähler je Arbeitsplatz/Anlage/Werkzeug (Grundlage zählerbasierter Wartung)."""
     permission_classes = [ModulRecht]
     modul_code = MODUL
     recht_aktionen = {"create": "aendern"}
     serializer_class = ZaehlerSerializer
     queryset = Zaehler.objects.select_related(*OBJEKT)
     filter_felder = {"arbeitsplatz": Filter("arbeitsplatz", "ganzzahl"), "anlage": Filter("anlage", "ganzzahl"),
+                     "werkzeug": Filter("werkzeug", "ganzzahl"),
                      "einheit": Filter("einheit", "auswahl"), "aktiv": Filter("aktiv", "bool")}
     suche_felder = ("bezeichnung",)
     sortier_felder = ("bezeichnung", "stand")
@@ -245,6 +248,7 @@ class WartungsplanViewSet(_FachfehlerMixin, mixins.CreateModelMixin, mixins.Upda
     serializer_class = WartungsplanSerializer
     queryset = Wartungsplan.objects.select_related(*OBJEKT, "zaehler").prefetch_related("teile")
     filter_felder = {"arbeitsplatz": Filter("arbeitsplatz", "ganzzahl"), "anlage": Filter("anlage", "ganzzahl"),
+                     "werkzeug": Filter("werkzeug", "ganzzahl"),
                      "aktiv": Filter("aktiv", "bool"), "zaehler": Filter("zaehler", "ganzzahl")}
     suche_felder = ("code", "bezeichnung")
     sortier_felder = ("code", "letzte_ausfuehrung")
@@ -278,6 +282,7 @@ class StoermeldungViewSet(_FachfehlerMixin, mixins.CreateModelMixin, viewsets.Re
     queryset = Stoermeldung.objects.select_related(*OBJEKT)
     filter_felder = {"status": Filter("status", "auswahl"), "prioritaet": Filter("prioritaet", "auswahl"),
                      "arbeitsplatz": Filter("arbeitsplatz", "ganzzahl"), "anlage": Filter("anlage", "ganzzahl"),
+                     "werkzeug": Filter("werkzeug", "ganzzahl"),
                      "stillstand": Filter("stillstand", "bool")}
     suche_felder = ("nummer", "beschreibung")
     sortier_felder = ("gemeldet_am", "nummer", "prioritaet")
@@ -287,7 +292,8 @@ class StoermeldungViewSet(_FachfehlerMixin, mixins.CreateModelMixin, viewsets.Re
         ser.is_valid(raise_exception=True)
         d = ser.validated_data
         m = services.stoerung_melden(beschreibung=d["beschreibung"], arbeitsplatz=d.get("arbeitsplatz"),
-                                     anlage=d.get("anlage"), prioritaet=d.get("prioritaet", Prioritaet.MITTEL),
+                                     anlage=d.get("anlage"), werkzeug=d.get("werkzeug"),
+                                     prioritaet=d.get("prioritaet", Prioritaet.MITTEL),
                                      stillstand=d.get("stillstand", False), benutzer=request.user)
         return Response(StoermeldungSerializer(m).data, status=status.HTTP_201_CREATED)
 
@@ -318,6 +324,7 @@ class WartungsauftragViewSet(_FachfehlerMixin, mixins.CreateModelMixin, viewsets
     filter_felder = {"status": Filter("status", "auswahl"), "art": Filter("art", "auswahl"),
                      "prioritaet": Filter("prioritaet", "auswahl"), "plan": Filter("plan", "ganzzahl"),
                      "arbeitsplatz": Filter("arbeitsplatz", "ganzzahl"), "anlage": Filter("anlage", "ganzzahl"),
+                     "werkzeug": Filter("werkzeug", "ganzzahl"),
                      "faellig_bis": Filter("faellig_am", "datum", "lte"),
                      "erledigt_ab": Filter("erledigt_am", "datum", "gte")}
     suche_felder = ("nummer", "titel")

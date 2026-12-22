@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block title %}Werkzeug {{ w.nummer }}{% endblock %}
+{% block content %}
+{% include "werkzeuge/_kopf.html" with ueberschrift=w.nummer %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card h-100"><div class="card-body py-2 small">
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-2"><span class="h6 mb-0">{{ w.bezeichnung }}</span> {% include "werkzeuge/_status.html" %} {% include "werkzeuge/_ampel.html" %}
+      {% if darf_aendern and w.status != "AUSGEMUSTERT" %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'werkzeuge:bearbeiten' w.pk %}"><i class="bi bi-pencil"></i> Stammdaten</a>{% endif %}</div>
+    <table class="table table-sm table-borderless mb-0">
+      <tr><th class="text-muted fw-normal" style="width:11rem">Art</th><td>{{ w.get_art_display }}{% if w.artikel_id %} – Werkzeugtyp {{ w.artikel.artikelnummer }} {{ w.artikel.bezeichnung }}{% endif %}</td></tr>
+      <tr><th class="text-muted fw-normal">Einsatzort</th><td><strong>{{ w.ort_text }}</strong>{% if w.ort_seit %} <span class="text-muted">seit {{ w.ort_seit|date:"d.m.Y H:i" }}</span>{% endif %}{% if w.ort_reservierung_id %} <span class="text-muted">– Reservierung {{ w.ort_reservierung.bezug_text }}</span>{% endif %}</td></tr>
+      <tr><th class="text-muted fw-normal">Stammplatz</th><td>{{ w.stammplatz_text }}</td></tr>
+      {% if w.status == "GESPERRT" or w.status == "AUSGEMUSTERT" %}<tr><th class="text-muted fw-normal">Grund</th><td class="text-danger">{{ w.sperrgrund|default:"–" }}</td></tr>{% endif %}
+      {% if w.erzeugnis_id %}<tr><th class="text-muted fw-normal">Für Erzeugnis</th><td>{{ w.erzeugnis.artikelnummer }} {{ w.erzeugnis.bezeichnung }}</td></tr>{% endif %}
+      {% if w.eigentuemer_id %}<tr><th class="text-muted fw-normal">Eigentümer</th><td>{{ w.eigentuemer.name }} (Kundenwerkzeug)</td></tr>{% endif %}
+      {% if w.anlage_id %}<tr><th class="text-muted fw-normal">Anlage (Inventar)</th><td>{{ w.anlage.inventarnummer }} {{ w.anlage.bezeichnung }}</td></tr>{% endif %}
+      {% if w.hersteller or w.typ %}<tr><th class="text-muted fw-normal">Hersteller / Typ</th><td>{{ w.hersteller }} {{ w.typ }}</td></tr>{% endif %}
+      {% if w.seriennummer %}<tr><th class="text-muted fw-normal">Seriennummer</th><td>{{ w.seriennummer }}</td></tr>{% endif %}
+      {% if w.zeichnung %}<tr><th class="text-muted fw-normal">Zeichnung</th><td>{{ w.zeichnung }}</td></tr>{% endif %}
+      {% if w.bemerkung %}<tr><th class="text-muted fw-normal">Bemerkung</th><td>{{ w.bemerkung|linebreaksbr }}</td></tr>{% endif %}
+    </table>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body py-2 small">
+    <h2 class="h6">Ausgabebereitschaft</h2>
+    {% if hindernisse %}<ul class="text-danger ps-3 mb-2">{% for h in hindernisse %}<li>{{ h }}</li>{% endfor %}</ul>{% else %}<p class="text-success mb-2"><i class="bi bi-check-circle"></i> Ausgabebereit.</p>{% endif %}
+    {% if darf_anlegen and w.status != "AUSGEMUSTERT" %}<a class="btn btn-sm btn-primary w-100 mb-2" href="{% url 'werkzeuge:reservieren' w.pk %}"><i class="bi bi-bookmark-plus"></i> Reservieren</a>{% endif %}
+    <h2 class="h6 mt-2">Prüffristen und Standzeit <span class="fw-normal text-muted">(Instandhaltung)</span></h2>
+    {% for p, f in info.plaene %}
+      <div>{% if darf_instandhaltung %}<a href="{% url 'instandhaltung:plan_detail' p.pk %}">{{ p.code }}</a>{% else %}{{ p.code }}{% endif %} {{ p.bezeichnung }}:
+        {% if f.datum %}{{ f.datum|date:"d.m.Y" }}{% endif %}{% if f.stand is not None %} bei {{ f.stand|menge }}{% endif %}{% if f.faellig %} <span class="badge text-bg-warning">fällig</span>{% endif %}</div>
+    {% empty %}<div class="text-muted">Kein Wartungsplan hinterlegt.</div>{% endfor %}
+    {% if info.zaehler %}<div class="mt-1">Zähler {{ info.zaehler.bezeichnung }}: {{ info.zaehler.stand|menge }} {{ info.zaehler.get_einheit_display }}{% if w.standmenge %} von {{ w.standmenge|menge }} ({{ info.standzeit_prozent }} %){% endif %}</div>
+    {% elif w.standmenge %}<div class="mt-1 text-muted">Standmenge {{ w.standmenge|menge }} – kein Standzeitzähler in der Instandhaltung angelegt.</div>{% endif %}
+    {% if info.offene_auftraege or info.offene_stoerungen %}<div class="mt-1 text-warning-emphasis">{{ info.hinweise|join:", " }}</div>{% endif %}
+    {% if darf_instandhaltung %}<div class="d-flex flex-wrap gap-2 mt-2">
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'instandhaltung:plan_neu' %}?werkzeug={{ w.pk }}"><i class="bi bi-calendar-plus"></i> Wartungsplan</a>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'instandhaltung:zaehler_neu' %}?werkzeug={{ w.pk }}"><i class="bi bi-speedometer2"></i> Zähler</a></div>{% endif %}
+  </div></div></div>
+</div>
+
+{% if formulare or w.status != "AUSGEMUSTERT" %}
+<h2 class="h6">Aktionen</h2>
+<div class="row g-3 mb-3">
+  {% for name, f in formulare.items %}
+  <div class="col-md-6 col-xl-4"><form method="post" action="{% url 'werkzeuge:aktion' w.pk name %}" class="card h-100">{% csrf_token %}
+    <div class="card-body py-2">
+      <h3 class="h6">{% if name == "ausgeben" %}<i class="bi bi-box-arrow-right"></i> Ausgeben{% elif name == "extern" %}<i class="bi bi-truck"></i> Extern übergeben{% elif name == "umsetzen" %}<i class="bi bi-arrow-left-right"></i> Umsetzen{% elif name == "zurueckgeben" %}<i class="bi bi-box-arrow-in-left"></i> Ins Lager zurückgeben{% elif name == "zustand" %}<i class="bi bi-clipboard-check"></i> Zustand erfassen{% endif %}</h3>
+      {% include "generic/_formfelder.html" with form=f %}
+      <button class="btn btn-sm btn-primary mt-2">Ausführen</button>
+    </div></form></div>
+  {% endfor %}
+  {% if w.status != "AUSGEMUSTERT" %}
+  <div class="col-md-6 col-xl-4"><form method="post" action="{% url 'werkzeuge:aktion' w.pk 'stoerung' %}" class="card h-100">{% csrf_token %}
+    <div class="card-body py-2"><h3 class="h6"><i class="bi bi-exclamation-octagon"></i> Störung melden</h3>
+      {% include "generic/_formfelder.html" with form=stoerung_form %}
+      <button class="btn btn-sm btn-outline-danger mt-2">An Instandhaltung melden</button></div></form></div>
+  {% endif %}
+  {% if darf_freigeben and w.status != "AUSGEMUSTERT" %}
+  <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body py-2 d-flex flex-column gap-2">
+    <h3 class="h6 mb-0"><i class="bi bi-shield-lock"></i> Sperre / Ausmusterung</h3>
+    {% if w.status == "GESPERRT" %}
+      <form method="post" action="{% url 'werkzeuge:aktion' w.pk 'entsperren' %}">{% csrf_token %}<button class="btn btn-sm btn-success w-100"><i class="bi bi-unlock"></i> Entsperren</button></form>
+    {% else %}
+      <form method="post" action="{% url 'werkzeuge:aktion' w.pk 'sperren' %}" class="d-flex gap-1">{% csrf_token %}
+        <input type="text" name="{{ grund_form.grund.html_name }}" class="form-control form-control-sm" placeholder="Grund der Sperre" required maxlength="300" aria-label="Grund der Sperre">
+        <button class="btn btn-sm btn-outline-warning text-nowrap"><i class="bi bi-lock"></i> Sperren</button></form>
+    {% endif %}
+    <form method="post" action="{% url 'werkzeuge:aktion' w.pk 'ausmustern' %}" class="d-flex gap-1">{% csrf_token %}
+      <input type="text" name="{{ grund_form.grund.html_name }}" class="form-control form-control-sm" placeholder="Grund der Ausmusterung" required maxlength="300" aria-label="Grund der Ausmusterung">
+      <button class="btn btn-sm btn-outline-danger text-nowrap" onclick="return confirm('Werkzeug endgültig ausmustern?')"><i class="bi bi-archive"></i> Ausmustern</button></form>
+    <div class="text-muted">Ausmustern nur im Lager und ohne aktive Reservierung; endgültig.</div>
+  </div></div></div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="d-flex align-items-center"><h2 class="h6 mb-2">Reservierungen</h2>
+  <a class="btn btn-sm btn-link ms-auto" href="?{% if not request.GET.alle_res %}alle_res=1{% endif %}">{% if request.GET.alle_res %}nur aktive{% else %}alle anzeigen{% endif %}</a></div>
+<table class="table table-sm tabelle-karten small">
+  <thead><tr><th>Zeitraum</th><th>Auftrag / Zweck</th><th>Arbeitsplatz</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for r in reservierungen %}
+    <tr><td data-label="Zeitraum" class="text-nowrap">{{ r.von|date:"d.m.Y" }} – {{ r.bis|date:"d.m.Y" }}</td>
+      <td data-label="Auftrag / Zweck">{% if r.auftrag_id and darf_produktion %}<a href="{% url 'produktion:detail' r.auftrag_id %}">{{ r.bezug_text }}</a>{% else %}{{ r.bezug_text }}{% endif %}{% if r.auftrag_id and r.zweck %}<div>{{ r.zweck }}</div>{% endif %}{% if r.stornogrund %}<div class="text-muted">Storno: {{ r.stornogrund }}</div>{% endif %}</td>
+      <td data-label="Arbeitsplatz">{{ r.arbeitsplatz.code|default:"–" }}</td>
+      <td data-label="Status">{% include "werkzeuge/_res_status.html" %}</td>
+      <td data-label="">{% if darf_aendern and r.ist_aktiv %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'werkzeuge:reservierung' r.pk %}"><i class="bi bi-pencil"></i> Ändern</a>{% endif %}</td></tr>
+  {% empty %}
+    <tr><td colspan="5" class="text-muted">Keine Reservierungen.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2 class="h6">Protokoll <span class="fw-normal text-muted small">(letzte 50 Einträge)</span></h2>
+{% include "werkzeuge/_protokoll_tabelle.html" with eintraege=protokoll %}
+{% endblock %}

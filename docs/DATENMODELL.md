@@ -1710,7 +1710,10 @@ erDiagram
 ```
 
 Arbeitsplatz/Anlage (`arbeitsplatz_id`, `anlage_id`, beide `PROTECT`) haben Zähler, Wartungsplan, Störmeldung und
-Wartungsauftrag gemeinsam; mindestens eines von beiden ist Pflicht (Checks `ih_*_objekt`).
+Wartungsauftrag gemeinsam; mindestens eines von beiden ist Pflicht (Checks `ih_*_objekt`). Seit P6 / D2
+(`instandhaltung.0004_werkzeug_als_objekt`) ist zusätzlich `werkzeug_id` → `werkzeuge_werkzeug` (`PROTECT`) als
+Objekt zulässig (Checks: mindestens Arbeitsplatz, Anlage **oder** Werkzeug); `instandhaltung_zaehlerstand.quelle`
+kennt zusätzlich `WERKZEUG` (Nutzung bei der Werkzeugrückgabe).
 
 | Tabelle | Wichtige Felder | Schlüssel / Typen | Werte |
 |---|---|---|---|
@@ -2552,3 +2555,73 @@ PostgreSQL-Trigger (Pflicht-Trigger in `erp_pruefen`, insgesamt 107):
 Das Befundprotokoll ist vom Audit-Log ausgenommen (eigenes Protokoll). Kein Nummernkreis (8D-Reports aus Befunden
 nutzen `ACHTD` über `apps/core/nummernkreise.py`). Rechte-Modul `ausschuss` (Zeile in `core_modul` per Modulabgleich
 bei `migrate`).
+
+## Werkzeug- und Vorrichtungsverwaltung (`apps/werkzeuge`, P6 / Feature D2)
+
+Migrationen `werkzeuge.0001_initial` (Tabellen), `werkzeuge.0002_trigger` (Trigger), `werkzeuge.0003_grunddaten`
+(Nummernkreis `WERKZEUG`) sowie `instandhaltung.0004_werkzeug_als_objekt`. Fachregeln und Standardwerte in
+[Werkzeugverwaltung.md](Werkzeugverwaltung.md).
+
+```mermaid
+erDiagram
+    Werkzeug ||--o{ Reservierung : "reservierungen (PROTECT)"
+    Werkzeug ||--o{ Werkzeugprotokoll : "protokoll (PROTECT)"
+    Reservierung |o--o{ Werkzeugprotokoll : "protokoll (PROTECT, optional)"
+    Werkzeug |o--o| Reservierung : "ort_reservierung (ausgegeben für)"
+    Fertigungsauftrag |o--o{ Reservierung : "werkzeugreservierungen (PROTECT, optional)"
+    Werkzeug |o--o{ Zaehler : "ih_zaehler (Instandhaltung)"
+    Werkzeug |o--o{ Wartungsplan : "ih_wartungsplan (Instandhaltung)"
+    Werkzeug |o--o{ Wartungsauftrag : "ih_wartungsauftrag (Instandhaltung)"
+    Werkzeug |o--o{ Stoermeldung : "ih_stoermeldung (Instandhaltung)"
+    Werkzeug {
+        string nummer UK "Nummernkreis WERKZEUG (WZ-nnnnn) oder eigene Nummer; unveränderlich"
+        string bezeichnung
+        string art "WERKZEUG | VORRICHTUNG | FORM | SONSTIG"
+        decimal standmenge "optional, Lebensdauer in Zählereinheiten"
+        string zustand "GUT | VERSCHLEISS | DEFEKT | REPARATUR"
+        string status "AKTIV | GESPERRT | AUSGEMUSTERT"
+        string ort "LAGER | ARBEITSPLATZ | EXTERN"
+        string ort_extern
+        datetime ort_seit
+    }
+    Reservierung {
+        date von
+        date bis "inklusiv"
+        string zweck "Pflicht ohne Auftrag"
+        string status "RESERVIERT | AUSGEGEBEN | ERLEDIGT | STORNIERT"
+        datetime ausgegeben_am
+        datetime erledigt_am
+        string stornogrund
+    }
+    Werkzeugprotokoll {
+        datetime zeitpunkt
+        string aktion "ANGELEGT | GEAENDERT | RESERVIERT | RES_GEAEND | RES_STORNO | AUSGABE | UMSETZUNG | EXTERN | RUECKGABE | ZUSTAND | GESPERRT | ENTSPERRT | AUSGEMUSTERT | NUTZUNG | STOERUNG"
+        string ort_vorher
+        string ort_nachher
+        string zustand_vorher
+        string zustand_nachher
+        decimal menge "Nutzung"
+        string text
+    }
+```
+
+`werkzeuge_werkzeug` (`nummer` eindeutig; `artikel_id`/`erzeugnis_id` → `stammdaten_artikel`, `eigentuemer_id` →
+`stammdaten_geschaeftspartner`, `anlage_id` → `anlagen_anlage`, Stammplatz `lagerort_id`/`lagerplatz_id` → Lager,
+Einsatzort `ort_arbeitsplatz_id` → `stammdaten_arbeitsplatz`, `ort_reservierung_id`; alle `PROTECT`),
+`werkzeuge_reservierung` (`werkzeug_id`, `auftrag_id` → `produktion_fertigungsauftrag`, `arbeitsgang_id` →
+`produktion_faarbeitsgang`, `arbeitsplatz_id`, `erstellt_von_id`), `werkzeuge_werkzeugprotokoll` (`werkzeug_id`,
+`reservierung_id`, `benutzer_id`). **Keine Fristen, Intervalle oder Zählerstände im Werkzeug:** Prüffristen, Ampel
+und Standzeit werden zur Laufzeit aus `instandhaltung_wartungsplan`, `instandhaltung_zaehler`,
+`instandhaltung_wartungsauftrag` und `instandhaltung_stoermeldung` (Spalte `werkzeug_id`) berechnet. Keine
+Lagerbewegungen, keine Finanzbuchungen.
+
+PostgreSQL-Trigger (Pflicht-Trigger in `erp_pruefen`, insgesamt 110):
+
+- `wz_werkzeug_schutz`: Werkzeuge nicht löschbar, `nummer` unveränderlich, ausgemusterte Werkzeuge unveränderlich.
+- `wz_reservierung_schutz`: Reservierungen nicht löschbar, Werkzeug und Erstellung fest, erledigte/stornierte
+  Reservierungen unveränderlich, keine Überschneidung aktiver Reservierungen (RESERVIERT/AUSGEGEBEN) desselben
+  Werkzeugs.
+- `wz_protokoll_unveraenderlich`: Werkzeugprotokoll nur fortschreibbar.
+
+Das Werkzeugprotokoll ist vom Audit-Log ausgenommen (eigenes Protokoll). Nummernkreis `WERKZEUG` über
+`apps/core/nummernkreise.py`. Rechte-Modul `werkzeuge` (Zeile in `core_modul` per Modulabgleich bei `migrate`).

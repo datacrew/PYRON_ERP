@@ -127,6 +127,8 @@ WEITERE_LISTEN = [
     "/ausschuss/", "/ausschuss/?gruppierung=linie", "/ausschuss/?gruppierung=fehlerart&bezug=nacharbeit",
     "/ausschuss/?gruppierung=woche", "/ausschuss/rueckmeldungen/", "/ausschuss/rueckmeldungen/?ohne_befund=on",
     "/ausschuss/befunde/", "/ausschuss/befunde/?status=alle", "/ausschuss/fehlerarten/",
+    "/werkzeuge/", "/werkzeuge/?status=alle", "/werkzeuge/verfuegbarkeit/", "/werkzeuge/reservierungen/",
+    "/werkzeuge/reservierungen/?status=alle", "/werkzeuge/protokoll/",
     "/ki/", "/ki/protokoll/", "/ki/protokoll/?status=FEHLER",
     "/personal/", "/personal/unterlagen/", "/personal/fristen/", "/personal/protokoll/", "/personal/teams/",
     "/personal/arbeitszeitmodelle/", "/personal/lohngruppen/",

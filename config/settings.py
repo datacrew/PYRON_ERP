@@ -122,6 +122,7 @@ ERP_APPS = [
     "apps.engpassradar",
     "apps.materialbereitstellung",
     "apps.ausschuss",
+    "apps.werkzeuge",
     "apps.ki",
     "apps.assistent",
     "apps.personal",

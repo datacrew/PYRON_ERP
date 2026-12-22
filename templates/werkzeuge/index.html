@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Werkzeuge und Vorrichtungen{% endblock %}
+{% block content %}
+{% include "werkzeuge/_kopf.html" with ueberschrift="Werkzeuge und Vorrichtungen" %}
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-4 col-xl-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Bestand</div><div class="h5 mb-0">{{ k.gesamt }}</div></div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Im Lager verfügbar</div><div class="h5 mb-0">{{ k.im_lager }}</div></div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Im Einsatz</div><div class="h5 mb-0">{{ k.im_einsatz }}</div></div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Extern</div><div class="h5 mb-0">{{ k.extern }}</div></div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><a class="text-decoration-none" href="?status=GESPERRT"><div class="card"><div class="card-body py-2"><div class="small text-muted">Gesperrt</div><div class="h5 mb-0{% if k.gesperrt %} text-danger{% endif %}">{{ k.gesperrt }}</div></div></div></a></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Defekt / in Reparatur</div><div class="h5 mb-0{% if k.nicht_nutzbar %} text-danger{% endif %}">{{ k.nicht_nutzbar }}</div></div></div></div>
+</div>
+<form method="get" class="card mb-3"><div class="card-body py-2">
+  <input type="hidden" name="scan" value="1">
+  <div class="row g-2 align-items-end">
+    {% for feld in form %}<div class="col-12 col-sm-6 col-lg">{{ feld.label_tag }}{{ feld }}</div>{% endfor %}
+    <div class="col-12 col-lg-auto"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Filtern</button></div>
+  </div>
+  <div class="form-text">Bei exakter Werkzeugnummer (z. B. per Scanner) öffnet sich direkt das Werkzeug.</div>
+</div></form>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Nummer</th><th>Bezeichnung</th><th>Art</th><th>Einsatzort</th><th>Zustand</th><th>Prüffrist</th><th>Wartung</th></tr></thead>
+  <tbody>
+  {% for w, info in zeilen %}
+    <tr>
+      <td data-label="Nummer"><a href="{% url 'werkzeuge:detail' w.pk %}">{{ w.nummer }}</a></td>
+      <td data-label="Bezeichnung">{{ w.bezeichnung }}{% if w.seriennummer %}<div class="small text-muted">SN {{ w.seriennummer }}</div>{% endif %}</td>
+      <td data-label="Art">{{ w.get_art_display }}</td>
+      <td data-label="Einsatzort">{{ w.ort_text }}{% if w.ort != "LAGER" and w.ort_seit %}<div class="small text-muted">seit {{ w.ort_seit|date:"d.m.Y" }}</div>{% endif %}</td>
+      <td data-label="Zustand">{% include "werkzeuge/_status.html" %}</td>
+      <td data-label="Prüffrist">{{ info.naechste_frist|date:"d.m.Y"|default:"–" }}{% if info.standzeit_prozent is not None %}<div class="small text-muted">Standzeit {{ info.standzeit_prozent }} %</div>{% endif %}</td>
+      <td data-label="Wartung">{% include "werkzeuge/_ampel.html" %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="text-muted">Keine Werkzeuge gefunden.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

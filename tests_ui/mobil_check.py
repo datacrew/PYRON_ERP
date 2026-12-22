@@ -282,6 +282,9 @@ def seiten(page, basis):
     # Ausschuss- und Nacharbeitsanalyse (D1): Analyse, Rückmeldungen ohne Befund, Befunde, Fehlerkatalog
     liste += ["/ausschuss/", "/ausschuss/rueckmeldungen/?ohne_befund=on", "/ausschuss/befunde/",
               "/ausschuss/fehlerarten/"]
+    # Werkzeugverwaltung (D2): Liste, Verfügbarkeit, Reservierungen, Protokoll, Anlage
+    liste += ["/werkzeuge/", "/werkzeuge/verfuegbarkeit/", "/werkzeuge/reservierungen/", "/werkzeuge/protokoll/",
+              "/werkzeuge/neu/"]
     # KI-Anbindung (B1): Anbieterliste mit Kategorienmatrix, Erfassung, Übermittlungsprotokoll
     liste += ["/ki/", "/ki/anbieter/neu/", "/ki/protokoll/"]
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant

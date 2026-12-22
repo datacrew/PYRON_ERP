@@ -18,7 +18,7 @@ from .forms import (
 from .models import IHFehler, IHProtokoll, Stoermeldung, Wartungsauftrag, Wartungsplan, Zaehler, Zaehlerstand
 
 MODUL = "instandhaltung"
-OBJEKT = ("arbeitsplatz", "anlage")
+OBJEKT = ("arbeitsplatz", "anlage", "werkzeug")
 
 
 def _nav(request, aktiv):
@@ -70,7 +70,8 @@ def melden(request):
                 if form.is_valid():
                     d = form.cleaned_data
                     m = services.stoerung_melden(beschreibung=d["beschreibung"], arbeitsplatz=d["arbeitsplatz"],
-                                                 anlage=d["anlage"], prioritaet=d["prioritaet"],
+                                                 anlage=d["anlage"], werkzeug=d["werkzeug"],
+                                                 prioritaet=d["prioritaet"],
                                                  stillstand=d["stillstand"], benutzer=request.user)
                     messages.success(request, f"Störung {m.nummer} gemeldet – die Instandhaltung ist informiert.")
                     return redirect("instandhaltung:melden")
@@ -122,7 +123,8 @@ def auftraege(request):
         qs = qs.filter(art=f["art"])
     if f["q"]:
         qs = qs.filter(Q(nummer__icontains=f["q"]) | Q(titel__icontains=f["q"]) |
-                       Q(arbeitsplatz__code__icontains=f["q"]) | Q(anlage__inventarnummer__icontains=f["q"]))
+                       Q(arbeitsplatz__code__icontains=f["q"]) | Q(anlage__inventarnummer__icontains=f["q"]) |
+                       Q(werkzeug__nummer__icontains=f["q"]))
     seite = Paginator(qs, 50).get_page(request.GET.get("page"))
     return render(request, "instandhaltung/auftraege.html", {
         **_nav(request, "auftraege"), "page_obj": seite, "f": f, "stati": Wartungsauftrag.Status.choices,
@@ -248,7 +250,7 @@ def plaene(request):
 @recht_erforderlich(MODUL, "aendern")
 def plan_bearbeiten(request, pk=None):
     plan = get_object_or_404(Wartungsplan, pk=pk) if pk else None
-    form = WartungsplanForm(request.POST or None, instance=plan)
+    form = WartungsplanForm(request.POST or None, instance=plan, initial=_objekt_vorbelegung(request, plan))
     if request.method == "POST" and form.is_valid():
         neu = plan is None
         plan = form.save()
@@ -260,6 +262,13 @@ def plan_bearbeiten(request, pk=None):
     return render(request, "instandhaltung/formular.html", {
         **_nav(request, "plaene"), "form": form, "zurueck": "instandhaltung:plaene",
         "titel": f"Wartungsplan {plan.code} bearbeiten" if plan else "Wartungsplan anlegen"})
+
+
+def _objekt_vorbelegung(request, obj):
+    """Neuanlage aus der Werkzeugverwaltung: ``?werkzeug=<id>`` belegt das Wartungsobjekt vor."""
+    if obj is None and request.GET.get("werkzeug", "").isdigit():
+        return {"werkzeug": int(request.GET["werkzeug"])}
+    return None
 
 
 @recht_erforderlich(MODUL)
@@ -324,7 +333,7 @@ def zaehler(request):
 @recht_erforderlich(MODUL, "aendern")
 def zaehler_bearbeiten(request, pk=None):
     obj = get_object_or_404(Zaehler, pk=pk) if pk else None
-    form = ZaehlerForm(request.POST or None, instance=obj)
+    form = ZaehlerForm(request.POST or None, instance=obj, initial=_objekt_vorbelegung(request, obj))
     if request.method == "POST" and form.is_valid():
         obj = form.save()
         messages.success(request, f"Zähler {obj.bezeichnung} gespeichert.")

@@ -436,3 +436,29 @@ class OberflaecheTests(Basis):
             with self.subTest(url), CaptureQueriesContext(connection) as ctx:
                 self.assertEqual(client.get(url).status_code, 200)
             self.assertLessEqual(len(ctx), 15, f"{url}: {len(ctx)} Queries")
+
+
+class WerkzeugObjektTests(Basis):
+    """P6 D2: Werkzeuge und Vorrichtungen als Wartungsobjekt – Prüffristen und Standzeit werden hier geführt."""
+
+    def setUp(self):
+        from apps.werkzeuge import services as wz
+        self.werkzeug = wz.werkzeug_anlegen(bezeichnung="Folgeverbundwerkzeug")
+
+    def test_plan_zaehler_und_auftrag_fuer_werkzeug(self):
+        z = Zaehler.objects.create(bezeichnung="Hübe", einheit=Zaehler.Einheit.STUECK, werkzeug=self.werkzeug)
+        p = self.plan(code="WZ-P1", arbeitsplatz=None, werkzeug=self.werkzeug, zaehler=z,
+                      intervall_zaehler=D("50000"))
+        self.assertIn(self.werkzeug.nummer, p.objekt_text)
+        a = S.auftrag_aus_plan(p, benutzer=self.ih)
+        self.assertEqual((a.werkzeug, a.arbeitsplatz), (self.werkzeug, None))
+        m = S.stoerung_melden(beschreibung="Stempel gebrochen", werkzeug=self.werkzeug, benutzer=self.werker)
+        self.assertEqual(m.werkzeug, self.werkzeug)
+
+    def test_objekt_pflicht(self):
+        self.assertDbFehler(lambda: Wartungsplan.objects.create(code="WZ-P0", bezeichnung="ohne", intervall_wert=1))
+
+    def test_formular_vorbelegung(self):
+        self.client.force_login(self.ih)
+        resp = self.client.get(reverse("instandhaltung:plan_neu") + f"?werkzeug={self.werkzeug.pk}")
+        self.assertEqual(resp.context["form"].initial.get("werkzeug"), self.werkzeug.pk)

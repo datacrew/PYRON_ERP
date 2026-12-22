@@ -131,6 +131,10 @@ def detail(request, pk):
         "darf_rueckmelden": offen and fa.status != S.ENTWURF and hat_recht(u, M, "anlegen"),
         "darf_loeschen": fa.status == S.ENTWURF and hat_recht(u, M, "loeschen"),
         "darf_bde": hat_recht(u, BDE),
+        # Werkzeugverwaltung (P6 D2): für den Auftrag reservierte Werkzeuge und Vorrichtungen
+        "werkzeugreservierungen": (fa.werkzeugreservierungen.select_related("werkzeug", "arbeitsgang")
+                                   .order_by("von", "pk") if hat_recht(u, "werkzeuge") else None),
+        "darf_werkzeug_reservieren": offen and hat_recht(u, "werkzeuge", "anlegen"),
         "plan_ist": planung.plan_ist(fa) if fa.status != S.ENTWURF else None,
         "darf_planen": offen and hat_recht(u, M, "aendern"),
     })

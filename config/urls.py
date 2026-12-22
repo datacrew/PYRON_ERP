@@ -57,6 +57,7 @@ urlpatterns = [
     path("engpassradar/", include("apps.engpassradar.urls")),
     path("materialbereitstellung/", include("apps.materialbereitstellung.urls")),
     path("ausschuss/", include("apps.ausschuss.urls")),
+    path("werkzeuge/", include("apps.werkzeuge.urls")),
     path("ki/", include("apps.ki.urls")),
     path("assistent/", include("apps.assistent.urls")),
     path("mcp/", include("apps.mcp.urls")),

@@ -1,0 +1,1 @@
+{% if r.status == "RESERVIERT" %}<span class="badge text-bg-info">Reserviert</span>{% elif r.status == "AUSGEGEBEN" %}<span class="badge text-bg-primary">Ausgegeben</span>{% elif r.status == "ERLEDIGT" %}<span class="badge text-bg-success">Erledigt</span>{% else %}<span class="badge text-bg-secondary">Storniert</span>{% endif %}
