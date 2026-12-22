@@ -4,7 +4,7 @@ Mengenquelle ist ausschließlich ``produktion.Rueckmeldung`` (Gut-, Ausschuss-, 
 Zeitpunkt, Arbeitsgang → Auftrag → Artikel, Arbeitsplatz). Das Modul speichert keine Mengen; Befunde ergänzen eine
 Rückmeldung nur um Fehlerart, Ursache, Maßnahme und Verknüpfungen (8D-Report, Lieferantenreklamation).
 
-Rechenregeln (gleiche Formeln wie Kennzahl „Ausschussquote“ und Bericht „Ausschussauswertung“, ``apps.kennzahlen``):
+Rechenregeln (gleiche Formeln wie die Kennzahl „Ausschussquote“ der Kennzahlenbibliothek, ``apps.kennzahlen``):
 
 * Ausschussquote  = Ausschuss / (Gut + Ausschuss) × 100 – Nacharbeit zählt nicht als Ausschuss.
 * Nacharbeitsquote = Nacharbeit / (Gut + Ausschuss) × 100 (bezogen auf die gefertigte Menge).
