@@ -4142,3 +4142,88 @@ Hinweise:
 - **Rückbau:** Zeitplan „Datenqualität prüfen“ deaktivieren, `migrate datenqualitaet zero` (Befunde werden bei der
   nächsten Prüfung neu erzeugt; Verlauf, Zuständigkeiten und Akzeptanzen gehen verloren) – danach erwartet
   `erp_pruefen` mit dem alten Stand wieder 112 Trigger.
+
+## 64. Szenarioplanung (P6 / Feature D5)
+
+Die neue App **Szenarioplanung** (`apps/szenarioplanung`, Menü **Szenarioplanung**, `/szenarioplanung/`) simuliert
+die Auswirkungen **verspäteter Materialien**, **zusätzlicher Schichten** und **Maschinenausfälle** auf die offenen
+Fertigungsaufträge. Ein *Szenario* bündelt Annahmen; ein *Simulationslauf* rechnet alle offenen Aufträge mit dem
+Planer der Kapazitätsplanung zweimal – als **Basis** (Ist-Stand) und als **Szenario** (mit Annahmen) – und
+vergleicht Fertigstellung, gefährdete Endtermine und Auslastung je Arbeitsplatz. Jede Seite ist mit dem Banner
+**„SIMULATION“** gekennzeichnet. Die Simulation rechnet nur im Speicher: **produktive Planungsdaten** (Termine,
+Belegungen, Ausfallzeiten, Betriebskalender, Schichtmodelle), Bestellungen und Buchungen werden **nie geändert**.
+Entwicklerdoku: `docs/Szenarioplanung.md`, Anwenderhilfe: `hilfe/szenarioplanung.md`.
+
+**Migrationen:** `szenarioplanung.0001_initial` (Tabellen `szenarioplanung_szenario`, `szenarioplanung_annahme`,
+`szenarioplanung_lauf`, `szenarioplanung_protokoll`), `szenarioplanung.0002_trigger` (PostgreSQL-Trigger
+`sz_protokoll_unveraenderlich` und `sz_lauf_unveraenderlich` – nur fortschreibbar –, `sz_szenario_schutz` – kein
+Löschen, Nummer fest, abgeschlossene Szenarien unveränderlich – und `sz_annahme_schutz` – Annahmen nur im Entwurf
+änderbar), `szenarioplanung.0003_grunddaten` (Nummernkreis **`SZENARIO`**, Format `SZ-JJJJ-NNNN`, auch in
+`erp_grunddaten`). `erp_pruefen` prüft alle vier als Pflicht-Trigger, danach **119 Pflicht-Trigger**. **Keine neuen
+Pakete**, **kein Zeitplan**, **kein Worker nötig** (Rechnen synchron im Request). Neue optionale `.env`-Variablen:
+`ERP_SZENARIO_MAX_AUFTRAEGE` (Standard `2000`, Höchstzahl offener Aufträge je Lauf), `ERP_SZENARIO_MAX_TAGE`
+(Standard `366`, längster Betrachtungs-/Annahmezeitraum) und `ERP_SZENARIO_MAX_ANNAHMEN` (Standard `50` je
+Szenario). Neues Ereignis `szenarioplanung.gerechnet` für Webhooks. Das Rechte-Modul **Szenarioplanung**
+(`szenarioplanung`) legt der Modulabgleich beim `migrate` an; `erp_grunddaten` (bzw. `erp_profile`) ergänzt die
+Profile:
+
+| Profil | Rechte *Szenarioplanung* |
+|---|---|
+| Administrator | alle |
+| Leitung | lesen, ändern, freigeben |
+| Fertigungsleitung, Arbeitsvorbereitung | lesen, ändern |
+| Sachbearbeiter Einkauf, Vertrieb, Qualitätsbeauftragter, Lagerist, Buchhaltung | lesen |
+| *Nur Lesen* | lesen |
+| Produktion, Instandhaltung, Terminal, Hallenmonitor, Betriebsrat, übrige Spezialprofile | keine (gezielt vergebbar) |
+
+Bedeutung: *lesen* = Szenarien, Annahmen, Simulationsergebnisse und Protokoll ansehen; *ändern* = Szenarien
+anlegen, kopieren und bearbeiten, Annahmen pflegen, Simulation rechnen; *freigeben* = Szenario **abschließen**
+(Entscheidung festhalten, aktueller Lauf wird Entscheidungsgrundlage), verwerfen und wieder öffnen; *anlegen*,
+*löschen* = nicht verwendet (Szenarien werden verworfen, nicht gelöscht).
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # szenarioplanung 0001–0003
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten   # Profilrechte, Nummernkreis
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen --ohne-pdf   # erwartet „Trigger: 119/119"
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build                # migrate läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen --ohne-pdf
+```
+
+### Einrichtung nach dem Update
+
+1. Bestehende, selbst angelegte Gruppen erhalten das Recht nicht automatisch – unter *Verwaltung → Benutzer &
+   Rechte* das Modul *Szenarioplanung* ergänzen (Planer: lesen, ändern; Entscheider zusätzlich freigeben).
+   Standardprofile, die das Modul schon kannten (z. B. nach einem Test-Deployment des Branches), lassen sich mit
+   `erp_profile --zuruecksetzen` auf den Auslieferungsstand bringen – Achtung: setzt **alle** Standardprofile zurück.
+2. Aussagekraft prüfen: Die Simulation nutzt Arbeitspläne, Arbeitsplätze, Schichtmodelle, Betriebskalender,
+   Endtermine, Materialbedarf und Liefertermine der offenen Bestellungen. Die **Datenhinweise** jedes Laufs nennen
+   Lücken (z. B. Aufträge ohne Endtermin oder Arbeitsplatz, Bestellungen ohne Liefertermin) – diese zuerst
+   schließen (siehe auch Engpassradar und Datenqualität).
+3. Erstes Szenario: als Leitung oder Fertigungsleitung *Szenarioplanung → Neues Szenario*, z. B. Maschinenausfall
+   eines Engpass-Arbeitsplatzes für eine Woche, und *Simulation rechnen*.
+
+Hinweise:
+
+- **Laufzeit:** Ein Lauf liest mit konstant wenigen Abfragen und plant alle offenen Aufträge im Speicher; bei
+  einigen hundert Aufträgen dauert das typischerweise Sekunden (Dauer steht am Lauf). Über
+  `ERP_SZENARIO_MAX_AUFTRAEGE` wird ein Lauf mit zu vielen offenen Aufträgen mit Meldung abgelehnt, statt den
+  Webserver-Timeout zu riskieren.
+- **Datenschutz:** Szenarien enthalten keine Personendaten außer dem anlegenden bzw. rechnenden Benutzer im
+  Protokoll. Der Betriebsrat erhält keinen Zugriff; Zusatzschichten werden nur als Kapazität (Stunden) simuliert,
+  nicht personenbezogen.
+- **Grenzen:** nur Vorwärtsplanung mit begrenzter Kapazität in der Reihenfolge der Neuplanung; Material nur über
+  freien Bestand und offene Bestellungen (keine Unteraufträge/Reservierungen, Bestellungen ohne Liefertermin ohne
+  Startgrenze); Zusatzschicht ohne Uhrzeitlage und ohne Personal-/Qualifikationsprüfung; keine Übernahme in
+  produktive Daten (bewusst); keine Kostenbewertung; abgeschlossene Szenarien nur kopierbar; Trigger nur für
+  PostgreSQL.
+- **Rückbau:** `migrate szenarioplanung zero` (Szenarien, Läufe und Protokoll gehen verloren; produktive Daten sind
+  nicht betroffen), App aus `ERP_APPS` entfernen – danach erwartet `erp_pruefen` mit dem alten Stand wieder 115
+  Trigger.
