@@ -3981,3 +3981,87 @@ Hinweise:
 - **Rückbau:** zuerst Wartungsdaten mit Objekt Werkzeug in der Instandhaltung entfernen bzw. umhängen, dann
   `migrate instandhaltung 0003` und `migrate werkzeuge zero` (nur vor Produktivnutzung – Werkzeugprotokoll und
   Reservierungen sind Nachweise) – danach erwartet `erp_pruefen` mit dem alten Stand wieder 107 Trigger.
+
+## 62. Benachrichtigungszentrale (P6 / Feature D3)
+
+Die neue App **Benachrichtigungszentrale** (`apps/benachrichtigungen`, Menü **Benachrichtigungen**,
+`/benachrichtigungen/`, **Glocke** in der Kopfzeile, Dashboard-Widget *Benachrichtigungen*) bündelt je Benutzer die
+Hinweise zu **Fehlteilen** (Fertigungsaufträge, Bereitstelllisten, Mindestbestand), **Freigaben** (Workflow-Engine
+inkl. Vertretung/Eskalation), **Wartungen** und **Störungen** (Instandhaltung), **Werkzeug- und Prüfmittelfristen**,
+**Qualifikationen**, **Vertragsfristen** und zugewiesenen **Schichtbuch**-Einträgen. Jeder Hinweis zeigt die
+**Zuständigkeit** aus dem Fachmodul; ist der Vorgang dort abgeschlossen, wird der Hinweis beim nächsten Abgleich
+automatisch als **erledigt** gekennzeichnet. Wer welche Hinweise erhält, bestimmen ausschließlich die Rechte in den
+Quellmodulen – die Zentrale führt keine eigenen Fachdaten und ändert die angebundenen Module nicht. Entwicklerdoku:
+`docs/Benachrichtigungen.md`, Anwenderhilfe: `hilfe/benachrichtigungen.md`.
+
+**Migrationen:** `benachrichtigungen.0001_initial` (Tabellen `benachrichtigungen_benachrichtigung`,
+`benachrichtigungen_einstellung`, `benachrichtigungen_protokoll`), `benachrichtigungen.0002_trigger`
+(PostgreSQL-Trigger `bn_protokoll_unveraenderlich` – Protokoll nur fortschreibbar – und `bn_benachrichtigung_schutz`
+– Empfänger, Vorgang und erste Meldung unveränderlich). `erp_pruefen` prüft beide als Pflicht-Trigger, danach **112
+Pflicht-Trigger**. **Kein Nummernkreis**, **keine neuen Pakete**. Neue optionale `.env`-Variablen:
+`ERP_BENACHRICHTIGUNG_MAIL` (Standard `1`) und `ERP_BENACHRICHTIGUNG_AKTUALISIEREN_MINUTEN` (Standard `5`);
+für absolute Links in E-Mails wird das vorhandene `ERP_BASIS_URL` genutzt. Neuer Standard-Zeitplan
+**„Benachrichtigungen abgleichen“** (Jobtyp `benachrichtigungen.abgleich`, alle 15 Minuten, aktiv), neues Ereignis
+`benachrichtigungen.neu` für Webhooks. Das Rechte-Modul **Benachrichtigungen** (`benachrichtigungen`) legt der
+Modulabgleich beim `migrate` an; `erp_grunddaten` (bzw. `erp_profile`) ergänzt Profile, Zeitplan und
+Dashboard-Vorschläge:
+
+| Profil | Rechte *Benachrichtigungen* |
+|---|---|
+| Administrator | alle |
+| Leitung | lesen, ändern, freigeben |
+| Sachbearbeiter Einkauf, Vertrieb, Produktion, Fertigungsleitung, Instandhaltung, Gefahrgutbeauftragter, Preisverantwortlicher, Qualitätsbeauftragter, Arbeitsvorbereitung, Portalverwaltung, Vertragsverwaltung, Personalverwaltung, Lagerist, Buchhaltung | lesen, ändern |
+| *Nur Lesen* | lesen |
+| Terminal, Hallenmonitor, Betriebsrat | keine |
+
+Bedeutung: *lesen* = eigene Zentrale, Glocke, Widget, Einstellungen ansehen, eigenes Protokoll; *ändern* = als
+gelesen markieren, ausblenden/wieder einblenden, Einstellungen ändern (Quellen abbestellen, nur zugewiesene,
+E-Mail), sofort abgleichen; *freigeben* = „Alle abgleichen“ als Hintergrundauftrag und Gesamtläufe im Protokoll
+(nur Summen); *anlegen*, *löschen* = nicht verwendet. Inhalte je Quelle erfordern zusätzlich das Recht im
+Quellmodul (z. B. *Instandhaltung – lesen* für Wartungsaufträge, *Instandhaltung – ändern* für neue Störmeldungen,
+*Qualifikationen – lesen* für Qualifikationsfristen); Freigaben und eigene Qualifikationen sind persönlich.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # benachrichtigungen 0001–0002
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten   # Profilrechte, Zeitplan, Dashboard
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen --ohne-pdf   # erwartet „Trigger: 112/112"
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build                # migrate läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen --ohne-pdf
+```
+
+### Einrichtung nach dem Update
+
+1. **Worker** muss laufen (`erp-worker` bzw. Compose-Dienst `worker`), sonst wird nur beim Öffnen der Zentrale
+   abgeglichen. Unter *Hintergrundaufträge → Zeitpläne* prüfen, dass „Benachrichtigungen abgleichen“ aktiv ist.
+2. Bestehende, selbst angelegte Gruppen erhalten das Recht nicht automatisch – unter *Verwaltung → Benutzer &
+   Rechte* das Modul *Benachrichtigungen* (lesen, ändern) ergänzen.
+3. Optional **E-Mail**: Standard-Versandpostfach im Postfach einrichten (falls noch nicht für Workflows/Verträge
+   geschehen) und `ERP_BASIS_URL` setzen; jeder Benutzer schaltet die Zusammenfassung selbst unter
+   *Benachrichtigungen → Einstellungen* ein (Standard aus).
+4. Probe: als Leitung *Benachrichtigungen → Alle abgleichen* starten, danach z. B. einen Wartungsauftrag
+   zuweisen – er erscheint beim Zuständigen mit „Ihnen zugewiesen“; nach Abschluss des Auftrags steht der Hinweis
+   unter *erledigt*.
+
+Hinweise:
+
+- **Datenschutz:** Lesezeitpunkte werden nicht ausgewertet oder anderen angezeigt, das Markieren als gelesen wird
+  nicht protokolliert, Gesamtläufe zeigen nur Summen. Personenbezogene Qualifikationshinweise erhalten nur
+  Benutzer mit Recht *Qualifikationen*; der Betriebsrat erhält keinen Zugriff. Eine Information des Betriebsrats
+  wird empfohlen, wenn die E-Mail-Zusammenfassung genutzt wird.
+- **Standardwerte:** Abgleich beim Öffnen nach 5 Minuten, Zeitplan 15 Minuten, Vorlauf Fehlteile 14 Tage und
+  Wartung 7 Tage, höchstens 100 Hinweise je Quelle und 100 Fertigungsaufträge je Fehlteilprüfung, E-Mail nur für
+  neue dringende, zugewiesene Hinweise.
+- **Grenzen:** kein Echtzeit-Push (WebSocket/Browser), keine frei formulierten Nachrichten oder Gruppenzustellung,
+  Zuständigkeit bei Fehlteilen = Ersteller des Auftrags bzw. der Liste, keine eigene REST-API/MCP; Trigger nur für
+  PostgreSQL.
+- **Rückbau:** `migrate benachrichtigungen zero` (Hinweise werden aus den Quellmodulen jederzeit neu erzeugt; das
+  Protokoll geht dabei verloren), Zeitplan „Benachrichtigungen abgleichen“ deaktivieren – danach erwartet
+  `erp_pruefen` mit dem alten Stand wieder 110 Trigger.

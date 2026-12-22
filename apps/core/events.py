@@ -84,6 +84,8 @@ EREIGNISSE = {
     "zeiterfassung.pruefung_abgeschlossen": "ArbZG-Prüflauf abgeschlossen (lauf, neu, offen)",
     "zeiterfassung.loeschlauf": "Löschlauf nach Aufbewahrungsfristen durchgeführt (lauf)",
     "versand.lvs_rueckmeldung": "Kommissionier-Rückmeldung aus dem LVS verarbeitet (lieferung, benutzer)",
+    "benachrichtigungen.neu": "Neue Hinweise in der Benachrichtigungszentrale eines Empfängers (empfaenger, anzahl) "
+                              "– P6 D3",
 }
 
 

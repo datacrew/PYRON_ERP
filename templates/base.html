@@ -50,6 +50,7 @@
       <input class="form-control border-0" type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Suche: Artikel, Partner, Belegnummer …" aria-label="Suche"></div>
   </form>
   <div class="ms-auto d-flex align-items-center gap-2 gap-md-3 text-white-50">
+    {% if "lesen" in rechte.benachrichtigungen %}<a class="btn btn-sm btn-outline-light position-relative" id="bn-glocke" href="{% url 'benachrichtigungen:index' %}" data-url="{% url 'benachrichtigungen:anzahl' %}" title="Benachrichtigungen" aria-label="Benachrichtigungen"><i class="bi bi-bell"></i><span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-danger d-none" id="bn-anzahl"></span></a>{% endif %}
     <button class="btn btn-sm btn-outline-light" type="button" data-bs-toggle="offcanvas" data-bs-target="#hilfepanel" aria-controls="hilfepanel" title="Hilfe zu dieser Seite" aria-label="Hilfe zu dieser Seite"><i class="bi bi-question-lg"></i></button>
     <a class="btn btn-sm btn-outline-light" href="{% url 'core:konto_sicherheit' %}" title="Mein Konto – Sicherheit" aria-label="Mein Konto – Sicherheit"><i class="bi bi-person-circle"></i><span class="d-none d-sm-inline ms-1">{{ user.get_full_name|default:user.username }}</span></a>
     <form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}
@@ -136,6 +137,21 @@
       .catch(function () { ziel.innerHTML = '<div class="text-danger small">Die Hilfe konnte nicht geladen werden. Bitte öffnen Sie die Hilfe-Übersicht.</div>'; });
   });
 })();
+{% if "lesen" in rechte.benachrichtigungen %}(function () {
+  // Benachrichtigungszentrale (P6 D3): Zähler der Glocke nachladen – kostet die Seite selbst keine Abfrage
+  var glocke = document.getElementById("bn-glocke");
+  if (!glocke || !window.fetch) return;
+  fetch(glocke.dataset.url, {credentials: "same-origin", headers: {"Accept": "application/json"}})
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      if (!d || !d.ungelesen) return;
+      var b = document.getElementById("bn-anzahl");
+      b.textContent = d.ungelesen > 99 ? "99+" : d.ungelesen;
+      b.classList.remove("d-none");
+      glocke.title = d.ungelesen + " ungelesene Benachrichtigung(en)";
+    })
+    .catch(function () {});
+})();{% endif %}
 </script>{% endif %}
 </body>
 </html>

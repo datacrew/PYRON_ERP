@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Benachrichtigungsprotokoll{% endblock %}
+{% block content %}
+{% include "benachrichtigungen/_kopf.html" with ueberschrift="Benachrichtigungsprotokoll" %}
+<form method="get" class="card mb-3"><div class="card-body py-2"><div class="row g-2 align-items-end">
+  <div class="col-12 col-sm-6 col-lg-4"><label class="form-label small mb-1" for="id_aktion">Aktion</label>
+    <select name="aktion" id="id_aktion" class="form-select"><option value="">Alle</option>{% for code, text in aktionen %}<option value="{{ code }}"{% if code == aktion %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  {% if darf_freigeben %}<div class="col-12 col-sm-6 col-lg-4"><div class="form-check"><input class="form-check-input" type="checkbox" name="alle" value="1" id="id_alle"{% if alle %} checked{% endif %}><label class="form-check-label" for="id_alle">Gesamtläufe aller Benutzer einbeziehen</label></div></div>{% endif %}
+  <div class="col-12 col-lg-auto"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Filtern</button></div>
+</div></div></form>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Zeitpunkt</th><th>Aktion</th><th>Ausgelöst von</th><th>Neu</th><th>Aktualisiert</th><th>Erledigt</th><th>Text</th></tr></thead>
+  <tbody>
+  {% for p in page_obj %}
+    <tr>
+      <td data-label="Zeitpunkt">{{ p.zeitpunkt|date:"d.m.Y H:i" }}</td>
+      <td data-label="Aktion">{{ p.get_aktion_display }}{% if not p.empfaenger_id %} <span class="badge text-bg-light border">alle Benutzer</span>{% endif %}</td>
+      <td data-label="Ausgelöst von">{% if p.benutzer %}{{ p.benutzer.get_full_name|default:p.benutzer.username }}{% else %}System (Zeitplan){% endif %}</td>
+      <td data-label="Neu">{{ p.neu }}</td>
+      <td data-label="Aktualisiert">{{ p.aktualisiert }}</td>
+      <td data-label="Erledigt">{{ p.erledigt }}</td>
+      <td data-label="Text" class="small">{{ p.text }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="text-muted">Keine Protokolleinträge.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+<p class="small text-muted">Das Protokoll ist unveränderlich. Lesezeitpunkte werden nicht protokolliert und nicht ausgewertet.</p>
+{% endblock %}

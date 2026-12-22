@@ -1175,6 +1175,27 @@ Verbrauchswerkzeuge mit Mengenbestand im Lager.
   Mengenführung, kein Etikettendruck, Nutzung nur manuell bei Rückgabe, keine Kosten, keine eigene REST-API/MCP,
   Trigger nur für PostgreSQL
 
+### P6 / D3 – Benachrichtigungszentrale (**umgesetzt** auf Branch `feature/benachrichtigungszentrale`, PR #58)
+
+Neue App `apps/benachrichtigungen` (Menü **Benachrichtigungen**, Glocke in der Kopfzeile); Details und
+Entwickleranleitung in [Benachrichtigungen.md](Benachrichtigungen.md), Betrieb in `deploy/INSTALLATION.md`
+Abschnitt 62, Hilfe `hilfe/benachrichtigungen.md`. Vorhandene Funktionen werden wiederverwendet: Freigaben aus der
+Workflow-Engine („Meine Freigaben“), Zeitplan aus der Job-Queue, E-Mail über das Versandpostfach, Event-Bus,
+Dashboard-Registry.
+
+- ✅ 12 Quellen (Fehlteile FA/Bereitstellung/Mindestbestand, Freigaben, Wartungsaufträge, Störmeldungen, Werkzeuge,
+  Prüfmittel, Qualifikationen, eigene Qualifikationen, Vertragsfristen, Schichtbuch), jeweils nur mit Recht im
+  Quellmodul; persönliche Quellen nur für den Zuständigen
+- ✅ Zuständigkeit je Hinweis, „Ihnen zugewiesen“, automatische Erledigt-Erkennung mit Art und Zeitpunkt,
+  Wiederöffnen, persönliches Ausblenden; Fehler oder Abschneiden einer Quelle erledigen nichts fälschlich
+- ✅ Glocke, Dashboard-Widget, Filter, Einstellungen (abbestellen, nur zugewiesene, E-Mail-Zusammenfassung)
+- ✅ Abgleich beim Öffnen und per Zeitplan (15 Min.), „Alle abgleichen“ als Job, Ereignis `benachrichtigungen.neu`
+- ✅ 2 neue Pflicht-Trigger (`erp_pruefen`: 112), Recht `benachrichtigungen`, konstante Abfragezahl, keine
+  Lesezeit-Auswertung
+- offen/Grenzen: kein Echtzeit-Push, keine frei formulierten Nachrichten/Gruppenzustellung, höchstens 100 Hinweise je
+  Quelle, Fehlteile nur für 100 FA je Lauf, Zuständigkeit bei Fehlteilen = Ersteller, keine REST-API/MCP, Trigger nur
+  für PostgreSQL
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

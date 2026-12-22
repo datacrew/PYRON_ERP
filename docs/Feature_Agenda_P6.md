@@ -462,6 +462,9 @@ Hinweise zu Fehlteilen, Freigaben, Wartungen und Qualifikationen nach Berechtigu
 
 **Abnahme:** Berechtigte erhalten relevante Hinweise; erledigte Vorgänge und Zuständigkeiten erkennbar.
 
+**Status:** umgesetzt auf Branch `feature/benachrichtigungszentrale`, PR #58 (App `apps/benachrichtigungen`, siehe
+`docs/Benachrichtigungen.md`, `docs/ROADMAP.md` und `deploy/INSTALLATION.md` Abschnitt 62).
+
 ---
 
 ### D4 – Audit- und Datenqualitäts-Cockpit

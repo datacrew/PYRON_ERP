@@ -129,6 +129,8 @@ WEITERE_LISTEN = [
     "/ausschuss/befunde/", "/ausschuss/befunde/?status=alle", "/ausschuss/fehlerarten/",
     "/werkzeuge/", "/werkzeuge/?status=alle", "/werkzeuge/verfuegbarkeit/", "/werkzeuge/reservierungen/",
     "/werkzeuge/reservierungen/?status=alle", "/werkzeuge/protokoll/",
+    "/benachrichtigungen/", "/benachrichtigungen/?status=erledigt", "/benachrichtigungen/?status=alle&kategorie=wartung",
+    "/benachrichtigungen/einstellungen/", "/benachrichtigungen/protokoll/", "/benachrichtigungen/protokoll/?alle=1",
     "/ki/", "/ki/protokoll/", "/ki/protokoll/?status=FEHLER",
     "/personal/", "/personal/unterlagen/", "/personal/fristen/", "/personal/protokoll/", "/personal/teams/",
     "/personal/arbeitszeitmodelle/", "/personal/lohngruppen/",
