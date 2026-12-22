@@ -289,6 +289,10 @@ STANDARD_ZEITPLAENE = [
      "Verlängert täglich Verträge mit Verlängerungsautomatik, beendet abgelaufene bzw. gekündigte Verträge und "
      "erinnert die Verantwortlichen an anstehende Kündigungs-, Verlängerungs- und Wiedervorlagetermine "
      "(P5 Feature E9). Ohne laufende Verträge ohne Wirkung."),
+    ("Benachrichtigungen abgleichen", "benachrichtigungen.abgleich", 15, True,
+     "Gleicht alle 15 Minuten die Benachrichtigungszentrale aller berechtigten Benutzer mit Fehlteilen, Freigaben, "
+     "Wartungen, Qualifikationen, Vertragsfristen und Schichtbuch ab (P6 Feature D3). Ohne Empfänger ohne "
+     "Wirkung."),
 ]
 
 
