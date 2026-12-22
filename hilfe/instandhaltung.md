@@ -3,10 +3,10 @@ titel: Instandhaltung und Wartungsplanung
 bereich: Produktion
 modul: instandhaltung
 seiten: instandhaltung:*
-stichworte: Instandhaltung, Wartung, Wartungsplan, Wartungsauftrag, Störung, Störmeldung, Stillstand, Maschine, Anlage, Arbeitsplatz, Zähler, Betriebsstunden, Zählerstand, Intervall, Fälligkeit, Vorlauf, Checkliste, Ersatzteil, Ersatzteilentnahme, Rückgabe, Ausfallzeit, Kapazität, Kapazitätsplanung, Wartungsnachweis, Nachweis, Prüfsumme, SHA-256, GoBD, Protokoll, mobil, Werker, Terminal
+stichworte: Instandhaltung, Wartung, Wartungsplan, Wartungsauftrag, Störung, Störmeldung, Stillstand, Maschine, Anlage, Arbeitsplatz, Werkzeug, Vorrichtung, Zähler, Betriebsstunden, Zählerstand, Intervall, Fälligkeit, Vorlauf, Checkliste, Ersatzteil, Ersatzteilentnahme, Rückgabe, Ausfallzeit, Kapazität, Kapazitätsplanung, Wartungsnachweis, Nachweis, Prüfsumme, SHA-256, GoBD, Protokoll, mobil, Werker, Terminal
 reihenfolge: 78
 ---
-Unter **Instandhaltung** planen Sie wiederkehrende Wartungen Ihrer Maschinen (Arbeitsplätze) und Anlagen, nehmen **Störmeldungen** aus der Fertigung entgegen und arbeiten beides als **Wartungsaufträge** ab. Eingeplante Wartungen wirken als **Ausfallzeit** in der [Kapazitätsplanung](hilfe:kapazitaet), Ersatzteile werden direkt aus dem **Lager** entnommen, und jeder erledigte Auftrag erhält einen **unveränderbaren Wartungsnachweis**.
+Unter **Instandhaltung** planen Sie wiederkehrende Wartungen Ihrer Maschinen (Arbeitsplätze), Anlagen sowie Werkzeuge und Vorrichtungen, nehmen **Störmeldungen** aus der Fertigung entgegen und arbeiten beides als **Wartungsaufträge** ab. Eingeplante Wartungen wirken als **Ausfallzeit** in der [Kapazitätsplanung](hilfe:kapazitaet), Ersatzteile werden direkt aus dem **Lager** entnommen, und jeder erledigte Auftrag erhält einen **unveränderbaren Wartungsnachweis**.
 
 ## Wer darf was?
 
@@ -22,7 +22,7 @@ Melden und Planen sind bewusst getrennt: Werker am Terminal können Störungen m
 
 ## Störung melden (mobil)
 
-Die Seite [Störung melden](url:instandhaltung:melden) ist für Smartphone und Terminal gebaut (große Schaltflächen): Maschine oder Anlage wählen, beschreiben, was passiert ist, und bei Bedarf **„Maschine steht"** ankreuzen – dann erhält die Meldung automatisch die Priorität **Stillstand**. Auf derselben Seite erfassen Sie Zählerstände (z. B. Betriebsstunden).
+Die Seite [Störung melden](url:instandhaltung:melden) ist für Smartphone und Terminal gebaut (große Schaltflächen): Maschine, Anlage oder Werkzeug/Vorrichtung wählen, beschreiben, was passiert ist, und bei Bedarf **„Maschine steht"** ankreuzen – dann erhält die Meldung automatisch die Priorität **Stillstand**. Auf derselben Seite erfassen Sie Zählerstände (z. B. Betriebsstunden).
 
 Die Instandhaltung sieht neue Meldungen in der [Übersicht](url:instandhaltung:index) und unter [Störmeldungen](url:instandhaltung:stoermeldungen) und kann sie
 
@@ -31,7 +31,7 @@ Die Instandhaltung sieht neue Meldungen in der [Übersicht](url:instandhaltung:i
 
 ## Wartungspläne
 
-Ein [Wartungsplan](url:instandhaltung:plaene) gehört zu einem Arbeitsplatz und/oder einer Anlage. **Nur mit Arbeitsplatz** wirkt die Wartung in der Kapazitätsplanung.
+Ein [Wartungsplan](url:instandhaltung:plaene) gehört zu einem Arbeitsplatz, einer Anlage und/oder einem Werkzeug bzw. einer Vorrichtung. **Nur mit Arbeitsplatz** wirkt die Wartung in der Kapazitätsplanung. Wartungspläne und Zähler (z. B. Standzeit in Hüben) für Werkzeuge legen Sie hier an; die [Werkzeugverwaltung](hilfe:werkzeuge) zeigt die nächste Fälligkeit nur an.
 
 * **Zeitbasiert:** Intervall in Tagen, Wochen oder Monaten. Die erste Fälligkeit ist „Erste Fälligkeit ab", danach jeweils letzte Ausführung + Intervall (Monatsende wird gekappt, z. B. 31.01. + 1 Monat = 28.02.).
 * **Zählerbasiert:** Zähler und Zählerintervall, z. B. alle 500 Betriebsstunden ab dem Stand der letzten Ausführung (ohne erfasste Ausführung ab Zählerstand 0).
