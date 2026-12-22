@@ -137,7 +137,7 @@
       .catch(function () { ziel.innerHTML = '<div class="text-danger small">Die Hilfe konnte nicht geladen werden. Bitte öffnen Sie die Hilfe-Übersicht.</div>'; });
   });
 })();
-(function () {
+{% if "lesen" in rechte.benachrichtigungen %}(function () {
   // Benachrichtigungszentrale (P6 D3): Zähler der Glocke nachladen – kostet die Seite selbst keine Abfrage
   var glocke = document.getElementById("bn-glocke");
   if (!glocke || !window.fetch) return;
@@ -151,7 +151,7 @@
       glocke.title = d.ungelesen + " ungelesene Benachrichtigung(en)";
     })
     .catch(function () {});
-})();
+})();{% endif %}
 </script>{% endif %}
 </body>
 </html>
