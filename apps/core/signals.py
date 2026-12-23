@@ -24,6 +24,8 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   "assistent.assistentanfrage",
                   # P6 B3: das MCP-Protokoll ist selbst ein unveränderliches Protokoll
                   "mcp.mcpprotokoll",
+                  # P6 B4: das KI-Aktionsprotokoll ist selbst ein unveränderliches, hash-verkettetes Protokoll
+                  "ki_aktionen.kiaktionsprotokoll",
                   # P6 A5: das Bereitstelljournal ist selbst ein unveränderliches Journal (verweist auf das Lagerjournal)
                   "materialbereitstellung.bereitstellbuchung",
                   # P6 D1: das Befundprotokoll der Ausschussanalyse ist selbst ein unveränderliches Protokoll

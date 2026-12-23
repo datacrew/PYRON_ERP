@@ -147,6 +147,10 @@ PFLICHT_TRIGGER = {
     "en_protokoll_unveraenderlich": "energie_protokoll",
     "en_erfassung_schutz": "energie_erfassung",
     "en_medium_schutz": "energie_medium",
+    # P6 B4: KI-Entwürfe & Aktionen – Aktionsprotokoll unveränderlich; Vorschläge nicht löschbar, Inhalt ab der
+    # Einreichung eingefroren, abgeschlossene Vorschläge unveränderlich
+    "kia_protokoll_unveraenderlich": "ki_aktionen_kiaktionsprotokoll",
+    "kia_vorschlag_schutz": "ki_aktionen_kivorschlag",
 }
 
 
@@ -215,7 +219,11 @@ class Command(BaseCommand):
         from apps.materialbereitstellung.services import integritaet_pruefen as bereitstellung_pruefen
 
         anzahl_mb, fmb = bereitstellung_pruefen()
-        fehler += fb + ff + fz + fs + fsb + fp + fq + fsp + flv + fmb
+        from apps.ki_aktionen.dienste import integritaet_pruefen as ki_aktionen_pruefen
+        from apps.ki_aktionen.models import KiAktionsProtokoll
+
+        anzahl_kia, fkia = KiAktionsProtokoll.objects.count(), ki_aktionen_pruefen()
+        fehler += fb + ff + fz + fs + fsb + fp + fq + fsp + flv + fmb + [f"KI-Aktionsprotokoll: {b}" for b in fkia]
         if not opt["ohne_pdf"]:
             from apps.dms.services import integritaet_pruefen
 
@@ -232,6 +240,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Prüfsummen/Hash-Kette Schichtplanung: {anzahl_sp} geprüft, {len(fsp)} Fehler")
         self.stdout.write(f"Prüfsummen/Hash-Kette/Exportdateien Lohnvorbereitung: {anzahl_lv} geprüft, {len(flv)} Fehler")
         self.stdout.write(f"Prüfsummen/Lagerabgleich Materialbereitstellung: {anzahl_mb} geprüft, {len(fmb)} Fehler")
+        self.stdout.write(f"Hash-Kette KI-Aktionsprotokoll: {anzahl_kia} geprüft, {len(fkia)} Fehler")
         if fehler:
             for f in fehler[:50]:
                 self.stderr.write(f"  FEHLER: {f}")

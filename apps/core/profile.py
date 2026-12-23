@@ -67,6 +67,10 @@ ALLE = AKTION_CODES
 # Arbeitsvorbereitung, Qualität und Buchhaltung lesen (Kalkulation, Nachweise). Einkauf, Vertrieb, Lager, Terminal,
 # Hallenmonitor und Betriebsrat erhalten kein Recht (keine personenbezogenen Daten); „Nur Lesen" liest über
 # „*-verwaltung".
+# KI-Entwürfe & Aktionen (P6 B4): Leitung und Fertigungsleitung erzeugen Vorschläge und geben frei
+# (lesen/anlegen/freigeben – freigeben zusätzlich nur mit dem Fachrecht im Zielmodul); Produktion, Instandhaltung,
+# Qualität und Arbeitsvorbereitung erzeugen und reichen Vorschläge ein (lesen/anlegen). „Nur Lesen", Terminal,
+# Hallenmonitor und Betriebsrat erhalten kein Recht (Modul bewusst nicht über „*-verwaltung").
 PROFILE = {
     "Administrator": ("Vollzugriff auf alle Module inkl. Verwaltung von Benutzern, Gruppen und Rechten",
                       {"*": ALLE}),
@@ -84,7 +88,8 @@ PROFILE = {
                  "personal": [L], "personal_entgelt": [L], "personal_unterlagen": [], "qualifikationen": [L, F],
                  "schichtplanung": [L, F], "schichtplanung_abwesenheit": [L], "lohnvorbereitung": [L, F],
                  "mcp": [L], "benachrichtigungen": [L, AE, F], "datenqualitaet": [L, AE, F], "szenarioplanung": [L, AE, F],
-                 "energie": [L, A, AE, D]}),
+                 "energie": [L, A, AE, D],
+                 "ki_aktionen": [L, A, F]}),
     "Sachbearbeiter Einkauf": ("Einkauf, Lieferanten- und Artikelpflege, Bestellungen",
                                {"stammdaten": [L, A, AE], "einkauf": ALLE, "wareneingang": [L, A], "lager": [L],
                                 "belege": [L, A, AE, F], "reporting": [L], "dms": [L, A], "postfach": [L, A],
@@ -105,7 +110,8 @@ PROFILE = {
                     "pruefmittel": [L, A], "aenderungswesen": [L, A], "kalkulation": [L],
                     "kennzahlen": [L], "hallenmonitor": [L], "schichtbuch": [L, A, AE], "engpassradar": [L],
                     "materialbereitstellung": [L, A, AE, F], "ausschuss": [L, A, AE], "werkzeuge": [L, A, AE],
-                    "assistent": [L], "benachrichtigungen": [L, AE], "energie": [L, A]}),
+                    "assistent": [L], "benachrichtigungen": [L, AE], "energie": [L, A],
+                    "ki_aktionen": [L, A]}),
     "Fertigungsleitung": ("Meister/Fertigungsleitung: Produktion, Stempelkorrektur und Akkordauswertung",
                           {"stammdaten": [L, A, AE], "produktion": ALLE, "bde": ALLE, "akkord": ALLE,
                            "lager": [L, A], "wareneingang": [L], "einkauf": [L], "reporting": [L], "qualitaet": [L],
@@ -115,13 +121,15 @@ PROFILE = {
                            "schichtbuch": ALLE, "engpassradar": [L], "materialbereitstellung": ALLE, "assistent": [L],
                            "ausschuss": [L, A, AE, F], "qualifikationen": [L, A, AE, F], "schichtplanung": ALLE,
                            "werkzeuge": [L, A, AE, F], "benachrichtigungen": [L, AE], "datenqualitaet": [L, AE], "szenarioplanung": [L, AE],
-                           "energie": [L, A, AE, D]}),
+                           "energie": [L, A, AE, D],
+                           "ki_aktionen": [L, A, F]}),
     "Instandhaltung": ("Instandhalter/Wartungsplanung: Wartungspläne, Wartungsaufträge, Störmeldungen, Zähler, "
                        "Ersatzteilentnahme, Werkzeuge und Vorrichtungen",
                        {"instandhaltung": ALLE, "werkzeuge": [L, A, AE, F], "stammdaten": [L], "lager": [L, A], "produktion": [L],
                         "anlagen": [L], "druck": [L, A], "etiketten": [L, A], "dms": [L, A],
                         "hallenmonitor": [L], "schichtbuch": [L, A, AE], "assistent": [L], "benachrichtigungen": [L, AE],
-                         "energie": [L, A, AE]}),
+                         "energie": [L, A, AE],
+                         "ki_aktionen": [L, A]}),
     "Gefahrgutbeauftragter": ("Gefahrgut/Gefahrstoffe: UN-Nummern und Gefahrgutdaten pflegen, Sicherheitsdatenblätter, "
                               "1000-Punkte-Prüfung, Beförderungspapiere, Gefahrgut-Freigaben der Dienstleister",
                               {"gefahrgut": ALLE, "stammdaten": [L], "lager": [L], "vertrieb": [L], "versand": [L],
@@ -138,14 +146,16 @@ PROFILE = {
                                "aenderungswesen": [L, A], "kennzahlen": [L], "hallenmonitor": [L],
                                "schichtbuch": [L, A, AE], "assistent": [L], "qualifikationen": [L, A, AE],
                                "ausschuss": ALLE, "werkzeuge": [L], "benachrichtigungen": [L, AE], "datenqualitaet": [L, AE], "szenarioplanung": [L],
-                               "energie": [L]}),
+                               "energie": [L],
+                               "ki_aktionen": [L, A]}),
     "Arbeitsvorbereitung": ("Arbeitsvorbereitung/Konstruktion: Stücklisten- und Arbeitsplanrevisionen über "
                             "Änderungsanträge (ECO) beantragen; Freigabe durch Fertigungsleitung bzw. Leitung",
                             {"aenderungswesen": [L, A, AE], "stammdaten": [L, A, AE], "produktion": [L],
                              "einkauf": [L], "lager": [L], "reporting": [L], "druck": [L, A], "dms": [L, A],
                              "kennzahlen": [L], "hallenmonitor": [L, A, AE], "engpassradar": [L], "materialbereitstellung": [L],
                              "ausschuss": [L], "werkzeuge": [L, A], "assistent": [L], "benachrichtigungen": [L, AE], "datenqualitaet": [L, AE], "szenarioplanung": [L, AE],
-                             "energie": [L]}),
+                             "energie": [L],
+                             "ki_aktionen": [L, A]}),
     "Portalverwaltung": ("Kunden-/Lieferantenportal: Portalbenutzer anlegen, einladen, sperren, "
                          "Lieferantenbestätigungen übernehmen, Zugriffsprotokoll",
                          {"portale": ALLE, "stammdaten": [L], "vertrieb": [L], "einkauf": [L], "belege": [L],
@@ -192,7 +202,7 @@ PROFILE = {
 # nicht in „*-verwaltung“ enthalten (s. o.)
 AUSGENOMMEN = ("verwaltung", "akkord", "zeitdaten", "ustva", "ki", "personal", "personal_entgelt",
                "personal_unterlagen", "qualifikationen", "schichtplanung", "schichtplanung_abwesenheit",
-               "lohnvorbereitung", "mcp")
+               "lohnvorbereitung", "mcp", "ki_aktionen")
 
 
 def standardrechte(name, modul_codes):

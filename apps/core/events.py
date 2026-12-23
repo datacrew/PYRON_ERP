@@ -90,6 +90,9 @@ EREIGNISSE = {
                                              "– P6 D4",
     "szenarioplanung.gerechnet": "Simulationslauf eines Szenarios festgehalten (szenario, lauf, benutzer) – P6 D5",
     "energie.erfasst": "Energie-/Medienverbrauch erfasst (erfassung, nummer, medium, menge, einheit, geschaetzt) – P6 D6",
+    "ki_aktionen.freigegeben": "KI-Vorschlag ausdrücklich freigegeben (vorschlag, benutzer) – P6 B4",
+    "ki_aktionen.ausgefuehrt": "Freigegebener KI-Vorschlag über den Fachservice ausgeführt (vorschlag, benutzer, ergebnis) "
+                               "– P6 B4",
 }
 
 
