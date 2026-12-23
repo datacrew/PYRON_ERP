@@ -79,6 +79,8 @@ NUMMERNKREISE = [
     ("LOHNUEBERGABE", "Lohnübergaben", "LU-", True, 5),
     # Szenarioplanung (P6 Feature D5)
     ("SZENARIO", "Szenarien (Szenarioplanung)", "SZ-", True, 4),
+    # P6 D6: Energie- und Medienerfassungen (inkl. Aufteilungen auf Fertigungsaufträge)
+    ("ENERGIE", "Energie- und Medienerfassungen", "EN-", True, 5),
 ]
 
 

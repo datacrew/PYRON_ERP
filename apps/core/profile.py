@@ -62,6 +62,11 @@ ALLE = AKTION_CODES
 # Fertigungsleitung und Arbeitsvorbereitung legen Szenarien an und rechnen sie (lesen/ändern); Einkauf, Vertrieb,
 # Qualität, Lager und Buchhaltung lesen Ergebnisse. Produktion, Terminal, Hallenmonitor und Betriebsrat erhalten kein
 # Recht; „Nur Lesen" liest über „*-verwaltung".
+# Energie & Medien (P6 D6): Leitung und Fertigungsleitung erfassen, teilen auf, pflegen Medien/Messstellen und
+# stornieren; Instandhaltung erfasst (Zählerablesungen) und pflegt Messstellen; Produktion erfasst und teilt auf;
+# Arbeitsvorbereitung, Qualität und Buchhaltung lesen (Kalkulation, Nachweise). Einkauf, Vertrieb, Lager, Terminal,
+# Hallenmonitor und Betriebsrat erhalten kein Recht (keine personenbezogenen Daten); „Nur Lesen" liest über
+# „*-verwaltung".
 PROFILE = {
     "Administrator": ("Vollzugriff auf alle Module inkl. Verwaltung von Benutzern, Gruppen und Rechten",
                       {"*": ALLE}),
@@ -78,7 +83,8 @@ PROFILE = {
                  "ausschuss": [L, F], "werkzeuge": [L, F],
                  "personal": [L], "personal_entgelt": [L], "personal_unterlagen": [], "qualifikationen": [L, F],
                  "schichtplanung": [L, F], "schichtplanung_abwesenheit": [L], "lohnvorbereitung": [L, F],
-                 "mcp": [L], "benachrichtigungen": [L, AE, F], "datenqualitaet": [L, AE, F], "szenarioplanung": [L, AE, F]}),
+                 "mcp": [L], "benachrichtigungen": [L, AE, F], "datenqualitaet": [L, AE, F], "szenarioplanung": [L, AE, F],
+                 "energie": [L, A, AE, D]}),
     "Sachbearbeiter Einkauf": ("Einkauf, Lieferanten- und Artikelpflege, Bestellungen",
                                {"stammdaten": [L, A, AE], "einkauf": ALLE, "wareneingang": [L, A], "lager": [L],
                                 "belege": [L, A, AE, F], "reporting": [L], "dms": [L, A], "postfach": [L, A],
@@ -99,7 +105,7 @@ PROFILE = {
                     "pruefmittel": [L, A], "aenderungswesen": [L, A], "kalkulation": [L],
                     "kennzahlen": [L], "hallenmonitor": [L], "schichtbuch": [L, A, AE], "engpassradar": [L],
                     "materialbereitstellung": [L, A, AE, F], "ausschuss": [L, A, AE], "werkzeuge": [L, A, AE],
-                    "assistent": [L], "benachrichtigungen": [L, AE]}),
+                    "assistent": [L], "benachrichtigungen": [L, AE], "energie": [L, A]}),
     "Fertigungsleitung": ("Meister/Fertigungsleitung: Produktion, Stempelkorrektur und Akkordauswertung",
                           {"stammdaten": [L, A, AE], "produktion": ALLE, "bde": ALLE, "akkord": ALLE,
                            "lager": [L, A], "wareneingang": [L], "einkauf": [L], "reporting": [L], "qualitaet": [L],
@@ -108,12 +114,14 @@ PROFILE = {
                            "aenderungswesen": [L, F], "kennzahlen": [L], "hallenmonitor": ALLE,
                            "schichtbuch": ALLE, "engpassradar": [L], "materialbereitstellung": ALLE, "assistent": [L],
                            "ausschuss": [L, A, AE, F], "qualifikationen": [L, A, AE, F], "schichtplanung": ALLE,
-                           "werkzeuge": [L, A, AE, F], "benachrichtigungen": [L, AE], "datenqualitaet": [L, AE], "szenarioplanung": [L, AE]}),
+                           "werkzeuge": [L, A, AE, F], "benachrichtigungen": [L, AE], "datenqualitaet": [L, AE], "szenarioplanung": [L, AE],
+                           "energie": [L, A, AE, D]}),
     "Instandhaltung": ("Instandhalter/Wartungsplanung: Wartungspläne, Wartungsaufträge, Störmeldungen, Zähler, "
                        "Ersatzteilentnahme, Werkzeuge und Vorrichtungen",
                        {"instandhaltung": ALLE, "werkzeuge": [L, A, AE, F], "stammdaten": [L], "lager": [L, A], "produktion": [L],
                         "anlagen": [L], "druck": [L, A], "etiketten": [L, A], "dms": [L, A],
-                        "hallenmonitor": [L], "schichtbuch": [L, A, AE], "assistent": [L], "benachrichtigungen": [L, AE]}),
+                        "hallenmonitor": [L], "schichtbuch": [L, A, AE], "assistent": [L], "benachrichtigungen": [L, AE],
+                         "energie": [L, A, AE]}),
     "Gefahrgutbeauftragter": ("Gefahrgut/Gefahrstoffe: UN-Nummern und Gefahrgutdaten pflegen, Sicherheitsdatenblätter, "
                               "1000-Punkte-Prüfung, Beförderungspapiere, Gefahrgut-Freigaben der Dienstleister",
                               {"gefahrgut": ALLE, "stammdaten": [L], "lager": [L], "vertrieb": [L], "versand": [L],
@@ -129,13 +137,15 @@ PROFILE = {
                                "dms": [L, A], "druck": [L, A], "etiketten": [L, A], "reporting": [L],
                                "aenderungswesen": [L, A], "kennzahlen": [L], "hallenmonitor": [L],
                                "schichtbuch": [L, A, AE], "assistent": [L], "qualifikationen": [L, A, AE],
-                               "ausschuss": ALLE, "werkzeuge": [L], "benachrichtigungen": [L, AE], "datenqualitaet": [L, AE], "szenarioplanung": [L]}),
+                               "ausschuss": ALLE, "werkzeuge": [L], "benachrichtigungen": [L, AE], "datenqualitaet": [L, AE], "szenarioplanung": [L],
+                               "energie": [L]}),
     "Arbeitsvorbereitung": ("Arbeitsvorbereitung/Konstruktion: Stücklisten- und Arbeitsplanrevisionen über "
                             "Änderungsanträge (ECO) beantragen; Freigabe durch Fertigungsleitung bzw. Leitung",
                             {"aenderungswesen": [L, A, AE], "stammdaten": [L, A, AE], "produktion": [L],
                              "einkauf": [L], "lager": [L], "reporting": [L], "druck": [L, A], "dms": [L, A],
                              "kennzahlen": [L], "hallenmonitor": [L, A, AE], "engpassradar": [L], "materialbereitstellung": [L],
-                             "ausschuss": [L], "werkzeuge": [L, A], "assistent": [L], "benachrichtigungen": [L, AE], "datenqualitaet": [L, AE], "szenarioplanung": [L, AE]}),
+                             "ausschuss": [L], "werkzeuge": [L, A], "assistent": [L], "benachrichtigungen": [L, AE], "datenqualitaet": [L, AE], "szenarioplanung": [L, AE],
+                             "energie": [L]}),
     "Portalverwaltung": ("Kunden-/Lieferantenportal: Portalbenutzer anlegen, einladen, sperren, "
                          "Lieferantenbestätigungen übernehmen, Zugriffsprotokoll",
                          {"portale": ALLE, "stammdaten": [L], "vertrieb": [L], "einkauf": [L], "belege": [L],
@@ -168,7 +178,8 @@ PROFILE = {
                      "postfach": [L, A, AE], "anlagen": ALLE, "projekte": [L],
                      "workflows": [L], "intercompany": ALLE, "druck": [L, A], "etiketten": [L, A], "rma": [L],
                      "intrastat": ALLE, "ustva": ALLE, "portale": [L], "vertraege": [L], "kalkulation": ALLE,
-                     "kennzahlen": [L], "assistent": [L], "lohnvorbereitung": [L], "benachrichtigungen": [L, AE], "datenqualitaet": [L, AE], "szenarioplanung": [L]}),
+                     "kennzahlen": [L], "assistent": [L], "lohnvorbereitung": [L], "benachrichtigungen": [L, AE], "datenqualitaet": [L, AE], "szenarioplanung": [L],
+                     "energie": [L]}),
     "Nur Lesen": ("Lesezugriff auf alle Fachmodule (ohne Verwaltung, Lohndaten, personenbezogene Zeitdaten und "
                   "Personaldaten)",
                   {"*-verwaltung": [L]}),

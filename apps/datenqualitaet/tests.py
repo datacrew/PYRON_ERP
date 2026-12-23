@@ -164,7 +164,7 @@ class IntegritaetTests(Basis):
     def test_trigger_vollstaendig_fehlt_und_deaktiviert(self):
         from apps.core.management.commands import erp_pruefen
 
-        self.assertEqual(len(erp_pruefen.PFLICHT_TRIGGER), 119)
+        self.assertEqual(len(erp_pruefen.PFLICHT_TRIGGER), 122)
         self.assertEqual(list(R.REGELN["gobd_trigger"].funktion()), [])
         with mock.patch.dict(erp_pruefen.PFLICHT_TRIGGER, {"dq_test_fehlt": "datenqualitaet_lauf"}):
             treffer = list(R.REGELN["gobd_trigger"].funktion())

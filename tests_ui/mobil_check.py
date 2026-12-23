@@ -291,6 +291,9 @@ def seiten(page, basis):
     liste += ["/datenqualitaet/", "/datenqualitaet/regeln/", "/datenqualitaet/laeufe/", "/datenqualitaet/protokoll/"]
     # Szenarioplanung (D5): Szenarien, Anlage, Protokoll
     liste += ["/szenarioplanung/", "/szenarioplanung/neu/", "/szenarioplanung/protokoll/"]
+    # Energie & Medien (D6): Erfassungen, Erfassen, Auswertung, Medien, Messstellen, Protokoll
+    liste += ["/energie/", "/energie/neu/", "/energie/neu/?art=ablesung", "/energie/auswertung/", "/energie/medien/",
+              "/energie/messstellen/", "/energie/protokoll/"]
     # KI-Anbindung (B1): Anbieterliste mit Kategorienmatrix, Erfassung, Übermittlungsprotokoll
     liste += ["/ki/", "/ki/anbieter/neu/", "/ki/protokoll/"]
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant

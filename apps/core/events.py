@@ -89,6 +89,7 @@ EREIGNISSE = {
     "datenqualitaet.pruefung_abgeschlossen": "Prüflauf des Datenqualitäts-Cockpits abgeschlossen (lauf, neu, offen) "
                                              "– P6 D4",
     "szenarioplanung.gerechnet": "Simulationslauf eines Szenarios festgehalten (szenario, lauf, benutzer) – P6 D5",
+    "energie.erfasst": "Energie-/Medienverbrauch erfasst (erfassung, nummer, medium, menge, einheit, geschaetzt) – P6 D6",
 }
 
 

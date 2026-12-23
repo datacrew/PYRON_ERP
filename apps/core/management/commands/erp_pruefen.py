@@ -142,6 +142,11 @@ PFLICHT_TRIGGER = {
     "sz_lauf_unveraenderlich": "szenarioplanung_lauf",
     "sz_szenario_schutz": "szenarioplanung_szenario",
     "sz_annahme_schutz": "szenarioplanung_annahme",
+    # P6 D6: Energie & Medien – Protokoll unveränderlich; Erfassungen nicht löschbar, Werte unveränderlich (nur Storno);
+    # Code und Einheit eines Mediums nach der ersten Erfassung fest
+    "en_protokoll_unveraenderlich": "energie_protokoll",
+    "en_erfassung_schutz": "energie_erfassung",
+    "en_medium_schutz": "energie_medium",
 }
 
 
