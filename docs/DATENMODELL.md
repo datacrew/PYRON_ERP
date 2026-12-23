@@ -2745,3 +2745,80 @@ PostgreSQL-Trigger (Pflicht-Trigger in `erp_pruefen`, insgesamt 115):
 
 Alle drei Tabellen sind vom Audit-Log ausgenommen (eigenes Protokoll). Kein Nummernkreis. Rechte-Modul
 `datenqualitaet` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
+
+## Szenarioplanung (`apps/szenarioplanung`, P6 / Feature D5)
+
+Migrationen `szenarioplanung.0001_initial` (Tabellen), `szenarioplanung.0002_trigger` (Trigger) und
+`szenarioplanung.0003_grunddaten` (Nummernkreis). Simulationsregeln und Standardwerte in
+[Szenarioplanung.md](Szenarioplanung.md).
+
+```mermaid
+erDiagram
+    Szenario ||--o{ Annahme : "annahmen (PROTECT)"
+    Szenario ||--o{ Lauf : "laeufe (PROTECT)"
+    Szenario ||--o{ Protokoll : "protokoll (PROTECT)"
+    Szenario |o--o| Lauf : "entscheidungslauf (PROTECT)"
+    Szenario |o--o{ Szenario : "kopiert_von (SET_NULL)"
+    Artikel |o--o{ Annahme : "artikel (PROTECT)"
+    Bestellung |o--o{ Annahme : "bestellung (PROTECT)"
+    Arbeitsplatz |o--o{ Annahme : "arbeitsplatz (PROTECT)"
+    User |o--o{ Szenario : "erstellt_von / abgeschlossen_von (SET_NULL)"
+    User |o--o{ Lauf : "benutzer (SET_NULL)"
+    User |o--o{ Protokoll : "benutzer (SET_NULL)"
+    Szenario {
+        string nummer "SZ-JJJJ-NNNN, eindeutig; unveränderlich"
+        string bezeichnung
+        text beschreibung
+        date von "Betrachtungszeitraum"
+        date bis
+        string status "ENTWURF | ABGESCHLOSSEN | VERWORFEN"
+        text entscheidung
+        datetime annahmen_stand "letzte Änderung von Annahmen/Zeitraum"
+        datetime erstellt_am "unveränderlich"
+        datetime geaendert_am
+        datetime abgeschlossen_am
+    }
+    Annahme {
+        string art "MATERIAL | ZUSATZSCHICHT | AUSFALL"
+        int verzug_tage "Material: 1-365"
+        date von
+        date bis
+        decimal stunden_je_tag "Zusatzschicht Pflicht; Ausfall leer = ganztägig"
+        string bemerkung
+    }
+    Lauf {
+        datetime zeitpunkt
+        json annahmen "eingefrorenes Abbild"
+        json ergebnis "Basis/Szenario je Auftrag und Arbeitsplatz"
+        json hinweise
+        int auftraege
+        int verschoben
+        int frueher
+        int neu_gefaehrdet
+        int entlastet
+        int max_verschiebung_tage
+        int dauer_ms
+    }
+    Protokoll {
+        datetime zeitpunkt
+        string aktion "ANGELEGT | KOPIERT | GEAENDERT | ANNAHME_NEU | ANNAHME_AE | ANNAHME_DEL | GERECHNET | ABGESCHL | VERWORFEN | GEOEFFNET"
+        string text
+    }
+```
+
+`szenarioplanung_szenario` (Unique `nummer`, Index `sz_szenario_status` (status, -erstellt_am), Check
+`sz_szenario_zeitraum`), `szenarioplanung_annahme` (Check `sz_annahme_zeitraum`), `szenarioplanung_lauf`,
+`szenarioplanung_protokoll` (Index `sz_prot_zeit`). **Nur lesend gegenüber Fachdaten:** Annahmen referenzieren
+Artikel, Bestellung und Arbeitsplatz (PROTECT), die Simulation liest Fertigungsaufträge, Arbeitsgänge, Belegungen,
+Materialbedarf, Bestand, Bestellpositionen, Arbeitsplätze, Schichtmodelle, Betriebskalender und Ausfallzeiten,
+schreibt aber nie in deren Tabellen; Ergebnisse stehen nur im JSON des Laufs.
+
+PostgreSQL-Trigger (Pflicht-Trigger in `erp_pruefen`, insgesamt 119):
+
+- `sz_szenario_schutz`: kein Löschen; `nummer` und `erstellt_am` unveränderlich; Status ABGESCHLOSSEN vollständig
+  unveränderlich.
+- `sz_annahme_schutz`: INSERT/UPDATE/DELETE nur, solange das Szenario im ENTWURF ist; `szenario_id` unveränderlich.
+- `sz_lauf_unveraenderlich`, `sz_protokoll_unveraenderlich`: nur fortschreibbar.
+
+Alle vier Tabellen sind vom Audit-Log ausgenommen (eigenes Protokoll). Nummernkreis `SZENARIO` (Präfix `SZ-`,
+jahresbezogen, 4 Stellen). Rechte-Modul `szenarioplanung` (Zeile in `core_modul` per Modulabgleich bei `migrate`).

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Simulation {{ sz.nummer }}{% endblock %}
+{% block content %}
+{% include "szenarioplanung/_kopf.html" with ueberschrift="Simulationsergebnis" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <div><a href="{% url 'szenarioplanung:detail' sz.pk %}">{{ sz.nummer }} {{ sz.bezeichnung }}</a> · gerechnet {{ lauf.zeitpunkt|date:"d.m.Y H:i" }}{% if lauf.benutzer %} von {{ lauf.benutzer.get_full_name|default:lauf.benutzer.username }}{% endif %} · {{ lauf.dauer_ms }} ms</div>
+  {% if ist_entscheidung %}<span class="badge text-bg-success">Entscheidungsgrundlage</span>{% endif %}
+  {% if not ist_letzter %}<span class="badge text-bg-secondary">Älterer Lauf</span>{% elif not aktuell and sz.bearbeitbar %}<span class="badge text-bg-warning">Annahmen seitdem geändert</span>{% endif %}
+</div>
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md"><div class="card"><div class="card-body py-2"><div class="small text-muted">Simulierte Aufträge</div><div class="h5 mb-0">{{ lauf.auftraege }}</div></div></div></div>
+  <div class="col-6 col-md"><div class="card"><div class="card-body py-2"><div class="small text-muted">Später fertig</div><div class="h5 mb-0{% if lauf.verschoben %} text-danger{% endif %}">{{ lauf.verschoben }}</div></div></div></div>
+  <div class="col-6 col-md"><div class="card"><div class="card-body py-2"><div class="small text-muted">Früher fertig</div><div class="h5 mb-0{% if lauf.frueher %} text-success{% endif %}">{{ lauf.frueher }}</div></div></div></div>
+  <div class="col-6 col-md"><div class="card"><div class="card-body py-2"><div class="small text-muted">Endtermin neu gefährdet</div><div class="h5 mb-0{% if lauf.neu_gefaehrdet %} text-danger{% endif %}">{{ lauf.neu_gefaehrdet }}</div></div></div></div>
+  <div class="col-6 col-md"><div class="card"><div class="card-body py-2"><div class="small text-muted">Nicht mehr gefährdet</div><div class="h5 mb-0{% if lauf.entlastet %} text-success{% endif %}">{{ lauf.entlastet }}</div></div></div></div>
+  <div class="col-6 col-md"><div class="card"><div class="card-body py-2"><div class="small text-muted">Größte Verschiebung</div><div class="h5 mb-0">{{ lauf.max_verschiebung_tage }} Tage</div></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-header bg-white fw-semibold">Annahmen dieses Laufs</div><div class="card-body py-2">
+  {% if lauf.annahmen %}<ul class="small mb-0">{% for a in lauf.annahmen %}<li>{{ a.text }}{% if a.bemerkung %} <span class="text-muted">– {{ a.bemerkung }}</span>{% endif %}</li>{% endfor %}</ul>{% else %}<p class="small text-muted mb-0">Keine Annahmen (nur Basis).</p>{% endif %}
+</div></div>
+{% if lauf.hinweise %}<div class="alert alert-info small py-2"><strong>Datenhinweise</strong><ul class="mb-0">{% for h in lauf.hinweise %}<li>{{ h }}</li>{% endfor %}</ul></div>{% endif %}
+<div class="d-flex flex-wrap gap-1 mb-2">
+  <a class="btn btn-sm {% if not alle %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?">Nur Abweichungen</a>
+  <a class="btn btn-sm {% if alle %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?alle=1">Alle</a>
+</div>
+<h2 class="h6">Aufträge: Basis ↔ Szenario</h2>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Auftrag</th><th>Endtermin</th><th>Ende Basis</th><th>Ende Szenario</th><th>Verschiebung</th><th>Grund</th></tr></thead>
+  <tbody>
+  {% for z in page_obj %}
+    <tr>
+      <td data-label="Auftrag"><a href="{% url 'produktion:detail' z.id %}">{{ z.nummer }}</a><div class="small text-muted">{{ z.artikel }}</div></td>
+      <td data-label="Endtermin">{{ z.termin|date:"d.m.Y"|default:"–" }}</td>
+      <td data-label="Ende Basis">{{ z.basis_tag|date:"d.m.Y"|default:"–" }}{% if z.basis_gefaehrdet %} <span class="badge text-bg-warning">gefährdet</span>{% endif %}</td>
+      <td data-label="Ende Szenario">{{ z.szenario_tag|date:"d.m.Y"|default:"–" }}{% if z.szenario_gefaehrdet %} <span class="badge text-bg-{% if z.basis_gefaehrdet %}warning{% else %}danger{% endif %}">gefährdet</span>{% endif %}</td>
+      <td data-label="Verschiebung">{% if z.verschiebung_tage %}<span class="{% if z.verschiebung_tage > 0 %}text-danger{% else %}text-success{% endif %}">{% if z.verschiebung_tage > 0 %}+{% endif %}{{ z.verschiebung_tage }} Tage</span>{% elif z.verschiebung_tage == 0 %}±0{% else %}–{% endif %}</td>
+      <td data-label="Grund" class="small">{{ z.grund }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">{% if alle %}Keine offenen Aufträge.{% else %}Keine Abweichungen – die Annahmen ändern keinen Endtermin.{% endif %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+<h2 class="h6 mt-3">Auslastung im Betrachtungszeitraum {{ von|date:"d.m.Y" }} – {{ bis|date:"d.m.Y" }}</h2>
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>Arbeitsplatz</th><th>Kapazität Basis</th><th>Belastung Basis</th><th>Auslastung Basis</th><th>Kapazität Szenario</th><th>Belastung Szenario</th><th>Auslastung Szenario</th></tr></thead>
+  <tbody>
+  {% for p in plaetze %}
+    <tr>
+      <td data-label="Arbeitsplatz">{{ p.code }} <span class="small text-muted">{{ p.bezeichnung }}</span></td>
+      <td data-label="Kapazität Basis">{{ p.basis_kap_h }} h</td>
+      <td data-label="Belastung Basis">{{ p.basis_last_h }} h</td>
+      <td data-label="Auslastung Basis"><span class="{% if p.basis_stufe == 'ueber' %}text-danger fw-semibold{% elif p.basis_stufe == 'hoch' %}text-warning{% endif %}">{{ p.basis_prozent|default:"–" }} %</span></td>
+      <td data-label="Kapazität Szenario">{{ p.szenario_kap_h }} h</td>
+      <td data-label="Belastung Szenario">{{ p.szenario_last_h }} h</td>
+      <td data-label="Auslastung Szenario"><span class="{% if p.szenario_stufe == 'ueber' %}text-danger fw-semibold{% elif p.szenario_stufe == 'hoch' %}text-warning{% endif %}">{{ p.szenario_prozent|default:"–" }} %</span></td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">{% if alle %}Keine Arbeitsplätze.{% else %}Keine Änderung der Auslastung.{% endif %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+<p class="small text-muted">Stand der gelesenen Daten: {{ lauf.zeitpunkt|date:"d.m.Y H:i" }}. Basis und Szenario sind beide Simulationen nach denselben Regeln (Neuplanung vorwärts, begrenzte Kapazität, fixierte Arbeitsgänge bleiben, Materialtermin als frühester Start) – sie können daher vom produktiven Planstand abweichen.</p>
+{% endblock %}

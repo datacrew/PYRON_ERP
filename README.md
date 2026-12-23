@@ -2484,6 +2484,24 @@ unberührt.
 - Entwicklerdoku: [docs/Datenqualitaet.md](docs/Datenqualitaet.md); Hilfe: `hilfe/datenqualitaet.md`;
   Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 63.
 
+### Szenarioplanung (P6 / Feature D5, `apps/szenarioplanung`, Menü **Szenarioplanung**)
+
+**Was-wäre-wenn-Simulation** für die Fertigung: Auswirkungen **verspäteter Materialien**, **zusätzlicher Schichten**
+und **Maschinenausfälle** auf alle offenen Fertigungsaufträge. Jede Seite trägt das Banner **„SIMULATION“**;
+produktive Planungsdaten, Ausfallzeiten, Bestellungen und Buchungen werden nie geändert.
+
+- **Szenarien** mit Fragestellung, Betrachtungszeitraum und beliebig kombinierbaren **Annahmen**:
+  Materialverspätung (Material, optional nur eine Bestellung, Verzug in Tagen), Zusatzschicht (Arbeitsplatz oder
+  alle, Zeitraum, Stunden je Tag), Maschinenausfall (Arbeitsplatz, Zeitraum, ganztägig oder Stunden je Tag).
+- **Simulationslauf**: Basis und Szenario mit dem Planer der Kapazitätsplanung (vorwärts, begrenzte Kapazität,
+  Materialtermin aus Bestand und offenen Bestellungen als frühester Start) – Verschiebung je Auftrag mit Grund,
+  neu gefährdete bzw. entlastete Endtermine, Auslastung je Arbeitsplatz (Kennzahlenbibliothek A1), Datenhinweise.
+- Läufe unveränderlich; **Abschließen** mit Entscheidung (aktueller Lauf als Entscheidungsgrundlage), Verwerfen,
+  Wieder öffnen, Kopieren für Varianten; unveränderliches Protokoll, Ereignis `szenarioplanung.gerechnet`.
+- Nummernkreis `SZENARIO` (`SZ-JJJJ-NNNN`); 4 PostgreSQL-Trigger; Recht `szenarioplanung`.
+- Entwicklerdoku: [docs/Szenarioplanung.md](docs/Szenarioplanung.md); Hilfe: `hilfe/szenarioplanung.md`;
+  Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 64.
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)
@@ -2768,6 +2786,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - [docs/Werkzeugverwaltung.md](docs/Werkzeugverwaltung.md) – Werkzeug- und Vorrichtungsverwaltung: Abgrenzung zu Instandhaltung/Prüfmittel/Lager, Datenmodell, Reservierung, Trigger, Standardwerte, Grenzen
 - [docs/Benachrichtigungen.md](docs/Benachrichtigungen.md) – Benachrichtigungszentrale: Quellen, Berechtigung, Abgleich und Erledigt-Erkennung, Trigger, Datenschutz, neue Quellen, Grenzen
 - [docs/Datenqualitaet.md](docs/Datenqualitaet.md) – Audit- und Datenqualitäts-Cockpit: Prüfregeln, Abgleich, Bearbeitung, Berechtigung, Trigger, Standardwerte, neue Regeln, Grenzen
+- [docs/Szenarioplanung.md](docs/Szenarioplanung.md) – Szenarioplanung: Simulationsregeln (Basis/Szenario, Materialtermin, Kapazitätsannahmen), Annahmearten, Statusmodell, Trigger, Standardwerte, Rechte, Erweitern, Grenzen
 - [docs/KI.md](docs/KI.md) – KI-Anbieteranbindung und lesender KI-Assistent: Schnittstelle für KI-Funktionen, Datenkategorien, Adapter, Quellenregeln, Sicherheitsregeln
 - [docs/MCP.md](docs/MCP.md) – MCP-Schnittstelle: Endpunkt, Anmeldung, Werkzeuge, Client-Konfiguration, Schutzmaßnahmen
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)

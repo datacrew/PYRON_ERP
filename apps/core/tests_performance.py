@@ -133,6 +133,7 @@ WEITERE_LISTEN = [
     "/benachrichtigungen/einstellungen/", "/benachrichtigungen/protokoll/", "/benachrichtigungen/protokoll/?alle=1",
     "/datenqualitaet/", "/datenqualitaet/?status=alle", "/datenqualitaet/?status=BEHOBEN", "/datenqualitaet/regeln/",
     "/datenqualitaet/laeufe/", "/datenqualitaet/protokoll/",
+    "/szenarioplanung/", "/szenarioplanung/?status=alle", "/szenarioplanung/protokoll/",
     "/ki/", "/ki/protokoll/", "/ki/protokoll/?status=FEHLER",
     "/personal/", "/personal/unterlagen/", "/personal/fristen/", "/personal/protokoll/", "/personal/teams/",
     "/personal/arbeitszeitmodelle/", "/personal/lohngruppen/",

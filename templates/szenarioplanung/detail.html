@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Szenario {{ sz.nummer }}{% endblock %}
+{% block content %}
+{% include "szenarioplanung/_kopf.html" with ueberschrift="Szenario "|add:sz.nummer %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card h-100"><div class="card-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <h2 class="h5 mb-0">{{ sz.bezeichnung }}</h2> {% include "szenarioplanung/_status.html" with s=sz %}
+      <div class="ms-auto d-flex flex-wrap gap-2">
+        {% if darf_aendern and sz.bearbeitbar %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'szenarioplanung:bearbeiten' sz.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}
+        {% if darf_aendern %}<form method="post" action="{% url 'szenarioplanung:kopieren' sz.pk %}" class="m-0">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary"><i class="bi bi-copy"></i> Kopieren</button></form>{% endif %}
+      </div>
+    </div>
+    <dl class="row small mb-0">
+      <dt class="col-sm-4">Betrachtungszeitraum</dt><dd class="col-sm-8">{{ sz.von|date:"d.m.Y" }} – {{ sz.bis|date:"d.m.Y" }} <span class="text-muted">(für Auslastung; simuliert werden alle offenen Aufträge)</span></dd>
+      {% if sz.beschreibung %}<dt class="col-sm-4">Fragestellung</dt><dd class="col-sm-8">{{ sz.beschreibung|linebreaksbr }}</dd>{% endif %}
+      <dt class="col-sm-4">Angelegt</dt><dd class="col-sm-8">{{ sz.erstellt_am|date:"d.m.Y H:i" }}{% if sz.erstellt_von %} · {{ sz.erstellt_von.get_full_name|default:sz.erstellt_von.username }}{% endif %}</dd>
+      {% if sz.kopiert_von %}<dt class="col-sm-4">Kopiert von</dt><dd class="col-sm-8"><a href="{% url 'szenarioplanung:detail' sz.kopiert_von_id %}">{{ sz.kopiert_von.nummer }}</a></dd>{% endif %}
+      {% if kopien %}<dt class="col-sm-4">Kopien</dt><dd class="col-sm-8">{% for k in kopien %}<a href="{% url 'szenarioplanung:detail' k.pk %}">{{ k.nummer }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+      {% if sz.abgeschlossen_am %}<dt class="col-sm-4">{{ sz.get_status_display }}</dt><dd class="col-sm-8">{{ sz.abgeschlossen_am|date:"d.m.Y H:i" }}{% if sz.abgeschlossen_von %} · {{ sz.abgeschlossen_von.get_full_name|default:sz.abgeschlossen_von.username }}{% endif %}</dd>{% endif %}
+      {% if sz.entscheidung %}<dt class="col-sm-4">{% if sz.status == "VERWORFEN" %}Grund{% else %}Entscheidung{% endif %}</dt><dd class="col-sm-8">{{ sz.entscheidung|linebreaksbr }}</dd>{% endif %}
+      {% if sz.entscheidungslauf %}<dt class="col-sm-4">Entscheidungsgrundlage</dt><dd class="col-sm-8"><a href="{% url 'szenarioplanung:lauf' sz.entscheidungslauf_id %}">Lauf vom {{ sz.entscheidungslauf.zeitpunkt|date:"d.m.Y H:i" }}</a></dd>{% endif %}
+    </dl>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">Simulation</h2>
+    {% if letzter %}
+      <p class="small mb-2">Letzter Lauf {{ letzter.zeitpunkt|date:"d.m.Y H:i" }}{% if not aktuell %} – <span class="text-warning fw-semibold">Annahmen seitdem geändert</span>{% endif %}</p>
+      <ul class="small mb-2 list-unstyled">
+        <li>{{ letzter.auftraege }} Aufträge simuliert</li>
+        <li><span class="{% if letzter.verschoben %}text-danger{% endif %}">{{ letzter.verschoben }} später</span>, <span class="{% if letzter.frueher %}text-success{% endif %}">{{ letzter.frueher }} früher</span> fertig</li>
+        <li><span class="{% if letzter.neu_gefaehrdet %}text-danger fw-semibold{% endif %}">{{ letzter.neu_gefaehrdet }} Endtermine neu gefährdet</span>, {{ letzter.entlastet }} nicht mehr gefährdet</li>
+      </ul>
+      <a class="btn btn-sm btn-outline-primary mb-2" href="{% url 'szenarioplanung:lauf' letzter.pk %}"><i class="bi bi-bar-chart"></i> Ergebnis ansehen</a>
+    {% else %}<p class="small text-muted">Noch nicht gerechnet.</p>{% endif %}
+    {% if darf_aendern and sz.bearbeitbar %}<form method="post" action="{% url 'szenarioplanung:rechnen' sz.pk %}" class="m-0">{% csrf_token %}<button class="btn btn-sm btn-primary"><i class="bi bi-play-fill"></i> Simulation rechnen</button></form>{% endif %}
+  </div></div></div>
+</div>
+
+<div class="card mb-3"><div class="card-header bg-white d-flex flex-wrap align-items-center gap-2">
+  <span class="fw-semibold">Annahmen</span>
+  {% if darf_aendern and sz.bearbeitbar %}<div class="ms-auto d-flex flex-wrap gap-1">
+    {% for code, text in arten %}<a class="btn btn-sm btn-outline-primary" href="{% url 'szenarioplanung:annahme_neu' sz.pk %}?art={{ code }}"><i class="bi bi-plus-lg"></i> {{ text }}</a>{% endfor %}
+  </div>{% endif %}
+</div><div class="card-body p-0">
+<table class="table table-sm mb-0 tabelle-karten">
+  <thead><tr><th>Art</th><th>Annahme</th><th>Bemerkung</th>{% if darf_aendern and sz.bearbeitbar %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for a in annahmen %}
+    <tr>
+      <td data-label="Art">{{ a.get_art_display }}</td>
+      <td data-label="Annahme">{{ a.text }}</td>
+      <td data-label="Bemerkung" class="small">{{ a.bemerkung }}</td>
+      {% if darf_aendern and sz.bearbeitbar %}<td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'szenarioplanung:annahme_bearbeiten' sz.pk a.pk %}" title="Bearbeiten"><i class="bi bi-pencil"></i><span class="visually-hidden">Bearbeiten</span></a>
+        <form method="post" action="{% url 'szenarioplanung:annahme_entfernen' sz.pk a.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" title="Entfernen"><i class="bi bi-x-lg"></i><span class="visually-hidden">Entfernen</span></button></form>
+      </td>{% endif %}
+    </tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">Keine Annahmen – ein Lauf ohne Annahmen zeigt nur die Basis.</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+
+{% if darf_freigeben %}
+<div class="card mb-3"><div class="card-header bg-white fw-semibold">Entscheidung</div><div class="card-body">
+  {% if sz.status == "ENTWURF" %}
+  <form method="post" action="{% url 'szenarioplanung:status' sz.pk %}">{% csrf_token %}
+    <label class="form-label small mb-1" for="id_text">Entscheidung / Ergebnis bzw. Grund fürs Verwerfen</label>
+    <textarea name="text" id="id_text" rows="2" class="form-control form-control-sm mb-2"></textarea>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-sm btn-success" name="aktion" value="abschliessen"{% if not aktuell %} disabled title="Erst mit den aktuellen Annahmen rechnen"{% endif %}><i class="bi bi-check2-circle"></i> Abschließen (aktueller Lauf als Grundlage)</button>
+      <button class="btn btn-sm btn-outline-dark" name="aktion" value="verwerfen"><i class="bi bi-archive"></i> Verwerfen</button>
+    </div>
+    <div class="form-text">Abgeschlossene Szenarien sind unveränderlich. Beschlossene Maßnahmen (z. B. Zusatzschicht, Umplanung) werden in den Fachmodulen umgesetzt – die Szenarioplanung überträgt nichts.</div>
+  </form>
+  {% elif sz.status == "VERWORFEN" %}
+  <form method="post" action="{% url 'szenarioplanung:status' sz.pk %}" class="m-0">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" name="aktion" value="oeffnen"><i class="bi bi-arrow-counterclockwise"></i> Wieder öffnen</button></form>
+  {% else %}<p class="small text-muted mb-0">Abgeschlossen und unveränderlich – zum Weiterarbeiten kopieren.</p>{% endif %}
+</div></div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-header bg-white fw-semibold">Simulationsläufe</div><div class="card-body p-0">
+    <table class="table table-sm mb-0 tabelle-karten"><thead><tr><th>Gerechnet</th><th>Später / früher</th><th>Neu gefährdet</th></tr></thead><tbody>
+    {% for l in laeufe %}<tr>
+      <td data-label="Gerechnet"><a href="{% url 'szenarioplanung:lauf' l.pk %}">{{ l.zeitpunkt|date:"d.m.Y H:i" }}</a>{% if l.pk == sz.entscheidungslauf_id %} <span class="badge text-bg-success">Entscheidung</span>{% endif %}</td>
+      <td data-label="Später / früher">{{ l.verschoben }} / {{ l.frueher }}</td>
+      <td data-label="Neu gefährdet">{{ l.neu_gefaehrdet }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="text-muted">Keine Läufe.</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header bg-white fw-semibold">Protokoll</div><div class="card-body p-0">
+    <table class="table table-sm mb-0 tabelle-karten"><thead><tr><th>Zeitpunkt</th><th>Aktion</th><th>Text</th></tr></thead><tbody>
+    {% for p in protokoll %}<tr>
+      <td data-label="Zeitpunkt" class="small text-nowrap">{{ p.zeitpunkt|date:"d.m.Y H:i" }}</td>
+      <td data-label="Aktion">{{ p.get_aktion_display }}{% if p.benutzer %}<div class="small text-muted">{{ p.benutzer.get_full_name|default:p.benutzer.username }}</div>{% endif %}</td>
+      <td data-label="Text" class="small">{{ p.text }}</td></tr>
+    {% endfor %}
+    </tbody></table></div></div></div>
+</div>
+{% endblock %}

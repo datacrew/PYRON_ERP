@@ -37,6 +37,10 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   # P6 D4: Befunde, Prüfläufe und Datenqualitätsprotokoll – Bearbeitung und Abgleich werden im eigenen
                   # unveränderlichen Protokoll geführt
                   "datenqualitaet.befund", "datenqualitaet.lauf", "datenqualitaet.protokoll",
+                  # P6 D5: Szenarien, Annahmen und Simulationsläufe – Änderungen stehen im eigenen unveränderlichen
+                  # Szenarioprotokoll, Läufe sind per Trigger unveränderlich
+                  "szenarioplanung.szenario", "szenarioplanung.annahme", "szenarioplanung.lauf",
+                  "szenarioplanung.protokoll",
                   # P6 C1: Personaldaten haben ein eigenes unveränderliches Personalprotokoll (Hash-Kette, Entgelt nur
                   # mit Recht „personal_entgelt“ sichtbar) – keine zweite Kopie im allgemein lesbaren Audit-Log
                   "personal.personalprotokoll", "personal.personalakte", "personal.vertragsstand",

@@ -1214,6 +1214,25 @@ aus `erp_pruefen` (Hash-Ketten, Prüfsummen), Nummernkreis-Referenz aus `erp_gru
 - offen/Grenzen: keine automatische Korrektur, keine Prüfung von Archiv-PDFs/DMS-/Lohndateien, Dubletten nur bei
   exakt gleichem Namen, USt-IdNr. nur auf Vorhandensein, keine E-Mail zu neuen Befunden, Trigger nur für PostgreSQL
 
+### P6 / D5 – Szenarioplanung (**umgesetzt** auf Branch `feature/szenarioplanung`, PR #60)
+
+Neue App `apps/szenarioplanung` (Menü **Szenarioplanung**); Details und Entwickleranleitung in
+[Szenarioplanung.md](Szenarioplanung.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 64, Hilfe
+`hilfe/szenarioplanung.md`. Vorhandene Funktionen werden wiederverwendet: Planer und Kalender der Kapazitätsplanung
+(`produktion.planung`, `produktion.kalender`), Kennzahlenbibliothek A1 (Quote, Rundung), Nummernkreise, Event-Bus.
+
+- ✅ Szenarien mit Annahmen Materialverspätung, Zusatzschicht und Maschinenausfall (kombinierbar, geprüft je Art)
+- ✅ Simulationslauf Basis ↔ Szenario über alle offenen Fertigungsaufträge: Verschiebung je Auftrag mit Grund, neu
+  gefährdete/entlastete Endtermine, Auslastung je Arbeitsplatz, Datenhinweise
+- ✅ Klar als Simulation gekennzeichnet (Banner auf jeder Seite); nur lesend gegenüber Fertigung, Einkauf, Lager,
+  Stammdaten und Fibu (Test: nur `SELECT`, Belegungen und Planfelder unverändert)
+- ✅ Statusmodell Entwurf → abgeschlossen (Entscheidung + aktueller Lauf als Grundlage) bzw. verworfen → wieder
+  geöffnet, Kopieren für Varianten, unveränderliche Läufe und Protokoll, Ereignis `szenarioplanung.gerechnet`
+- ✅ 4 neue Pflicht-Trigger (`erp_pruefen`: 119), Nummernkreis `SZENARIO`, Recht `szenarioplanung`
+- offen/Grenzen: nur Vorwärtsplanung in Neuplanungsreihenfolge; Material ohne Unteraufträge/Reservierungen;
+  Zusatzschicht ohne Uhrzeitlage und Personalprüfung; keine Übernahme in produktive Daten (bewusst); keine
+  Kostenbewertung; synchron (max. 2000 offene Aufträge); Trigger nur für PostgreSQL
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.
