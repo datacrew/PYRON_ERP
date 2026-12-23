@@ -98,13 +98,14 @@ def freigabe_verweigert(user, vorschlag):
     """→ Grund, warum ``user`` den Vorschlag nicht freigeben darf, sonst ``None`` (wird bei der Ausführung erneut
     geprüft)."""
     art = aktionen.holen(vorschlag.art)
+    # Vier-Augen zuerst: Der Ersteller erhält den eindeutigen Grund, auch wenn ihm zusätzlich Rechte fehlen.
+    if vier_augen() and vorschlag.erstellt_von_id == getattr(user, "pk", None):
+        return "Vier-Augen-Prinzip: Den eigenen Vorschlag muss eine andere berechtigte Person freigeben."
     if not hat_recht(user, MODUL, "freigeben"):
         return "Kein Recht „freigeben“ im Modul KI-Entwürfe & Aktionen."
     modul, aktion = art.recht_freigeben
     if not hat_recht(user, modul, aktion):
         return f"Für die Freigabe fehlt das Fachrecht „{aktion}“ im Modul „{modul}“."
-    if vier_augen() and vorschlag.erstellt_von_id == getattr(user, "pk", None):
-        return "Vier-Augen-Prinzip: Den eigenen Vorschlag muss eine andere berechtigte Person freigeben."
     return None
 
 
