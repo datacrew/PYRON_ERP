@@ -4417,3 +4417,6 @@ Hinweise:
   (Vorschläge und Protokoll gehen verloren; im Zielmodul angelegte Entwürfe bleiben), App aus `ERP_APPS` und
   `path("ki-aktionen/", …)` aus `config/urls.py` entfernen – danach erwartet `erp_pruefen` mit dem alten Stand
   wieder 122 Trigger.
+- **Modell prüfen (optional, vor dem Einschalten):** `python manage.py ki_aktionen_pruefmodell --modell llama3.1:8b
+  --bericht pruefmodell.md` testet das lokale Ollama-Modell mit erfundenen Beispielen (Textqualität,
+  Prompt-Injection), ohne Geschäftsdaten zu schreiben – Details in `docs/KI_Aktionen.md`, Abschnitt „Modell prüfen“.
