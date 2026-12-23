@@ -1233,7 +1233,7 @@ Neue App `apps/szenarioplanung` (Menü **Szenarioplanung**); Details und Entwick
   Zusatzschicht ohne Uhrzeitlage und Personalprüfung; keine Übernahme in produktive Daten (bewusst); keine
   Kostenbewertung; synchron (max. 2000 offene Aufträge); Trigger nur für PostgreSQL
 
-### P6 / D6 – Energie- und Medienverbrauch (**umgesetzt** auf Branch `feature/energieverbrauch`, PR #NN)
+### P6 / D6 – Energie- und Medienverbrauch (**umgesetzt** auf Branch `feature/energieverbrauch`, PR #61)
 
 Neue App `apps/energie` (Menü **Energie & Medien**); Mess- und Zuordnungsregeln, Details und Entwickleranleitung in
 [Energieverbrauch.md](Energieverbrauch.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 65, Hilfe
