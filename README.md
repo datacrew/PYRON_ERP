@@ -2502,6 +2502,28 @@ produktive Planungsdaten, Ausfallzeiten, Bestellungen und Buchungen werden nie g
 - Entwicklerdoku: [docs/Szenarioplanung.md](docs/Szenarioplanung.md); Hilfe: `hilfe/szenarioplanung.md`;
   Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 64.
 
+### Energie- und Medienverbrauch (P6 / Feature D6, `apps/energie`, Menü **Energie & Medien**)
+
+**Manuelle Erfassung** des Verbrauchs von Strom, Erdgas, Wasser, Druckluft, Wärme und weiteren Medien je
+**Fertigungsauftrag, Arbeitsplatz und/oder Anlage** – nachvollziehbar dokumentiert mit Einheit, Datenquelle,
+Zuordnungsmethode und Zeitraum. **Schätzungen sind immer als solche gekennzeichnet** und tragen ihre Grundlage.
+
+- Drei Erfassungsarten: **Menge** (mobiles Messgerät, Versorgerrechnung, Schätzung), **Zählerablesung** an einer
+  Messstelle (Vorstand aus der letzten Ablesung, Umrechnungsfaktor) und **Berechnung** aus Nennleistung × Laufzeit ×
+  Lastfaktor (gilt immer als Schätzung, Formel wird als Grundlage gespeichert).
+- **Aufteilen auf Fertigungsaufträge** nach Vorgabezeit, Gutmenge (Vorschlag aus den Rückmeldungen am Arbeitsplatz)
+  oder manuell; Aufteilungen verweisen auf ihre Quelle und zählen in Summen nicht doppelt.
+- **Auswertung** je Medium (gemessen/geschätzt, Schätzanteil, Kosten zum optionalen Verrechnungspreis als
+  Richtwert), je Arbeitsplatz, Anlage und Fertigungsauftrag (mit Verbrauch je Gutstück); Hinweis auf mögliche
+  Doppelerfassungen.
+- Erfassungen unveränderlich und nicht löschbar, Korrektur über **Storno mit Grund** und Neuerfassung;
+  unveränderliches Protokoll, Ereignis `energie.erfasst`. Keine Buchungen.
+- Stammdaten **Medien** (feste Einheit) und **Messstellen** (Zähler, optional an Arbeitsplatz/Anlage, externe
+  Kennung für spätere automatische Messwerte).
+- Nummernkreis `ENERGIE` (`EN-JJJJ-NNNNN`); 3 PostgreSQL-Trigger; Recht `energie`.
+- Entwicklerdoku: [docs/Energieverbrauch.md](docs/Energieverbrauch.md); Hilfe: `hilfe/energie.md`;
+  Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 65.
+
 ---
 
 ## Dokumentenmanagement (DMS) mit OCR und Belegerkennung (`apps/dms`, Menü **Dokumente**)
@@ -2787,6 +2809,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - [docs/Benachrichtigungen.md](docs/Benachrichtigungen.md) – Benachrichtigungszentrale: Quellen, Berechtigung, Abgleich und Erledigt-Erkennung, Trigger, Datenschutz, neue Quellen, Grenzen
 - [docs/Datenqualitaet.md](docs/Datenqualitaet.md) – Audit- und Datenqualitäts-Cockpit: Prüfregeln, Abgleich, Bearbeitung, Berechtigung, Trigger, Standardwerte, neue Regeln, Grenzen
 - [docs/Szenarioplanung.md](docs/Szenarioplanung.md) – Szenarioplanung: Simulationsregeln (Basis/Szenario, Materialtermin, Kapazitätsannahmen), Annahmearten, Statusmodell, Trigger, Standardwerte, Rechte, Erweitern, Grenzen
+- [docs/Energieverbrauch.md](docs/Energieverbrauch.md) – Energie- und Medienverbrauch: Mess- und Zuordnungsregeln (Standardwerte), Erfassungsarten, Schätzkennzeichnung, Aufteilung auf Aufträge, Trigger, Rechte, Erweitern (automatische Messwerte), Grenzen
 - [docs/KI.md](docs/KI.md) – KI-Anbieteranbindung und lesender KI-Assistent: Schnittstelle für KI-Funktionen, Datenkategorien, Adapter, Quellenregeln, Sicherheitsregeln
 - [docs/MCP.md](docs/MCP.md) – MCP-Schnittstelle: Endpunkt, Anmeldung, Werkzeuge, Client-Konfiguration, Schutzmaßnahmen
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)

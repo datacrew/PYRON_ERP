@@ -500,6 +500,8 @@ Verbrauch zunächst manuell je Auftrag oder Anlage erfassen; Einheit, Datenquell
 
 **Abnahme:** Erfasste Werte nachvollziehbar; Schätzungen als solche gekennzeichnet.
 
+**Status:** umgesetzt auf Branch `feature/energieverbrauch`, PR #61 (App `apps/energie`, siehe `docs/Energieverbrauch.md`, `docs/ROADMAP.md` und `deploy/INSTALLATION.md` Abschnitt 65).
+
 ---
 
 ## 7. Phase E – Für später vorgemerkt

@@ -2822,3 +2822,85 @@ PostgreSQL-Trigger (Pflicht-Trigger in `erp_pruefen`, insgesamt 119):
 
 Alle vier Tabellen sind vom Audit-Log ausgenommen (eigenes Protokoll). Nummernkreis `SZENARIO` (Präfix `SZ-`,
 jahresbezogen, 4 Stellen). Rechte-Modul `szenarioplanung` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
+
+## Energie- und Medienverbrauch (`apps/energie`, P6 / Feature D6)
+
+Migrationen `energie.0001_initial` (Tabellen), `energie.0002_trigger` (Trigger) und `energie.0003_grunddaten`
+(Nummernkreis und Standardmedien). Mess- und Zuordnungsregeln sowie Standardwerte in
+[Energieverbrauch.md](Energieverbrauch.md).
+
+```mermaid
+erDiagram
+    Medium ||--o{ Messstelle : "messstellen (PROTECT)"
+    Medium ||--o{ Erfassung : "erfassungen (PROTECT)"
+    Messstelle |o--o{ Erfassung : "erfassungen (PROTECT)"
+    Erfassung |o--o{ Erfassung : "quelle / aufteilungen (PROTECT)"
+    Erfassung |o--o{ Protokoll : "protokoll (PROTECT)"
+    Fertigungsauftrag |o--o{ Erfassung : "auftrag (PROTECT)"
+    Arbeitsplatz |o--o{ Erfassung : "arbeitsplatz (PROTECT)"
+    Arbeitsplatz |o--o{ Messstelle : "arbeitsplatz (PROTECT)"
+    Anlage |o--o{ Erfassung : "anlage (PROTECT)"
+    Anlage |o--o{ Messstelle : "anlage (PROTECT)"
+    User |o--o{ Erfassung : "erfasst_von / storniert_von (SET_NULL)"
+    User |o--o{ Protokoll : "benutzer (SET_NULL)"
+    Medium {
+        string code "eindeutig; nach erster Erfassung unveränderlich"
+        string bezeichnung
+        string einheit "kWh | MWh | m³ | Nm³ | l | kg | t; nach erster Erfassung unveränderlich"
+        decimal preis_je_einheit "optionaler Richtwert, keine Buchung"
+        int reihenfolge
+        bool aktiv
+    }
+    Messstelle {
+        string code "eindeutig"
+        string bezeichnung
+        string standort
+        string zaehlernummer
+        decimal faktor "> 0; nach erster Ablesung fest"
+        string externe_kennung "für spätere automatische Messwerte"
+        bool aktiv
+    }
+    Erfassung {
+        string nummer "EN-JJJJ-NNNNN, eindeutig"
+        decimal menge "> 0"
+        string einheit "Kopie der Medium-Einheit"
+        date von
+        date bis "Zuordnung zum Auswertungszeitraum"
+        string datenquelle "ZAEHLER | MESSGERAET | RECHNUNG | BERECHNUNG | SCHAETZUNG | AUTOMATISCH (vorgesehen)"
+        string zuordnung "DIREKT | PAUSCHAL | LAUFZEIT | MENGE | MANUELL"
+        bool geschaetzt "Pflicht bei BERECHNUNG/SCHAETZUNG"
+        string schaetzgrundlage "Pflicht bei Schätzung"
+        decimal stand_alt
+        decimal stand_neu
+        json berechnung "Nennleistung, Laufzeit, Lastfaktor"
+        decimal basiswert "Schlüsselwert der Aufteilung"
+        string status "GUELTIG | STORNIERT"
+        string storno_grund
+        datetime erfasst_am
+    }
+    Protokoll {
+        datetime zeitpunkt
+        string aktion "ERFASST | AUFGETEILT | STORNIERT | MEDIUM | MESSSTELLE"
+        string bezug
+        string text
+    }
+```
+
+`energie_medium` (Unique `code`, Check `en_medium_preis`), `energie_messstelle` (Unique `code`, Check
+`en_messstelle_faktor`), `energie_erfassung` (Unique `nummer`, Indizes `en_erf_medium_bis`, `en_erf_status_bis`,
+Checks `en_erf_menge_positiv`, `en_erf_zeitraum`, `en_erf_bezug` (mindestens Auftrag, Arbeitsplatz oder Anlage),
+`en_erf_schaetzquelle`, `en_erf_schaetzgrundlage`, `en_erf_aufteilung_quelle` (Aufteilungsmethoden genau dann mit
+Quellerfassung)), `energie_protokoll` (Index `en_prot_zeit`). **Nur lesend gegenüber Fachdaten:**
+Fertigungsaufträge, Rückmeldungen (Aufteilungsvorschlag), Arbeitsplätze und Anlagen werden referenziert bzw. gelesen,
+aber nie geändert; es entstehen keine Buchungen und keine Lagerbewegungen.
+
+PostgreSQL-Trigger (Pflicht-Trigger in `erp_pruefen`, insgesamt 122):
+
+- `en_erfassung_schutz`: kein Löschen; alle erfassten Werte unveränderlich; einzige erlaubte Änderung ist das
+  einmalige Storno (GUELTIG → STORNIERT mit Grund und Zeitpunkt), danach vollständig unveränderlich (bis auf
+  Benutzerverweise mit `SET NULL`).
+- `en_medium_schutz`: Code und Einheit eines Mediums unveränderlich, sobald Erfassungen existieren.
+- `en_protokoll_unveraenderlich`: nur fortschreibbar.
+
+Alle vier Tabellen sind vom Audit-Log ausgenommen (eigenes Protokoll). Nummernkreis `ENERGIE` (Präfix `EN-`,
+jahresbezogen, 5 Stellen). Rechte-Modul `energie` (Zeile in `core_modul` per Modulabgleich bei `migrate`).

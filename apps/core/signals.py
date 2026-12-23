@@ -41,6 +41,9 @@ AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurückse
                   # Szenarioprotokoll, Läufe sind per Trigger unveränderlich
                   "szenarioplanung.szenario", "szenarioplanung.annahme", "szenarioplanung.lauf",
                   "szenarioplanung.protokoll",
+                  # P6 D6: Energieerfassungen sind per Trigger unveränderlich; Erfassen, Aufteilen, Storno und die
+                  # Pflege von Medien/Messstellen stehen im eigenen unveränderlichen Energieprotokoll
+                  "energie.medium", "energie.messstelle", "energie.erfassung", "energie.protokoll",
                   # P6 C1: Personaldaten haben ein eigenes unveränderliches Personalprotokoll (Hash-Kette, Entgelt nur
                   # mit Recht „personal_entgelt“ sichtbar) – keine zweite Kopie im allgemein lesbaren Audit-Log
                   "personal.personalprotokoll", "personal.personalakte", "personal.vertragsstand",

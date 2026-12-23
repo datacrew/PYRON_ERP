@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Energieprotokoll{% endblock %}
+{% block content %}
+{% include "energie/_kopf.html" with ueberschrift="Protokoll Energie & Medien" %}
+<form method="get" class="d-flex gap-2 mb-2"><label class="visually-hidden" for="id_aktion">Aktion</label>
+  <select name="aktion" id="id_aktion" class="form-select form-select-sm w-auto"><option value="">Alle Aktionen</option>{% for code, text in aktionen %}<option value="{{ code }}"{% if code == aktion %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+  <button class="btn btn-sm btn-primary"><i class="bi bi-funnel"></i> Filtern</button></form>
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>Zeitpunkt</th><th>Bezug</th><th>Aktion</th><th>Text</th><th>Benutzer</th></tr></thead>
+  <tbody>
+  {% for p in page_obj %}
+    <tr>
+      <td data-label="Zeitpunkt" class="small">{{ p.zeitpunkt|date:"d.m.Y H:i" }}</td>
+      <td data-label="Bezug">{% if p.erfassung_id %}<a href="{% url 'energie:detail' p.erfassung_id %}">{{ p.erfassung.nummer }}</a>{% else %}{{ p.bezug|default:"–" }}{% endif %}</td>
+      <td data-label="Aktion">{{ p.get_aktion_display }}</td>
+      <td data-label="Text" class="small">{{ p.text }}</td>
+      <td data-label="Benutzer">{% if p.benutzer %}{{ p.benutzer.get_full_name|default:p.benutzer.username }}{% else %}–{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">Keine Einträge.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

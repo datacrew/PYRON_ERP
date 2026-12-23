@@ -1233,6 +1233,31 @@ Neue App `apps/szenarioplanung` (Menü **Szenarioplanung**); Details und Entwick
   Zusatzschicht ohne Uhrzeitlage und Personalprüfung; keine Übernahme in produktive Daten (bewusst); keine
   Kostenbewertung; synchron (max. 2000 offene Aufträge); Trigger nur für PostgreSQL
 
+### P6 / D6 – Energie- und Medienverbrauch (**umgesetzt** auf Branch `feature/energieverbrauch`, PR #61)
+
+Neue App `apps/energie` (Menü **Energie & Medien**); Mess- und Zuordnungsregeln, Details und Entwickleranleitung in
+[Energieverbrauch.md](Energieverbrauch.md), Betrieb in `deploy/INSTALLATION.md` Abschnitt 65, Hilfe
+`hilfe/energie.md`. Vorhandene Funktionen werden wiederverwendet: Arbeitsplätze, Anlagen, Fertigungsaufträge und
+Rückmeldungen (nur lesend), Kennzahlenbibliothek A1 (Quote, Rundung), Nummernkreise, Event-Bus.
+
+- ✅ Manuelle Erfassung je Fertigungsauftrag, Arbeitsplatz und/oder Anlage: Menge, Zählerablesung (Messstelle,
+  Vorstand, Faktor), Berechnung aus Nennleistung × Laufzeit × Lastfaktor
+- ✅ Einheit (fest je Medium, in jeder Erfassung gespeichert), Datenquelle und Zuordnungsmethode je Erfassung
+  dokumentiert; Mess- und Zuordnungsregeln als Standardwerte festgelegt und dokumentiert
+- ✅ Schätzungen gekennzeichnet (Pflicht bei Schätzung/Berechnung, Grundlage Pflicht, DB-Constraints) und in Liste,
+  Detail und Auswertung (Schätzanteil) sichtbar
+- ✅ Nachvollziehbar: Erfassungen unveränderlich, Storno mit Grund, unveränderliches Protokoll, Hinweis auf
+  mögliche Doppelerfassungen, Ereignis `energie.erfasst`
+- ✅ Aufteilung auf Fertigungsaufträge nach Vorgabezeit, Gutmenge oder manuell (ohne Doppelzählung); Auswertung je
+  Medium, Arbeitsplatz, Anlage und Auftrag (Verbrauch je Gutstück, Kosten zum Verrechnungspreis als Richtwert)
+- ✅ Automatische Messwerte vorgesehen (Datenquelle `AUTOMATISCH`, `externe_kennung` je Messstelle), noch nicht
+  angebunden
+- ✅ 3 neue Pflicht-Trigger (`erp_pruefen`: 122), Nummernkreis `ENERGIE`, Recht `energie`
+- offen/Grenzen: keine automatische Messwertübernahme (MES/OPC UA, Agenda E1/E2); keine Buchung in Fibu oder
+  Kostenrechnung; Zeitraumzuordnung nur nach Enddatum (keine anteilige Abgrenzung über Monatsgrenzen); keine
+  CO₂-Bilanz; Aufteilungsvorschlag nur über Rückmeldungen am Arbeitsplatz; keine Registry-Kennzahl; Trigger nur für
+  PostgreSQL
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

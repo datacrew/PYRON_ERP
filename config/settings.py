@@ -126,6 +126,7 @@ ERP_APPS = [
     "apps.benachrichtigungen",
     "apps.datenqualitaet",
     "apps.szenarioplanung",
+    "apps.energie",
     "apps.ki",
     "apps.assistent",
     "apps.personal",
@@ -509,6 +510,10 @@ ERP_DQ_WORKER_MINUTEN = max(int(os.environ.get("ERP_DQ_WORKER_MINUTEN") or 10), 
 ERP_SZENARIO_MAX_AUFTRAEGE = max(int(os.environ.get("ERP_SZENARIO_MAX_AUFTRAEGE") or 2000), 1)
 ERP_SZENARIO_MAX_TAGE = max(int(os.environ.get("ERP_SZENARIO_MAX_TAGE") or 366), 1)
 ERP_SZENARIO_MAX_ANNAHMEN = max(int(os.environ.get("ERP_SZENARIO_MAX_ANNAHMEN") or 50), 1)
+# Energie- und Medienverbrauch (P6 D6): längster Verbrauchszeitraum einer Erfassung (Tage) und Höchstzahl
+# Fertigungsaufträge je Aufteilung
+ERP_ENERGIE_MAX_TAGE = max(int(os.environ.get("ERP_ENERGIE_MAX_TAGE") or 366), 1)
+ERP_ENERGIE_MAX_AUFTEILUNG = max(int(os.environ.get("ERP_ENERGIE_MAX_AUFTEILUNG") or 200), 1)
 
 # Zeiterfassungs-Compliance (P4 Feature 11): Mindestgruppengröße anonymisierter Auswertungen, solange keine
 # Betriebsvereinbarung in Kraft ist (die Vereinbarung überschreibt den Wert), und Rückschau des täglichen

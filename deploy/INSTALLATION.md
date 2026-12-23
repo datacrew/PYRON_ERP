@@ -4227,3 +4227,93 @@ Hinweise:
 - **Rückbau:** `migrate szenarioplanung zero` (Szenarien, Läufe und Protokoll gehen verloren; produktive Daten sind
   nicht betroffen), App aus `ERP_APPS` entfernen – danach erwartet `erp_pruefen` mit dem alten Stand wieder 115
   Trigger.
+
+
+## 65. Energie- und Medienverbrauch (P6 / Feature D6)
+
+Die neue App **Energie & Medien** (`apps/energie`, Menü **Energie & Medien**, `/energie/`) erfasst den Verbrauch
+von Strom, Erdgas, Wasser, Druckluft, Wärme und weiteren Medien **manuell je Fertigungsauftrag, Arbeitsplatz oder
+Anlage**. Jede Erfassung dokumentiert **Einheit**, **Datenquelle** (Zählerablesung, mobiles Messgerät,
+Versorgerrechnung, Berechnung aus Nennleistung, Schätzung) und **Zuordnungsmethode** (direkt, pauschal, Aufteilung
+nach Vorgabezeit, Gutmenge oder manuell). **Schätzungen** – Datenquelle *Schätzung* oder *Berechnung* sowie jede
+als geschätzt markierte Messung/Rechnung – sind gekennzeichnet und tragen ihre Grundlage. Erfassungen an Arbeitsplatz
+oder Anlage lassen sich auf Fertigungsaufträge **aufteilen** (Vorschlag aus den Rückmeldungen im Zeitraum); die
+Auswertung zeigt Verbrauch je Medium, Arbeitsplatz, Anlage und Auftrag mit Schätzanteil und Verbrauch je Gutstück.
+Erfassungen sind unveränderlich, Korrekturen laufen über **Storno mit Grund** und Neuerfassung. Es entstehen
+**keine Buchungen**. Automatische Messwerte (MES/OPC UA) sind als spätere Ergänzung vorgesehen (Datenquelle
+*Automatische Messung*, *externe Kennung* je Messstelle), aber noch nicht angebunden. Entwicklerdoku:
+`docs/Energieverbrauch.md`, Anwenderhilfe: `hilfe/energie.md`.
+
+**Migrationen:** `energie.0001_initial` (Tabellen `energie_medium`, `energie_messstelle`, `energie_erfassung`,
+`energie_protokoll`), `energie.0002_trigger` (PostgreSQL-Trigger `en_protokoll_unveraenderlich` – nur
+fortschreibbar –, `en_erfassung_schutz` – kein Löschen, erfasste Werte unveränderlich, einzig erlaubt ist das
+einmalige Storno mit Grund – und `en_medium_schutz` – Code und Einheit eines Mediums nach der ersten Erfassung fest),
+`energie.0003_grunddaten` (Nummernkreis **`ENERGIE`**, Format `EN-JJJJ-NNNNN`, auch in `erp_grunddaten`, sowie die
+Standardmedien Strom kWh, Erdgas m³, Wasser m³, Druckluft Nm³ und Wärme kWh ohne Verrechnungspreis). `erp_pruefen`
+prüft alle drei als Pflicht-Trigger, danach **122 Pflicht-Trigger**. **Keine neuen Pakete**, **kein Zeitplan**,
+**kein Worker nötig**. Neue optionale `.env`-Variablen: `ERP_ENERGIE_MAX_TAGE` (Standard `366`, längster
+Verbrauchszeitraum einer Erfassung) und `ERP_ENERGIE_MAX_AUFTEILUNG` (Standard `200` Aufträge je Aufteilung). Neues
+Ereignis `energie.erfasst` für Webhooks. Das Rechte-Modul **Energie & Medien** (`energie`) legt der Modulabgleich
+beim `migrate` an; `erp_grunddaten` (bzw. `erp_profile`) ergänzt die Profile:
+
+| Profil | Rechte *Energie & Medien* |
+|---|---|
+| Administrator | alle |
+| Leitung, Fertigungsleitung | lesen, anlegen, ändern, löschen |
+| Instandhaltung | lesen, anlegen, ändern |
+| Produktion | lesen, anlegen |
+| Arbeitsvorbereitung, Qualitätsbeauftragter, Buchhaltung | lesen |
+| *Nur Lesen* | lesen |
+| Sachbearbeiter Einkauf, Vertrieb, Lagerist, Terminal, Hallenmonitor, Betriebsrat, übrige Spezialprofile | keine (gezielt vergebbar) |
+
+Bedeutung: *lesen* = Erfassungen, Auswertung, Medien, Messstellen und Protokoll ansehen; *anlegen* = Verbrauch
+erfassen (Menge, Zählerablesung, Berechnung) und auf Fertigungsaufträge aufteilen; *ändern* = Medien und
+Messstellen anlegen und pflegen; *löschen* = Erfassungen **stornieren** (mit Grund, nie physisch löschen);
+*freigeben* = nicht verwendet.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # energie 0001–0003
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten   # Profilrechte, Nummernkreis
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen --ohne-pdf   # erwartet „Trigger: 122/122"
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build                # migrate läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen --ohne-pdf
+```
+
+### Einrichtung nach dem Update
+
+1. Bestehende, selbst angelegte Gruppen erhalten das Recht nicht automatisch – unter *Verwaltung → Benutzer &
+   Rechte* das Modul *Energie & Medien* ergänzen (Erfasser: lesen, anlegen; Verantwortliche zusätzlich ändern und
+   löschen). Standardprofile lassen sich mit `erp_profile --zuruecksetzen` auf den Auslieferungsstand bringen –
+   Achtung: setzt **alle** Standardprofile zurück.
+2. **Mess- und Zuordnungsregeln festlegen** (Abhängigkeit laut Agenda): Die ausgelieferten Standardwerte sind in
+   `docs/Energieverbrauch.md` Abschnitt „Mess- und Zuordnungsregeln“ beschrieben (Zeitraumzuordnung nach Ende
+   „bis“, Schätzkennzeichnung, Aufteilung nach Vorgabezeit/Gutmenge). Betriebliche Abweichungen (z. B. welche
+   Zähler monatlich abgelesen werden, wer Verrechnungspreise pflegt) als Arbeitsanweisung festhalten.
+3. Unter *Energie & Medien → Medien* Medien prüfen, nicht benötigte deaktivieren, optional **Verrechnungspreise**
+   (Richtwert für die Kostenbewertung) eintragen; unter *Messstellen* die Zähler mit Zählernummer, Bezug
+   (Arbeitsplatz/Anlage) und **Umrechnungsfaktor** anlegen (z. B. Wandlerfaktor; Gas in kWh: Brennwert ×
+   Zustandszahl). Medium und Faktor sind nach der ersten Ablesung fest – bei Zählertausch neue Messstelle anlegen.
+4. Erste Ablesung je Messstelle mit **altem und neuem Stand** erfassen; danach übernimmt das ERP den Vorstand.
+
+Hinweise:
+
+- **Datenschutz:** Erfassungen enthalten keine Personendaten außer dem erfassenden bzw. stornierenden Benutzer.
+  Verbräuche werden nur je Auftrag, Arbeitsplatz und Anlage ausgewertet, nicht je Person; Terminal und Betriebsrat
+  erhalten keinen Zugriff.
+- **Audit-Log:** Medien, Messstellen, Erfassungen und Protokoll sind vom allgemeinen Audit-Log ausgenommen – alle
+  Vorgänge stehen im eigenen, per Trigger unveränderlichen Energieprotokoll.
+- **Grenzen:** keine automatische Messwertübernahme (vorgesehen über Datenquelle *Automatische Messung* und
+  *externe Kennung*); keine Buchung in Fibu/Kostenrechnung und keine Übernahme in die Nachkalkulation; keine
+  zeitanteilige Aufteilung von Zeiträumen über Monatsgrenzen (Zuordnung nach Ende „bis“); keine Kennzahl in der
+  Kennzahlenbibliothek (Erweiterung in der Entwicklerdoku beschrieben); Trigger nur für PostgreSQL.
+- **Rückbau:** `migrate energie zero` (Erfassungen, Messstellen und Protokoll gehen verloren; Fertigung, Stammdaten
+  und Anlagen sind nicht betroffen), App aus `ERP_APPS` und `path("energie/", …)` aus `config/urls.py` entfernen –
+  danach erwartet `erp_pruefen` mit dem alten Stand wieder 119 Trigger.

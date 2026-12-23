@@ -134,6 +134,8 @@ WEITERE_LISTEN = [
     "/datenqualitaet/", "/datenqualitaet/?status=alle", "/datenqualitaet/?status=BEHOBEN", "/datenqualitaet/regeln/",
     "/datenqualitaet/laeufe/", "/datenqualitaet/protokoll/",
     "/szenarioplanung/", "/szenarioplanung/?status=alle", "/szenarioplanung/protokoll/",
+    "/energie/", "/energie/?status=alle", "/energie/?schaetzung=ja", "/energie/auswertung/", "/energie/medien/",
+    "/energie/messstellen/", "/energie/protokoll/",
     "/ki/", "/ki/protokoll/", "/ki/protokoll/?status=FEHLER",
     "/personal/", "/personal/unterlagen/", "/personal/fristen/", "/personal/protokoll/", "/personal/teams/",
     "/personal/arbeitszeitmodelle/", "/personal/lohngruppen/",

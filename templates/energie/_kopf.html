@@ -1,0 +1,20 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0"><i class="bi bi-lightning-charge"></i> {{ ueberschrift }}</h1>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'energie:index' %}"><i class="bi bi-list-ul"></i> Erfassungen</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'energie:auswertung' %}"><i class="bi bi-bar-chart"></i> Auswertung</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'energie:medien' %}"><i class="bi bi-droplet-half"></i> Medien</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'energie:messstellen' %}"><i class="bi bi-speedometer"></i> Messstellen</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'energie:protokoll' %}"><i class="bi bi-journal-text"></i> Protokoll</a>
+    {% if darf_anlegen %}
+    <div class="dropdown">
+      <button class="btn btn-sm btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-plus-lg"></i> Erfassen</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{% url 'energie:neu' %}?art=menge">Verbrauch erfassen (Menge)</a></li>
+        <li><a class="dropdown-item" href="{% url 'energie:neu' %}?art=ablesung">Zählerstand ablesen</a></li>
+        <li><a class="dropdown-item" href="{% url 'energie:neu' %}?art=berechnung">Aus Nennleistung berechnen (Schätzung)</a></li>
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
