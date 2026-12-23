@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}KI-Aktionsprotokoll{% endblock %}
+{% block content %}
+{% include "ki_aktionen/_kopf.html" with ueberschrift="KI-Aktionsprotokoll" %}
+<p class="small text-muted mb-2">Unveränderliches, hash-verkettetes Protokoll aller Schritte – auch abgewiesener und
+fehlgeschlagener. Es enthält nur Metadaten und die SHA-256-Prüfsumme des Vorschlagsinhalts.</p>
+{% if befunde is not None %}
+  {% if befunde %}<div class="alert alert-danger small"><strong>Integritätsprüfung: {{ befunde|length }} Befund{{ befunde|length|pluralize:"e" }}</strong><ul class="mb-0">{% for b in befunde|slice:":50" %}<li>{{ b }}</li>{% endfor %}</ul></div>
+  {% else %}<div class="alert alert-success small py-2"><i class="bi bi-shield-check"></i> Integritätsprüfung: Hash-Kette vollständig und unverändert.</div>{% endif %}
+{% endif %}
+<form method="get" class="row g-2 align-items-end mb-2">
+  <div class="col-auto"><label class="form-label small mb-0" for="id_aktion">Aktion</label>
+    <select name="aktion" id="id_aktion" class="form-select form-select-sm"><option value="">Alle Aktionen</option>{% for code, text in aktion_auswahl %}<option value="{{ code }}"{% if code == aktion_filter %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><label class="form-label small mb-0" for="id_q">Suche</label>
+    <input type="search" name="q" id="id_q" value="{{ q }}" class="form-control form-control-sm" placeholder="Nummer, Benutzer, Text"></div>
+  <div class="col-auto"><button class="btn btn-sm btn-primary"><i class="bi bi-funnel"></i> Filtern</button>
+    {% if darf_alle %}<a class="btn btn-sm btn-outline-secondary" href="?pruefen=1"><i class="bi bi-shield-check"></i> Integrität prüfen</a>{% endif %}</div>
+</form>
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>Zeitpunkt</th><th>Vorschlag</th><th>Art</th><th>Aktion</th><th>Text</th><th>Benutzer</th></tr></thead>
+  <tbody>
+  {% for p in page_obj %}
+    <tr>
+      <td data-label="Zeitpunkt" class="small text-nowrap">{{ p.zeitpunkt|date:"d.m.Y H:i:s" }}</td>
+      <td data-label="Vorschlag">{% if p.vorschlag_id %}<a href="{% url 'ki_aktionen:detail' p.vorschlag_id %}">{{ p.vorschlag_nummer }}</a>{% else %}–{% endif %}</td>
+      <td data-label="Art" class="small">{{ p.get_art_display|default:"–" }}</td>
+      <td data-label="Aktion">{{ p.get_aktion_display }}</td>
+      <td data-label="Text" class="small">{{ p.text|default:"–" }}</td>
+      <td data-label="Benutzer">{{ p.benutzer_name }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">Keine Einträge.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

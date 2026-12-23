@@ -4317,3 +4317,106 @@ Hinweise:
 - **Rückbau:** `migrate energie zero` (Erfassungen, Messstellen und Protokoll gehen verloren; Fertigung, Stammdaten
   und Anlagen sind nicht betroffen), App aus `ERP_APPS` und `path("energie/", …)` aus `config/urls.py` entfernen –
   danach erwartet `erp_pruefen` mit dem alten Stand wieder 119 Trigger.
+
+## 66. KI-gestützte Entwürfe und freigabepflichtige Aktionen (P6 / Feature B4)
+
+Die neue App **KI-Entwürfe & Aktionen** (`apps/ki_aktionen`, Menü **KI-Entwürfe & Aktionen**, `/ki-aktionen/`)
+lässt einen unter **KI-Anbindung** (B1) freigegebenen KI-Dienst Vorschläge für wiederkehrende Aufgaben erstellen:
+**E-Mail-Entwurf**, **Zusammenfassung einer Schichtübergabe**, **Schichtbuch-Eintrag** und **vorbereiteter
+Änderungsantrag (ECO)**. Die KI schreibt **nie** selbst ins ERP: Der Ersteller prüft und bearbeitet den Vorschlag
+und reicht ihn ein (Inhalt danach per Prüfsumme eingefroren); eine berechtigte Person sieht vor der Freigabe die
+**vollständigen Auswirkungen** und gibt **ausdrücklich** frei (Bestätigungshäkchen, **Vier-Augen-Prinzip**). Erst
+dann ruft das ERP den bestehenden Fachservice auf – mit den Rechten der freigebenden Person, die dabei erneut geprüft
+werden – und legt im Zielmodul **nur einen Entwurf** an (Schichtbuch-Entwurf ohne Nummer bzw. Änderungsantrag im
+Status *Entwurf*). E-Mail-Entwürfe werden **nie versendet** (nur Text bzw. `mailto:`-Link). Buchungen, Zahlungen,
+Bestellungen, Personalentscheidungen und Löschungen sind ausgeschlossen (feste Allowlist). Eingefügte E-Mails und
+Dokumenttexte gelten als nicht vertrauenswürdig und können keine Rechte erweitern. Jeder Schritt steht im
+hash-verketteten, unveränderlichen **KI-Aktionsprotokoll**. Ist im Workflow-Modul eine aktive Freigabekette für den
+Prozess **„KI-Vorschlag freigeben“** (`ki_aktionen.vorschlag`) angelegt, läuft die Freigabe über diese Kette.
+Entwicklerdoku: `docs/KI_Aktionen.md`, Anwenderhilfe: `hilfe/ki_aktionen.md`.
+
+**Standardmäßig abgeschaltet** (`ERP_KI_AKTIONEN_AKTIV=0`). Voraussetzung für KI-Vorschläge ist außerdem ein
+aktiver, getesteter Anbieter unter *KI-Anbindung* mit den nötigen Datenkategorien (E-Mail: *Dokumente*,
+Schichtbuch: *Produktion*, Änderungsantrag: *Artikel*) und `ERP_KI_AKTIV=1`. Ohne KI-Dienst entsteht ein leerer
+Entwurf zum manuellen Ausfüllen.
+
+**Migrationen:** `ki_aktionen.0001_initial` (Tabellen `ki_aktionen_kivorschlag`, `ki_aktionen_kiaktionsprotokoll`),
+`ki_aktionen.0002_trigger` (PostgreSQL-Trigger `kia_unveraenderlich` – Protokoll nur fortschreibbar – und
+`kia_vorschlag_schutz` – kein Löschen, nur erlaubte Statusübergänge, Inhalt ab Einreichung eingefroren,
+abgeschlossene Vorschläge unveränderlich), `ki_aktionen.0003_grunddaten` (Nummernkreis **`KIVORSCHLAG`**, Format
+`KV-JJJJ-NNNNN`, auch in `erp_grunddaten`). `erp_pruefen` prüft beide Trigger als Pflicht-Trigger, danach
+**124 Pflicht-Trigger**, und meldet zusätzlich „Hash-Kette KI-Aktionsprotokoll: N geprüft, M Fehler“. **Keine
+neuen Pakete**, **kein Zeitplan**, **kein Worker nötig**. Neue optionale `.env`-Variablen:
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `ERP_KI_AKTIONEN_AKTIV` | `0` | Modul einschalten (`1`); aus = keine neuen Vorschläge und keine Freigaben, Bestand bleibt lesbar |
+| `ERP_KI_AKTIONEN_VIER_AUGEN` | `1` | Ersteller darf den eigenen Vorschlag nicht freigeben |
+| `ERP_KI_AKTIONEN_LIMIT_STUNDE` | `20` | Vorschläge je Benutzer und Stunde |
+| `ERP_KI_AKTIONEN_LIMIT_TAG` | `100` | Vorschläge je Benutzer und Tag |
+| `ERP_KI_AKTIONEN_MAX_EINGABE` | `8000` | Höchstlänge der Stichpunkte/eingefügten Texte (Zeichen) |
+
+Neue Ereignisse `ki_aktionen.freigegeben` und `ki_aktionen.ausgefuehrt` für Webhooks. Das Rechte-Modul
+**KI-Entwürfe & Aktionen** (`ki_aktionen`) legt der Modulabgleich beim `migrate` an; `erp_grunddaten` (bzw.
+`erp_profile`) ergänzt die Profile:
+
+| Profil | Rechte *KI-Entwürfe & Aktionen* |
+|---|---|
+| Administrator | alle |
+| Leitung, Fertigungsleitung | lesen, anlegen, freigeben |
+| Produktion, Arbeitsvorbereitung, Qualitätsbeauftragter, Instandhaltung | lesen, anlegen |
+| *Nur Lesen*, Terminal, Hallenmonitor, Betriebsrat, übrige Profile | keine (gezielt vergebbar) |
+
+Bedeutung: *lesen* = Modul öffnen, eigene Vorschläge und eigenes Protokoll sehen; *anlegen* = Vorschläge erzeugen,
+bearbeiten, einreichen und verwerfen (zusätzlich Leserechte auf die Bezugsdaten, z. B. Schichtbuch, Änderungswesen,
+Stammdaten); *freigeben* = alle Vorschläge sehen, freigeben oder ablehnen – **zusätzlich** ist das Fachrecht im
+Zielmodul nötig (`schichtbuch.anlegen`, `aenderungswesen.anlegen`, für E-Mail-Texte `postfach.anlegen`) –, gesamtes
+Protokoll und Integritätsprüfung; *ändern*, *löschen* = nicht verwendet.
+
+```bash
+# Native Installation
+cd /opt/erp/app && sudo -u erp git pull
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py migrate          # ki_aktionen 0001–0003
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_grunddaten   # Profilrechte, Nummernkreis
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py collectstatic --noinput
+sudo -u erp /opt/erp/venv/bin/python /opt/erp/app/manage.py erp_pruefen --ohne-pdf   # erwartet „Trigger: 124/124“
+sudo systemctl restart erp erp-worker
+
+# Docker Compose
+git pull
+docker compose -f deploy/docker-compose.prod.yml up -d --build                # migrate läuft beim Start
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_grunddaten
+docker compose -f deploy/docker-compose.prod.yml exec app python manage.py erp_pruefen --ohne-pdf
+```
+
+### Einrichtung nach dem Update
+
+1. Bestehende, selbst angelegte Gruppen erhalten das Recht nicht automatisch – unter *Verwaltung → Benutzer &
+   Rechte* das Modul *KI-Entwürfe & Aktionen* ergänzen (Ersteller: lesen, anlegen; Freigebende zusätzlich
+   freigeben). Standardprofile lassen sich mit `erp_profile --zuruecksetzen` auf den Auslieferungsstand bringen –
+   Achtung: setzt **alle** Standardprofile zurück.
+2. Unter *KI-Anbindung* prüfen, welcher Anbieter welche Datenkategorien erhalten darf (personenbezogene Daten nur an
+   lokale Anbieter, siehe Abschnitt 52).
+3. Freigaberegeln festlegen: Vier-Augen-Prinzip beibehalten (Standard). Wer mehrstufige Freigaben, Gruppen oder
+   Fristen braucht, legt unter *Workflows → Freigabeketten* eine Kette für den Prozess **„KI-Vorschlag freigeben“**
+   an.
+4. In `.env` `ERP_KI_AKTIONEN_AKTIV=1` setzen und den Dienst neu starten.
+
+Hinweise:
+
+- **Datenschutz:** An den KI-Dienst gehen nur die Stichpunkte des Erstellers und die von ihm gewählten, für ihn
+  lesbaren Bezugsdaten in den freigegebenen Datenkategorien. Vorschlagsinhalte werden in der Datenbank gespeichert
+  (Nachvollziehbarkeit der Freigabe); das Aktionsprotokoll enthält nur Metadaten und SHA-256-Prüfsummen. Hinweis an
+  Ersteller: keine unnötigen Personendaten in Stichpunkte oder eingefügte E-Mails übernehmen.
+- **Audit-Log:** Das Aktionsprotokoll ist vom allgemeinen Audit-Log ausgenommen (eigene, per Trigger unveränderliche
+  Hash-Kette); die Integrität prüfen `erp_pruefen` und *KI-Entwürfe & Aktionen → Protokoll → Integrität prüfen*.
+- **Grenzen:** vier Vorschlagsarten; kein E-Mail-Versand und kein Postfach-Entwurf; keine Schreibwerkzeuge über
+  MCP; im Zielmodul entstehen nur Entwürfe, deren fachliche Freigabe manuell bleibt; Limit über den Django-Cache;
+  Trigger nur für PostgreSQL.
+- **Rückbau:** `ERP_KI_AKTIONEN_AKTIV=0` genügt zum Abschalten. Vollständig: `migrate ki_aktionen zero`
+  (Vorschläge und Protokoll gehen verloren; im Zielmodul angelegte Entwürfe bleiben), App aus `ERP_APPS` und
+  `path("ki-aktionen/", …)` aus `config/urls.py` entfernen – danach erwartet `erp_pruefen` mit dem alten Stand
+  wieder 122 Trigger.
+- **Modell prüfen (optional, vor dem Einschalten):** `python manage.py ki_aktionen_pruefmodell --modell llama3.1:8b
+  --bericht pruefmodell.md` testet das lokale Ollama-Modell mit erfundenen Beispielen (Textqualität,
+  Prompt-Injection), ohne Geschäftsdaten zu schreiben – Details in `docs/KI_Aktionen.md`, Abschnitt „Modell prüfen“.

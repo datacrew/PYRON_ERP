@@ -2346,6 +2346,27 @@ Bearer-Token je Zugang).
 - Entwicklerdoku: [docs/MCP.md](docs/MCP.md); Hilfe: `hilfe/mcp.md`;
   Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 58.
 
+### KI-Entwürfe & freigabepflichtige Aktionen (P6 / Feature B4, `apps/ki_aktionen`, Menü **KI-Entwürfe & Aktionen**)
+
+Ein freigegebener KI-Dienst (B1) erstellt **Vorschläge** für wiederkehrende Aufgaben – die KI entscheidet nichts und
+schreibt nie selbst ins ERP.
+
+- **Vier Vorschlagsarten (feste Allowlist):** E-Mail-Entwurf (nur Text/`mailto:`, **kein Versand**),
+  Zusammenfassung einer Schichtübergabe und Schichtbuch-Eintrag (jeweils Schichtbuch-**Entwurf**), vorbereiteter
+  Änderungsantrag (ECO im Status **Entwurf**). Buchungen, Zahlungen, Bestellungen, Personalentscheidungen und
+  Löschungen sind ausgeschlossen.
+- **Ablauf:** erzeugen → prüfen/bearbeiten → einreichen (Inhalt per SHA-256 eingefroren) → **ausdrückliche
+  Freigabe** mit Anzeige der vollständigen Auswirkungen, Bestätigungshäkchen und **Vier-Augen-Prinzip** →
+  Ausführung über den bestehenden Fachservice mit erneuter Rechteprüfung; optional über eine Freigabekette im
+  Workflow-Modul (Prozess „KI-Vorschlag freigeben“).
+- **Rechte:** *freigeben* plus Fachrecht im Zielmodul; die KI sieht nur Daten, die der Ersteller lesen darf.
+  Eingefügte E-Mails/Dokumente gelten als nicht vertrauenswürdig und erweitern keine Rechte.
+- Hash-verkettetes, unveränderliches **KI-Aktionsprotokoll** (DB-Trigger, Prüfung in `erp_pruefen`), Limits je
+  Benutzer, Schalter `ERP_KI_AKTIONEN_AKTIV` (Standard aus), Ereignisse `ki_aktionen.freigegeben`/`.ausgefuehrt`.
+- Nummernkreis `KIVORSCHLAG` (`KV-JJJJ-NNNNN`); 2 PostgreSQL-Trigger; Recht `ki_aktionen`; 38 Tests (KI gemockt).
+- Entwicklerdoku: [docs/KI_Aktionen.md](docs/KI_Aktionen.md); Hilfe: `hilfe/ki_aktionen.md`;
+  Betrieb: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 66.
+
 ### Personalstammdaten und Vertragsverläufe (P6 / Feature C1, `apps/personal`, Menü **Personal**)
 
 Personalakten zum Mitarbeiterstamm mit historisiertem Vertragsverlauf – nachvollziehbar zu jedem Stichtag.
@@ -2812,6 +2833,7 @@ Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](de
 - [docs/Energieverbrauch.md](docs/Energieverbrauch.md) – Energie- und Medienverbrauch: Mess- und Zuordnungsregeln (Standardwerte), Erfassungsarten, Schätzkennzeichnung, Aufteilung auf Aufträge, Trigger, Rechte, Erweitern (automatische Messwerte), Grenzen
 - [docs/KI.md](docs/KI.md) – KI-Anbieteranbindung und lesender KI-Assistent: Schnittstelle für KI-Funktionen, Datenkategorien, Adapter, Quellenregeln, Sicherheitsregeln
 - [docs/MCP.md](docs/MCP.md) – MCP-Schnittstelle: Endpunkt, Anmeldung, Werkzeuge, Client-Konfiguration, Schutzmaßnahmen
+- [docs/KI_Aktionen.md](docs/KI_Aktionen.md) – KI-Entwürfe & freigabepflichtige Aktionen: Abnahmekriterien, Vorschlagsarten (Allowlist), Lebenszyklus, Freigabe/Vier-Augen, Trigger und Hash-Kette, Einstellungen, Rechte, Erweitern, Grenzen
 - [deploy/INSTALLATION.md](deploy/INSTALLATION.md) – Installation, Datensicherung, Updates, Betrieb, DMS/OCR (Abschnitt 11), Job-Worker (Abschnitt 17), Lieferantenkatalog (Abschnitt 19)
 
 ## Bekannte Grenzen (Stand Phase 6 + DMS + E-Mail)

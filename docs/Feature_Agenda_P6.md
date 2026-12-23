@@ -261,6 +261,11 @@ durch Benutzer mit *MCP freigeben*; Personal-/Finanzdaten nicht freigebbar; unve
 
 **Abhängigkeit:** B1 und B2 abgeschlossen; Freigabe- und Protokollierungsmechanismus feststehend.
 
+**Status:** umgesetzt auf Branch `feature/ki-aktionen`, PR #62 (App `apps/ki_aktionen`, siehe `docs/KI_Aktionen.md`,
+`docs/ROADMAP.md` und `deploy/INSTALLATION.md` Abschnitt 66). Die KI erstellt nur Vorschläge; erst nach ausdrücklicher
+Freigabe durch eine Person mit Fachrecht im Zielmodul (Vier-Augen-Prinzip, Rechte bei Ausführung erneut geprüft) legt der
+Fachdienst einen Entwurf an. Jede Aktion steht im unveränderlichen, hash-verketteten Aktionsprotokoll.
+
 ---
 
 ## 5. Phase C – Personal und Schichten

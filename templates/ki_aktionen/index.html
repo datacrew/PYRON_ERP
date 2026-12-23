@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}KI-Entwürfe & Aktionen{% endblock %}
+{% block content %}
+{% include "ki_aktionen/_kopf.html" with ueberschrift="KI-Entwürfe & Aktionen" %}
+<p class="small text-muted mb-2">Die KI formuliert nur Entwürfe. Jeder Vorschlag wird vom Menschen geprüft, bearbeitet und
+eingereicht; ausgeführt wird erst nach ausdrücklicher Freigabe durch eine berechtigte Person – über die bestehenden
+Fachfunktionen, die im Zielmodul ausschließlich Entwürfe anlegen. Buchungen, Zahlungen, Bestellungen,
+Personalentscheidungen, Löschungen und Versand sind ausgeschlossen.</p>
+{% if darf_alle and zur_freigabe %}<div class="alert alert-info small py-2"><i class="bi bi-hourglass-split"></i> {{ zur_freigabe }} Vorschlag{{ zur_freigabe|pluralize:"e" }} warte{{ zur_freigabe|pluralize:"t,n" }} auf Ihre Freigabe. <a href="?status=ZUR_FREIGABE">Anzeigen</a></div>{% endif %}
+{% if darf_anlegen %}
+<h2 class="h6 mt-3">Neuen Vorschlag erzeugen</h2>
+<div class="row g-2 mb-3">
+  {% for eintrag in arten %}{% with a=eintrag.art %}
+  <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body p-2 d-flex flex-column">
+    <div class="fw-semibold"><i class="bi {{ a.icon }}"></i> {{ a.name }}</div>
+    <div class="small text-muted flex-grow-1">{{ a.beschreibung }}</div>
+    <div class="small text-muted mt-1">Ziel: {{ a.ziel_name }}</div>
+    {% if eintrag.grund %}<div class="small text-warning-emphasis mt-1"><i class="bi bi-lock"></i> {{ eintrag.grund }}</div>
+    {% elif modul_aktiv %}<a class="btn btn-sm btn-primary mt-2 align-self-start" href="{% url 'ki_aktionen:neu' a.code %}"><i class="bi bi-plus-lg"></i> Erzeugen</a>{% endif %}
+  </div></div></div>
+  {% endwith %}{% endfor %}
+</div>
+{% endif %}
+<form method="get" class="row g-2 align-items-end mb-2">
+  <div class="col-auto"><label class="form-label small mb-0" for="id_status">Status</label>
+    <select name="status" id="id_status" class="form-select form-select-sm"><option value="">Alle</option>{% for code, text in status_auswahl %}<option value="{{ code }}"{% if code == status %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><label class="form-label small mb-0" for="id_art">Art</label>
+    <select name="art" id="id_art" class="form-select form-select-sm"><option value="">Alle</option>{% for code, text in art_auswahl %}<option value="{{ code }}"{% if code == art %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><label class="form-label small mb-0" for="id_q">Suche</label>
+    <input type="search" name="q" id="id_q" value="{{ q }}" class="form-control form-control-sm" placeholder="Nummer, Titel"></div>
+  <div class="col-auto"><button class="btn btn-sm btn-primary"><i class="bi bi-funnel"></i> Filtern</button>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'ki_aktionen:index' %}">Zurücksetzen</a></div>
+</form>
+<table class="table table-sm table-hover tabelle-karten">
+  <thead><tr><th>Nummer</th><th>Art</th><th>Titel</th><th>Status</th><th>KI</th><th>Erstellt</th><th>Entschieden</th></tr></thead>
+  <tbody>
+  {% for v in page_obj %}
+    <tr>
+      <td data-label="Nummer"><a href="{% url 'ki_aktionen:detail' v.pk %}">{{ v.nummer }}</a></td>
+      <td data-label="Art" class="small">{{ v.get_art_display }}</td>
+      <td data-label="Titel">{{ v.titel }}</td>
+      <td data-label="Status">{% include "ki_aktionen/_status.html" %}</td>
+      <td data-label="KI" class="small">{% if v.ki_genutzt %}{{ v.anbieter_name }}{% else %}<span class="text-muted">ohne KI</span>{% endif %}</td>
+      <td data-label="Erstellt" class="small">{{ v.erstellt_am|date:"d.m.Y H:i" }}<br><span class="text-muted">{{ v.erstellt_von.get_full_name|default:v.erstellt_von.username }}</span></td>
+      <td data-label="Entschieden" class="small">{% if v.entschieden_von %}{{ v.entschieden_am|date:"d.m.Y H:i" }}<br><span class="text-muted">{{ v.entschieden_von.get_full_name|default:v.entschieden_von.username }}</span>{% else %}–{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="text-muted">Keine Vorschläge für diese Auswahl.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

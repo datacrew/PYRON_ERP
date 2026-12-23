@@ -294,6 +294,8 @@ def seiten(page, basis):
     # Energie & Medien (D6): Erfassungen, Erfassen, Auswertung, Medien, Messstellen, Protokoll
     liste += ["/energie/", "/energie/neu/", "/energie/neu/?art=ablesung", "/energie/auswertung/", "/energie/medien/",
               "/energie/messstellen/", "/energie/protokoll/"]
+    # KI-Entwürfe & Aktionen (B4): Vorschläge, Protokoll, Erzeugen
+    liste += ["/ki-aktionen/", "/ki-aktionen/protokoll/", "/ki-aktionen/neu/SCHICHTBUCH_EINTRAG/"]
     # KI-Anbindung (B1): Anbieterliste mit Kategorienmatrix, Erfassung, Übermittlungsprotokoll
     liste += ["/ki/", "/ki/anbieter/neu/", "/ki/protokoll/"]
     jahr = date.today().year  # Investitionen werden oft für das Folgejahr geplant

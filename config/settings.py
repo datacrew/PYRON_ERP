@@ -137,6 +137,7 @@ ERP_APPS = [
     "apps.schichtplanung_abwesenheit",
     "apps.lohnvorbereitung",
     "apps.mcp",
+    "apps.ki_aktionen",
 ]
 
 INSTALLED_APPS = [
@@ -400,6 +401,15 @@ ERP_MCP_MAX_GUELTIG_TAGE = int(os.environ.get("ERP_MCP_MAX_GUELTIG_TAGE") or 365
 # = ERP_HTTPS) – wichtig für erlaubte Netze und die Fehlanmelde-Sperre, sonst gilt die IP des Proxys.
 ERP_MCP_PROXY_IP = _env_bool("ERP_MCP_PROXY_IP", ERP_HTTPS)
 ERP_MCP_ORIGINS = [o.strip() for o in os.environ.get("ERP_MCP_ORIGINS", "").split(",") if o.strip()]
+
+# KI-Entwürfe & freigabepflichtige Aktionen (P6 B4, Modul „ki_aktionen"): Die KI erzeugt nur Entwürfe; ausgeführt wird
+# erst nach ausdrücklicher Freigabe durch eine berechtigte Person über die bestehenden Fachservices (legen nur
+# Entwürfe an). Standard aus. ERP_KI_AKTIONEN_VIER_AUGEN: Ersteller darf den eigenen Vorschlag nicht freigeben.
+ERP_KI_AKTIONEN_AKTIV = _env_bool("ERP_KI_AKTIONEN_AKTIV", False)
+ERP_KI_AKTIONEN_VIER_AUGEN = _env_bool("ERP_KI_AKTIONEN_VIER_AUGEN", True)
+ERP_KI_AKTIONEN_LIMIT_STUNDE = int(os.environ.get("ERP_KI_AKTIONEN_LIMIT_STUNDE") or 20)
+ERP_KI_AKTIONEN_LIMIT_TAG = int(os.environ.get("ERP_KI_AKTIONEN_LIMIT_TAG") or 100)
+ERP_KI_AKTIONEN_MAX_EINGABE = int(os.environ.get("ERP_KI_AKTIONEN_MAX_EINGABE") or 8000)
 
 # Hintergrundaufträge (Modul „jobs“): Warteschlange in PostgreSQL, abgearbeitet von „manage.py erp_worker“.
 # Ein laufender Auftrag ohne Lebenszeichen gilt nach ERP_JOBS_VERWAIST_MINUTEN als verwaist und wird erneut

@@ -1,0 +1,1 @@
+<span class="badge {% if v.status == 'ENTWURF' %}text-bg-light border{% elif v.status == 'ZUR_FREIGABE' %}text-bg-info{% elif v.status == 'AUSGEFUEHRT' or v.status == 'FREIGEGEBEN' %}text-bg-success{% elif v.status == 'ABGELEHNT' %}text-bg-danger{% else %}text-bg-secondary{% endif %}">{{ v.get_status_display }}</span>

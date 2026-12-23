@@ -136,6 +136,7 @@ WEITERE_LISTEN = [
     "/szenarioplanung/", "/szenarioplanung/?status=alle", "/szenarioplanung/protokoll/",
     "/energie/", "/energie/?status=alle", "/energie/?schaetzung=ja", "/energie/auswertung/", "/energie/medien/",
     "/energie/messstellen/", "/energie/protokoll/",
+    "/ki-aktionen/", "/ki-aktionen/protokoll/",
     "/ki/", "/ki/protokoll/", "/ki/protokoll/?status=FEHLER",
     "/personal/", "/personal/unterlagen/", "/personal/fristen/", "/personal/protokoll/", "/personal/teams/",
     "/personal/arbeitszeitmodelle/", "/personal/lohngruppen/",
