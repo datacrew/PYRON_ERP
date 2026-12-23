@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Messstellen{% endblock %}
+{% block content %}
+{% include "energie/_kopf.html" with ueberschrift="Messstellen" %}
+<div class="d-flex flex-wrap gap-2 mb-2 align-items-center"><p class="small text-muted mb-0">Zähler bzw. Messpunkte je Medium, optional einem Arbeitsplatz oder einer Anlage zugeordnet. Medium und Faktor sind nach der ersten Erfassung fest.</p>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'energie:messstellen' %}{% if not alle %}?alle=1{% endif %}">{% if alle %}Nur aktive{% else %}Auch inaktive{% endif %}</a>
+  {% if darf_aendern %}<a class="btn btn-sm btn-primary" href="{% url 'energie:messstelle_neu' %}"><i class="bi bi-plus-lg"></i> Neue Messstelle</a>{% endif %}</div>
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>Code</th><th>Bezeichnung</th><th>Medium</th><th>Bezug</th><th>Zählernummer</th><th class="text-end">Faktor</th><th class="text-end">Erfassungen</th><th></th></tr></thead>
+  <tbody>{% for m in page_obj %}
+    <tr{% if not m.aktiv %} class="text-muted"{% endif %}>
+      <td data-label="Code">{% if darf_aendern %}<a href="{% url 'energie:messstelle_bearbeiten' m.pk %}">{{ m.code }}</a>{% else %}{{ m.code }}{% endif %}</td>
+      <td data-label="Bezeichnung">{{ m.bezeichnung }}{% if m.standort %}<br><span class="small text-muted">{{ m.standort }}</span>{% endif %}</td>
+      <td data-label="Medium">{{ m.medium.bezeichnung }} ({{ m.medium.einheit }})</td>
+      <td data-label="Bezug" class="small">{% if m.arbeitsplatz %}{{ m.arbeitsplatz.code }} {{ m.arbeitsplatz.bezeichnung }}{% endif %}{% if m.anlage %}{% if m.arbeitsplatz %}<br>{% endif %}Anlage {{ m.anlage.inventarnummer }}{% endif %}{% if not m.arbeitsplatz and not m.anlage %}–{% endif %}</td>
+      <td data-label="Zählernummer">{{ m.zaehlernummer|default:"–" }}</td>
+      <td data-label="Faktor" class="text-end">{{ m.faktor|floatformat:"-5g" }}</td>
+      <td data-label="Erfassungen" class="text-end"><a href="{% url 'energie:index' %}?messstelle={{ m.pk }}">{{ m.n_erfassungen }}</a></td>
+      <td class="text-end">{% if darf_anlegen and m.aktiv %}<a class="btn btn-sm btn-outline-primary" href="{% url 'energie:neu' %}?art=ablesung&amp;messstelle={{ m.pk }}"><i class="bi bi-speedometer2"></i> Ablesen</a>{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="8" class="text-muted">Keine Messstellen.{% if darf_aendern %} Für Zählerablesungen zuerst eine Messstelle anlegen.{% endif %}</td></tr>{% endfor %}</tbody>
+</table>
+{% include "generic/_seiten.html" %}
+{% endblock %}

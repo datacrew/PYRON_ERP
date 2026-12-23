@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Medien{% endblock %}
+{% block content %}
+{% include "energie/_kopf.html" with ueberschrift="Medien" %}
+<div class="d-flex mb-2"><p class="small text-muted mb-0">Energie- bzw. Medienarten mit fester Einheit. Code und Einheit sind nach der ersten Erfassung unveränderlich; nicht mehr benötigte Medien deaktivieren.</p>
+{% if darf_aendern %}<a class="btn btn-sm btn-primary ms-auto" href="{% url 'energie:medium_neu' %}"><i class="bi bi-plus-lg"></i> Neues Medium</a>{% endif %}</div>
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>Code</th><th>Bezeichnung</th><th>Einheit</th><th class="text-end">Verrechnungspreis</th><th class="text-end">Messstellen</th><th class="text-end">Erfassungen</th><th>Aktiv</th></tr></thead>
+  <tbody>{% for m in medien %}
+    <tr{% if not m.aktiv %} class="text-muted"{% endif %}>
+      <td data-label="Code">{% if darf_aendern %}<a href="{% url 'energie:medium_bearbeiten' m.pk %}">{{ m.code }}</a>{% else %}{{ m.code }}{% endif %}</td>
+      <td data-label="Bezeichnung">{{ m.bezeichnung }}{% if m.beschreibung %}<br><span class="small text-muted">{{ m.beschreibung }}</span>{% endif %}</td>
+      <td data-label="Einheit">{{ m.einheit }}</td>
+      <td data-label="Verrechnungspreis" class="text-end">{% if m.preis_je_einheit is not None %}{{ m.preis_je_einheit|floatformat:"-5g" }} €/{{ m.einheit }}{% else %}–{% endif %}</td>
+      <td data-label="Messstellen" class="text-end">{{ m.n_messstellen }}</td>
+      <td data-label="Erfassungen" class="text-end"><a href="{% url 'energie:index' %}?medium={{ m.pk }}">{{ m.n_erfassungen }}</a></td>
+      <td data-label="Aktiv">{{ m.aktiv|yesno:"ja,nein" }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">Keine Medien angelegt.</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

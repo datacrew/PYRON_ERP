@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Aufteilen {{ erf.nummer }}{% endblock %}
+{% block content %}
+{% include "energie/_kopf.html" with ueberschrift="Aufteilen: "|add:erf.nummer %}
+<p class="small">Erfassung <a href="{% url 'energie:detail' erf.pk %}">{{ erf.nummer }}</a>: {{ erf.menge|floatformat:"-4g" }} {{ erf.einheit }} {{ erf.medium.bezeichnung }}, {{ erf.von|date:"d.m.Y" }} – {{ erf.bis|date:"d.m.Y" }}, {{ erf.bezug_text }}. Noch nicht aufgeteilt: <strong>{{ rest|floatformat:"-4g" }} {{ erf.einheit }}</strong>.</p>
+<div class="alert alert-light border small">
+  <strong>Nach Vorgabezeit</strong> bzw. <strong>nach Gutmenge</strong>: die gesamte Menge wird proportional zum Schlüsselwert verteilt (Rundungsrest an den größten Anteil, Summe stimmt exakt).
+  <strong>Manuell</strong>: der eingetragene Wert ist die Verbrauchsmenge selbst; die Summe darf den Rest nicht übersteigen.
+  Aufteilungen übernehmen Datenquelle und Schätzkennzeichen der Quellerfassung und zählen in Summen nicht doppelt.
+</div>
+<form method="post">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="mb-3" style="max-width:24rem"><label class="form-label small mb-1" for="{{ form.methode.id_for_label }}">{{ form.methode.label }} *</label>{{ form.methode }}</div>
+  {% if vorschlag %}
+  <h2 class="h6">Vorschlag aus Rückmeldungen am Arbeitsplatz im Zeitraum</h2>
+  <p class="small text-muted">Schlüsselwert vorbelegt mit der Vorgabezeit in Stunden (Rüstzeit + Stückzeit × Gutmenge). Für „nach Gutmenge“ die Gutmenge eintragen; Zeilen mit leerem Wert werden ignoriert.</p>
+  <table class="table table-sm tabelle-karten">
+    <thead><tr><th>Fertigungsauftrag</th><th class="text-end">Gutmenge</th><th class="text-end">Vorgabezeit (h)</th><th>Schlüsselwert</th></tr></thead>
+    <tbody>{% for v in vorschlag %}
+      <tr><td data-label="Fertigungsauftrag">{{ v.nummer }} – {{ v.artikel }}<input type="hidden" name="v_auftrag_{{ forloop.counter0 }}" value="{{ v.auftrag_id }}"></td>
+        <td data-label="Gutmenge" class="text-end">{{ v.gut|floatformat:"-3g" }}</td>
+        <td data-label="Vorgabezeit (h)" class="text-end">{{ v.stunden|floatformat:"-2g" }}</td>
+        <td data-label="Schlüsselwert"><input type="text" inputmode="decimal" name="v_wert_{{ forloop.counter0 }}" value="{{ v.stunden|floatformat:"-4" }}" class="form-control form-control-sm" aria-label="Schlüsselwert {{ v.nummer }}"></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="small text-muted">Keine Rückmeldungen am Arbeitsplatz im Zeitraum gefunden – bitte manuell aufteilen.</p>{% endif %}
+  <h2 class="h6">Weitere Aufträge (manuell)</h2>
+  <table class="table table-sm tabelle-karten">
+    <thead><tr><th>Fertigungsauftrag</th><th>Schlüsselwert bzw. Menge</th></tr></thead>
+    <tbody>{% for i in manuell %}
+      <tr><td data-label="Fertigungsauftrag"><select name="m_auftrag_{{ i }}" class="form-select form-select-sm" aria-label="Fertigungsauftrag Zeile {{ forloop.counter }}"><option value="">– bitte wählen –</option>{% for fa in auftraege %}<option value="{{ fa.pk }}">{{ fa.nummer }} – {{ fa.artikel.artikelnummer }}</option>{% endfor %}</select></td>
+        <td data-label="Schlüsselwert bzw. Menge"><input type="text" inputmode="decimal" name="m_wert_{{ i }}" class="form-control form-control-sm" aria-label="Wert Zeile {{ forloop.counter }}"></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary"><i class="bi bi-diagram-3"></i> Aufteilen</button>
+    <a class="btn btn-outline-secondary" href="{% url 'energie:detail' erf.pk %}">Abbrechen</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Energieauswertung{% endblock %}
+{% block content %}
+{% include "energie/_kopf.html" with ueberschrift="Auswertung Energie & Medien" %}
+<form method="get" class="row g-2 align-items-end mb-2">
+  <div class="col-auto"><label class="form-label small mb-0" for="id_von">Von</label><input type="date" name="von" id="id_von" value="{{ von|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+  <div class="col-auto"><label class="form-label small mb-0" for="id_bis">Bis</label><input type="date" name="bis" id="id_bis" value="{{ bis|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+  <div class="col-auto"><label class="form-label small mb-0" for="id_medium">Medium</label>
+    <select name="medium" id="id_medium" class="form-select form-select-sm"><option value="">Alle</option>{% for m in medien %}<option value="{{ m.pk }}"{% if medium and m.pk == medium.pk %} selected{% endif %}>{{ m.bezeichnung }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-primary"><i class="bi bi-funnel"></i> Anzeigen</button></div>
+</form>
+{% if fehler %}<div class="alert alert-warning py-2 small">{{ fehler }}</div>{% endif %}
+<p class="small text-muted">Gültige Erfassungen mit Zeitraumende im gewählten Zeitraum. Die Sichten sind nicht addierbar: eine Erfassung mit Auftrag und Arbeitsplatz erscheint in beiden. Kosten = Menge × Verrechnungspreis des Mediums (Richtwert, keine Buchung).</p>
+
+<h2 class="h6 mt-3">Je Medium</h2>
+<table class="table table-sm tabelle-karten">
+  <thead><tr><th>Medium</th><th class="text-end">Gesamt</th><th class="text-end">gemessen</th><th class="text-end">geschätzt</th><th class="text-end">Schätzanteil</th><th class="text-end">davon auf Aufträge aufgeteilt</th><th class="text-end">Kosten (Richtwert)</th><th class="text-end">Erfassungen</th></tr></thead>
+  <tbody>{% for z in medien %}
+    <tr><td data-label="Medium">{{ z.medium.bezeichnung }}</td>
+      <td data-label="Gesamt" class="text-end text-nowrap">{{ z.gesamt|floatformat:"-3g" }} {{ z.einheit }}</td>
+      <td data-label="gemessen" class="text-end text-nowrap">{{ z.gemessen|floatformat:"-3g" }}</td>
+      <td data-label="geschätzt" class="text-end text-nowrap">{{ z.geschaetzt|floatformat:"-3g" }}</td>
+      <td data-label="Schätzanteil" class="text-end">{% if z.schaetzanteil is not None %}<span class="{% if z.schaetzanteil > 0 %}text-warning fw-semibold{% endif %}">{{ z.schaetzanteil|floatformat:"-1g" }} %</span>{% else %}–{% endif %}</td>
+      <td data-label="aufgeteilt" class="text-end text-nowrap">{{ z.aufgeteilt|floatformat:"-3g" }}</td>
+      <td data-label="Kosten" class="text-end text-nowrap">{% if z.kosten is not None %}{{ z.kosten|floatformat:"2g" }} €{% else %}–{% endif %}</td>
+      <td data-label="Erfassungen" class="text-end">{{ z.anzahl }}</td></tr>
+  {% empty %}<tr><td colspan="8" class="text-muted">Keine Erfassungen im Zeitraum.</td></tr>{% endfor %}</tbody>
+</table>
+
+<div class="row g-3">
+  <div class="col-lg-6"><h2 class="h6">Je Arbeitsplatz</h2>
+  <table class="table table-sm tabelle-karten"><thead><tr><th>Arbeitsplatz</th><th>Medium</th><th class="text-end">Verbrauch</th><th class="text-end">davon geschätzt</th></tr></thead>
+  <tbody>{% for z in arbeitsplaetze %}<tr><td data-label="Arbeitsplatz"><a href="{% url 'energie:index' %}?arbeitsplatz={{ z.arbeitsplatz_id }}">{{ z.arbeitsplatz__code }}</a> {{ z.arbeitsplatz__bezeichnung }}</td><td data-label="Medium">{{ z.medium.bezeichnung }}</td><td data-label="Verbrauch" class="text-end text-nowrap">{{ z.menge|floatformat:"-3g" }} {{ z.medium.einheit }}</td><td data-label="geschätzt" class="text-end">{{ z.geschaetzt|floatformat:"-3g" }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">Keine Daten.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="col-lg-6"><h2 class="h6">Je Anlage</h2>
+  <table class="table table-sm tabelle-karten"><thead><tr><th>Anlage</th><th>Medium</th><th class="text-end">Verbrauch</th><th class="text-end">davon geschätzt</th></tr></thead>
+  <tbody>{% for z in anlagen %}<tr><td data-label="Anlage"><a href="{% url 'energie:index' %}?anlage={{ z.anlage_id }}">{{ z.anlage__inventarnummer }}</a> {{ z.anlage__bezeichnung }}</td><td data-label="Medium">{{ z.medium.bezeichnung }}</td><td data-label="Verbrauch" class="text-end text-nowrap">{{ z.menge|floatformat:"-3g" }} {{ z.medium.einheit }}</td><td data-label="geschätzt" class="text-end">{{ z.geschaetzt|floatformat:"-3g" }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">Keine Daten.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+
+<h2 class="h6 mt-2">Je Fertigungsauftrag (direkt erfasst und aufgeteilt)</h2>
+{% if auftraege_begrenzt %}<p class="small text-warning">Nur die 200 größten Verbräuche angezeigt – Zeitraum oder Medium eingrenzen.</p>{% endif %}
+<table class="table table-sm tabelle-karten"><thead><tr><th>Fertigungsauftrag</th><th>Artikel</th><th>Medium</th><th class="text-end">Verbrauch</th><th class="text-end">davon geschätzt</th><th class="text-end">Gutmenge</th><th class="text-end">je Gutstück</th></tr></thead>
+<tbody>{% for z in auftraege %}<tr><td data-label="Fertigungsauftrag"><a href="{% url 'energie:index' %}?auftrag={{ z.auftrag_id }}">{{ z.auftrag__nummer }}</a></td><td data-label="Artikel">{{ z.auftrag__artikel__artikelnummer }}</td><td data-label="Medium">{{ z.medium.bezeichnung }}</td><td data-label="Verbrauch" class="text-end text-nowrap">{{ z.menge|floatformat:"-3g" }} {{ z.medium.einheit }}</td><td data-label="geschätzt" class="text-end">{{ z.geschaetzt|floatformat:"-3g" }}</td><td data-label="Gutmenge" class="text-end">{{ z.auftrag__gut_menge|floatformat:"-3g" }}</td><td data-label="je Gutstück" class="text-end text-nowrap">{% if z.je_stueck is not None %}{{ z.je_stueck|floatformat:"-4g" }} {{ z.medium.einheit }}{% else %}–{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-muted">Keine auftragsbezogenen Verbräuche im Zeitraum.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

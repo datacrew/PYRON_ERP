@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Erfassung {{ erf.nummer }}{% endblock %}
+{% block content %}
+{% include "energie/_kopf.html" with ueberschrift="Erfassung "|add:erf.nummer %}
+{% if erf.status == "STORNIERT" %}<div class="alert alert-secondary">Storniert am {{ erf.storniert_am|date:"d.m.Y H:i" }}{% if erf.storniert_von %} von {{ erf.storniert_von.get_full_name|default:erf.storniert_von.username }}{% endif %}: {{ erf.storno_grund }}</div>{% endif %}
+{% if ueberschneidungen %}<div class="alert alert-warning small">Mögliche Doppelerfassung – überlappende gültige Erfassungen gleichen Mediums für denselben Bezug:
+  {% for u in ueberschneidungen %}<a href="{% url 'energie:detail' u.pk %}">{{ u.nummer }}</a> ({{ u.von|date:"d.m.Y" }}–{{ u.bis|date:"d.m.Y" }}, {{ u.menge|floatformat:"-3g" }} {{ u.einheit }}){% if not forloop.last %}, {% endif %}{% endfor %}.
+  Zulässig z. B. bei Haupt- und Unterzähler; sonst eine Erfassung stornieren.</div>{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card h-100"><div class="card-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <h2 class="h5 mb-0">{{ erf.menge|floatformat:"-4g" }} {{ erf.einheit }} {{ erf.medium.bezeichnung }}</h2>
+      {% include "energie/_schaetzung.html" with e=erf %}
+      <span class="badge text-bg-light border">{{ erf.get_status_display }}</span>
+    </div>
+    <dl class="row small mb-0">
+      <dt class="col-sm-4">Zeitraum</dt><dd class="col-sm-8">{{ erf.von|date:"d.m.Y" }} – {{ erf.bis|date:"d.m.Y" }}</dd>
+      <dt class="col-sm-4">Bezug</dt><dd class="col-sm-8">
+        {% if erf.auftrag %}Fertigungsauftrag <a href="{% url 'produktion:detail' erf.auftrag_id %}">{{ erf.auftrag.nummer }}</a> ({{ erf.auftrag.artikel.artikelnummer }})<br>{% endif %}
+        {% if erf.arbeitsplatz %}Arbeitsplatz {{ erf.arbeitsplatz.code }} {{ erf.arbeitsplatz.bezeichnung }}<br>{% endif %}
+        {% if erf.anlage %}Anlage {{ erf.anlage.inventarnummer }} {{ erf.anlage.bezeichnung }}{% endif %}</dd>
+      <dt class="col-sm-4">Einheit</dt><dd class="col-sm-8">{{ erf.einheit }}</dd>
+      <dt class="col-sm-4">Datenquelle</dt><dd class="col-sm-8">{{ erf.get_datenquelle_display }}</dd>
+      <dt class="col-sm-4">Zuordnungsmethode</dt><dd class="col-sm-8">{{ erf.get_zuordnung_display }}{% if erf.quelle %} aus <a href="{% url 'energie:detail' erf.quelle_id %}">{{ erf.quelle.nummer }}</a>, Schlüsselwert {{ erf.basiswert|floatformat:"-4g" }}{% endif %}</dd>
+      {% if erf.messstelle %}<dt class="col-sm-4">Messstelle</dt><dd class="col-sm-8">{{ erf.messstelle.code }} {{ erf.messstelle.bezeichnung }}{% if erf.messstelle.zaehlernummer %} (Zähler {{ erf.messstelle.zaehlernummer }}){% endif %}</dd>{% endif %}
+      {% if erf.stand_neu is not None %}<dt class="col-sm-4">Zählerstände</dt><dd class="col-sm-8">{{ erf.stand_alt|floatformat:"-4g" }} → {{ erf.stand_neu|floatformat:"-4g" }}{% if erf.messstelle %} × Faktor {{ erf.messstelle.faktor|floatformat:"-5g" }}{% endif %}</dd>{% endif %}
+      {% if erf.geschaetzt %}<dt class="col-sm-4">Schätzgrundlage</dt><dd class="col-sm-8">{{ erf.schaetzgrundlage }}</dd>{% endif %}
+      {% if erf.bemerkung %}<dt class="col-sm-4">Bemerkung</dt><dd class="col-sm-8">{{ erf.bemerkung }}</dd>{% endif %}
+      <dt class="col-sm-4">Erfasst</dt><dd class="col-sm-8">{{ erf.erfasst_am|date:"d.m.Y H:i" }}{% if erf.erfasst_von %} · {{ erf.erfasst_von.get_full_name|default:erf.erfasst_von.username }}{% endif %}</dd>
+    </dl>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">Aktionen</h2>
+    {% if darf_anlegen and not aufteilbar_grund %}<a class="btn btn-sm btn-primary mb-2" href="{% url 'energie:aufteilen' erf.pk %}"><i class="bi bi-diagram-3"></i> Auf Aufträge aufteilen</a>
+    {% elif aufteilbar_grund and erf.status == "GUELTIG" and not erf.quelle_id and not erf.auftrag_id %}<p class="small text-muted">{{ aufteilbar_grund }}</p>{% endif %}
+    {% if darf_stornieren and erf.status == "GUELTIG" %}
+    <form method="post" action="{% url 'energie:stornieren' erf.pk %}" class="mt-2">{% csrf_token %}
+      <label class="form-label small mb-1" for="id_grund">Stornogrund *</label>
+      <input type="text" name="grund" id="id_grund" class="form-control form-control-sm mb-2" maxlength="300" required>
+      <button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-circle"></i> Stornieren{% if aufteilungen %} (inkl. Aufteilungen){% endif %}</button>
+    </form>{% endif %}
+    <p class="small text-muted mt-2 mb-0">Erfasste Werte sind unveränderlich. Korrektur = Storno mit Grund und Neuerfassung.</p>
+  </div></div></div>
+</div>
+{% if aufteilungen or erf.arbeitsplatz_id or erf.anlage_id %}{% if not erf.quelle_id and not erf.auftrag_id %}
+<div class="card mb-3"><div class="card-header bg-white"><span class="fw-semibold">Aufteilungen auf Fertigungsaufträge</span>
+  <span class="small text-muted ms-2">aufgeteilt {{ aufgeteilt|floatformat:"-4g" }} {{ erf.einheit }}, Rest {{ rest|floatformat:"-4g" }} {{ erf.einheit }}</span></div>
+<div class="card-body p-0"><table class="table table-sm mb-0 tabelle-karten">
+  <thead><tr><th>Nummer</th><th>Fertigungsauftrag</th><th>Methode</th><th class="text-end">Schlüsselwert</th><th class="text-end">Menge</th><th>Status</th></tr></thead>
+  <tbody>{% for a in aufteilungen %}
+    <tr{% if a.status == "STORNIERT" %} class="text-muted text-decoration-line-through"{% endif %}>
+      <td data-label="Nummer"><a href="{% url 'energie:detail' a.pk %}">{{ a.nummer }}</a></td>
+      <td data-label="Fertigungsauftrag">{{ a.auftrag.nummer }}</td>
+      <td data-label="Methode">{{ a.get_zuordnung_display }}</td>
+      <td data-label="Schlüsselwert" class="text-end">{{ a.basiswert|floatformat:"-4g" }}</td>
+      <td data-label="Menge" class="text-end">{{ a.menge|floatformat:"-4g" }} {{ a.einheit }}</td>
+      <td data-label="Status">{{ a.get_status_display }}</td>
+    </tr>{% empty %}<tr><td colspan="6" class="text-muted">Noch nicht aufgeteilt.</td></tr>{% endfor %}</tbody>
+</table></div></div>{% endif %}{% endif %}
+<div class="card"><div class="card-header bg-white fw-semibold">Protokoll</div><div class="card-body p-0">
+<table class="table table-sm mb-0 tabelle-karten"><thead><tr><th>Zeitpunkt</th><th>Aktion</th><th>Text</th><th>Benutzer</th></tr></thead>
+<tbody>{% for p in protokoll %}<tr><td data-label="Zeitpunkt" class="small">{{ p.zeitpunkt|date:"d.m.Y H:i" }}</td><td data-label="Aktion">{{ p.get_aktion_display }}</td><td data-label="Text" class="small">{{ p.text }}</td><td data-label="Benutzer">{% if p.benutzer %}{{ p.benutzer.get_full_name|default:p.benutzer.username }}{% else %}–{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-muted">Keine Einträge{% if erf.quelle_id %} – siehe Quellerfassung{% endif %}.</td></tr>{% endfor %}</tbody></table>
+</div></div>
+{% endblock %}
