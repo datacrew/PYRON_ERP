@@ -65,6 +65,7 @@ urlpatterns = [
     path("ki/", include("apps.ki.urls")),
     path("assistent/", include("apps.assistent.urls")),
     path("mcp/", include("apps.mcp.urls")),
+    path("ki-aktionen/", include("apps.ki_aktionen.urls")),
     path("fibu/sepa/", include("apps.fibu_sepa.urls")),
     path("fibu/", include("apps.fibu.urls")),
     path("vertrieb/", include("apps.vertrieb.urls")),

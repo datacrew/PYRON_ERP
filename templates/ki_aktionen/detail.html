@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}KI-Vorschlag {{ v.nummer }}{% endblock %}
+{% block content %}
+{% include "ki_aktionen/_kopf.html" with ueberschrift="KI-Vorschlag "|add:v.nummer %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h2 class="h5 mb-0"><i class="bi {{ art.icon }}"></i> {{ v.titel }}</h2>
+  {% include "ki_aktionen/_status.html" %}
+  <span class="badge text-bg-light border">{{ art.name }}</span>
+  {% if v.ki_genutzt %}<span class="badge text-bg-light border"><i class="bi bi-cpu"></i> KI-Entwurf ({{ v.anbieter_name }})</span>{% else %}<span class="badge text-bg-light border">ohne KI</span>{% endif %}
+</div>
+{% if v.hinweise %}<div class="alert alert-warning small py-2 mb-2">{% for h in v.hinweise %}<div><i class="bi bi-exclamation-triangle"></i> {{ h }}</div>{% endfor %}</div>{% endif %}
+{% if inhalt_ok is False %}<div class="alert alert-danger small"><i class="bi bi-shield-exclamation"></i> Der Inhalt passt nicht mehr zur bei der Einreichung gespeicherten Prüfsumme – eine Freigabe ist nicht möglich.</div>{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header bg-white fw-semibold">{% if darf_bearbeiten %}Entwurf prüfen und bearbeiten{% else %}Inhalt{% endif %}</div><div class="card-body">
+      {% if darf_bearbeiten %}
+      <form method="post" action="{% url 'ki_aktionen:aktion' v.pk %}">{% csrf_token %}<input type="hidden" name="aktion" value="speichern">
+        {% include "generic/_formfelder.html" %}
+        <button class="btn btn-sm btn-outline-primary mt-3"><i class="bi bi-save"></i> Entwurf speichern</button>
+      </form>
+      {% else %}
+      <dl class="row small mb-0">
+        {% for f, wert in felder %}<dt class="col-sm-3">{{ f.label }}</dt><dd class="col-sm-9" style="white-space: pre-wrap">{{ wert|default:"–" }}</dd>{% endfor %}
+      </dl>
+      {% endif %}
+    </div></div>
+    <div class="card"><div class="card-header bg-white fw-semibold"><i class="bi bi-list-check"></i> Auswirkungen bei Freigabe</div><div class="card-body small">
+      {% if auswirkungen_fehler %}<div class="alert alert-danger py-2 mb-2">{{ auswirkungen_fehler }}</div>{% endif %}
+      <ul class="mb-2">{% for a in auswirkungen %}<li>{{ a }}</li>{% endfor %}</ul>
+      <div class="text-muted">Ziel: {{ art.ziel_name }} · Freigabe erfordert das Recht „freigeben“ hier und „{{ art.recht_freigeben.1 }}“ im Modul „{{ art.recht_freigeben.0 }}“{% if vier_augen %} · Vier-Augen-Prinzip{% endif %}. Die Rechte werden bei der Ausführung erneut geprüft.</div>
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6">Aktionen</h2>
+      {% if v.status == "ENTWURF" and ist_ersteller and modul_aktiv %}
+      <form method="post" action="{% url 'ki_aktionen:aktion' v.pk %}" class="mb-2">{% csrf_token %}
+        <label class="form-label small mb-1" for="id_kommentar_einreichen">Kommentar (optional)</label>
+        <input type="text" name="kommentar" id="id_kommentar_einreichen" class="form-control form-control-sm mb-2" maxlength="500">
+        <button class="btn btn-sm btn-primary" name="aktion" value="einreichen"><i class="bi bi-send-check"></i> Zur Freigabe einreichen</button>
+        <div class="form-text">Zuerst speichern – eingereicht wird der gespeicherte Stand; danach ist der Inhalt eingefroren.</div>
+      </form>
+      {% endif %}
+      {% if v.status == "ZUR_FREIGABE" %}
+        {% if workflow.laeuft %}
+        <p class="small">Die Freigabe läuft im Workflow <a href="{% url 'workflows:vorgang' workflow.laeuft.pk %}">{{ workflow.laeuft.nummer }}</a> – entschieden wird dort (mit den dort definierten Schritten).</p>
+        {% elif freigabe_grund %}
+        <p class="small text-muted"><i class="bi bi-lock"></i> {{ freigabe_grund }}</p>
+        {% elif modul_aktiv and inhalt_ok %}
+        <form method="post" action="{% url 'ki_aktionen:aktion' v.pk %}">{% csrf_token %}
+          <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="bestaetigt" value="1" id="id_bestaetigt">
+            <label class="form-check-label small" for="id_bestaetigt">Ich habe Inhalt und Auswirkungen geprüft und gebe die Ausführung frei.</label></div>
+          <label class="form-label small mb-1" for="id_kommentar_freigabe">Kommentar (bei Ablehnung Pflicht)</label>
+          <input type="text" name="kommentar" id="id_kommentar_freigabe" class="form-control form-control-sm mb-2" maxlength="500">
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-sm btn-success" name="aktion" value="freigeben"><i class="bi bi-check2-circle"></i> {% if art.ausfuehrbar %}Freigeben und ausführen{% else %}Text freigeben{% endif %}</button>
+            <button class="btn btn-sm btn-outline-danger" name="aktion" value="ablehnen"><i class="bi bi-x-circle"></i> Ablehnen</button>
+          </div>
+        </form>
+        {% endif %}
+      {% endif %}
+      {% if ist_ersteller and v.status == "ENTWURF" or ist_ersteller and v.status == "ZUR_FREIGABE" %}
+      <form method="post" action="{% url 'ki_aktionen:aktion' v.pk %}" class="mt-3">{% csrf_token %}
+        <input type="hidden" name="kommentar" value="Vom Ersteller verworfen.">
+        <button class="btn btn-sm btn-outline-secondary" name="aktion" value="verwerfen" onclick="return confirm('Vorschlag verwerfen? Er bleibt protokolliert.');"><i class="bi bi-trash3"></i> Verwerfen</button>
+      </form>
+      {% endif %}
+      {% if v.status == "AUSGEFUEHRT" or v.status == "FREIGEGEBEN" %}
+      <div class="alert alert-success small py-2 mb-2">{{ v.ergebnis_text }}{% if v.ergebnis_url %} <a href="{{ v.ergebnis_url }}">Öffnen</a>{% endif %}</div>
+      {% if mailto %}<a class="btn btn-sm btn-outline-primary" href="{{ mailto }}"><i class="bi bi-envelope-open"></i> Im E-Mail-Programm öffnen</a>
+      <div class="form-text">Es wird nichts automatisch versendet.</div>{% endif %}
+      {% endif %}
+      {% if v.kommentar %}<p class="small mt-2 mb-0"><span class="text-muted">Kommentar:</span> {{ v.kommentar }}</p>{% endif %}
+    </div></div>
+    <div class="card mb-3"><div class="card-body small">
+      <h2 class="h6">Angaben</h2>
+      <dl class="mb-0">
+        <dt>Erstellt</dt><dd>{{ v.erstellt_am|date:"d.m.Y H:i" }} · {{ v.erstellt_von.get_full_name|default:v.erstellt_von.username }}</dd>
+        {% if v.eingereicht_am %}<dt>Eingereicht</dt><dd>{{ v.eingereicht_am|date:"d.m.Y H:i" }}</dd>{% endif %}
+        {% if v.entschieden_von %}<dt>Entschieden</dt><dd>{{ v.entschieden_am|date:"d.m.Y H:i" }} · {{ v.entschieden_von.get_full_name|default:v.entschieden_von.username }}</dd>{% endif %}
+        {% if v.inhalt_sha256 %}<dt>Prüfsumme (SHA-256)</dt><dd class="text-break"><code>{{ v.inhalt_sha256 }}</code></dd>{% endif %}
+        {% if v.eingabe_text %}<dt>Eingabe</dt><dd style="white-space: pre-wrap">{{ v.eingabe_text|truncatechars:1500 }}</dd>{% endif %}
+      </dl>
+    </div></div>
+    {% if workflow.definition or workflow.instanzen %}
+    <div class="card"><div class="card-body small">
+      <h2 class="h6">Freigabe-Workflow</h2>
+      {% if workflow.definition %}<p class="mb-1">Aktive Definition: {{ workflow.definition.name }}</p>{% endif %}
+      {% for i in workflow.instanzen %}<div><a href="{% url 'workflows:vorgang' i.pk %}">{{ i.nummer }}</a> – {{ i.get_status_display }}</div>{% endfor %}
+    </div></div>
+    {% endif %}
+  </div>
+</div>
+<div class="card"><div class="card-header bg-white fw-semibold">Aktionsprotokoll</div><div class="card-body p-0">
+<table class="table table-sm mb-0 tabelle-karten"><thead><tr><th>Zeitpunkt</th><th>Aktion</th><th>Text</th><th>Benutzer</th></tr></thead>
+<tbody>{% for p in protokoll %}<tr><td data-label="Zeitpunkt" class="small">{{ p.zeitpunkt|date:"d.m.Y H:i:s" }}</td><td data-label="Aktion">{{ p.get_aktion_display }}</td><td data-label="Text" class="small">{{ p.text|default:"–" }}</td><td data-label="Benutzer">{{ p.benutzer_name }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-muted">Keine Einträge.</td></tr>{% endfor %}</tbody></table>
+</div></div>
+{% endblock %}

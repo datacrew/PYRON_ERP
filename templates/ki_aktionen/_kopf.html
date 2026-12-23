@@ -1,0 +1,10 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h1 class="h4 mb-0"><i class="bi bi-magic"></i> {{ ueberschrift }}</h1>
+  <span class="badge {% if vier_augen %}text-bg-success{% else %}text-bg-warning{% endif %}">{% if vier_augen %}Vier-Augen-Prinzip aktiv{% else %}Vier-Augen-Prinzip aus{% endif %}</span>
+</div>
+<ul class="nav nav-tabs small mb-3">
+  <li class="nav-item"><a class="nav-link {% if aktiv == 'index' %}active{% endif %}" href="{% url 'ki_aktionen:index' %}">{% if darf_alle %}Vorschläge{% else %}Meine Vorschläge{% endif %}</a></li>
+  <li class="nav-item"><a class="nav-link {% if aktiv == 'protokoll' %}active{% endif %}" href="{% url 'ki_aktionen:protokoll' %}">{% if darf_alle %}Aktionsprotokoll{% else %}Mein Protokoll{% endif %}</a></li>
+</ul>
+{% if not modul_aktiv %}<div class="alert alert-secondary small">Das Modul ist abgeschaltet (<code>ERP_KI_AKTIONEN_AKTIV=0</code>): Vorhandene Vorschläge und das Protokoll bleiben einsehbar; Erzeugen, Bearbeiten, Einreichen und Freigeben sind gesperrt.</div>
+{% elif not ki_eingeschaltet %}<div class="alert alert-warning small">Die KI-Anbindung ist abgeschaltet (<code>ERP_KI_AKTIV=0</code>) – neue Vorschläge entstehen als leere Vorlage zum manuellen Ausfüllen.</div>{% endif %}
