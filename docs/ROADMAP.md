@@ -1281,6 +1281,23 @@ Rückmeldungen (nur lesend), Kennzahlenbibliothek A1 (Quote, Rundung), Nummernkr
   CO₂-Bilanz; Aufteilungsvorschlag nur über Rückmeldungen am Arbeitsplatz; keine Registry-Kennzahl; Trigger nur für
   PostgreSQL
 
+### P6 / C5 – Eigene Lohn- und Gehaltsabrechnung (**Machbarkeitsstudie** auf Branch `feature/c5-machbarkeitsstudie`, PR #63; **nicht umgesetzt**)
+
+Vorbedingung laut `docs/Feature_Agenda_P6.md`, Abschnitt C5. Studie in [C5_Machbarkeitsstudie.md](C5_Machbarkeitsstudie.md);
+reine Dokumentation, kein Code, keine App.
+
+- ✅ Rechts- und Parameterstand 2026/2027 (PAP inkl. BMF-Übergangsregelung ab Januar 2027, SV-Rechengrößen 2027,
+  Mindestlohn, Pfändung, § 3b EStG, U1/U2), Verfahrensmatrix der Steuer-, SV-, Bescheinigungs-, Prüf- und
+  Zahlstellenverfahren, erforderliche Prüfungen/Zertifikate, Regelpflege, Jahreswechsel und Korrekturen
+- ✅ Varianten mit Aufwand (einmalig / jährlich in PT): A Übergabe an bestehendes Lohnsystem 32–56 / 7–15,
+  B geprüftes Drittmodul 82–148 / 17–32, C Simulation 35–64 / 11–23, D eigene Abrechnung 250–460 / 45–90
+- ✅ Empfehlung: **A** (Ausbau von C4: abgestimmtes Zielformat, Quittung/Wiederholschutz, Rückabgleich, ggf.
+  § 3b-Zeitsegmente); B nur nach eigener Freigabe und Ende-zu-Ende-Nachweis; C nur gekennzeichnet ohne produktive
+  Wirkung; D No-Go
+- offen: **Umsetzung jeder Variante nur nach ausdrücklicher Freigabe durch den Owner**; Zielsystem/Format und
+  fachliche Abnahme mit dem Lohnbüro; Rückkanal des Lohnsystems; C4-Nachtfenster 23–6 Uhr vs. § 3b-Fenster ab 20 Uhr;
+  finaler PAP 2027; für B Anbieter, Modulumfang, Vertrag und Lizenzverträglichkeit (AGPL v3, ERiC)
+
 ## Empfohlene nächste Schritte für den Produktivbetrieb
 1. **Eigener Server mit fester PostgreSQL-Datenbank und Backups** (tägliche Sicherung + regelmäßiger
    Wiederherstellungstest); die Demo-Umgebung ist flüchtig.

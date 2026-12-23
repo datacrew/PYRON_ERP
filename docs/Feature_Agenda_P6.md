@@ -429,6 +429,15 @@ Lohnabrechnung.**
 
 **C4 ist keine Vorstufe, die automatisch zu C5 führt.** Die Umsetzung von C5 erfordert eine ausdrückliche Freigabe nach Abschluss der Machbarkeitsstudie.
 
+**Status:** Machbarkeitsstudie liegt als PR #63 vor (Branch `feature/c5-machbarkeitsstudie`,
+[C5_Machbarkeitsstudie.md](C5_Machbarkeitsstudie.md)); nur Dokumentation, kein Code. Empfehlung der Studie:
+**Variante A** – PYRON bereitet Daten auf und übergibt sie an das bestehende Lohnsystem bzw. Lohnbüro (Ausbau von C4
+um abgestimmtes Zielformat, Quittung/Wiederholschutz und Rückabgleich; einmalig 32–56 PT, jährlich 7–15 PT);
+**B** (geprüftes Drittmodul, 82–148 PT) erst nach eigener Freigabe und Ende-zu-Ende-Nachweis je Meldeverfahren;
+**C** nur als gekennzeichnete Simulation ohne produktive Wirkung (35–64 PT); **D** (eigene Abrechnung mit Meldewesen,
+250–460 PT) unter den aktuellen Annahmen No-Go. **Die Umsetzung von C5 – auch von Variante A – erfolgt weiterhin nur
+nach ausdrücklicher Freigabe durch den Owner.**
+
 ---
 
 ## 6. Phase D – Weitere ERP-Erweiterungen
