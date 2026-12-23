@@ -1033,6 +1033,29 @@ Quellen, schreibgeschützte Transaktion) auf.
   kein OAuth 2.1, nur Abfragen über exakte Nummern bzw. feste Filter, nur mit dem Django-Testclient getestet, keine
   Löschfrist fürs Protokoll
 
+### P6 / B4 – KI-gestützte Entwürfe und freigabepflichtige Aktionen (**umgesetzt** auf Branch `feature/ki-aktionen`)
+
+Neue App `apps/ki_aktionen` (Menü **KI-Entwürfe & Aktionen**); Umfang laut `docs/Feature_Agenda_P6.md`, Abschnitt
+B4. Details in [KI_Aktionen.md](KI_Aktionen.md), Datenmodell in [DATENMODELL.md](DATENMODELL.md), Betrieb in
+`deploy/INSTALLATION.md` Abschnitt 66, Hilfe `hilfe/ki_aktionen.md`. Baut auf B1 (Anbieter, Datenkategorien,
+Übermittlungsprotokoll), B2 (Daten als „keine Anweisungen“, Limits je Benutzer) und dem Workflow-Modul
+(Freigabeketten) auf; ausgeführt wird über die Fachservices von Schichtbuch (A3) und Änderungswesen (P5 E7).
+
+- ✅ Vier Vorschlagsarten (E-Mail-Entwurf, Zusammenfassung Schichtübergabe, Schichtbuch-Eintrag, Änderungsantrag)
+  als feste Allowlist; ausgeschlossene Zielmodule (Buchung, Zahlung, Bestellung, Personal, Löschung) werden schon
+  bei der Registrierung abgewiesen
+- ✅ Auswirkungen vor der Ausführung vollständig angezeigt; Ausführung nur mit den eingefrorenen Werten (SHA-256)
+- ✅ Ausdrückliche Freigabe durch eine berechtigte Person (Recht *freigeben* + Fachrecht im Zielmodul, erneute
+  Prüfung bei der Ausführung, Bestätigungshäkchen, Vier-Augen-Prinzip, optional Freigabekette im Workflow-Modul)
+- ✅ Keine Schreiboperation ohne Freigabe; im Zielmodul entstehen nur Entwürfe; E-Mails werden nie versendet
+- ✅ Inhalte aus Dokumenten/E-Mails erweitern keine Rechte (Bezüge wählt der Mensch, KI füllt nur definierte Felder,
+  Prompt-Injection-Schutz, unbekannte Felder/Werte verworfen)
+- ✅ Revisionssicheres, hash-verkettetes Aktionsprotokoll; 2 neue Pflicht-Trigger (`erp_pruefen`: 124), Nummernkreis
+  `KIVORSCHLAG`, Recht `ki_aktionen`, Schalter `ERP_KI_AKTIONEN_AKTIV` (Standard aus); 38 Tests
+- offen/Grenzen: nur vier Arten; kein E-Mail-Versand und kein Postfach-Entwurf; keine Schreibwerkzeuge über MCP;
+  fachliche Freigabe im Zielmodul bleibt manuell; nur gegen gemockte KI getestet; Limit über den Django-Cache;
+  Trigger nur für PostgreSQL
+
 ### P6 / C1 – Personalstammdaten und Vertragsverläufe (**umgesetzt** auf Branch `feature/personalstammdaten`, PR #50)
 
 Neue App `apps/personal` (Menü **Personal**, Mitarbeiterbereich **Meine Personaldaten**); Umfang laut

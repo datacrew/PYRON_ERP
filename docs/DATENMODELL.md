@@ -2100,6 +2100,64 @@ Pflicht-Trigger in `erp_pruefen`, danach 101). Das ORM verhindert zusätzlich `s
 Protokolleinträgen und `delete()` beider Modelle. Das Protokoll ist vom Audit-Log ausgenommen, `token_sha256` im
 Audit-Log maskiert. Kein Nummernkreis. Rechte-Modul `mcp` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
 
+### KI-Entwürfe & freigabepflichtige Aktionen (P6 / Feature B4, `apps/ki_aktionen`)
+
+Details in [KI_Aktionen.md](KI_Aktionen.md). Migrationen `ki_aktionen.0001_initial` (Tabellen),
+`ki_aktionen.0002_trigger` (Trigger) und `ki_aktionen.0003_grunddaten` (Nummernkreis). Fachdaten entstehen
+ausschließlich nach ausdrücklicher Freigabe über die bestehenden Fachservices: `schichtbuch.services.entwurf_anlegen`
+(Schichtbuch-Eintrag als Entwurf) bzw. `aenderungswesen.services.antrag_anlegen` (Änderungsantrag im Entwurf, Feld
+`referenz` = „KI-Vorschlag KV-…“). E-Mail-Entwürfe schreiben nichts außerhalb der eigenen Tabellen.
+
+```mermaid
+erDiagram
+    User ||--o{ KiVorschlag : "erstellt_von / entschieden_von (PROTECT)"
+    KiProtokoll |o--o{ KiVorschlag : "ki_protokoll – B1-Übermittlungsprotokoll (PROTECT)"
+    KiVorschlag |o--o{ KiAktionsProtokoll : "protokoll (PROTECT)"
+    User |o--o{ KiAktionsProtokoll : "benutzer (PROTECT)"
+    KiVorschlag {
+        string nummer "KV-JJJJ-NNNNN, eindeutig"
+        string art "EMAIL_ENTWURF | SCHICHT_ZUSAMMENFASSUNG | SCHICHTBUCH_EINTRAG | AENDERUNGSANTRAG"
+        string status "ENTWURF | ZUR_FREIGABE | FREIGEGEBEN | AUSGEFUEHRT | ABGELEHNT | VERWORFEN"
+        string titel
+        json eingabe "vom Menschen gewählte Bezüge (IDs + Anzeigetexte), unveränderlich"
+        text eingabe_text "Stichpunkte / eingefügter Text, unveränderlich"
+        json vorschlag "Feldwerte laut Allowlist"
+        string inhalt_sha256 "Pflicht ab Einreichung"
+        bool ki_genutzt
+        string anbieter_name
+        json hinweise "verworfene Felder, ungültige Werte, KI-Fehler"
+        datetime erstellt_am
+        datetime geaendert_am
+        datetime eingereicht_am
+        datetime entschieden_am "Pflicht bei FREIGEGEBEN | AUSGEFUEHRT | ABGELEHNT"
+        string kommentar
+        datetime ausgefuehrt_am
+        string ergebnis_text
+        string ergebnis_url "Verweis auf den angelegten Entwurf"
+    }
+    KiAktionsProtokoll {
+        datetime zeitpunkt
+        string vorschlag_nummer "Kopie"
+        string art
+        string aktion "ERZEUGT | BEARBEITET | EINGEREICHT | WORKFLOW | FREIGEGEBEN | AUSGEFUEHRT | FEHLGESCHLAGEN | ABGELEHNT | VERWORFEN | ABGEWIESEN"
+        string benutzer_name "Kopie"
+        string inhalt_sha256
+        string text
+        string vorgaenger_sha256 "Hash-Kette"
+        string eintrag_sha256
+    }
+```
+
+Tabellen `ki_aktionen_kivorschlag` (Unique `nummer`), `ki_aktionen_kiaktionsprotokoll`. PostgreSQL-Trigger
+(Pflicht-Trigger in `erp_pruefen`, danach 124): `kia_unveraenderlich` – Protokoll nur fortschreibbar;
+`kia_vorschlag_schutz` – kein Löschen, nur erlaubte Statusübergänge, Nummer/Art/Ersteller/Eingabe/KI-Metadaten
+unveränderlich, Inhalt ab Einreichung eingefroren, abgeschlossene Vorschläge unveränderlich, Prüfsumme bzw.
+Entscheider je Status Pflicht. Das ORM verhindert zusätzlich `delete()` beider Modelle und `save()` auf vorhandenen
+Protokolleinträgen. Das Aktionsprotokoll ist vom Audit-Log ausgenommen (eigene Hash-Kette, geprüft von
+`erp_pruefen`). Nummernkreis `KIVORSCHLAG` (Präfix `KV-`, jahresbezogen, 5 Stellen). Rechte-Modul `ki_aktionen`
+(Zeile in `core_modul` per Modulabgleich bei `migrate`). Optionaler Freigabe-Workflow über `workflows` (Prozess
+`ki_aktionen.vorschlag`, Instanz verweist generisch auf den Vorschlag).
+
 ### Personalstammdaten und Vertragsverläufe (P6 / Feature C1, `apps/personal`)
 
 Personalakte 1:1 zum Mitarbeiterstamm (`stammdaten_mitarbeiter`, Personalnummer bleibt dort). Der Vertrag ist eine
