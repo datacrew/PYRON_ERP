@@ -162,6 +162,7 @@ class ErzeugenTests(Basis):
         self.assertTrue(v.ki_genutzt)
         self.assertEqual(v.vorschlag["kategorie"], "STOERUNG")
         self.assertEqual(v.vorschlag["titel"], "Hydraulikleck Presse 3")
+        self.assertEqual(v.titel, "Hydraulikleck Presse 3")   # Listentitel aus dem Vorschlag
         self.assertIsNotNone(v.ki_protokoll)
         self.assertEqual(KiProtokoll.objects.filter(pk=v.ki_protokoll_id, zweck=dienste.ZWECK).count(), 1)
         v = dienste.einreichen(v, self.ersteller)

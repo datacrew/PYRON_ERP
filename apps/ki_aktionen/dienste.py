@@ -262,6 +262,8 @@ def erzeugen(user, art_code, *, eingabe, eingabe_text="", titel=""):
             v.anbieter_name = (antwort.anbieter or "")[:100]
             v.ki_protokoll = KiProtokoll.objects.filter(pk=antwort.protokoll_id).first()
     v.hinweise = hinweise
+    if not titel:   # Listentitel aus dem Vorschlag übernehmen (Titel bzw. Betreff), sonst der Name der Art
+        v.titel = str(v.vorschlag.get("titel") or v.vorschlag.get("betreff") or art.name).strip()[:200] or art.name
     try:
         with transaction.atomic():
             v.nummer = naechste_nummer(NK, timezone.localdate())
