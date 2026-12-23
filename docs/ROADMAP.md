@@ -1033,7 +1033,7 @@ Quellen, schreibgeschützte Transaktion) auf.
   kein OAuth 2.1, nur Abfragen über exakte Nummern bzw. feste Filter, nur mit dem Django-Testclient getestet, keine
   Löschfrist fürs Protokoll
 
-### P6 / B4 – KI-gestützte Entwürfe und freigabepflichtige Aktionen (**umgesetzt** auf Branch `feature/ki-aktionen`)
+### P6 / B4 – KI-gestützte Entwürfe und freigabepflichtige Aktionen (**umgesetzt** auf Branch `feature/ki-aktionen`, PR #62)
 
 Neue App `apps/ki_aktionen` (Menü **KI-Entwürfe & Aktionen**); Umfang laut `docs/Feature_Agenda_P6.md`, Abschnitt
 B4. Details in [KI_Aktionen.md](KI_Aktionen.md), Datenmodell in [DATENMODELL.md](DATENMODELL.md), Betrieb in
