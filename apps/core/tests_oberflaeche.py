@@ -366,3 +366,4 @@ class BrowserSchnittstellenTests(TestCase):
         r = self.client.get(reverse("benachrichtigungen:index"))
         self.assertContains(r, "data-erp-hinweise")
         self.assertContains(r, 'aria-pressed="false"')
+        self.assertNotContains(r, "{#")  # mehrzeilige {# #}-Kommentare würden als Text erscheinen

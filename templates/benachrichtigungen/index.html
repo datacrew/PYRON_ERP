@@ -2,14 +2,14 @@
 {% block title %}Benachrichtigungen{% endblock %}
 {% block content %}
 {% include "benachrichtigungen/_kopf.html" with ueberschrift="Benachrichtigungen" %}
-{# UI-Modernisierung (Punkt 4): Desktop-Hinweise nur nach ausdrücklichem Einschalten je Browser (Web Notifications);
-   gezeigt wird nur die Anzahl, nie der Inhalt, und nur wenn das ERP im Hintergrund ist. #}
+{% comment %} UI-Modernisierung (Punkt 4): Desktop-Hinweise nur nach ausdrücklichem Einschalten je Browser (Web Notifications);
+   gezeigt wird nur die Anzahl, nie der Inhalt, und nur wenn das ERP im Hintergrund ist. {% endcomment %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3 small d-print-none">
   <button type="button" class="btn btn-sm btn-outline-secondary" data-erp-hinweise aria-pressed="false"><i class="bi bi-window-stack" aria-hidden="true"></i> <span data-erp-hinweise-text>Desktop-Hinweise ein</span></button>
   <span class="text-body-secondary" data-erp-hinweise-status aria-live="polite"></span>
 </div>
-{# UI-Modernisierung (Punkt 2): Filter, Seitenwechsel und Aktionen laden nur diesen Bereich neu (fetch);
-   ohne JavaScript funktionieren alle Formulare und Links wie bisher. #}
+{% comment %} UI-Modernisierung (Punkt 2): Filter, Seitenwechsel und Aktionen laden nur diesen Bereich neu (fetch);
+   ohne JavaScript funktionieren alle Formulare und Links wie bisher. {% endcomment %}
 <div id="bn-liste" data-erp-ajax-links="#bn-liste">
 <div class="row g-2 mb-3">
   <div class="col-6 col-md-3"><a class="text-decoration-none" href="?status=offen"><div class="card"><div class="card-body py-2"><div class="small text-muted">Offen</div><div class="h5 mb-0">{{ k.offen }}</div></div></div></a></div>
