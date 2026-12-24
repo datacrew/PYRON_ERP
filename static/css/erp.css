@@ -1,0 +1,22 @@
+/* PYRON ERP – zentrales Stylesheet (UI-Modernisierung). Bootstrap 5.3 bleibt die Grundlage. */
+
+/* ---------------------------------------------------------------- Seitennavigation nach Fachbereichen */
+.sidebar { width: 250px; flex-shrink: 0; }
+@media (min-width: 768px) {
+  .sidebar { position: sticky; top: 0; align-self: flex-start; max-height: 100vh; overflow-y: auto; }
+}
+.nav-gruppe-kopf {
+  display: flex; align-items: center; width: 100%; gap: .25rem;
+  background: none; border: 0; border-radius: .4rem; padding: .45rem .75rem;
+  color: #344054; font-weight: 600; font-size: .85rem; text-align: left;
+}
+.nav-gruppe-kopf:hover { background: #f2f4f7; }
+.nav-gruppe-kopf:focus-visible { outline: 2px solid #3538cd; outline-offset: 1px; }
+.nav-gruppe-kopf .nav-anzahl { margin-left: auto; font-weight: 400; font-size: .75rem; color: #98a2b3; }
+.nav-gruppe-kopf .nav-pfeil { transition: transform .15s; font-size: .75rem; margin-left: .35rem; }
+.nav-gruppe-kopf.collapsed .nav-pfeil { transform: rotate(-90deg); }
+.nav-gruppe-aktiv > .nav-gruppe-kopf { color: #3538cd; }
+.nav-gruppe-inhalt .nav-link { padding-left: 1.6rem; }
+@media (prefers-reduced-motion: reduce) {
+  .nav-gruppe-kopf .nav-pfeil, .nav-gruppe-inhalt.collapsing { transition: none; }
+}

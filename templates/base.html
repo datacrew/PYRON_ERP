@@ -12,11 +12,12 @@
   <link rel="manifest" href="{% url 'core:manifest' %}">
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'pwa/favicon-32.png' %}">
   <link rel="apple-touch-icon" href="{% static 'pwa/apple-touch-icon.png' %}">
+  <link href="{% static 'css/erp.css' %}" rel="stylesheet">
   <link href="{% static 'css/erp-mobil.css' %}" rel="stylesheet">
   <style>
     body { background:#f4f6f9; font-size:.92rem; }
     .navbar-brand { font-weight:600; letter-spacing:.02em; }
-    .sidebar { width:230px; min-height:calc(100vh - 56px); background:#fff; border-right:1px solid #e3e6ea; }
+    .sidebar { min-height:calc(100vh - 56px); background:#fff; border-right:1px solid #e3e6ea; }
     .sidebar .nav-link { color:#344054; border-radius:.4rem; padding:.45rem .75rem; }
     .sidebar .nav-link.active, .sidebar .nav-link:hover { background:#eef2ff; color:#3538cd; }
     .kachel { transition:transform .1s, box-shadow .1s; }
@@ -65,21 +66,40 @@
       <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#seitenmenue" aria-label="Schließen"></button></div>
     <form class="d-md-none mb-2 px-1" method="get" action="{% url 'core:suche' %}" role="search">
       <input class="form-control form-control-sm" type="search" name="q" placeholder="Suche …" aria-label="Suche"></form>
-    <nav class="nav flex-column gap-1">
-      <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'core:dashboard' %}"><i class="bi bi-speedometer2 me-2"></i>Übersicht</a>
-      {% for m in erp_module %}
-        <a class="nav-link {% if m.code in request.path or request.resolver_match.namespace == m.code %}active{% endif %}"
-           href="{% if m.url_name %}{% url m.url_name %}{% else %}{% url 'core:platzhalter' m.code %}{% endif %}">
-          <i class="bi {{ m.icon }} me-2"></i>{{ m.name }}</a>
+    <div class="px-1 mb-2">
+      <input class="form-control form-control-sm nav-filter" type="search" id="nav-filter" placeholder="Menü filtern …" aria-label="Menü filtern" aria-controls="seitennavigation" autocomplete="off"></div>
+    <nav class="nav flex-column gap-1 seitennavigation" id="seitennavigation" aria-label="Fachbereiche">
+      <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'core:dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}><i class="bi bi-speedometer2 me-2"></i>Übersicht</a>
+      {% with rm=request.resolver_match %}
+      {% with mein_aktiv=rm.view_name|nav_mein_aktiv %}
+      <div class="nav-gruppe{% if mein_aktiv %} nav-gruppe-aktiv{% endif %}" data-gruppe="mein">
+        <button class="nav-gruppe-kopf{% if not mein_aktiv %} collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#navgr-mein" aria-controls="navgr-mein"
+                aria-expanded="{% if mein_aktiv %}true{% else %}false{% endif %}"><i class="bi bi-person me-2"></i><span>Mein Bereich</span><i class="bi bi-chevron-down nav-pfeil" aria-hidden="true"></i></button>
+        <div class="collapse nav-gruppe-inhalt{% if mein_aktiv %} show{% endif %}" id="navgr-mein">
+          <a class="nav-link {% if rm.view_name == 'jobs:meine' %}active{% endif %}" href="{% url 'jobs:meine' %}"><i class="bi bi-inboxes me-2"></i>Meine Aufträge</a>
+          <a class="nav-link {% if rm.view_name == 'zeiterfassung:meine_zeiten' %}active{% endif %}" href="{% url 'zeiterfassung:meine_zeiten' %}"><i class="bi bi-clock-history me-2"></i>Meine Arbeitszeiten</a>
+          <a class="nav-link {% if rm.view_name == 'personal:meine' %}active{% endif %}" href="{% url 'personal:meine' %}"><i class="bi bi-person-badge me-2"></i>Meine Personaldaten</a>
+          <a class="nav-link {% if rm.view_name == 'qualifikationen:meine' %}active{% endif %}" href="{% url 'qualifikationen:meine' %}"><i class="bi bi-mortarboard me-2"></i>Meine Qualifikationen</a>
+          <a class="nav-link {% if rm.view_name == 'schichtplanung:mein' %}active{% endif %}" href="{% url 'schichtplanung:mein' %}"><i class="bi bi-calendar-week me-2"></i>Mein Dienstplan</a>
+          {% if darf_freigaben %}<a class="nav-link {% if rm.view_name == 'core:freigaben' %}active{% endif %}" href="{% url 'core:freigaben' %}"><i class="bi bi-check2-square me-2"></i>Freigaben</a>{% endif %}
+        </div>
+      </div>
+      {% endwith %}
+      {% for g in nav_gruppen %}
+      <div class="nav-gruppe{% if g.aktiv %} nav-gruppe-aktiv{% endif %}" data-gruppe="{{ g.schluessel }}">
+        <button class="nav-gruppe-kopf{% if not g.aktiv %} collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#navgr-{{ g.schluessel }}"
+                aria-controls="navgr-{{ g.schluessel }}" aria-expanded="{% if g.aktiv %}true{% else %}false{% endif %}"><i class="bi {{ g.icon }} me-2"></i><span>{{ g.titel }}</span><span class="nav-anzahl">{{ g.eintraege|length }}</span><i class="bi bi-chevron-down nav-pfeil" aria-hidden="true"></i></button>
+        <div class="collapse nav-gruppe-inhalt{% if g.aktiv %} show{% endif %}" id="navgr-{{ g.schluessel }}">
+          {% for e in g.eintraege %}<a class="nav-link{% if e.aktiv %} active{% endif %}" href="{{ e.url }}" data-modul="{{ e.code }}"{% if e.aktiv %} aria-current="page"{% endif %}><i class="bi {{ e.icon }} me-2"></i>{{ e.name }}</a>
+          {% endfor %}
+        </div>
+      </div>
       {% endfor %}
-      <a class="nav-link {% if request.resolver_match.namespace == 'jobs' and request.resolver_match.url_name == 'meine' %}active{% endif %}" href="{% url 'jobs:meine' %}"><i class="bi bi-inboxes me-2"></i>Meine Aufträge</a>
-      <a class="nav-link {% if request.resolver_match.view_name == 'zeiterfassung:meine_zeiten' %}active{% endif %}" href="{% url 'zeiterfassung:meine_zeiten' %}"><i class="bi bi-clock-history me-2"></i>Meine Arbeitszeiten</a>
-      <a class="nav-link {% if request.resolver_match.namespace == 'personal' and request.resolver_match.url_name == 'meine' %}active{% endif %}" href="{% url 'personal:meine' %}"><i class="bi bi-person-badge me-2"></i>Meine Personaldaten</a>
-      <a class="nav-link {% if request.resolver_match.view_name == 'qualifikationen:meine' %}active{% endif %}" href="{% url 'qualifikationen:meine' %}"><i class="bi bi-mortarboard me-2"></i>Meine Qualifikationen</a>
-      <a class="nav-link {% if request.resolver_match.view_name == 'schichtplanung:mein' %}active{% endif %}" href="{% url 'schichtplanung:mein' %}"><i class="bi bi-calendar-week me-2"></i>Mein Dienstplan</a>
-      {% if darf_freigaben %}<a class="nav-link {% if request.resolver_match.view_name == 'core:freigaben' %}active{% endif %}" href="{% url 'core:freigaben' %}"><i class="bi bi-check2-square me-2"></i>Freigaben</a>{% endif %}
+      {% endwith %}
+      <hr class="my-2">
       <a class="nav-link {% if request.resolver_match.url_name == 'hilfe' or request.resolver_match.url_name == 'hilfe_artikel' %}active{% endif %}" href="{% url 'core:hilfe' %}"><i class="bi bi-question-circle me-2"></i>Hilfe</a>
-      {% if user.is_staff %}<hr class="my-2"><a class="nav-link" href="{% url 'admin:index' %}"><i class="bi bi-wrench me-2"></i>Django-Admin</a>{% endif %}
+      {% if user.is_staff %}<a class="nav-link" href="{% url 'admin:index' %}"><i class="bi bi-wrench me-2"></i>Django-Admin</a>{% endif %}
+      <p class="nav-leer small text-muted px-2 d-none" id="nav-leer">Kein Menüpunkt gefunden.</p>
     </nav>
   </aside>
   {% endif %}
@@ -123,6 +143,7 @@
 {% endif %}
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{% static 'js/erp-mobil.js' %}" defer></script>
+{% if user.is_authenticated %}<script src="{% static 'js/erp-navigation.js' %}" defer></script>{% endif %}
 {% if user.is_authenticated %}<script src="{% static 'js/erp-scan.js' %}" defer></script>{% endif %}
 {% if user.is_authenticated %}<script>
 (function () {

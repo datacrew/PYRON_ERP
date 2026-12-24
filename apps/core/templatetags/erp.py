@@ -78,3 +78,13 @@ def get_item(mapping, schluessel):
         return mapping.get(schluessel)
     except AttributeError:
         return None
+
+
+# Seitennavigation (UI-Modernisierung, Punkt 1): Gruppe „Mein Bereich" offen, wenn eine ihrer Seiten aktiv ist
+NAV_MEIN_BEREICH = {"jobs:meine", "zeiterfassung:meine_zeiten", "personal:meine", "qualifikationen:meine",
+                    "schichtplanung:mein", "core:freigaben"}
+
+
+@register.filter
+def nav_mein_aktiv(view_name):
+    return view_name in NAV_MEIN_BEREICH
