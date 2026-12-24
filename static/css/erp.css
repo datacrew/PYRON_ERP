@@ -1,7 +1,107 @@
-/* PYRON ERP – zentrales Stylesheet (UI-Modernisierung). Bootstrap 5.3 bleibt die Grundlage. */
+/* PYRON ERP – zentrales Stylesheet (UI-Modernisierung). Bootstrap 5.3 bleibt die Grundlage.
+   Alle Farben, Abstände und Radien laufen über CSS Custom Properties (--erp-*). Eigenes CSS des Betreibers
+   (Verwaltung → Oberfläche) kann sie überschreiben, z. B. :root { --erp-primaer: #0b7a4b; }. */
+
+/* ---------------------------------------------------------------- Gestaltungs-Variablen */
+:root {
+  --erp-primaer: #3538cd;
+  --erp-primaer-hell: #eef2ff;
+  --erp-primaer-dunkel: #2d31a6;
+  --erp-hintergrund: #f4f6f9;
+  --erp-flaeche: #ffffff;
+  --erp-flaeche-gedimmt: #f9fafb;
+  --erp-rand: #e3e6ea;
+  --erp-text: #1d2939;
+  --erp-text-gedimmt: #667085;
+  --erp-kopf-hg: #1d2939;
+  --erp-kopf-text: #ffffff;
+  --erp-radius: .6rem;
+  --erp-radius-klein: .4rem;
+  --erp-schatten: 0 1px 2px rgba(16, 24, 40, .05);
+  --erp-schatten-hoch: 0 .5rem 1rem rgba(16, 24, 40, .08);
+  --erp-schrift: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --erp-schriftgroesse: .92rem;
+  --erp-sidebar-breite: 250px;
+  --erp-erfolg: #12b76a; --erp-warnung: #f79009; --erp-fehler: #f04438; --erp-info: #2e90fa; --erp-neutral: #98a2b3;
+
+  /* Bootstrap-Variablen an die ERP-Variablen koppeln */
+  --bs-body-bg: var(--erp-hintergrund);
+  --bs-body-color: var(--erp-text);
+  --bs-body-font-family: var(--erp-schrift);
+  --bs-border-color: var(--erp-rand);
+  --bs-border-radius: var(--erp-radius-klein);
+  --bs-link-color-rgb: 53, 56, 205;
+  --bs-link-hover-color-rgb: 45, 49, 166;
+  --bs-focus-ring-color: rgba(53, 56, 205, .25);
+}
+
+/* ---------------------------------------------------------------- Grundlayout */
+body { background: var(--erp-hintergrund); color: var(--erp-text); font-family: var(--erp-schrift);
+  font-size: var(--erp-schriftgroesse); -webkit-font-smoothing: antialiased; }
+h1, .h1, h2, .h2, h3, .h3, h4, .h4 { font-weight: 600; letter-spacing: -.01em; }
+.navbar.bg-dark { background: var(--erp-kopf-hg) !important; box-shadow: 0 1px 0 rgba(255,255,255,.06), var(--erp-schatten); }
+.navbar-brand { font-weight: 600; letter-spacing: .02em; color: var(--erp-kopf-text) !important; }
+.sidebar { min-height: calc(100vh - 56px); background: var(--erp-flaeche); border-right: 1px solid var(--erp-rand); }
+.sidebar .nav-link { color: #344054; border-radius: var(--erp-radius-klein); padding: .42rem .75rem; }
+.sidebar .nav-link:hover { background: var(--erp-flaeche-gedimmt); color: var(--erp-primaer); }
+.sidebar .nav-link.active { background: var(--erp-primaer-hell); color: var(--erp-primaer); font-weight: 600; }
+.sidebar .nav-link:focus-visible { outline: 2px solid var(--erp-primaer); outline-offset: 1px; }
+main:focus { outline: none; }
+
+/* Sprunglink für Tastatur und Screenreader */
+.sprunglink { position: absolute; left: .5rem; top: -3rem; z-index: 2000; padding: .5rem .75rem; border-radius: var(--erp-radius-klein);
+  background: var(--erp-flaeche); color: var(--erp-primaer); box-shadow: var(--erp-schatten-hoch); }
+.sprunglink:focus { top: .5rem; }
+
+/* ---------------------------------------------------------------- Karten, Tabellen, Formulare */
+.card { border: 1px solid var(--erp-rand); border-radius: var(--erp-radius); box-shadow: var(--erp-schatten); }
+.card > .card-header:first-child { border-radius: calc(var(--erp-radius) - 1px) calc(var(--erp-radius) - 1px) 0 0; }
+.card-header { background: var(--erp-flaeche-gedimmt); border-bottom-color: var(--erp-rand); font-weight: 600; }
+.kachel { transition: transform .1s, box-shadow .1s; }
+.kachel:hover { transform: translateY(-2px); box-shadow: var(--erp-schatten-hoch); }
+.table { --bs-table-hover-bg: var(--erp-primaer-hell); }
+.table > thead th { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em;
+  color: var(--erp-text-gedimmt); border-bottom-width: 1px; white-space: nowrap; }
+.table-sm td, .table-sm th { vertical-align: middle; }
+.btn { border-radius: var(--erp-radius-klein); font-weight: 500; }
+.btn-primary { --bs-btn-bg: var(--erp-primaer); --bs-btn-border-color: var(--erp-primaer);
+  --bs-btn-hover-bg: var(--erp-primaer-dunkel); --bs-btn-hover-border-color: var(--erp-primaer-dunkel);
+  --bs-btn-active-bg: var(--erp-primaer-dunkel); --bs-btn-active-border-color: var(--erp-primaer-dunkel);
+  --bs-btn-disabled-bg: var(--erp-primaer); --bs-btn-disabled-border-color: var(--erp-primaer); }
+.btn-outline-primary { --bs-btn-color: var(--erp-primaer); --bs-btn-border-color: var(--erp-primaer);
+  --bs-btn-hover-bg: var(--erp-primaer); --bs-btn-hover-border-color: var(--erp-primaer);
+  --bs-btn-active-bg: var(--erp-primaer-dunkel); --bs-btn-active-border-color: var(--erp-primaer-dunkel); }
+.form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--erp-primaer);
+  box-shadow: 0 0 0 .2rem var(--bs-focus-ring-color); }
+.form-check-input:checked { background-color: var(--erp-primaer); border-color: var(--erp-primaer); }
+.page-link { color: var(--erp-primaer); }
+.active > .page-link, .page-link.active { background-color: var(--erp-primaer); border-color: var(--erp-primaer); }
+.alert { border-radius: var(--erp-radius); }
+.badge { font-weight: 600; }
+
+/* Belegstatus */
+.status-ENTWURF { background: var(--erp-neutral); } .status-FREIGEGEBEN { background: var(--erp-info); }
+.status-FESTGESCHRIEBEN { background: var(--erp-erfolg); } .status-STORNIERT { background: var(--erp-fehler); }
+
+/* Kontextuelle Hilfe */
+.hilfepanel { --bs-offcanvas-width: 420px; max-width: 100vw; }
+.hilfe-text h2 { font-size: 1.1rem; margin-top: 1rem; } .hilfe-text h3 { font-size: 1rem; margin-top: .8rem; }
+.hilfe-text h4, .hilfe-text h5 { font-size: .95rem; margin-top: .6rem; }
+.hilfe-text table { display: block; overflow-x: auto; } .hilfe-text pre { white-space: pre-wrap; }
+
+/* ---------------------------------------------------------------- Mobil */
+@media (max-width: 767.98px) {
+  /* Seitenmenü als Offcanvas, breite Tabellen scrollen innerhalb ihres Containers */
+  .sidebar { min-height: auto; }
+  main .table { display: block; overflow-x: auto; white-space: nowrap; }
+  main .d-flex { flex-wrap: wrap; gap: .25rem; }
+  main .d-flex > * { max-width: 100%; } main .btn { white-space: normal; }
+  main pre { white-space: pre-wrap; word-break: break-all; }
+  canvas { max-width: 100%; }
+}
 
 /* ---------------------------------------------------------------- Seitennavigation nach Fachbereichen */
-.sidebar { width: 250px; flex-shrink: 0; }
+.sidebar { width: var(--erp-sidebar-breite); flex-shrink: 0; }
 @media (min-width: 768px) {
   .sidebar { position: sticky; top: 0; align-self: flex-start; max-height: 100vh; overflow-y: auto; }
 }
@@ -10,12 +110,12 @@
   background: none; border: 0; border-radius: .4rem; padding: .45rem .75rem;
   color: #344054; font-weight: 600; font-size: .85rem; text-align: left;
 }
-.nav-gruppe-kopf:hover { background: #f2f4f7; }
-.nav-gruppe-kopf:focus-visible { outline: 2px solid #3538cd; outline-offset: 1px; }
-.nav-gruppe-kopf .nav-anzahl { margin-left: auto; font-weight: 400; font-size: .75rem; color: #98a2b3; }
+.nav-gruppe-kopf:hover { background: var(--erp-flaeche-gedimmt); }
+.nav-gruppe-kopf:focus-visible { outline: 2px solid var(--erp-primaer); outline-offset: 1px; }
+.nav-gruppe-kopf .nav-anzahl { margin-left: auto; font-weight: 400; font-size: .75rem; color: var(--erp-neutral); }
 .nav-gruppe-kopf .nav-pfeil { transition: transform .15s; font-size: .75rem; margin-left: .35rem; }
 .nav-gruppe-kopf.collapsed .nav-pfeil { transform: rotate(-90deg); }
-.nav-gruppe-aktiv > .nav-gruppe-kopf { color: #3538cd; }
+.nav-gruppe-aktiv > .nav-gruppe-kopf { color: var(--erp-primaer); }
 .nav-gruppe-inhalt .nav-link { padding-left: 1.6rem; }
 @media (prefers-reduced-motion: reduce) {
   .nav-gruppe-kopf .nav-pfeil, .nav-gruppe-inhalt.collapsing { transition: none; }

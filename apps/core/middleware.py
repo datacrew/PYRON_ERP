@@ -32,7 +32,8 @@ class SicherheitMiddleware:
     Seiten leiten dorthin um, die API antwortet mit 403. Abmelden, statische Dateien und Hilfe bleiben erreichbar.
     """
 
-    FREI = ("/abmelden/", "/anmelden/", "/static/", "/media/", "/hilfe/", "/favicon", "/portal/", "/gesundheit/")
+    FREI = ("/abmelden/", "/anmelden/", "/static/", "/media/", "/hilfe/", "/favicon", "/portal/", "/gesundheit/",
+            "/oberflaeche/")
 
     def __init__(self, get_response):
         self.get_response = get_response

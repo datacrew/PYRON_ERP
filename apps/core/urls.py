@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_dashboard, views_hilfe, views_pwa, views_sicherheit
+from . import views, views_dashboard, views_hilfe, views_oberflaeche, views_pwa, views_sicherheit
 from .generic import crud_urls
 from .models import Nummernkreis
 
@@ -38,6 +38,8 @@ urlpatterns = [
     path("verwaltung/dashboards/", views_dashboard.dashboard_standards, name="dashboard_standards"),
     path("verwaltung/dashboards/<int:pk>/", views_dashboard.dashboard_standard, name="dashboard_standard"),
     path("verwaltung/audit/", views.audit_log, name="audit"),
+    path("verwaltung/oberflaeche/", views_oberflaeche.oberflaeche_bearbeiten, name="oberflaeche"),
+    path("oberflaeche/eigenes.css", views_oberflaeche.eigenes_css, name="eigenes_css"),
     # Zwei-Faktor-Anmeldung & Passwortrichtlinie (P5 E10)
     path("konto/sicherheit/", views_sicherheit.konto_sicherheit, name="konto_sicherheit"),
     path("konto/sicherheit/einrichten/", views_sicherheit.geraet_einrichten, name="geraet_einrichten"),

@@ -25,3 +25,10 @@ def erp_kontext(request):
             # Mobile Leiste (Feature 15): Einträge nur bei passendem Recht, ohne zusätzliche Abfragen
             "darf_freigaben": any("freigeben" in a for a in rechte.values()),
             "darf_terminal": "lesen" in rechte.get("bde", set())}
+
+
+def oberflaeche(request):
+    """Eigenes CSS (auch für die Anmeldeseite, daher unabhängig von der Anmeldung)."""
+    from .oberflaeche import fuer_anfrage
+
+    return {"eigenes_css_version": fuer_anfrage(request)}

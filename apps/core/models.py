@@ -310,3 +310,6 @@ class Einfuehrung(models.Model):
 # ------------------------------------------------------------------ Zwei-Faktor-Anmeldung & Passwortrichtlinie (P5 E10)
 from .models_sicherheit import (Benutzersicherheit, PasswortHistorie, Sicherheitsprotokoll,  # noqa: E402,F401
                                 Sicherheitsrichtlinie, Wiederherstellungscode, ZweiFaktorGeraet)
+
+# ------------------------------------------------------------------ UI-Modernisierung: eigenes CSS
+from .models_oberflaeche import OberflaechenStil  # noqa: E402,F401

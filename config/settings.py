@@ -198,6 +198,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.core.context_processors.erp_kontext",
+                "apps.core.context_processors.oberflaeche",
             ],
             # ERP-Filter (euro, zahl, attr ...) in allen Vorlagen inkl. DB-Belegvorlagen verfügbar
             "builtins": ["apps.core.templatetags.erp"],
@@ -735,3 +736,8 @@ ERP_RECHNUNGSPRUEFUNG_TOLERANZ_PROZENT = 1
 # DATEV-Export (EXTF-Kopf): Berater- und Mandantennummer laut Steuerberater
 ERP_DATEV_BERATERNUMMER = os.environ.get("ERP_DATEV_BERATERNUMMER", "1001")
 ERP_DATEV_MANDANTENNUMMER = os.environ.get("ERP_DATEV_MANDANTENNUMMER", "1")
+
+# ---------------------------------------------------------------- UI-Modernisierung (Oberfläche)
+# Eigenes CSS des Betreibers (Verwaltung → Oberfläche). ERP_EIGENES_CSS=0 schaltet die Funktion vollständig ab
+# (Notfall, falls ein eigenes CSS die Oberfläche unbedienbar macht).
+ERP_EIGENES_CSS = _env_bool("ERP_EIGENES_CSS", True)
