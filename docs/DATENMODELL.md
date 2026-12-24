@@ -2962,3 +2962,13 @@ PostgreSQL-Trigger (Pflicht-Trigger in `erp_pruefen`, insgesamt 122):
 
 Alle vier Tabellen sind vom Audit-Log ausgenommen (eigenes Protokoll). Nummernkreis `ENERGIE` (Präfix `EN-`,
 jahresbezogen, 5 Stellen). Rechte-Modul `energie` (Zeile in `core_modul` per Modulabgleich bei `migrate`).
+
+## Oberflächenmodernisierung (`apps/core`, Branch `feature/ui-modernisierung`)
+
+| Modell | Tabelle | Zweck |
+|---|---|---|
+| `OberflaechenStil` | `core_oberflaechenstil` | Eigenes CSS des Betreibers (genau eine Zeile, pk=1): `css`, `aktiv`, `geaendert_am`, `geaendert_von`. Audit-Log. |
+| `EinmalToken` | `core_einmaltoken` | Serverseitiger Schutz vor Mehrfachabsendung: Token je Benutzer, Pfad, Status, zwischengespeicherte Antwort (nur HTML/JSON), Ablauf. Technische Tabelle, nicht im Audit-Log, abgelaufene Einträge werden aufgeräumt. |
+| `Auftragsfoto` | `core_auftragsfoto` | Fotos zu Aufträgen, generisch über `content_type` + `objekt_id` (freigeschaltet: `vertrieb.Auftrag`, `produktion.Fertigungsauftrag`). Felder: `datei`, `vorschau` (unter `MEDIA_ROOT/auftragsfotos/`), `dateiname`, `mime`, `groesse`, `breite`, `hoehe`, `beschreibung`, `hochgeladen_von`, `hochgeladen_am`. **Löschbar** (DSGVO) – bewusst nicht im WORM-DMS; Dateien werden beim Löschen (nach Commit) und beim Löschen des Auftrags mit entfernt. Audit-Log. |
+
+Keine neuen Datenbank-Trigger (erp_pruefen-Erwartung unverändert).

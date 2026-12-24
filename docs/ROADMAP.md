@@ -1344,3 +1344,13 @@ Bewusste Grenzen / offen:
 - Noch kein Test mit einer echten Bank – vor dem Produktivstart einen Testlauf mit der Hausbank einplanen.
 - Geldtransit ist je Kontenrahmen ein Konto: 1360 (SKR03) bzw. 1460 (SKR04).
 - Eigene DB-Belegvorlagen (Verwaltung → Belegvorlagen) zeigen die Vorabankündigung nur, wenn sie den Block `{% if lastschrift %}` aus der Standardvorlage übernehmen.
+
+## Oberflächenmodernisierung (Branch `feature/ui-modernisierung`)
+
+- [x] Seitennavigation nach Fachbereichen (aufklappbar, Zustand gemerkt, Menüfilter, Tastatur, mobil)
+- [x] Live-Signale per WebSocket (optionaler ASGI-Prozess, PostgreSQL LISTEN/NOTIFY, Rückfall auf Abruf); fetch für Filter/Suche/Aktionen
+- [x] CSS mit Custom Properties, eigenes CSS durch Administratoren (mit Prüfung und Notabschaltung)
+- [x] Browser-Schnittstellen: Zwischenablage, Druckansicht, Teilen, Desktop-Hinweise (opt-in), Wake Lock/Vollbild am Hallenmonitor
+- [x] Fotos zu Vertriebs- und Fertigungsaufträgen (eigenes löschbares Anhangmodell, EXIF/GPS entfernt)
+- [x] Schutz vor Mehrfachabsendung (Sperre + Warte-Hinweis + Einmal-Token-Middleware)
+- [ ] Später: Fotos für weitere Objekte (Wartung, RMA), Desktop-Hinweise über Service Worker (Android), Bootstrap lokal statt CDN

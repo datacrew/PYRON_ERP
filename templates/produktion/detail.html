@@ -2,8 +2,8 @@
 {% block title %}{{ fa.nummer }}{% endblock %}
 {% block content %}
 <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
-  <h1 class="h4 m-0">{{ fa.nummer }}</h1>{% include "produktion/_status.html" with s=fa.status text=fa.get_status_display %}
-  <div class="ms-auto d-flex gap-2 flex-wrap">
+  <h1 class="h4 m-0">{{ fa.nummer }}{% kopieren fa.nummer "Auftragsnummer" %}</h1>{% include "produktion/_status.html" with s=fa.status text=fa.get_status_display %}
+  <div class="ms-auto d-flex gap-2 flex-wrap">{% browser_aktionen fa.nummer %}
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'produktion:laufkarte' fa.pk %}" target="_blank"><i class="bi bi-upc"></i> Laufkarte (PDF)</a>
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'produktion:nachkalkulation' fa.pk %}"><i class="bi bi-calculator"></i> Nachkalkulation</a>
     {% if darf_freigeben and fa.status == "ENTWURF" %}
@@ -87,4 +87,5 @@
     <td class="text-end">{{ f.menge|menge }}</td><td class="text-end">{{ f.herstellkosten_stueck|zahl:4 }} €</td><td class="text-end">{{ f.herstellkosten|euro }}</td></tr>
   {% empty %}<tr><td colspan="6" class="text-muted text-center">Noch nichts fertig gemeldet.</td></tr>{% endfor %}</tbody></table></div></div>
 </div>
+<div class="mt-3">{% load erp_fotos %}{% auftragsfotos fa %}</div>
 {% endblock %}

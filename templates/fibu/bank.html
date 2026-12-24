@@ -12,7 +12,7 @@
     <button class="btn btn-sm btn-primary mt-3"><i class="bi bi-upload"></i> Importieren</button></form>
     <div class="form-text">Formate: CAMT.053 (XML, ISO 20022) und MT940 (SWIFT). Das Bankkonto wird über die IBAN erkannt; bereits importierte Dateien und doppelte Umsätze werden übersprungen. Beispieldateien: <code>docs/beispiele/</code>.</div></div></div></div>{% endif %}
   <div class="col-lg-6"><div class="card h-100"><div class="card-header bg-white fw-semibold">Bankkonten (Saldo lt. Buchhaltung)</div>
-    <ul class="list-group list-group-flush">{% for b, s in banken %}<li class="list-group-item d-flex flex-wrap gap-2"><span class="text-break" style="min-width:0">{{ b.bezeichnung }}<br><small class="text-muted">{{ b.iban }} · Konto {{ b.konto.nummer }}</small></span><span class="ms-auto fw-semibold">{{ s|euro }}</span></li>
+    <ul class="list-group list-group-flush">{% for b, s in banken %}<li class="list-group-item d-flex flex-wrap gap-2"><span class="text-break" style="min-width:0">{{ b.bezeichnung }}<br><small class="text-muted">{{ b.iban }}{% kopieren b.iban "IBAN" True %} · Konto {{ b.konto.nummer }}</small></span><span class="ms-auto fw-semibold">{{ s|euro }}</span></li>
     {% empty %}<li class="list-group-item text-muted">Kein Bankkonto angelegt.</li>{% endfor %}</ul>
     <div class="card-header bg-white fw-semibold border-top">Letzte Importe</div>
     <ul class="list-group list-group-flush small">{% for i in importe %}<li class="list-group-item text-break">{{ i.nummer }} · {{ i.get_format_display }} · {{ i.dateiname }} · {{ i.von|date:"d.m." }}–{{ i.bis|date:"d.m.Y" }} · {{ i.anzahl_neu }} neu, {{ i.anzahl_dubletten }} Dubletten{% if i.endsaldo is not None %} · Endsaldo {{ i.endsaldo|euro }}{% endif %}</li>
@@ -23,7 +23,7 @@
     <a class="btn {% if status == 'alle' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?status=alle">alle</a></div></div>
 <div class="table-responsive"><table class="table table-sm table-hover mb-0 tabelle-karten">
 <thead class="table-light"><tr><th>Datum</th><th>Auftraggeber/Empfänger</th><th>Verwendungszweck</th><th class="text-end">Betrag</th><th>Status</th><th data-label=""></th></tr></thead>
-<tbody>{% for u in umsaetze %}<tr><td>{{ u.buchungsdatum|date:"d.m.Y" }}</td><td>{{ u.name|truncatechars:30 }}<br><small class="text-muted">{{ u.iban }}</small></td><td class="text-break"><small>{{ u.verwendungszweck|truncatechars:70 }}</small></td>
+<tbody>{% for u in umsaetze %}<tr><td>{{ u.buchungsdatum|date:"d.m.Y" }}</td><td>{{ u.name|truncatechars:30 }}<br><small class="text-muted">{{ u.iban }}{% kopieren u.iban "IBAN" True %}</small></td><td class="text-break"><small>{{ u.verwendungszweck|truncatechars:70 }}</small></td>
   <td class="text-end fw-semibold {% if u.betrag < 0 %}text-danger{% else %}text-success{% endif %}">{{ u.betrag|euro }}</td>
   <td><span class="badge text-bg-{% if u.status == 'GEBUCHT' %}success{% elif u.status == 'VERRECHNUNG' %}warning{% else %}secondary{% endif %}">{{ u.get_status_display }}</span></td>
   <td><a class="btn btn-sm btn-outline-primary py-0" href="{% url 'fibu:bank_umsatz' u.pk %}">{% if u.status == 'GEBUCHT' %}Details{% else %}Zuordnen{% endif %}</a></td></tr>

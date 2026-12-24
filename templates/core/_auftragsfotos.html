@@ -1,0 +1,57 @@
+{% load static %}{# Fotos zur Dokumentation (UI-Modernisierung, Punkt 5). Ohne JavaScript: normales Formular mit Mehrfachauswahl. #}
+<section class="card mb-3 erp-fotos" id="fotos-{{ fotos_ziel }}-{{ fotos_objekt.pk }}" aria-labelledby="fotos-titel-{{ fotos_objekt.pk }}"
+         data-galerie-url="{% url 'core:foto_galerie' fotos_ziel fotos_objekt.pk %}">
+  <div class="card-header d-flex flex-wrap align-items-center gap-2">
+    <h2 class="h6 m-0" id="fotos-titel-{{ fotos_objekt.pk }}"><i class="bi bi-images me-1" aria-hidden="true"></i>Fotos zur Dokumentation</h2>
+    <span class="badge text-bg-secondary">{{ fotos|length }}</span>
+  </div>
+  <div class="card-body">
+    {% if fotos_hochladen %}
+    <form class="erp-foto-upload d-print-none mb-3" method="post" enctype="multipart/form-data"
+          action="{% url 'core:foto_hochladen' fotos_ziel fotos_objekt.pk %}"
+          data-max-mb="{{ fotos_max_mb }}" data-max-dateien="{{ fotos_max_dateien }}" data-erp-ohne-sperre>
+      {% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}">
+      <div class="erp-dropzone" tabindex="-1">
+        <i class="bi bi-cloud-arrow-up fs-3 d-block mb-1" aria-hidden="true"></i>
+        <span class="d-none d-md-inline">Bilder hierher ziehen oder </span>
+        <label class="btn btn-sm btn-outline-primary mb-0">
+          <i class="bi bi-folder2-open" aria-hidden="true"></i> Bilder auswählen
+          <input class="visually-hidden erp-foto-auswahl" type="file" name="fotos" multiple accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label class="btn btn-sm btn-outline-primary mb-0 erp-nur-touch">
+          <i class="bi bi-camera" aria-hidden="true"></i> Foto aufnehmen
+          <input class="visually-hidden erp-foto-auswahl" type="file" name="fotos" accept="image/*" capture="environment">
+        </label>
+        <div class="small text-body-secondary mt-1">JPEG, PNG oder WebP · bis {{ fotos_max_mb }} MB je Bild · höchstens {{ fotos_max_dateien }} auf einmal · Standortdaten (EXIF/GPS) werden entfernt</div>
+        <div class="mt-2 d-flex flex-wrap gap-2 justify-content-center erp-foto-ohne-js">
+          <input class="form-control form-control-sm" style="max-width:18rem" type="text" name="beschreibung" maxlength="200" placeholder="Beschreibung (optional)" aria-label="Beschreibung (optional)">
+          <button class="btn btn-sm btn-primary"><i class="bi bi-upload" aria-hidden="true"></i> Hochladen</button>
+        </div>
+      </div>
+      <ul class="list-unstyled small mt-2 mb-0 erp-foto-status" aria-live="polite"></ul>
+    </form>
+    {% endif %}
+    {% if fotos %}
+    <ul class="erp-galerie list-unstyled m-0">
+      {% for f in fotos %}
+      <li class="erp-galerie-eintrag">
+        <a href="{% url 'core:foto_datei' f.pk %}" class="erp-galerie-bild" data-erp-foto="{% url 'core:foto_datei' f.pk %}"
+           data-titel="{{ f.beschreibung|default:f.dateiname }}" data-info="{{ f.breite }} × {{ f.hoehe }} px · {{ f.groesse|filesizeformat }} · {{ f.hochgeladen_am|date:'d.m.Y H:i' }}{% if f.hochgeladen_von %} · {{ f.hochgeladen_von.get_full_name|default:f.hochgeladen_von.username }}{% endif %}">
+          <img src="{% url 'core:foto_datei' f.pk %}?vorschau=1" alt="{{ f.beschreibung|default:f.dateiname }}" loading="lazy" decoding="async">
+        </a>
+        <div class="erp-galerie-text small">
+          <span class="text-truncate" title="{{ f.dateiname }}">{{ f.beschreibung|default:f.dateiname }}</span>
+          {% if f.loeschbar %}<form method="post" action="{% url 'core:foto_loeschen' f.pk %}" class="m-0 d-print-none"
+                onsubmit="return confirm('Foto „{{ f.dateiname|escapejs }}“ endgültig löschen?')">{% csrf_token %}
+            <input type="hidden" name="weiter" value="{{ request.get_full_path }}">
+            <button class="btn btn-link btn-sm p-0 text-danger" title="Foto löschen" aria-label="Foto {{ f.dateiname }} löschen"><i class="bi bi-trash" aria-hidden="true"></i></button></form>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-body-secondary small m-0">Noch keine Fotos.</p>
+    {% endif %}
+  </div>
+</section>
+<script src="{% static 'js/erp-fotos.js' %}" defer></script>

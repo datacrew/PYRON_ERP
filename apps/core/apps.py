@@ -19,7 +19,10 @@ class CoreConfig(AppConfig):
     }
 
     def ready(self):
-        from . import signals  # noqa: F401 – Audit-Log-Empfänger registrieren
+        from . import live, signals  # noqa: F401 – Audit-Log-Empfänger registrieren
         from .registry import module_synchronisieren
 
         post_migrate.connect(module_synchronisieren, sender=self, dispatch_uid="erp_module_sync")
+        live.anbinden()  # Live-Signale (WebSocket, Punkt 2) an Modelle und Ereignisse koppeln
+        from . import fotos
+        fotos.anbinden()  # Auftragsfotos: Dateien beim Löschen mit entfernen (Punkt 5)

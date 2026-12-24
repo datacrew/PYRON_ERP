@@ -7,6 +7,7 @@
 # Dienste:
 #   postgres  PostgreSQL 17, Daten im benannten Volume „pgdata“
 #   app       Django + Gunicorn (migriert und sammelt Static-Dateien beim Start)
+#   ws        optional: WebSockets für Live-Signale (/ws/, uvicorn) – ohne ihn fragt der Browser regelmäßig ab
 #   caddy     Reverse Proxy mit automatischem HTTPS (Let's Encrypt) für DOMAIN
 #   backup    tägliche Sicherung (pg_dump + Belegarchiv), Rotation 7/4/12, optional extern
 #
@@ -134,6 +135,34 @@ services:
     volumes:
       - media:/app/media
       - ${DMS_EINGANG_HOST_VERZEICHNIS:-./eingang}:/app/eingang
+    <<: *protokoll
+
+  # WebSockets für Live-Signale (UI-Modernisierung): Benachrichtigungsglocke, Hallenmonitor, Auftragsfortschritt.
+  # Eigener ASGI-Prozess nur für /ws/ (Caddy leitet dorthin); gunicorn bleibt unverändert. Signale kommen
+  # prozessübergreifend über PostgreSQL LISTEN/NOTIFY. Der Dienst ist optional: Wird er gestoppt
+  # („docker compose stop ws"), fällt die Oberfläche automatisch auf regelmäßigen Abruf zurück.
+  ws:
+    image: erp-mittelstand:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      ERP_MEDIA_ROOT: /app/media
+      TZ: Europe/Berlin
+    entrypoint: ["uvicorn"]
+    command: ["config.asgi_ws:application", "--host", "0.0.0.0", "--port", "8001", "--ws", "websockets",
+              "--no-access-log", "--proxy-headers", "--forwarded-allow-ips", "*"]
+    depends_on:
+      app:
+        condition: service_healthy
+    expose:
+      - "8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8001/ws/status', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     <<: *protokoll
 
   caddy:

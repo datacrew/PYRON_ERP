@@ -108,6 +108,17 @@ if [[ ! -f /etc/systemd/system/erp-worker.service ]]; then
     systemctl enable erp-worker.service
 fi
 systemctl restart erp-worker.service || warnung "Worker startet nicht – journalctl -u erp-worker -n 100"
+# WebSockets (UI-Modernisierung, optional): Unit nachrüsten; ein Fehlstart bricht das Update NICHT ab.
+# Damit Browser ihn erreichen, muss der Reverse-Proxy /ws/ an 127.0.0.1:8001 leiten (INSTALLATION.md Abschnitt 19).
+if [[ ! -f /etc/systemd/system/erp-ws.service ]]; then
+    sed -e "s|__BASIS__|$(dirname "$APP_DIR")|g" "$APP_DIR/deploy/systemd/erp-ws.service" \
+        > /etc/systemd/system/erp-ws.service
+    systemctl daemon-reload
+    systemctl enable erp-ws.service || true
+fi
+if systemctl is-enabled --quiet erp-ws.service 2>/dev/null; then
+    systemctl restart erp-ws.service || warnung "erp-ws (WebSockets) startet nicht – Oberfläche nutzt Abruf; journalctl -u erp-ws -n 100"
+fi
 for _ in $(seq 1 30); do
     curl -fsS -m 5 http://127.0.0.1:8000/gesundheit/ >/dev/null 2>&1 && break
     sleep 2

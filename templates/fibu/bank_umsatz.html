@@ -6,7 +6,7 @@
   <div class="ms-auto"><a class="btn btn-sm btn-outline-secondary" href="{% url 'fibu:bank' %}">Zurück</a></div></div>
 <div class="card mb-3"><div class="card-body small"><dl class="row mb-0">
   <dt class="col-sm-2">Bankkonto</dt><dd class="col-sm-10">{{ u.bankkonto }}</dd>
-  <dt class="col-sm-2">Gegenseite</dt><dd class="col-sm-10">{{ u.name }} {{ u.iban }}</dd>
+  <dt class="col-sm-2">Gegenseite</dt><dd class="col-sm-10">{{ u.name }} {{ u.iban }}{% kopieren u.iban "IBAN" True %}</dd>
   <dt class="col-sm-2">Verwendungszweck</dt><dd class="col-sm-10">{{ u.verwendungszweck }}</dd>
   <dt class="col-sm-2">Referenz / GVC</dt><dd class="col-sm-10">{{ u.referenz|default:"–" }} / {{ u.gvc|default:"–" }}</dd>
   <dt class="col-sm-2">Status</dt><dd class="col-sm-10">{{ u.get_status_display }}{% if u.buchung %} – <a href="{% url 'fibu:buchung' u.buchung.pk %}">{{ u.buchung.nummer }}</a>{% endif %}{% if u.zuordnung_buchung %}, Zuordnung <a href="{% url 'fibu:buchung' u.zuordnung_buchung.pk %}">{{ u.zuordnung_buchung.nummer }}</a>{% endif %}</dd>

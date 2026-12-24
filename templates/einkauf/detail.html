@@ -2,8 +2,8 @@
 {% block title %}{{ b }}{% endblock %}
 {% block content %}
 <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
-  <h1 class="h4 m-0">{{ b }}</h1>{% include "einkauf/_status.html" with s=b.status text=b.get_status_display %}
-  <div class="ms-auto d-flex gap-2 flex-wrap">
+  <h1 class="h4 m-0">{{ b }}{% kopieren b.nummer "Bestellnummer" %}</h1>{% include "einkauf/_status.html" with s=b.status text=b.get_status_display %}
+  <div class="ms-auto d-flex gap-2 flex-wrap">{% browser_aktionen b.nummer %}
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'einkauf:pdf' b.pk %}" target="_blank"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
     {% if darf_aendern %}<a class="btn btn-sm btn-outline-primary" href="{% url 'einkauf:bearbeiten' b.pk %}"><i class="bi bi-pencil"></i> Bearbeiten</a>{% endif %}
     {% if darf_freigeben and b.status == "ENTWURF" %}

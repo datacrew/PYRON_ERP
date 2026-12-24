@@ -27,6 +27,7 @@
 #            erp-dms-mailabruf.timer (Belegempfang per E-Mail – IMAP/Microsoft 365 – alle 5 Minuten)
 #            erp-mail-wiederholen.timer (Wiederholversuch fehlgeschlagener Belegmails alle 15 Minuten)
 #            erp-worker.service (Hintergrundaufträge: Berichtsexporte, Zeitpläne – dauerhaft laufend)
+#            erp-ws.service (optional: WebSockets für Live-Signale, 127.0.0.1:8001, nur /ws/)
 # =====================================================================================
 set -euo pipefail
 
@@ -278,7 +279,7 @@ als_erp "$VENV/bin/python" manage.py check --deploy --fail-level ERROR
 schritt "systemd-Dienste"
 for einheit in erp.service erp-backup.service erp-backup.timer erp-dms-eingang.service erp-dms-eingang.timer \
                erp-dms-mailabruf.service erp-dms-mailabruf.timer erp-mail-wiederholen.service \
-               erp-mail-wiederholen.timer erp-worker.service; do
+               erp-mail-wiederholen.timer erp-worker.service erp-ws.service; do
     sed -e "s|__BASIS__|$BASIS|g" -e "s|__UHRZEIT__|$BACKUP_UHRZEIT|g" "$QUELLE/deploy/systemd/$einheit" \
         | datei_schreiben "/etc/systemd/system/$einheit" 644 root:root
 done
@@ -288,6 +289,10 @@ tu systemctl enable erp.service erp-backup.timer erp-dms-eingang.timer erp-dms-m
 tu systemctl restart erp.service
 # Worker der Hintergrundaufträge (Neustart lädt neuen Code; laufende Aufträge werden vorher zu Ende geführt)
 tu systemctl restart erp-worker.service
+# WebSockets (optional): Fehlschlag ist unkritisch – die Oberfläche fragt dann regelmäßig ab
+if tu systemctl enable erp-ws.service && tu systemctl restart erp-ws.service; then :; else
+    warnung "erp-ws (WebSockets) startet nicht – Live-Signale per Abruf; journalctl -u erp-ws -n 100"
+fi
 tu systemctl start erp-backup.timer erp-dms-eingang.timer
 # Mailabruf: ohne Empfangspostfach (E-Mail & Postfächer bzw. ERP_DMS_IMAP_HOST) beendet sich der Dienst sofort
 tu systemctl start erp-dms-mailabruf.timer erp-mail-wiederholen.timer

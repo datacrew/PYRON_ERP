@@ -4420,3 +4420,70 @@ Hinweise:
 - **Modell prüfen (optional, vor dem Einschalten):** `python manage.py ki_aktionen_pruefmodell --modell llama3.1:8b
   --bericht pruefmodell.md` testet das lokale Ollama-Modell mit erfundenen Beispielen (Textqualität,
   Prompt-Injection), ohne Geschäftsdaten zu schreiben – Details in `docs/KI_Aktionen.md`, Abschnitt „Modell prüfen“.
+
+## 67. Oberflächenmodernisierung – Überblick und Update (Branch `feature/ui-modernisierung`)
+
+Seitennavigation nach Fachbereichen, überarbeitetes CSS mit eigenem CSS, Live-Signale per WebSocket, Browser-
+Schnittstellen, Fotos zu Aufträgen und Schutz vor Mehrfachabsendung. **Eine bestehende Installation läuft nach dem
+Update ohne Infrastrukturänderung weiter**; der WebSocket-Dienst ist optional (ohne ihn fragt der Browser wie
+bisher regelmäßig ab).
+
+Nach dem Update (update.sh erledigt das automatisch, manuell sonst):
+```bash
+pip install -r requirements.txt      # neu: uvicorn, websockets (nur für den optionalen WebSocket-Dienst)
+python manage.py migrate             # neue Tabellen: core_oberflaechenstil, core_einmaltoken, core_auftragsfoto
+python manage.py collectstatic --noinput
+```
+
+## 68. Live-Signale per WebSocket (optional)
+
+* Zusatzprozess `uvicorn config.asgi_ws:application --port 8001` (Compose-Dienst `ws`, systemd `erp-ws.service`).
+  gunicorn/WSGI bleibt unverändert. Verteilung prozessübergreifend über PostgreSQL `LISTEN/NOTIFY` (Kanal
+  `erp_live`) – kein Redis nötig. Es werden nur Signale ohne Inhalte gesendet (Typ, ggf. ID); die Seite lädt die
+  Daten danach über die normalen, rechtegeprüften Ansichten.
+* Anmeldung über das Session-Cookie, Prüfung von Origin (gleicher Host bzw. `CSRF_TRUSTED_ORIGINS`) und Modulrechten.
+* Proxy: Die Caddy-Vorlagen leiten `/ws/*` an Port 8001 weiter. **Native Installation:** update.sh schreibt das
+  Caddyfile nicht neu – den Block `handle /ws/* { reverse_proxy 127.0.0.1:8001 }` aus `deploy/caddy/Caddyfile.nativ`
+  übernehmen. **Eigener nginx:**
+  ```nginx
+  location /ws/ {
+      proxy_pass http://127.0.0.1:8001;
+      proxy_http_version 1.1;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection "upgrade";
+      proxy_set_header Host $host;
+      proxy_set_header X-Forwarded-Proto $scheme;
+      proxy_read_timeout 3600s;
+  }
+  ```
+* Ohne Dienst oder Proxy-Block: Glocke (60 s), Hallenmonitor und Job-Fortschritt fragen wie bisher ab.
+* Einstellungen: `ERP_LIVE_AKTIV` (Standard an), `ERP_WS_URL` (`/ws/live/`), `ERP_WS_MAX_VERBINDUNGEN`,
+  `ERP_WS_PRUEFINTERVALL`. Zustand: `GET /ws/status`.
+
+## 69. Fotos zu Aufträgen
+
+* Auf Vertriebsaufträgen und Fertigungsaufträgen: Drag & Drop, Mehrfachauswahl, Kamera (Mobilgeräte), Galerie mit
+  Großansicht. Rechte im jeweiligen Modul: ansehen = lesen, hochladen = ändern, löschen = löschen (eigene Fotos
+  auch mit ändern).
+* **Nicht im DMS:** Das DMS ist GoBD/WORM (nicht löschbar); Fotos können Personen zeigen und müssen löschbar sein
+  (DSGVO). Daher eigenes Modell `Auftragsfoto`, Protokollierung im Audit-Log.
+* Jedes Bild wird mit Pillow geprüft (nur JPEG/PNG/WebP) und neu gespeichert – EXIF/GPS und andere Metadaten
+  werden entfernt, lange Kante max. 3000 px. Limits: `ERP_FOTO_MAX_MB` (15), `ERP_FOTO_MAX_DATEIEN` (20),
+  `ERP_FOTO_MAX_KANTE` (3000), `ERP_FOTO_MAX_PIXEL` (50 Mio.).
+* Ablage unter `MEDIA_ROOT/auftragsfotos/` – wird von `backup.sh`/`restore.sh` (ganzes Media-Verzeichnis) erfasst.
+  Auslieferung nur über die rechtegeprüfte Ansicht `/fotos/<id>/datei/`, nie direkt über `/media/`.
+* Proxy-Limit: Caddy-Vorlage 50 MB. **nginx:** `client_max_body_size 50m;` setzen (Standard 1 MB würde Fotos mit
+  „413" ablehnen).
+
+## 70. Eigenes CSS, Browser-Schnittstellen, Mehrfachabsendung
+
+* **Eigenes CSS:** Verwaltung → Oberfläche (nur Recht `verwaltung`). Keine `url()`/`@import`/HTML-Zeichen.
+  Notabschaltung: `python manage.py erp_eigenes_css --aus` oder Umgebungsvariable `ERP_EIGENES_CSS=0`.
+* **Browser-Schnittstellen:** Kopierknöpfe für Beleg-/Auftragsnummern und IBAN, Browserdruck mit Druckansicht,
+  Teilen (wo verfügbar), Desktop-Hinweise nur nach Einschalten auf der Benachrichtigungsseite (nur über HTTPS),
+  Hallenmonitor hält den Bildschirm wach (Wake Lock) und hat einen Vollbildknopf.
+* **Mehrfachabsendung:** Schaltflächen werden beim Absenden gesperrt, nach kurzer Zeit erscheint ein Warte-Hinweis;
+  serverseitig verhindert ein Einmal-Token (Middleware `EinmalTokenMiddleware`, Tabelle `core_einmaltoken`) die
+  doppelte Ausführung. Ausgenommen: `ERP_EINMAL_AUSNAHMEN` (Standard `/api/`, `/admin/`, `/portal/`,
+  `/produktion/terminal/`, `/mcp/`, `/anmelden/`, `/abmelden/`); Formulare mit `data-erp-wiederholbar` bzw.
+  `data-erp-ohne-sperre`. Abschalten: `ERP_EINMAL_AKTIV=0`.

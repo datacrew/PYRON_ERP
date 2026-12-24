@@ -33,3 +33,6 @@ django-auth-ldap>=5.1,<6
 python-ldap>=3.4
 # Druck über CUPS (P5 A1): KEINE Pflichtabhängigkeit. Standard ist die Kommandozeile lp/lpstat (Systempaket
 # cups-client). Optional pycups (braucht libcups2-dev + gcc): pip install "pycups>=2.0" – wird automatisch erkannt.
+# WebSockets (optionaler Zusatzprozess für /ws/, UI-Modernisierung): ASGI-Server ohne zusätzlichen Dienst
+uvicorn>=0.30
+websockets>=12

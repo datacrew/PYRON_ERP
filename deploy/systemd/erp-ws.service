@@ -1,0 +1,31 @@
+# ERP Mittelstand – WebSockets für Live-Signale (Vorlage; install.sh/update.sh setzen den Pfad ein)
+# OPTIONAL: eigener ASGI-Prozess (uvicorn) nur für /ws/ – Benachrichtigungsglocke, Hallenmonitor, Auftragsfortschritt.
+# gunicorn (erp.service) bleibt unverändert. Signale kommen über PostgreSQL LISTEN/NOTIFY aus allen Prozessen.
+# Ist der Dienst gestoppt, fragt die Oberfläche automatisch regelmäßig ab (wie vor dem Update).
+# Der Reverse-Proxy muss /ws/ mit Upgrade-Kopfzeilen an 127.0.0.1:8001 leiten (INSTALLATION.md Abschnitt 19).
+[Unit]
+Description=ERP Mittelstand – WebSockets (Live-Signale)
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=erp
+Group=erp
+WorkingDirectory=__BASIS__/app
+Environment=PYTHONUNBUFFERED=1
+ExecStart=__BASIS__/venv/bin/uvicorn config.asgi_ws:application --host 127.0.0.1 --port 8001 --ws websockets --no-access-log --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=on-failure
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=15
+# Härtung
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/erp /var/log/erp
+
+[Install]
+WantedBy=multi-user.target

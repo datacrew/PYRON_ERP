@@ -154,7 +154,12 @@ class FreigabeTests(Basis):
         r = self.client.get("/hallenmonitor/monitore/linie-1/vorschau/")
         self.assertContains(r, "Vorschau des Entwurfs")
         self.assertNotContains(r, "Laufende Aufträge")
-        self.assertContains(self.client.get("/hallenmonitor/anzeige/linie-1/"), "Laufende Aufträge")
+        r = self.client.get("/hallenmonitor/anzeige/linie-1/")
+        self.assertContains(r, "Laufende Aufträge")
+        # UI-Modernisierung Punkt 4: Bildschirm wach halten (Wake Lock) und Vollbild-Knopf
+        self.assertContains(r, "data-erp-wachhalten")
+        self.assertContains(r, "data-erp-vollbild")
+        self.assertContains(r, "js/erp-browser.js")
         # verwerfen → zurück zur freigegebenen Fassung
         self.client.post("/hallenmonitor/monitore/linie-1/verwerfen/")
         self.m1.refresh_from_db()

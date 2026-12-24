@@ -170,6 +170,8 @@ MIDDLEWARE = [
     "apps.core.middleware.AktuellerBenutzerMiddleware",
     # P5 E10: erzwungener Passwortwechsel bzw. 2FA-Einrichtung nach Ablauf der Übergangsfrist
     "apps.core.middleware.SicherheitMiddleware",
+    # UI-Modernisierung Punkt 6: serverseitiger Schutz vor Mehrfachabsendung (nur Requests mit Einmal-Token)
+    "apps.core.einmal.EinmalTokenMiddleware",
 ]
 
 # Entwicklung: django-debug-toolbar nur bei DEBUG=1 UND ERP_DEBUG_TOOLBAR=1 und nur, wenn das Paket aus
@@ -198,6 +200,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.core.context_processors.erp_kontext",
+                "apps.core.context_processors.oberflaeche",
             ],
             # ERP-Filter (euro, zahl, attr ...) in allen Vorlagen inkl. DB-Belegvorlagen verfügbar
             "builtins": ["apps.core.templatetags.erp"],
@@ -735,3 +738,36 @@ ERP_RECHNUNGSPRUEFUNG_TOLERANZ_PROZENT = 1
 # DATEV-Export (EXTF-Kopf): Berater- und Mandantennummer laut Steuerberater
 ERP_DATEV_BERATERNUMMER = os.environ.get("ERP_DATEV_BERATERNUMMER", "1001")
 ERP_DATEV_MANDANTENNUMMER = os.environ.get("ERP_DATEV_MANDANTENNUMMER", "1")
+
+# ---------------------------------------------------------------- UI-Modernisierung (Oberfläche)
+# Eigenes CSS des Betreibers (Verwaltung → Oberfläche). ERP_EIGENES_CSS=0 schaltet die Funktion vollständig ab
+# (Notfall, falls ein eigenes CSS die Oberfläche unbedienbar macht).
+ERP_EIGENES_CSS = _env_bool("ERP_EIGENES_CSS", True)
+
+# Schutz vor Mehrfachabsendung (apps/core/einmal.py). Requests ohne Token (API, EDI, Tests, Terminal) sind nie betroffen.
+ERP_EINMAL_AKTIV = _env_bool("ERP_EINMAL_AKTIV", True)
+ERP_EINMAL_GUELTIG = int(os.environ.get("ERP_EINMAL_GUELTIG") or 3600)   # Sperre nach erfolgreicher Umleitung (s)
+ERP_EINMAL_KURZ = int(os.environ.get("ERP_EINMAL_KURZ") or 10)           # Wiederholung anderer Antworten (s)
+ERP_EINMAL_WARTEN = int(os.environ.get("ERP_EINMAL_WARTEN") or 25)       # Doppel-Request wartet auf den ersten (s)
+ERP_EINMAL_VERWAIST = int(os.environ.get("ERP_EINMAL_VERWAIST") or 300)  # „läuft" ohne Abschluss gilt danach als frei
+ERP_EINMAL_MAX_ANTWORT = 1024 * 1024
+# Pfade ohne serverseitigen Schutz: Maschinen-Schnittstellen und bewusst wiederholbare Abläufe
+ERP_EINMAL_AUSNAHMEN = tuple(_env_liste(
+    "ERP_EINMAL_AUSNAHMEN", "/api/,/admin/,/portal/,/produktion/terminal/,/mcp/,/anmelden/,/abmelden/"))
+
+# Live-Signale / WebSockets (apps/core/live.py, apps/core/ws.py). Prozessübergreifend über PostgreSQL LISTEN/NOTIFY.
+# Der WebSocket-Prozess (uvicorn config.asgi_ws:application, Standard 127.0.0.1:8001) ist OPTIONAL: Ohne ihn
+# fragt der Browser wie bisher regelmäßig ab. ERP_LIVE=0 schaltet das Senden der Signale ab,
+# ERP_WS_URL="" verhindert Verbindungsversuche des Browsers.
+ERP_LIVE_AKTIV = _env_bool("ERP_LIVE", True) and sys.argv[1:2] != ["test"]  # Tests: aus (Query-Budgets)
+ERP_WS_URL = os.environ.get("ERP_WS_URL", "/ws/live/").strip()
+ERP_WS_MAX_VERBINDUNGEN = int(os.environ.get("ERP_WS_MAX_VERBINDUNGEN") or 2000)
+ERP_WS_PRUEFINTERVALL = int(os.environ.get("ERP_WS_PRUEFINTERVALL") or 300)  # Sitzung/Rechte erneut prüfen (s)
+
+# ------------------------------------------------------------------ UI-Modernisierung: Fotos zu Aufträgen (Punkt 5)
+# Je Bild höchstens ERP_FOTO_MAX_MB (die Oberfläche lädt jedes Bild einzeln hoch; ein vorgeschalteter Proxy muss
+# mindestens diese Größe durchlassen – Caddy-Vorlage: 50 MB, nginx: client_max_body_size 50m setzen).
+ERP_FOTO_MAX_MB = int(os.environ.get("ERP_FOTO_MAX_MB", "15"))
+ERP_FOTO_MAX_DATEIEN = int(os.environ.get("ERP_FOTO_MAX_DATEIEN", "20"))   # je Anfrage (Formular ohne JavaScript)
+ERP_FOTO_MAX_KANTE = int(os.environ.get("ERP_FOTO_MAX_KANTE", "3000"))     # längere Kante in Pixel nach Verkleinern
+ERP_FOTO_MAX_PIXEL = int(os.environ.get("ERP_FOTO_MAX_PIXEL", "50000000"))  # Schutz vor Dekompressionsbomben

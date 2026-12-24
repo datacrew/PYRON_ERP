@@ -19,7 +19,7 @@
 {% for h in quali_hinweise %}<div class="alert alert-warning quali-hinweis" role="status"><i class="bi bi-mortarboard"></i> {{ h }}</div>{% endfor %}
 {% if fehler %}<div class="alert alert-danger meldung" id="meldung"><i class="bi bi-exclamation-triangle"></i> {{ fehler }}</div>{% endif %}
 {% if not darf_buchen %}<div class="alert alert-warning">Nur Anzeige – zum Buchen fehlt das Recht „BDE-Terminal: anlegen“.</div>{% endif %}
-<form method="post" id="tform" autocomplete="off">{% csrf_token %}<input type="hidden" name="aktion" id="aktion" value="auto">
+<form method="post" id="tform" autocomplete="off" data-erp-wiederholbar>{% csrf_token %}<input type="hidden" name="aktion" id="aktion" value="auto">
 <div class="row g-3">
   <div class="col-lg-5"><label class="form-label fw-semibold fs-5">1 · Personal- / Ausweisnummer</label>
     <div class="input-group"><input class="form-control form-control-lg" name="kennung" id="kennung" value="{{ kennung }}" placeholder="z. B. P1001" autofocus

@@ -30,6 +30,12 @@ __DOMAIN__ {
 		respond "Nicht gefunden" 404
 	}
 
+	# WebSockets (Live-Signale, optionaler Prozess). Läuft er nicht, antwortet Caddy mit 502 und der Browser
+	# fragt automatisch regelmäßig ab – die Anwendung bleibt voll bedienbar.
+	handle /ws/* {
+		reverse_proxy 127.0.0.1:8001
+	}
+
 	handle {
 		reverse_proxy 127.0.0.1:8000
 	}

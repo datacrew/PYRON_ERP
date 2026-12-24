@@ -16,7 +16,7 @@
   <div class="col-md-4">Art: <b>{{ mandat.get_art_display }}</b></div>
   <div class="col-md-4">Unterschrieben am: <b>{{ mandat.unterschrieben_am|date:"d.m.Y" }}</b></div>
   <div class="col-md-4">Kontoinhaber: <b>{{ mandat.name_zahlungspflichtiger }}</b></div>
-  <div class="col-md-4">IBAN/BIC: <b>{{ mandat.iban }}</b> {{ mandat.bic }}</div>
+  <div class="col-md-4">IBAN/BIC: <b>{{ mandat.iban }}</b>{% kopieren mandat.iban "IBAN" True %} {{ mandat.bic }}</div>
   <div class="col-md-4">Letzter Einzug: <b>{{ mandat.letzte_nutzung|date:"d.m.Y"|default:"–" }}</b></div>
   <div class="col-md-4">Verfällt am: <b>{{ mandat.verfallsdatum|date:"d.m.Y" }}</b> (36 Monate ohne Einzug)</div>
   <div class="col-md-4">Nächste Sequenz: <b>{{ naechste_sequenz }}</b>{% if mandat.letzte_lastschrift %} (letzte Lastschrift){% endif %}</div>
