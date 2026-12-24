@@ -50,4 +50,5 @@
 <table class="table table-sm mb-0"><tbody>{% for n in edi %}<tr><td>{{ n.get_richtung_display }} {{ n.typ }}</td><td>{{ n.kontrollnummer }}</td><td>{% include "vertrieb/_status.html" with status=n.status text=n.get_status_display %}</td></tr>
 {% empty %}<tr><td class="text-muted text-center">Keine.</td></tr>{% endfor %}</tbody></table></div></div>
 </div>
+<div class="mt-3">{% load erp_fotos %}{% auftragsfotos a %}</div>
 {% endblock %}

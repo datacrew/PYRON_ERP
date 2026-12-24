@@ -763,3 +763,11 @@ ERP_LIVE_AKTIV = _env_bool("ERP_LIVE", True) and sys.argv[1:2] != ["test"]  # Te
 ERP_WS_URL = os.environ.get("ERP_WS_URL", "/ws/live/").strip()
 ERP_WS_MAX_VERBINDUNGEN = int(os.environ.get("ERP_WS_MAX_VERBINDUNGEN") or 2000)
 ERP_WS_PRUEFINTERVALL = int(os.environ.get("ERP_WS_PRUEFINTERVALL") or 300)  # Sitzung/Rechte erneut prüfen (s)
+
+# ------------------------------------------------------------------ UI-Modernisierung: Fotos zu Aufträgen (Punkt 5)
+# Je Bild höchstens ERP_FOTO_MAX_MB (die Oberfläche lädt jedes Bild einzeln hoch; ein vorgeschalteter Proxy muss
+# mindestens diese Größe durchlassen – Caddy-Vorlage: 50 MB, nginx: client_max_body_size 50m setzen).
+ERP_FOTO_MAX_MB = int(os.environ.get("ERP_FOTO_MAX_MB", "15"))
+ERP_FOTO_MAX_DATEIEN = int(os.environ.get("ERP_FOTO_MAX_DATEIEN", "20"))   # je Anfrage (Formular ohne JavaScript)
+ERP_FOTO_MAX_KANTE = int(os.environ.get("ERP_FOTO_MAX_KANTE", "3000"))     # längere Kante in Pixel nach Verkleinern
+ERP_FOTO_MAX_PIXEL = int(os.environ.get("ERP_FOTO_MAX_PIXEL", "50000000"))  # Schutz vor Dekompressionsbomben

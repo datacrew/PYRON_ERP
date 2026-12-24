@@ -313,3 +313,6 @@ from .models_sicherheit import (Benutzersicherheit, PasswortHistorie, Sicherheit
 
 # ------------------------------------------------------------------ UI-Modernisierung: eigenes CSS
 from .models_oberflaeche import EinmalToken, OberflaechenStil  # noqa: E402,F401
+
+# ------------------------------------------------------------------ UI-Modernisierung: Fotos zu Aufträgen (Punkt 5)
+from .models_anhang import Auftragsfoto  # noqa: E402,F401

@@ -24,3 +24,5 @@ class CoreConfig(AppConfig):
 
         post_migrate.connect(module_synchronisieren, sender=self, dispatch_uid="erp_module_sync")
         live.anbinden()  # Live-Signale (WebSocket, Punkt 2) an Modelle und Ereignisse koppeln
+        from . import fotos
+        fotos.anbinden()  # Auftragsfotos: Dateien beim Löschen mit entfernen (Punkt 5)

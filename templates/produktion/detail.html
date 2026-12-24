@@ -87,4 +87,5 @@
     <td class="text-end">{{ f.menge|menge }}</td><td class="text-end">{{ f.herstellkosten_stueck|zahl:4 }} €</td><td class="text-end">{{ f.herstellkosten|euro }}</td></tr>
   {% empty %}<tr><td colspan="6" class="text-muted text-center">Noch nichts fertig gemeldet.</td></tr>{% endfor %}</tbody></table></div></div>
 </div>
+<div class="mt-3">{% load erp_fotos %}{% auftragsfotos fa %}</div>
 {% endblock %}
