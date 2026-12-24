@@ -2817,6 +2817,18 @@ nötig: Der Worker holt Aufträge per `SELECT … FOR UPDATE SKIP LOCKED`, sodas
 
 Einrichtung, Umstellung der Timer und Einstellungen: [deploy/INSTALLATION.md](deploy/INSTALLATION.md), Abschnitt 17.
 
+## Oberfläche (Branch `feature/ui-modernisierung`)
+
+- **Navigation** nach Fachbereichen in aufklappbaren Gruppen (Zustand je Browser gemerkt, Menüfilter, nur Module mit Leserecht).
+- **Live-Signale:** Glocke, Hallenmonitor und Job-Fortschritt aktualisieren sich sofort, wenn der optionale
+  WebSocket-Dienst (`erp-ws`, Port 8001, Proxy `/ws/`) läuft – sonst wie bisher per Abruf. Details: INSTALLATION.md §68.
+- **AJAX:** Listen-Suche, Benachrichtigungsfilter und -aktionen laden nur den Inhaltsbereich; ohne JavaScript normale Formulare.
+- **Eigenes CSS** unter Verwaltung → Oberfläche (Notabschaltung `python manage.py erp_eigenes_css --aus`).
+- **Browser-Funktionen:** Kopieren von Beleg-/Auftragsnummern und IBAN, Druckansicht, Teilen, Desktop-Hinweise (opt-in),
+  Wake Lock/Vollbild am Hallenmonitor.
+- **Fotos zu Aufträgen** (Vertrieb und Produktion) mit Drag & Drop und Kamera; EXIF/GPS wird entfernt, Fotos sind löschbar (§69).
+- **Mehrfachabsendung:** Sperre, Warte-Hinweis und serverseitiges Einmal-Token (§70).
+
 ## Weitere Dokumentation
 - [docs/DATENMODELL.md](docs/DATENMODELL.md) – Datenmodell als Mermaid-ERD
 - [docs/ROADMAP.md](docs/ROADMAP.md) – Phasen 2–6 und DMS (erledigt), nächste Schritte für den Produktivbetrieb
