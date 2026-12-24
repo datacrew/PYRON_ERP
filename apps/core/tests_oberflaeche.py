@@ -1,10 +1,12 @@
-"""Tests der UI-Modernisierung: Navigation nach Fachbereichen (Punkt 1)."""
+"""Tests der UI-Modernisierung (Navigation, Oberfläche/eigenes CSS, Mehrfachabsendung)."""
+from datetime import timedelta
 from types import SimpleNamespace
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.core.models import Modul, Rolle
 from apps.core.navigation import BEREICH_JE_MODUL, BEREICHE, gruppen_bauen
@@ -163,3 +165,146 @@ class EigenesCssTests(TestCase):
         with self.settings(ERP_EIGENES_CSS=False):
             self.assertNotContains(self.client.get(reverse("core:dashboard")), 'id="eigenes-css"')
             self.assertNotIn(b"0b7a4b", self.client.get(reverse("core:eigenes_css")).content)
+
+
+class EinmalTokenTests(TestCase):
+    """Punkt 6: serverseitiger Schutz vor Mehrfachabsendung (Einmal-Token), zentral per Middleware."""
+
+    TOKEN = "3f2b8c1e-0a4d-4e8f-9b7a-1c2d3e4f5a6b"
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("erp_grunddaten", verbosity=0)
+        cls.admin = User.objects.create_superuser("einmaladmin", password="x")
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+        self.url = reverse("core:oberflaeche")
+
+    def _post(self, css, token=None, **extra):
+        daten = {"css": css, "aktiv": "on"}
+        if token:
+            daten["_erp_einmal"] = token
+        return self.client.post(self.url, daten, **extra)
+
+    def test_doppelte_absendung_wird_nicht_erneut_ausgefuehrt(self):
+        from apps.core.models import AuditLog, EinmalToken, OberflaechenStil
+
+        r1 = self._post("body{color:red}", self.TOKEN)
+        self.assertEqual(r1.status_code, 302)
+        self.assertEqual(r1.cookies["erp_einmal_fertig"].value, self.TOKEN)
+        anzahl_log = AuditLog.objects.count()
+        # zweite Absendung mit demselben Token, aber anderem Inhalt: darf NICHT gespeichert werden
+        r2 = self._post("body{color:blue}", self.TOKEN)
+        self.assertEqual(r2.status_code, 302)
+        self.assertEqual(r2["Location"], r1["Location"])
+        self.assertIn("red", OberflaechenStil.laden().css)
+        self.assertEqual(AuditLog.objects.count(), anzahl_log)
+        meldungen = [str(m) for m in r2.wsgi_request._messages]
+        self.assertTrue(any("bereits ausgeführt" in m for m in meldungen))
+        self.assertEqual(EinmalToken.objects.get(token=self.TOKEN).status, EinmalToken.Status.FERTIG)
+
+    def test_ohne_token_unveraendert(self):
+        from apps.core.models import EinmalToken, OberflaechenStil
+
+        self._post("body{color:red}")
+        self._post("body{color:blue}")
+        self.assertIn("blue", OberflaechenStil.laden().css)
+        self.assertFalse(EinmalToken.objects.exists())
+
+    def test_ungueltiges_token_wird_ignoriert(self):
+        from apps.core.models import EinmalToken
+
+        r = self._post("body{color:red}", "kurz")
+        self.assertEqual(r.status_code, 302)
+        self._post("body{color:red}", "<script>alert(1)</script>xxxxxxxxxxxx")
+        self.assertFalse(EinmalToken.objects.exists())
+
+    def test_validierungsfehler_erlaubt_erneutes_absenden(self):
+        from apps.core.models import EinmalToken, OberflaechenStil
+
+        r1 = self._post("@import 'x.css';", self.TOKEN)
+        self.assertEqual(r1.status_code, 200)
+        # sofortiges Doppel: identische Antwort aus dem Zwischenspeicher
+        r2 = self._post("@import 'x.css';", self.TOKEN)
+        self.assertEqual(r2["X-ERP-Wiederholt"], "1")
+        self.assertEqual(r2.content, r1.content)
+        # nach Ablauf der kurzen Sperre ist das Token wieder frei – korrigiertes Formular wird gespeichert
+        EinmalToken.objects.filter(token=self.TOKEN).update(gueltig_bis=timezone.now() - timedelta(seconds=1))
+        r3 = self._post("body{color:green}", self.TOKEN)
+        self.assertEqual(r3.status_code, 302)
+        self.assertIn("green", OberflaechenStil.laden().css)
+
+    def test_fetch_kopfzeile_und_json_antwort_bei_laufendem_request(self):
+        from apps.core.models import EinmalToken, OberflaechenStil
+
+        EinmalToken.objects.create(token=self.TOKEN, benutzer=self.admin, pfad=self.url,
+                                   gueltig_bis=timezone.now() + timedelta(hours=1))
+        with self.settings(ERP_EINMAL_WARTEN=0):
+            r = self.client.post(self.url, {"css": "body{color:red}", "aktiv": "on"},
+                                 HTTP_X_ERP_EINMAL=self.TOKEN, HTTP_ACCEPT="application/json")
+        self.assertEqual(r.status_code, 409)
+        self.assertTrue(r.json()["doppelt"])
+        self.assertNotIn("red", OberflaechenStil.laden().css)
+
+    def test_verwaistes_token_wird_neu_belegt(self):
+        from apps.core.models import EinmalToken, OberflaechenStil
+
+        t = EinmalToken.objects.create(token=self.TOKEN, benutzer=self.admin, pfad=self.url,
+                                       gueltig_bis=timezone.now() + timedelta(hours=1))
+        EinmalToken.objects.filter(pk=t.pk).update(angelegt=timezone.now() - timedelta(hours=1))
+        r = self._post("body{color:red}", self.TOKEN)
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("red", OberflaechenStil.laden().css)
+
+    def test_fremdes_token_blockiert_nicht(self):
+        from apps.core.models import EinmalToken, OberflaechenStil
+
+        anderer = User.objects.create_superuser("einmalanderer", password="x")
+        EinmalToken.objects.create(token=self.TOKEN, benutzer=anderer, pfad=self.url,
+                                   gueltig_bis=timezone.now() + timedelta(hours=1))
+        r = self._post("body{color:red}", self.TOKEN)
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("red", OberflaechenStil.laden().css)
+
+    def test_ausnahmen_und_abschaltung(self):
+        from apps.core.models import EinmalToken
+
+        with self.settings(ERP_EINMAL_AUSNAHMEN=("/verwaltung/",)):
+            self._post("body{color:red}", self.TOKEN)
+        with self.settings(ERP_EINMAL_AKTIV=False):
+            self._post("body{color:red}", self.TOKEN)
+        self.assertFalse(EinmalToken.objects.exists())
+        # anonyme Requests (Anmeldung) werden nie geprüft
+        self.client.logout()
+        self.client.post(reverse("login"), {"username": "x", "password": "y", "_erp_einmal": self.TOKEN})
+        self.assertFalse(EinmalToken.objects.exists())
+
+    def test_serverfehler_und_downloads(self):
+        from django.http import HttpResponse
+
+        from apps.core.einmal import EinmalTokenMiddleware
+        from apps.core.models import EinmalToken
+
+        mw = EinmalTokenMiddleware(lambda r: None)
+        req = RequestFactory().post("/x/")
+        # Serverfehler: Token wird freigegeben
+        EinmalToken.objects.create(token=self.TOKEN, benutzer=self.admin, pfad="/x/",
+                                   gueltig_bis=timezone.now() + timedelta(hours=1))
+        mw._abschliessen(req, self.TOKEN, HttpResponse(status=500))
+        self.assertFalse(EinmalToken.objects.exists())
+        # Download: Inhalt wird nicht in der Datenbank abgelegt, nur kurz gesperrt
+        EinmalToken.objects.create(token=self.TOKEN, benutzer=self.admin, pfad="/x/",
+                                   gueltig_bis=timezone.now() + timedelta(hours=1))
+        pdf = HttpResponse(b"%PDF-1.4", content_type="application/pdf")
+        pdf["Content-Disposition"] = 'attachment; filename="a.pdf"'
+        mw._abschliessen(req, self.TOKEN, pdf)
+        t = EinmalToken.objects.get()
+        self.assertIsNone(t.inhalt)
+        self.assertLess(t.gueltig_bis, timezone.now() + timedelta(seconds=60))
+
+    def test_basisvorlage_bindet_formularschutz_ein(self):
+        r = self.client.get(reverse("core:dashboard"))
+        self.assertContains(r, "js/erp-formulare.js")
+        r = self.client.get(reverse("produktion:terminal"))
+        self.assertContains(r, "data-erp-wiederholbar")

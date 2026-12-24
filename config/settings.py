@@ -170,6 +170,8 @@ MIDDLEWARE = [
     "apps.core.middleware.AktuellerBenutzerMiddleware",
     # P5 E10: erzwungener Passwortwechsel bzw. 2FA-Einrichtung nach Ablauf der Übergangsfrist
     "apps.core.middleware.SicherheitMiddleware",
+    # UI-Modernisierung Punkt 6: serverseitiger Schutz vor Mehrfachabsendung (nur Requests mit Einmal-Token)
+    "apps.core.einmal.EinmalTokenMiddleware",
 ]
 
 # Entwicklung: django-debug-toolbar nur bei DEBUG=1 UND ERP_DEBUG_TOOLBAR=1 und nur, wenn das Paket aus
@@ -741,3 +743,14 @@ ERP_DATEV_MANDANTENNUMMER = os.environ.get("ERP_DATEV_MANDANTENNUMMER", "1")
 # Eigenes CSS des Betreibers (Verwaltung → Oberfläche). ERP_EIGENES_CSS=0 schaltet die Funktion vollständig ab
 # (Notfall, falls ein eigenes CSS die Oberfläche unbedienbar macht).
 ERP_EIGENES_CSS = _env_bool("ERP_EIGENES_CSS", True)
+
+# Schutz vor Mehrfachabsendung (apps/core/einmal.py). Requests ohne Token (API, EDI, Tests, Terminal) sind nie betroffen.
+ERP_EINMAL_AKTIV = _env_bool("ERP_EINMAL_AKTIV", True)
+ERP_EINMAL_GUELTIG = int(os.environ.get("ERP_EINMAL_GUELTIG") or 3600)   # Sperre nach erfolgreicher Umleitung (s)
+ERP_EINMAL_KURZ = int(os.environ.get("ERP_EINMAL_KURZ") or 10)           # Wiederholung anderer Antworten (s)
+ERP_EINMAL_WARTEN = int(os.environ.get("ERP_EINMAL_WARTEN") or 25)       # Doppel-Request wartet auf den ersten (s)
+ERP_EINMAL_VERWAIST = int(os.environ.get("ERP_EINMAL_VERWAIST") or 300)  # „läuft" ohne Abschluss gilt danach als frei
+ERP_EINMAL_MAX_ANTWORT = 1024 * 1024
+# Pfade ohne serverseitigen Schutz: Maschinen-Schnittstellen und bewusst wiederholbare Abläufe
+ERP_EINMAL_AUSNAHMEN = tuple(_env_liste(
+    "ERP_EINMAL_AUSNAHMEN", "/api/,/admin/,/portal/,/produktion/terminal/,/mcp/,/anmelden/,/abmelden/"))

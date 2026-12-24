@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Bereits abgeschickt{% endblock %}
+{% block content %}
+<div class="card mx-auto" style="max-width:560px"><div class="card-body">
+  <h1 class="h5"><i class="bi bi-hourglass-split me-1"></i>{% if zustand == "laeuft" %}Wird noch verarbeitet{% else %}Bereits ausgeführt{% endif %}</h1>
+  {% if zustand == "laeuft" %}
+  <p>Dieser Vorgang wurde bereits abgeschickt und wird noch verarbeitet. Er wird <strong>nicht</strong> ein zweites Mal ausgeführt.</p>
+  <p class="mb-3">Bitte warten Sie einen Moment und prüfen Sie dann das Ergebnis, statt erneut abzusenden.</p>
+  {% else %}
+  <p class="mb-3">Dieser Vorgang wurde bereits ausgeführt. Die doppelte Absendung wurde ignoriert.</p>
+  {% endif %}
+  <button type="button" class="btn btn-primary" onclick="history.back()">Zurück</button>
+  <a class="btn btn-outline-secondary" href="{% url 'core:dashboard' %}">Zur Übersicht</a>
+</div></div>
+{% endblock %}

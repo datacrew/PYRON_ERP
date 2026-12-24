@@ -312,4 +312,4 @@ from .models_sicherheit import (Benutzersicherheit, PasswortHistorie, Sicherheit
                                 Sicherheitsrichtlinie, Wiederherstellungscode, ZweiFaktorGeraet)
 
 # ------------------------------------------------------------------ UI-Modernisierung: eigenes CSS
-from .models_oberflaeche import OberflaechenStil  # noqa: E402,F401
+from .models_oberflaeche import EinmalToken, OberflaechenStil  # noqa: E402,F401

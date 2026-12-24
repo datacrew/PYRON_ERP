@@ -34,3 +34,36 @@ class OberflaechenStil(models.Model):
     @classmethod
     def laden(cls):
         return cls.objects.filter(pk=1).first() or cls(pk=1)
+
+
+class EinmalToken(models.Model):
+    """Serverseitiger Schutz vor Mehrfachabsendung (Punkt 6).
+
+    Der Browser schickt mit jedem POST-Formular (und mit ``ERP.senden`` für fetch) ein zufälliges Einmal-Token mit.
+    Die Middleware ``apps.core.einmal.EinmalTokenMiddleware`` belegt es vor der Verarbeitung; ein zweiter Request mit
+    demselben Token wird nicht noch einmal ausgeführt, sondern erhält das Ergebnis des ersten (Umleitung bzw. für
+    kurze Zeit die gespeicherte Antwort). Reine Technik-Tabelle: kein Audit-Log, Einträge verfallen automatisch.
+    """
+
+    class Status(models.TextChoices):
+        LAEUFT = "LAEUFT", "Wird verarbeitet"
+        FERTIG = "FERTIG", "Abgeschlossen"
+
+    token = models.CharField("Token", max_length=64, primary_key=True)
+    benutzer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+",
+                                 verbose_name="Benutzer")
+    pfad = models.CharField("Pfad", max_length=300)
+    status = models.CharField("Status", max_length=6, choices=Status.choices, default=Status.LAEUFT)
+    angelegt = models.DateTimeField("Angelegt", auto_now_add=True)
+    gueltig_bis = models.DateTimeField("Gültig bis", db_index=True)
+    http_status = models.PositiveSmallIntegerField("HTTP-Status", null=True, blank=True)
+    umleitung = models.CharField("Umleitung", max_length=2000, blank=True)
+    inhalt = models.BinaryField("Gespeicherte Antwort", null=True, blank=True)
+    inhalt_typ = models.CharField("Inhaltstyp", max_length=200, blank=True)
+
+    class Meta:
+        verbose_name = "Einmal-Token"
+        verbose_name_plural = "Einmal-Tokens"
+
+    def __str__(self):
+        return f"{self.token[:8]}… {self.pfad} ({self.get_status_display()})"

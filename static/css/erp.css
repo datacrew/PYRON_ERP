@@ -120,3 +120,20 @@ main:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   .nav-gruppe-kopf .nav-pfeil, .nav-gruppe-inhalt.collapsing { transition: none; }
 }
+
+/* ---------- Schutz vor Mehrfachabsendung (Punkt 6): Warte-Hinweis ---------- */
+.erp-warten {
+  position: fixed; inset: 0; z-index: 2000;
+  display: flex; align-items: center; justify-content: center; padding: 1rem;
+  background: rgba(16, 24, 40, .35); backdrop-filter: blur(1px); cursor: progress;
+}
+.erp-warten[hidden] { display: none; }
+.erp-warten-box {
+  display: flex; flex-direction: column; align-items: center; gap: .75rem; text-align: center;
+  max-width: min(22rem, 100%); padding: 1.25rem 1.5rem;
+  background: var(--erp-flaeche); color: var(--erp-text);
+  border-radius: var(--erp-radius); box-shadow: var(--erp-schatten-hoch);
+}
+.erp-warten-text small { color: var(--erp-text-gedimmt); }
+body.erp-beschaeftigt { cursor: progress; }
+@media (prefers-reduced-motion: reduce) { .erp-warten { backdrop-filter: none; } }

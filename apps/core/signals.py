@@ -10,7 +10,8 @@ from .middleware import aktueller_benutzer
 
 ERP_LABELS = {app.split(".")[-1] for app in settings.ERP_APPS}
 ZUSAETZLICH = {"auth.user", "auth.group"}
-AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung",  # Einführung: Zurücksetzen wird gezielt protokolliert
+AUSGESCHLOSSEN = {"core.auditlog", "core.einfuehrung", "core.einmaltoken",  # Einmal-Token: reine Technik-Tabelle
+                   # Einführung: Zurücksetzen wird gezielt protokolliert
                   "jobs.job", "jobs.worker",  # technische Statuswechsel der Job-Queue (Zeitpläne werden protokolliert)
                   "shopapi.synclauf",
                   # Zeiterfassung: Zugriffs-, Korrektur- und Löschprotokoll sind selbst unveränderliche Protokolle
