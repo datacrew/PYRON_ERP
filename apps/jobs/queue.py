@@ -107,6 +107,7 @@ class JobKontext:
         Job.objects.filter(pk=self.job.pk).update(fortschritt=prozent, fortschritt_text=text[:200],
                                                   heartbeat_am=timezone.now())
         self.job.fortschritt, self.job.fortschritt_text = prozent, text[:200]
+        _live(self.job, "LAEUFT")
         self.abbruch_pruefen()
 
     def abbruch_pruefen(self):
@@ -142,10 +143,18 @@ class _Herzschlag(threading.Thread):
             connection.close()
 
 
+def _live(job, status):
+    """Live-Signal (WebSocket, UI-Modernisierung Punkt 2): nur Kennung und Status, keine Inhalte."""
+    from apps.core import live
+
+    live.senden("job", id=job.pk, benutzer=job.erstellt_von_id, status=status)
+
+
 def _abschliessen(job, status, **felder):
     felder.setdefault("beendet_am", timezone.now())
     Job.objects.filter(pk=job.pk, status=Job.Status.LAEUFT).update(status=status, **felder)
     job.refresh_from_db()
+    _live(job, job.status)
     return job
 
 

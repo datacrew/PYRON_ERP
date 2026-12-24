@@ -754,3 +754,12 @@ ERP_EINMAL_MAX_ANTWORT = 1024 * 1024
 # Pfade ohne serverseitigen Schutz: Maschinen-Schnittstellen und bewusst wiederholbare Abläufe
 ERP_EINMAL_AUSNAHMEN = tuple(_env_liste(
     "ERP_EINMAL_AUSNAHMEN", "/api/,/admin/,/portal/,/produktion/terminal/,/mcp/,/anmelden/,/abmelden/"))
+
+# Live-Signale / WebSockets (apps/core/live.py, apps/core/ws.py). Prozessübergreifend über PostgreSQL LISTEN/NOTIFY.
+# Der WebSocket-Prozess (uvicorn config.asgi_ws:application, Standard 127.0.0.1:8001) ist OPTIONAL: Ohne ihn
+# fragt der Browser wie bisher regelmäßig ab. ERP_LIVE=0 schaltet das Senden der Signale ab,
+# ERP_WS_URL="" verhindert Verbindungsversuche des Browsers.
+ERP_LIVE_AKTIV = _env_bool("ERP_LIVE", True) and sys.argv[1:2] != ["test"]  # Tests: aus (Query-Budgets)
+ERP_WS_URL = os.environ.get("ERP_WS_URL", "/ws/live/").strip()
+ERP_WS_MAX_VERBINDUNGEN = int(os.environ.get("ERP_WS_MAX_VERBINDUNGEN") or 2000)
+ERP_WS_PRUEFINTERVALL = int(os.environ.get("ERP_WS_PRUEFINTERVALL") or 300)  # Sitzung/Rechte erneut prüfen (s)

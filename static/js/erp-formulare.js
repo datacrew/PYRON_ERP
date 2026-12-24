@@ -243,6 +243,49 @@
     });
   });
 
+  // Suchfelder mit data-erp-suche: während der Eingabe (verzögert) absenden – ideal mit data-erp-ajax
+  var sucheTimer = null;
+  document.addEventListener("input", function (ev) {
+    var el = ev.target, form = el && el.form;
+    if (!form || !el.hasAttribute || !el.hasAttribute("data-erp-suche")) return;
+    clearTimeout(sucheTimer);
+    sucheTimer = setTimeout(function () { if (form.requestSubmit) form.requestSubmit(); }, 350);
+  });
+
+  /* AJAX-Links: Links innerhalb eines Bereichs mit data-erp-ajax-links="#ziel" (Seitenwechsel, Kategorie-Filter)
+   * laden nur den Bereich #ziel neu. Neue Tabs (Strg/Mittelklick), fremde Adressen und Downloads bleiben normal. */
+  function bereichLaden(selektor, url, verlauf) {
+    return fetch(url, {headers: {"X-Requested-With": "XMLHttpRequest"}, credentials: "same-origin"})
+      .then(function (r) {
+        if (!r.ok || (r.headers.get("Content-Type") || "").indexOf("text/html") !== 0) throw new Error(r.status);
+        return r.text();
+      })
+      .then(function (html) {
+        if (!bereichErsetzen(selektor, html)) throw new Error("Bereich fehlt");
+        if (verlauf) {
+          if (!history.state) history.replaceState({erpBereich: selektor}, "");  // Rückweg zur Ausgangsseite
+          history.pushState({erpBereich: selektor}, "", url);
+        }
+      });
+  }
+  ERP.bereichLaden = bereichLaden;
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest("a[href]");
+    if (!a || ev.defaultPrevented || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    var bereich = a.closest("[data-erp-ajax-links]");
+    if (!bereich || a.target || a.hasAttribute("download") || !window.fetch || !window.DOMParser) return;
+    var ziel = new URL(a.href, location.href);
+    if (ziel.origin !== location.origin || ziel.pathname !== location.pathname) return;  // nur Filter derselben Seite
+    ev.preventDefault();
+    bereichLaden(bereich.getAttribute("data-erp-ajax-links"), ziel.href, true)
+      .catch(function () { location.href = ziel.href; });
+  });
+  window.addEventListener("popstate", function (ev) {
+    if (ev.state && ev.state.erpBereich) {
+      bereichLaden(ev.state.erpBereich, location.href, false).catch(function () { location.reload(); });
+    }
+  });
+
   // Filterformulare mit data-erp-auto: Auswahl ändern = sofort absenden
   document.addEventListener("change", function (ev) {
     var el = ev.target, form = el && el.form;

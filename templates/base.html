@@ -1,5 +1,5 @@
 {% load static %}<!doctype html>
-<html lang="de" data-sw="{% url 'core:service_worker' %}">
+<html lang="de" data-sw="{% url 'core:service_worker' %}"{% if user.is_authenticated and erp_ws_url %} data-live="{{ erp_ws_url }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -120,7 +120,8 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{% static 'js/erp-mobil.js' %}" defer></script>
 <script src="{% static 'js/erp-formulare.js' %}" defer></script>
-{% if user.is_authenticated %}<script src="{% static 'js/erp-navigation.js' %}" defer></script>{% endif %}
+{% if user.is_authenticated %}<script src="{% static 'js/erp-navigation.js' %}" defer></script>
+<script src="{% static 'js/erp-live.js' %}" defer></script>{% endif %}
 {% if user.is_authenticated %}<script src="{% static 'js/erp-scan.js' %}" defer></script>{% endif %}
 {% if user.is_authenticated %}<script>
 (function () {
@@ -135,21 +136,6 @@
       .catch(function () { ziel.innerHTML = '<div class="text-danger small">Die Hilfe konnte nicht geladen werden. Bitte öffnen Sie die Hilfe-Übersicht.</div>'; });
   });
 })();
-{% if "lesen" in rechte.benachrichtigungen %}(function () {
-  // Benachrichtigungszentrale (P6 D3): Zähler der Glocke nachladen – kostet die Seite selbst keine Abfrage
-  var glocke = document.getElementById("bn-glocke");
-  if (!glocke || !window.fetch) return;
-  fetch(glocke.dataset.url, {credentials: "same-origin", headers: {"Accept": "application/json"}})
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (d) {
-      if (!d || !d.ungelesen) return;
-      var b = document.getElementById("bn-anzahl");
-      b.textContent = d.ungelesen > 99 ? "99+" : d.ungelesen;
-      b.classList.remove("d-none");
-      glocke.title = d.ungelesen + " ungelesene Benachrichtigung(en)";
-    })
-    .catch(function () {});
-})();{% endif %}
 </script>{% endif %}
 </body>
 </html>

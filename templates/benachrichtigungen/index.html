@@ -2,6 +2,9 @@
 {% block title %}Benachrichtigungen{% endblock %}
 {% block content %}
 {% include "benachrichtigungen/_kopf.html" with ueberschrift="Benachrichtigungen" %}
+{# UI-Modernisierung (Punkt 2): Filter, Seitenwechsel und Aktionen laden nur diesen Bereich neu (fetch);
+   ohne JavaScript funktionieren alle Formulare und Links wie bisher. #}
+<div id="bn-liste" data-erp-ajax-links="#bn-liste">
 <div class="row g-2 mb-3">
   <div class="col-6 col-md-3"><a class="text-decoration-none" href="?status=offen"><div class="card"><div class="card-body py-2"><div class="small text-muted">Offen</div><div class="h5 mb-0">{{ k.offen }}</div></div></div></a></div>
   <div class="col-6 col-md-3"><a class="text-decoration-none" href="?status=ungelesen"><div class="card"><div class="card-body py-2"><div class="small text-muted">Ungelesen</div><div class="h5 mb-0{% if k.ungelesen %} text-primary{% endif %}">{{ k.ungelesen }}</div></div></div></a></div>
@@ -14,7 +17,7 @@
   <a class="btn btn-sm {% if kategorie == code %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?status={{ status }}&amp;kategorie={{ code }}{% if zugewiesen %}&amp;zugewiesen=1{% endif %}"><i class="bi {{ icon }}"></i> {{ text }}{% if n %} <span class="badge text-bg-light border">{{ n }}</span>{% endif %}</a>
   {% endfor %}
 </div>
-<form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+<form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-3" data-erp-ajax="#bn-liste" data-erp-auto>
   {% if kategorie %}<input type="hidden" name="kategorie" value="{{ kategorie }}">{% endif %}
   <label class="small text-muted" for="id_status">Status</label>
   <select name="status" id="id_status" class="form-select form-select-sm w-auto">{% for code, text in status_auswahl.items %}<option value="{{ code }}"{% if code == status %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
@@ -22,7 +25,7 @@
   <button class="btn btn-sm btn-primary"><i class="bi bi-funnel"></i> Filtern</button>
 </form>
 {% if darf_aendern and k.ungelesen %}
-<form method="post" action="{% url 'benachrichtigungen:gelesen' %}" class="mb-2">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-secondary"><i class="bi bi-check2-all"></i> Alle als gelesen markieren</button></form>
+<form method="post" action="{% url 'benachrichtigungen:gelesen' %}" class="mb-2" data-erp-ajax="#bn-liste">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-secondary"><i class="bi bi-check2-all"></i> Alle als gelesen markieren</button></form>
 {% endif %}
 <table class="table table-sm table-hover tabelle-karten">
   <thead><tr><th>Stufe</th><th>Hinweis</th><th>Zuständig</th><th>Fällig</th><th>Gemeldet</th><th>Status</th><th></th></tr></thead>
@@ -45,8 +48,8 @@
       </td>
       <td data-label="" class="text-end fw-normal">
         {% if darf_aendern %}
-          {% if b.offen %}<form method="post" action="{% url 'benachrichtigungen:ausblenden' b.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-secondary" title="Für mich ausblenden"><i class="bi bi-eye-slash"></i></button></form>
-          {% elif b.erledigung == "MANUELL" %}<form method="post" action="{% url 'benachrichtigungen:einblenden' b.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-secondary" title="Wieder einblenden"><i class="bi bi-eye"></i></button></form>{% endif %}
+          {% if b.offen %}<form method="post" action="{% url 'benachrichtigungen:ausblenden' b.pk %}" class="d-inline" data-erp-ajax="#bn-liste">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-secondary" title="Für mich ausblenden"><i class="bi bi-eye-slash"></i></button></form>
+          {% elif b.erledigung == "MANUELL" %}<form method="post" action="{% url 'benachrichtigungen:einblenden' b.pk %}" class="d-inline" data-erp-ajax="#bn-liste">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-secondary" title="Wieder einblenden"><i class="bi bi-eye"></i></button></form>{% endif %}
         {% endif %}
       </td>
     </tr>
@@ -56,5 +59,15 @@
   </tbody>
 </table>
 {% include "generic/_seiten.html" %}
+</div>
+<script>
+  // Live-Signal: neue Benachrichtigungen → Liste neu laden (nur wenn gerade nichts gesendet wird)
+  document.addEventListener("DOMContentLoaded", function () {
+    if (window.ERP && ERP.live && ERP.live.bei) ERP.live.bei("benachrichtigung", function (d) {
+      if (d.typ === "verbunden" || document.querySelector("#bn-liste [aria-busy=true]")) return;
+      ERP.bereichLaden("#bn-liste", location.href, false).catch(function () {});
+    }, 3000);
+  });
+</script>
 <p class="small text-muted mt-2">Hinweise werden aus den Fachmodulen abgeleitet, für die Sie berechtigt sind{% if einst.abgeglichen_am %} – letzter Abgleich {{ einst.abgeglichen_am|date:"d.m.Y H:i" }}{% endif %}. Erledigte Vorgänge werden beim Abgleich automatisch als erledigt gekennzeichnet.</p>
 {% endblock %}

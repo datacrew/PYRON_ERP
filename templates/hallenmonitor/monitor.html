@@ -1,5 +1,5 @@
 {% load static %}<!doctype html>
-<html lang="de" data-bs-theme="dark">
+<html lang="de" data-bs-theme="dark"{% if erp_ws_url %} data-live="{{ erp_ws_url }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,6 +24,7 @@
 <div id="hm-fehler" class="alert alert-danger mx-3 d-none" role="alert"><i class="bi bi-wifi-off me-1"></i><strong>Aktualisierung fehlgeschlagen</strong> <span id="hm-fehler-text"></span> – angezeigt wird der Stand von <span id="hm-fehler-stand"></span>.</div>
 {% if fehler %}<div id="hm-widgetfehler" class="alert alert-danger mx-3" role="alert"><i class="bi bi-exclamation-octagon me-1"></i>{{ fehler }} Anzeige(n) konnten nicht geladen werden.</div>{% endif %}
 <main id="hm-karten" class="px-3 pb-3">{% include "hallenmonitor/_karten.html" %}</main>
+<script src="{% static 'js/erp-live.js' %}" defer></script>
 <script>
 (function () {
   var url = "{{ daten_url|escapejs }}";
@@ -38,7 +39,11 @@
     fehlerBox.classList.remove("d-none");
     document.body.classList.add("hm-veraltet");
   }
+  var naechster = null, laeuft = false;
   function laden() {
+    clearTimeout(naechster);
+    if (laeuft) return;
+    laeuft = true;
     fetch(url, {headers: {"Accept": "application/json"}, credentials: "same-origin", cache: "no-store"})
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (d) {
@@ -57,10 +62,15 @@
         if (d.aktualisierung_s && d.aktualisierung_s !== intervall) { intervall = d.aktualisierung_s; el("hm-intervall").textContent = intervall; }
       })
       .catch(function (e) { fehler(e && e.message && e.message !== "Failed to fetch" ? e.message : "Server nicht erreichbar"); })
-      .finally(function () { setTimeout(laden, intervall * 1000); });
+      .finally(function () { laeuft = false; naechster = setTimeout(laden, intervall * 1000); });
   }
   setInterval(uhr, 10000);
-  setTimeout(laden, intervall * 1000);
+  naechster = setTimeout(laden, intervall * 1000);
+  // Live-Signal (WebSocket, falls der Zusatzprozess läuft): sofort nachladen, höchstens alle 3 s.
+  // Der regelmäßige Abruf bleibt als Rückfall bestehen.
+  document.addEventListener("DOMContentLoaded", function () {
+    if (window.ERP && ERP.live && ERP.live.bei) ERP.live.bei("hallenmonitor", laden, 3000);
+  });
 })();
 </script>
 </body>

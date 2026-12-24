@@ -51,8 +51,9 @@
 <script>
 (function () {
   const box = document.getElementById("job-laufend");
-  let wartezeit = 2000;
+  let wartezeit = 2000, naechster = null;
   async function abfragen() {
+    clearTimeout(naechster);
     try {
       const r = await fetch(box.dataset.api, {headers: {"Accept": "application/json"}, credentials: "same-origin"});
       if (!r.ok) return;
@@ -63,10 +64,17 @@
       if (j.status === "LAEUFT") document.getElementById("job-fortschritt-text").textContent = j.fortschritt_text || "Wird ausgeführt …";
     } finally {
       wartezeit = Math.min(wartezeit * 1.3, 15000);
-      setTimeout(abfragen, wartezeit);
+      naechster = setTimeout(abfragen, wartezeit);
     }
   }
-  setTimeout(abfragen, wartezeit);
+  naechster = setTimeout(abfragen, wartezeit);
+  // Live-Signal (WebSocket): Fortschritt dieses Auftrags sofort abfragen; Abruf mit Backoff bleibt Rückfall
+  let zuletzt = 0;
+  document.addEventListener("erp:live", function (ev) {
+    const d = ev.detail || {};
+    if (Date.now() - zuletzt < 1000) return;
+    if ((d.typ === "job" && d.id === {{ job.pk }}) || d.typ === "verbunden") { zuletzt = Date.now(); wartezeit = 2000; abfragen(); }
+  });
 })();
 </script>
 {% endif %}

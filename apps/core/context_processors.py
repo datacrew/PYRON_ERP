@@ -28,7 +28,9 @@ def erp_kontext(request):
 
 
 def oberflaeche(request):
-    """Eigenes CSS (auch für die Anmeldeseite, daher unabhängig von der Anmeldung)."""
+    """Eigenes CSS (auch für die Anmeldeseite, daher unabhängig von der Anmeldung) und WebSocket-Adresse."""
+    from django.conf import settings
+
     from .oberflaeche import fuer_anfrage
 
-    return {"eigenes_css_version": fuer_anfrage(request)}
+    return {"eigenes_css_version": fuer_anfrage(request), "erp_ws_url": getattr(settings, "ERP_WS_URL", "")}
