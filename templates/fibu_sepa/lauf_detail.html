@@ -13,7 +13,7 @@
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'fibu_sepa:laeufe' %}">Zurück</a></div></div>
 <div class="row g-3 mb-3 small">
   <div class="col-md-6"><div class="card h-100"><div class="card-body py-2">
-    <div>Bankkonto: <b>{{ lauf.bankkonto.bezeichnung }}</b> ({{ lauf.bankkonto.iban }})</div>
+    <div>Bankkonto: <b>{{ lauf.bankkonto.bezeichnung }}</b> ({{ lauf.bankkonto.iban }}{% kopieren lauf.bankkonto.iban "IBAN" True %})</div>
     <div>{% if lauf.ist_lastschrift %}Einzugsdatum{% else %}Ausführungsdatum{% endif %}: <b>{{ lauf.ausfuehrungsdatum|date:"d.m.Y" }}</b>{% if lauf.beruecksichtigen_bis %} · Fälligkeiten bis {{ lauf.beruecksichtigen_bis|date:"d.m.Y" }}{% endif %}{% if not lauf.ist_lastschrift %} · Skonto {% if lauf.skonto_nutzen %}ja{% else %}nein{% endif %}{% endif %}</div>
     <div>Summe: <b>{{ lauf.summe|euro }}</b> · {{ lauf.anzahl }} Zahlung(en)</div>
     {% if lauf.bemerkung %}<div class="text-muted">{{ lauf.bemerkung }}</div>{% endif %}</div></div></div>
@@ -29,7 +29,7 @@
 {% if uebersprungen %}<div class="alert alert-warning small"><b>Übersprungene Posten ({{ uebersprungen|length }}):</b><ul class="mb-0">{% for u in uebersprungen %}<li>{{ u }}</li>{% endfor %}</ul></div>{% endif %}
 <div class="card"><div class="table-responsive"><table class="table table-sm mb-0">
   <thead class="table-light"><tr><th>Beleg</th><th>{% if lauf.ist_lastschrift %}Zahlungspflichtiger{% else %}Empfänger{% endif %}</th><th>IBAN</th>{% if lauf.ist_lastschrift %}<th>Mandat</th><th>Seq.</th>{% endif %}<th>Verwendungszweck</th><th class="text-end">Offen</th><th class="text-end">Skonto</th><th class="text-end">Betrag</th><th></th></tr></thead>
-  <tbody>{% for p in posten %}<tr class="{% if not p.ausgewaehlt %}text-muted text-decoration-line-through{% endif %}"><td><a href="{% url 'fibu:op' p.op.pk %}">{{ p.op.belegnr }}</a></td><td>{{ p.name }}</td><td class="small">{{ p.iban }}</td>
+  <tbody>{% for p in posten %}<tr class="{% if not p.ausgewaehlt %}text-muted text-decoration-line-through{% endif %}"><td><a href="{% url 'fibu:op' p.op.pk %}">{{ p.op.belegnr }}</a></td><td>{{ p.name }}</td><td class="small text-nowrap">{{ p.iban }}{% kopieren p.iban "IBAN" True %}</td>
     {% if lauf.ist_lastschrift %}<td class="small">{% if p.mandat %}<a href="{% url 'fibu_sepa:mandat' p.mandat.pk %}">{{ p.mandatsreferenz }}</a>{% endif %} {{ p.lastschrift_typ }}</td><td>{{ p.sequenz }}</td>{% endif %}
     <td class="small">{{ p.verwendungszweck }}{% if p.hinweis %}<div class="text-warning">{{ p.hinweis }}</div>{% endif %}</td><td class="text-end">{{ p.offen|euro }}</td><td class="text-end">{{ p.skonto|euro }}</td><td class="text-end fw-semibold">{{ p.betrag|euro }}</td>
     <td class="text-end">{% if darf_anlegen and lauf.bearbeitbar %}<form method="post" action="{% url 'fibu_sepa:posten_entfernen' lauf.pk p.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger py-0">entfernen</button></form>{% else %}<span class="small text-muted">{{ p.get_status_display }}</span>{% endif %}</td></tr>

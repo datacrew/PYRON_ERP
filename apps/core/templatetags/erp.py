@@ -3,6 +3,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django import template
 from django.db.models import Model
+from django.utils.html import format_html
 
 from apps.core.permissions import hat_recht as _hat_recht
 
@@ -88,3 +89,35 @@ NAV_MEIN_BEREICH = {"jobs:meine", "zeiterfassung:meine_zeiten", "personal:meine"
 @register.filter
 def nav_mein_aktiv(view_name):
     return view_name in NAV_MEIN_BEREICH
+
+
+# Browser-Schnittstellen (UI-Modernisierung, Punkt 4)
+@register.simple_tag
+def kopieren(wert, name="Text", ohne_leerzeichen=False):
+    """Kleine Schaltfläche „in die Zwischenablage kopieren" (Logik in static/js/erp-browser.js).
+
+    {% kopieren beleg.nummer "Belegnummer" %} · {% kopieren konto.iban "IBAN" True %}
+    Bei IBANs wird ohne Leerzeichen kopiert, damit das Einfügen in Bankformulare sicher klappt.
+    Leere Werte erzeugen keine Schaltfläche.
+    """
+    text = "" if wert is None else str(wert).strip()
+    if ohne_leerzeichen:
+        text = "".join(text.split())
+    if not text:
+        return ""
+    return format_html(
+        '<button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline erp-kopieren d-print-none" '
+        'data-erp-kopieren="{0}" data-erp-kopieren-name="{1}" title="{1} kopieren" aria-label="{1} {0} kopieren">'
+        '<i class="bi bi-clipboard" aria-hidden="true"></i></button>', text, name)
+
+
+@register.simple_tag
+def browser_aktionen(titel=""):
+    """Schaltflächen „Drucken" (Browserdruck) und „Teilen" (nur sichtbar, wenn das Gerät es kann)."""
+    return format_html(
+        '<button type="button" class="btn btn-sm btn-outline-secondary d-print-none" data-erp-drucken '
+        'title="Seite drucken (Browser)"><i class="bi bi-printer" aria-hidden="true"></i>'
+        '<span class="visually-hidden">Seite drucken</span></button>'
+        '<button type="button" class="btn btn-sm btn-outline-secondary d-print-none" data-erp-teilen=""'
+        ' data-erp-teilen-titel="{0}" hidden title="Link teilen"><i class="bi bi-share" aria-hidden="true"></i>'
+        '<span class="visually-hidden">Link teilen</span></button>', titel)

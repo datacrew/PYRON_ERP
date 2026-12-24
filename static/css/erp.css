@@ -137,3 +137,27 @@ main:focus { outline: none; }
 .erp-warten-text small { color: var(--erp-text-gedimmt); }
 body.erp-beschaeftigt { cursor: progress; }
 @media (prefers-reduced-motion: reduce) { .erp-warten { backdrop-filter: none; } }
+
+/* ---------- Browser-Schnittstellen (Punkt 4) ---------- */
+.erp-kopieren { color: var(--erp-text-gedimmt); text-decoration: none; line-height: 1; vertical-align: baseline; }
+.erp-kopieren:hover, .erp-kopieren:focus-visible { color: var(--erp-primaer); }
+h1 .erp-kopieren, .h4 .erp-kopieren { font-size: .8em; }
+.erp-kopieren.erp-kopiert { color: var(--bs-success); }
+.erp-kopieren.erp-kopierfehler { color: var(--bs-danger); }
+
+/* Druckansicht (Browserdruck über „Seite drucken" oder Strg+P): nur der Inhalt, ohne Navigation und Bedienelemente.
+   Der serverseitige Druck („Drucken" an einen Drucker, PDF-Belege) ist davon nicht betroffen. */
+@media print {
+  @page { margin: 1.5cm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  .navbar, .sidebar, .mobil-leiste, .hilfepanel, .sprunglink, .offcanvas, .offcanvas-backdrop, .modal-backdrop,
+  .erp-warten, .btn, .btn-close, .nav-filter, .pagination, [data-erp-ajax] .input-group, .d-print-none { display: none !important; }
+  main#inhalt { padding: 0 !important; }
+  .card, .table, .alert { box-shadow: none !important; }
+  .card { border: 1px solid #bbb !important; break-inside: avoid; }
+  .table { color: #000 !important; }
+  tr, img { break-inside: avoid; }
+  thead { display: table-header-group; }
+  a { color: inherit !important; text-decoration: none !important; }
+  .table-responsive { overflow: visible !important; }
+}

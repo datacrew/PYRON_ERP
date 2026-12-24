@@ -308,3 +308,61 @@ class EinmalTokenTests(TestCase):
         self.assertContains(r, "js/erp-formulare.js")
         r = self.client.get(reverse("produktion:terminal"))
         self.assertContains(r, "data-erp-wiederholbar")
+
+
+class BrowserSchnittstellenTests(TestCase):
+    """Punkt 4: Zwischenablage, Druck/Teilen, Desktop-Hinweise (opt-in), Wake Lock/Vollbild am Hallenmonitor."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("erp_demodaten", verbosity=0)
+        cls.admin = User.objects.get(username="admin")
+
+    def test_kopieren_tag_maskiert_und_entfernt_leerzeichen_bei_iban(self):
+        from apps.core.templatetags.erp import browser_aktionen, kopieren
+        html = kopieren("DE89 3704 0044 0532 0130 00", "IBAN", True)
+        self.assertIn('data-erp-kopieren="DE89370400440532013000"', html)
+        self.assertIn('data-erp-kopieren-name="IBAN"', html)
+        self.assertIn('type="button"', html)
+        self.assertEqual(kopieren("", "IBAN"), "")
+        self.assertEqual(kopieren(None), "")
+        boese = kopieren('"><script>alert(1)</script>', "Nr")
+        self.assertNotIn("<script>", boese)
+        self.assertIn("&lt;script&gt;", boese)
+        self.assertIn("data-erp-drucken", browser_aktionen("A-1"))
+        self.assertIn("hidden", browser_aktionen("A-1"))  # Teilen nur sichtbar, wenn das Gerät es kann
+
+    def test_skript_auf_allen_seiten_eingebunden(self):
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("core:dashboard"))
+        self.assertContains(r, "js/erp-browser.js")
+
+    def test_belegnummern_mit_kopierknopf(self):
+        from apps.produktion.models import Fertigungsauftrag
+        from apps.vertrieb.models import Auftrag
+        self.client.force_login(self.admin)
+        a = Auftrag.objects.first()
+        if a:
+            r = self.client.get(reverse("vertrieb:auftrag", args=[a.pk]))
+            self.assertContains(r, f'data-erp-kopieren="{a.nummer}"')
+            self.assertContains(r, "data-erp-drucken")
+        fa = Fertigungsauftrag.objects.first()
+        if fa:
+            r = self.client.get(reverse("produktion:detail", args=[fa.pk]))
+            self.assertContains(r, f'data-erp-kopieren="{fa.nummer}"')
+        self.assertTrue(a or fa, "Demodaten ohne Aufträge – Test wäre wirkungslos")
+
+    def test_iban_mit_kopierknopf_auf_bankseite(self):
+        from apps.fibu.models import Bankkonto
+        b = Bankkonto.objects.exclude(iban="").first()
+        if not b:
+            self.skipTest("Demodaten ohne Bankkonto mit IBAN")
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("fibu:bank"))
+        self.assertContains(r, 'data-erp-kopieren="%s"' % "".join(b.iban.split()))
+
+    def test_desktop_hinweise_nur_als_opt_in_knopf(self):
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("benachrichtigungen:index"))
+        self.assertContains(r, "data-erp-hinweise")
+        self.assertContains(r, 'aria-pressed="false"')
